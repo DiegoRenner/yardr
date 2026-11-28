@@ -256,7 +256,7 @@ func TestPackApplyByAnotherSessionSetsNoStageMap(t *testing.T) {
 	seedPackHeld(t, a, "../../packs/starter")
 	a.actor = "web-builder-1"
 	const refusal = "only boss's own session or the operator (me) may speak as boss; this is web-builder-1"
-	const unrecorded = "only the operator (me) may record the import of pack starter; this is web-builder-1"
+	const unrecorded = "only the operator (me) may record the import of starter; this is web-builder-1"
 	args := append([]string{"apply", "../../packs/starter", "--depot", "web", "--yes"}, starterFlags...)
 	out, err := run(t, a.packCmd(), args...)
 	if err == nil || !strings.Contains(err.Error(), unrecorded) {
@@ -299,7 +299,7 @@ func TestPackApplyByAnotherSessionSetsNoStageMap(t *testing.T) {
 	// add --as itself — but only the operator records.
 	a.actor = "boss"
 	out, err = run(t, a.packCmd(), args...)
-	if err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of pack starter; this is boss") ||
+	if err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of starter; this is boss") ||
 		!strings.Contains(out, "\nhook linear now moves tracked linear issues as boss: ") {
 		t.Fatalf("as boss: %v\n%s", err, out)
 	}

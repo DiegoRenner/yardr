@@ -99,7 +99,7 @@ func (s *Store) StartDelegatedPack(ctx context.Context, start DelegatedPackStart
 			return err
 		}
 		if d == nil {
-			return fmt.Errorf("pack %s: starting a delegated pack record takes a delegated run (--for <operator> --mail <seq>)", start.Pack)
+			return fmt.Errorf("%s: starting a delegated apply record takes a delegated run (--for <operator> --mail <seq>)", start.Pack)
 		}
 		if err := w.may(ctx, actor, ActApplyPack, Object{Kind: KindPack, Name: start.Pack, Delegate: true}); err != nil {
 			return err
@@ -113,7 +113,7 @@ func (s *Store) StartDelegatedPack(ctx context.Context, start DelegatedPackStart
 		if err != nil {
 			return err
 		}
-		of := "pack " + start.Pack
+		of := start.Pack
 		if start.Depot != "" {
 			of += " in depot " + start.Depot
 		}
@@ -131,7 +131,7 @@ func (s *Store) StartDelegatedPack(ctx context.Context, start DelegatedPackStart
 			return err
 		}
 		if int64(len(raw)) > limit {
-			return fmt.Errorf("pack %s: its record of before-state and diffs is %d bytes, over the yard's blob cap of %d (%s): this pack is the operator's to type in a terminal", start.Pack, len(raw), limit, BlobMaxSetting)
+			return fmt.Errorf("%s: its record of before-state and diffs is %d bytes, over the yard's blob cap of %d (%s): it is the operator's to type in a terminal", start.Pack, len(raw), limit, BlobMaxSetting)
 		}
 		rec := Delegation{Yardmaster: ym, For: d.For, At: now(), Mail: d.Mail, Of: of, State: "started", Grants: start.Grants, Mappings: start.Mappings, Import: start.held}
 		for _, o := range start.Objects {
@@ -171,7 +171,7 @@ func (s *Store) FinishDelegatedPack(ctx context.Context, id uint64, done bool, w
 			return err
 		}
 		if d == nil {
-			return fmt.Errorf("delegated record %d: finishing a delegated pack record takes the delegated run it started under (--for <operator> --mail <seq>)", id)
+			return fmt.Errorf("delegated record %d: finishing a delegated apply record takes the delegated run it started under (--for <operator> --mail <seq>)", id)
 		}
 		rec := new(Delegation)
 		ok, err := get(w.Tx, bDelegations, seqKey(id), rec)
@@ -267,23 +267,23 @@ func (w *wtx) delegatedPackPlan(ctx context.Context, start *DelegatedPackStart, 
 		read = w.packReaderOf()
 	}
 	if read == nil {
-		return nil, nil, fmt.Errorf("pack %s: no server has registered its reading of the packs yardr embeds on this store, so no delegated pack record can be written from the binary that runs the yard", start.Pack)
+		return nil, nil, fmt.Errorf("%s: no server has registered its reading of what yardr embeds on this store, so no delegated apply record can be written from the binary that runs the yard", start.Pack)
 	}
 	reading, err := read(ctx, start.Pack, start.Depot, start.Mappings, w.store)
 	if err != nil {
 		return nil, nil, err
 	}
 	if reading == nil || reading.Name != start.Pack {
-		return nil, nil, fmt.Errorf("pack %s: the server's reading named another pack: nothing was written", start.Pack)
+		return nil, nil, fmt.Errorf("%s: the server's reading named another: nothing was written", start.Pack)
 	}
 	if err := startSourceHeld(start, reading); err != nil {
 		return nil, nil, err
 	}
 	if reading.Digest == "" || start.Digest != reading.Digest {
-		return nil, nil, fmt.Errorf("pack %s: its digest is sha256:%s, and the run named sha256:%s: nothing was written", start.Pack, reading.Digest, start.Digest)
+		return nil, nil, fmt.Errorf("%s: its digest is sha256:%s, and the run named sha256:%s: nothing was written", start.Pack, reading.Digest, start.Digest)
 	}
 	if start.Depot != reading.Depot {
-		return nil, nil, fmt.Errorf("pack %s: its reading is for depot %s, and the run named depot %s: nothing was written", start.Pack, reading.Depot, start.Depot)
+		return nil, nil, fmt.Errorf("%s: its reading is for depot %s, and the run named depot %s: nothing was written", start.Pack, reading.Depot, start.Depot)
 	}
 	if reading.Plan != nil {
 		var asks []string
@@ -291,7 +291,7 @@ func (w *wtx) delegatedPackPlan(ctx context.Context, start *DelegatedPackStart, 
 			asks = append(asks, lines...)
 		}
 		if len(asks) > 0 {
-			return nil, nil, fmt.Errorf("pack %s: its plan asks or refuses, so a delegated run cannot apply it: %s: nothing was written", start.Pack, strings.Join(asks, "; "))
+			return nil, nil, fmt.Errorf("%s: its plan asks or refuses, so a delegated run cannot apply it: %s: nothing was written", start.Pack, strings.Join(asks, "; "))
 		}
 	}
 	type object struct {
@@ -350,10 +350,10 @@ func (w *wtx) delegatedPackPlan(ctx context.Context, start *DelegatedPackStart, 
 		key := o.Kind + "\x00" + o.Name + "\x00" + o.Action
 		d, ok := byKey[key]
 		if !ok {
-			return nil, nil, fmt.Errorf("pack %s: its plan has no object %s %s (%s) to write, and a delegated record holds only what the pack yardr embeds would write: nothing was written", start.Pack, o.Kind, o.Name, o.Action)
+			return nil, nil, fmt.Errorf("%s: its plan has no object %s %s (%s) to write, and a delegated record holds only what yardr's reading would write: nothing was written", start.Pack, o.Kind, o.Name, o.Action)
 		}
 		if seen[key] {
-			return nil, nil, fmt.Errorf("pack %s: its plan names object %s %s (%s) once, and the run's record names it twice: nothing was written", start.Pack, o.Kind, o.Name, o.Action)
+			return nil, nil, fmt.Errorf("%s: its plan names object %s %s (%s) once, and the run's record names it twice: nothing was written", start.Pack, o.Kind, o.Name, o.Action)
 		}
 		seen[key] = true
 		o.Fields, o.Changes, o.Target = d.fields, d.changes, d.target
@@ -367,14 +367,14 @@ func (w *wtx) delegatedPackPlan(ctx context.Context, start *DelegatedPackStart, 
 			}
 		}
 		slices.Sort(missing)
-		return nil, nil, fmt.Errorf("pack %s: its plan would write %s, and the run's record names none of it: nothing was written", start.Pack, strings.Join(missing, ", "))
+		return nil, nil, fmt.Errorf("%s: its plan would write %s, and the run's record names none of it: nothing was written", start.Pack, strings.Join(missing, ", "))
 	}
 	grants := reading.Grants
 	if grants == nil {
 		grants = delegatedGrantsOf(start.Mappings)
 	}
 	if !sameWords(start.Grants, grants) {
-		return nil, nil, fmt.Errorf("pack %s: its grants are the ones its mappings answer (%s), and the run named %s: nothing was written", start.Pack, or(strings.Join(grants, ", "), "none"), or(strings.Join(start.Grants, ", "), "none"))
+		return nil, nil, fmt.Errorf("%s: its grants are the ones its mappings answer (%s), and the run named %s: nothing was written", start.Pack, or(strings.Join(grants, ", "), "none"), or(strings.Join(start.Grants, ", "), "none"))
 	}
 	for _, g := range grants {
 		// Grants name their grantee in their own words (Delegation.Grants);
@@ -383,7 +383,7 @@ func (w *wtx) delegatedPackPlan(ctx context.Context, start *DelegatedPackStart, 
 		var want string
 		switch {
 		case len(parts) < 3:
-			return nil, nil, fmt.Errorf("pack %s: grant %q is no grant a delegated pack record holds: nothing was written", start.Pack, g)
+			return nil, nil, fmt.Errorf("%s: grant %q is no grant a delegated record holds: nothing was written", start.Pack, g)
 		case parts[0] == "threads":
 			want = "crew " + parts[1]
 		case parts[0] == "call" && parts[1] == "group" && len(parts) >= 4:
@@ -391,10 +391,10 @@ func (w *wtx) delegatedPackPlan(ctx context.Context, start *DelegatedPackStart, 
 		case parts[0] == "call" && parts[1] == "crew" && len(parts) >= 5:
 			want = "crew " + parts[3]
 		default:
-			return nil, nil, fmt.Errorf("pack %s: grant %q is no grant a delegated pack record holds: nothing was written", start.Pack, g)
+			return nil, nil, fmt.Errorf("%s: grant %q is no grant a delegated record holds: nothing was written", start.Pack, g)
 		}
 		if !planNames[want] {
-			return nil, nil, fmt.Errorf("pack %s: grant %q names %s, which its plan does not: nothing was written", start.Pack, g, want)
+			return nil, nil, fmt.Errorf("%s: grant %q names %s, which its plan does not: nothing was written", start.Pack, g, want)
 		}
 	}
 	start.held = heldImport(start, reading)
@@ -502,23 +502,23 @@ func packObject(rec *Delegation, kind, name string) *DelegatedPackObject {
 func (w *wtx) packSourceWrite(ctx context.Context, name, text string, actor string) error {
 	rec, body := w.packRecordFor(ctx, actor)
 	if rec == nil {
-		return fmt.Errorf("source %s: no started delegated pack record carries this write", name)
+		return fmt.Errorf("source %s: no started delegated record carries this write", name)
 	}
 	obj := packObject(rec, "source", name)
 	if obj == nil {
-		return fmt.Errorf("source %s: the delegated pack record %d names no such source to write", name, rec.ID)
+		return fmt.Errorf("source %s: the delegated record %d names no such source to write", name, rec.ID)
 	}
 	// A pack of the packs repository is not fetched again inside a write:
 	// its reading held the text's hash on the record.
 	if obj.Target != "" {
 		if TextSum(text) != obj.Target {
-			return fmt.Errorf("source %s: its text is not the text pack %s carries for it: a delegated pack apply adds only the pack's own declarations", name, body.Pack)
+			return fmt.Errorf("source %s: its text is not the text %s carries for it: a delegated apply adds only its own declarations", name, body.Pack)
 		}
 		return nil
 	}
 	read := w.packReaderOf()
 	if read == nil {
-		return fmt.Errorf("source %s: no server has registered its reading of the packs yardr embeds on this store", name)
+		return fmt.Errorf("source %s: no server has registered its reading of what yardr embeds on this store", name)
 	}
 	reading, err := read(ctx, body.Pack, recDepot(rec), rec.Mappings, w.store)
 	if err != nil {
@@ -527,12 +527,12 @@ func (w *wtx) packSourceWrite(ctx context.Context, name, text string, actor stri
 	for _, s := range reading.Sources {
 		if s.Name == name {
 			if s.Text != text {
-				return fmt.Errorf("source %s: its text is not the text pack %s carries for it: a delegated pack apply adds only the pack's own declarations", name, body.Pack)
+				return fmt.Errorf("source %s: its text is not the text %s carries for it: a delegated apply adds only its own declarations", name, body.Pack)
 			}
 			return nil
 		}
 	}
-	return fmt.Errorf("source %s: pack %s carries no source of that name", name, body.Pack)
+	return fmt.Errorf("source %s: %s carries no source of that name", name, body.Pack)
 }
 
 // packPeerWrite holds a peer change under a delegated pack record to
@@ -545,11 +545,11 @@ func (w *wtx) packPeerWrite(ctx context.Context, name string, ch PeerAllow, acto
 	}
 	rec, _ := w.packRecordFor(ctx, actor)
 	if rec == nil || len(ch.Send)+len(ch.Receive)+len(ch.NoSend)+len(ch.NoReceive)+len(ch.Trust)+len(ch.NoTrust)+len(ch.Reach)+len(ch.NoReach)+len(ch.NoExpose) > 0 || ch.MailLimit != 0 {
-		return fmt.Errorf("peer %s: a delegated pack apply changes no link but by a mapped exposure", name)
+		return fmt.Errorf("peer %s: a delegated apply changes no link but by a mapped exposure", name)
 	}
 	for _, who := range ch.Expose {
 		if !slices.Contains(rec.Grants, "expose "+who+" "+name) {
-			return fmt.Errorf("peer %s: no mapped exposure of %s stands on the delegated pack record", name, who)
+			return fmt.Errorf("peer %s: no mapped exposure of %s stands on the delegated record", name, who)
 		}
 	}
 	return nil
@@ -564,7 +564,7 @@ func (w *wtx) packCallGrant(ctx context.Context, src, what string, to Grantee, a
 	}
 	rec, _ := w.packRecordFor(ctx, actor)
 	if rec == nil || !slices.Contains(rec.Grants, "call "+to.String()+" "+src+":"+what) {
-		return fmt.Errorf("source %s: no mapped grant of the call %s to %s stands on the delegated pack record", src, what, to)
+		return fmt.Errorf("source %s: no mapped grant of the call %s to %s stands on the delegated record", src, what, to)
 	}
 	return nil
 }
@@ -578,11 +578,11 @@ func (w *wtx) packFlowWrite(ctx context.Context, f Flow, actor string) error {
 	}
 	rec, _ := w.packRecordFor(ctx, actor)
 	if rec == nil {
-		return fmt.Errorf("flow %s: no started delegated pack record carries this write", f.Name)
+		return fmt.Errorf("flow %s: no started delegated record carries this write", f.Name)
 	}
 	obj := packObject(rec, "flow", f.Name)
 	if obj == nil {
-		return fmt.Errorf("flow %s: the delegated pack record %d names no such flow to write", f.Name, rec.ID)
+		return fmt.Errorf("flow %s: the delegated record %d names no such flow to write", f.Name, rec.ID)
 	}
 	if obj.Target != "" {
 		var want Flow
@@ -597,7 +597,7 @@ func (w *wtx) packFlowWrite(ctx context.Context, f Flow, actor string) error {
 			return err
 		}
 		if !reflect.DeepEqual(got, wantNorm) {
-			return fmt.Errorf("flow %s: a delegated pack apply writes it as its reading has it, not as given: that is the operator's to type in a terminal", f.Name)
+			return fmt.Errorf("flow %s: a delegated apply writes it as its reading has it, not as given: that is the operator's to type in a terminal", f.Name)
 		}
 	}
 	return nil
@@ -612,12 +612,12 @@ func (w *wtx) packPointerWrite(ctx context.Context, depot, typ, flow, actor stri
 	}
 	rec, _ := w.packRecordFor(ctx, actor)
 	if rec == nil {
-		return fmt.Errorf("depot %s: no started delegated pack record carries this write", depot)
+		return fmt.Errorf("depot %s: no started delegated record carries this write", depot)
 	}
 	name := FlowPointer{Depot: depot, Type: typ, Flow: flow}.String() + " -> " + flow
 	obj := packObject(rec, "pointer", name)
 	if flow == "" || obj == nil {
-		return fmt.Errorf("depot %s: the delegated pack record %d names no pointer %s to write", depot, rec.ID, name)
+		return fmt.Errorf("depot %s: the delegated record %d names no pointer %s to write", depot, rec.ID, name)
 	}
 	if obj.Target != "" {
 		var want FlowPointer
@@ -625,7 +625,7 @@ func (w *wtx) packPointerWrite(ctx context.Context, depot, typ, flow, actor stri
 			return err
 		}
 		if want.Depot != depot || want.Type != typ || want.Flow != flow {
-			return fmt.Errorf("depot %s: a delegated pack apply points it as its reading has it, not as given: that is the operator's to type in a terminal", depot)
+			return fmt.Errorf("depot %s: a delegated apply points it as its reading has it, not as given: that is the operator's to type in a terminal", depot)
 		}
 	}
 	return nil
@@ -652,10 +652,10 @@ func (w *wtx) packRouteWrite(ctx context.Context, r Route, actor string) error {
 	}
 	rec, _ := w.packRecordFor(ctx, actor)
 	if rec == nil {
-		return fmt.Errorf("route stage %s: no started delegated pack record carries this write", r.Stage)
+		return fmt.Errorf("route stage %s: no started delegated record carries this write", r.Stage)
 	}
 	if r.Depot == nil {
-		return fmt.Errorf("route stage %s: a delegated pack apply writes no yard default route", r.Stage)
+		return fmt.Errorf("route stage %s: a delegated apply writes no yard default route", r.Stage)
 	}
 	name := "depot " + *r.Depot + " stage " + r.Stage
 	if r.Type != nil && *r.Type != "" {
@@ -664,7 +664,7 @@ func (w *wtx) packRouteWrite(ctx context.Context, r Route, actor string) error {
 	name += " -> " + r.Worker()
 	obj := packObject(rec, "route", name)
 	if obj == nil {
-		return fmt.Errorf("route %s: the delegated pack record %d names no such route to write", name, rec.ID)
+		return fmt.Errorf("route %s: the delegated record %d names no such route to write", name, rec.ID)
 	}
 	if obj.Target != "" {
 		var want routeTarget
@@ -674,7 +674,7 @@ func (w *wtx) packRouteWrite(ctx context.Context, r Route, actor string) error {
 		if want.Stage != r.Stage || want.Depot != *r.Depot || want.Type != derefStr(r.Type) || want.Group != r.Group ||
 			want.Originator != derefStr(r.Originator) || r.Label != nil || len(r.AndLabels) != 0 || r.BeadPriority != nil ||
 			r.Note != "" || r.When != "" || len(r.Else) != 0 {
-			return fmt.Errorf("route %s: a delegated pack apply writes it as its reading has it, not as given: that is the operator's to type in a terminal", name)
+			return fmt.Errorf("route %s: a delegated apply writes it as its reading has it, not as given: that is the operator's to type in a terminal", name)
 		}
 	}
 	return nil
@@ -699,7 +699,7 @@ func (w *wtx) packRouteDelete(ctx context.Context, id, actor string) error {
 	}
 	rec, _ := w.packRecordFor(ctx, actor)
 	if rec == nil {
-		return fmt.Errorf("route %s: no started delegated pack record carries this write", id)
+		return fmt.Errorf("route %s: no started delegated record carries this write", id)
 	}
 	var r Route
 	ok, err := get(w.Tx, bRoutes, id, &r)
@@ -726,7 +726,7 @@ func (w *wtx) packRouteDelete(ctx context.Context, id, actor string) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("route %s: the delegated pack record %d names no route it stands in for", id, rec.ID)
+	return fmt.Errorf("route %s: the delegated record %d names no route it stands in for", id, rec.ID)
 }
 
 // packNoPrune refuses a removal under a delegated pack record: a
@@ -737,9 +737,9 @@ func (w *wtx) packNoPrune(ctx context.Context, what, actor string) error {
 		return nil
 	}
 	if rec, _ := w.packRecordFor(ctx, actor); rec == nil {
-		return fmt.Errorf("%s: no started delegated pack record carries this write", what)
+		return fmt.Errorf("%s: no started delegated record carries this write", what)
 	}
-	return fmt.Errorf("%s: a delegated pack apply removes nothing: that is the operator's to type in a terminal", what)
+	return fmt.Errorf("%s: a delegated apply removes nothing: that is the operator's to type in a terminal", what)
 }
 
 // packPutFlow is PutFlow's store of a flow, held under a delegated
@@ -817,17 +817,17 @@ func (w *wtx) packRecordWrite(ctx context.Context, imp PackImport, actor string)
 	}
 	rec, body := w.packRecordFor(ctx, actor)
 	if rec == nil {
-		return fmt.Errorf("pack %s: no started delegated pack record carries this write", imp.Pack)
+		return fmt.Errorf("%s: no started delegated record carries this write", imp.Pack)
 	}
 	if imp.Pack != body.Pack || imp.Depot != recDepot(rec) {
-		return fmt.Errorf("pack %s: the delegated pack record %d is of pack %s, not this import", imp.Pack, rec.ID, body.Pack)
+		return fmt.Errorf("%s: the delegated record %d is of %s, not this import", imp.Pack, rec.ID, body.Pack)
 	}
 	if err := packImportHeld(rec, imp); err != nil {
 		return err
 	}
 	for _, po := range imp.Objects {
 		if !recordedObject(rec, po) {
-			return fmt.Errorf("pack %s: object %s %s stands on no delegated pack record %d", imp.Pack, po.Kind, po.Name, rec.ID)
+			return fmt.Errorf("%s: object %s %s stands on no delegated record %d", imp.Pack, po.Kind, po.Name, rec.ID)
 		}
 		if err := packObjectHeld(rec, imp.Pack, po); err != nil {
 			return err

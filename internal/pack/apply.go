@@ -248,7 +248,7 @@ func Apply(ctx context.Context, st store.API, p *Plan, o ApplyOptions) (res *Res
 	rec := p.ImportRecord(o)
 	rec.Objects = slices.DeleteFunc(rec.Objects, func(po store.PackObject) bool { return pruned[po.Key()] })
 	if res.Recorded, err = st.RecordPack(ctx, rec, res.Wrote(), o.Actor); err != nil {
-		if strings.Contains(err.Error(), "may record the import of pack ") {
+		if strings.Contains(err.Error(), "may record the import of ") {
 			// Only the operator records an import, so for anyone else
 			// applying again fails the same way: the road is a run card
 			// the operator approves, which the server carries out as the

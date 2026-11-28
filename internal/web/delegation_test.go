@@ -268,7 +268,7 @@ func TestWebDelegationRecord(t *testing.T) {
 			"<code>group builders</code>: change", "<dt>diff</dt>", "model: sonnet -> opus",
 			"<dt>before</dt>", `{"kind":"claude","model":"sonnet"}`, stood,
 			"<code>file roles/reviewer.md</code>: create",
-			"no one command takes a pack apply back",
+			"no one command takes an apply back",
 		}, []string{"<dt>from</dt>", "<dt>prior digest</dt>", "<dt>failed</dt>", "unfinished"}},
 		{"done, objects small enough to stand inline", little, []string{
 			"<dt>state</dt><dd>done</dd>",

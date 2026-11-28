@@ -256,7 +256,7 @@ func (s *Store) RecordPack(ctx context.Context, rec PackImport, changed bool, ac
 		// under a delegated pack record has stood on the record alone, held
 		// above, as every write of the run does.
 		if _, pack := DelegatedPackOf(ctx); !pack {
-			if err := w.may(ctx, actor, ActApplyPack, Object{Kind: KindPack, Name: rec.Pack, Does: "record the import of pack " + rec.Pack}); err != nil {
+			if err := w.may(ctx, actor, ActApplyPack, Object{Kind: KindPack, Name: rec.Pack, Does: "record the import of " + rec.Pack}); err != nil {
 				return err
 			}
 		}

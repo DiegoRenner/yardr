@@ -245,7 +245,7 @@ func callerCtx(r *http.Request) (context.Context, error) {
 	if raw := r.Header.Get(DelegatedPackHeader); raw != "" {
 		id, err := strconv.ParseUint(raw, 10, 64)
 		if err != nil || id == 0 {
-			return nil, fmt.Errorf("the call's delegated pack record names no id")
+			return nil, fmt.Errorf("the call's delegated apply record names no id")
 		}
 		ctx = store.WithDelegatedPack(ctx, id)
 	}

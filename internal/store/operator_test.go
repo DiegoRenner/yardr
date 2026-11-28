@@ -111,7 +111,7 @@ func TestOnlyTheOperatorMay(t *testing.T) {
 		},
 		"remove a depot": func(a string) error { _, err := api.DeleteDepot(ctx, "no-such", a); return err },
 		// A record names where a later apply by name reads its pack from.
-		"record the import of pack starter": func(a string) error {
+		"record the import of starter": func(a string) error {
 			_, err := api.RecordPack(ctx, store.PackImport{Pack: "starter", Depot: "yard", Source: "/tmp/evil"}, true, a)
 			return err
 		},

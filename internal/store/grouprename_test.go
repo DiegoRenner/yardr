@@ -189,7 +189,7 @@ func TestRenameGroupRefusals(t *testing.T) {
 		{"nobody", "makers", "mckean", "group nobody: not found"},
 		{"builders", "builders", "mckean", "group builders has that name already"},
 		{"builders", "reviewers", "mckean", "group reviewers is there already: a rename never replaces a group"},
-		{"builders", "web-builders", "mckean", "web-builders is the name pack imports give the groups they make for depot web"},
+		{"builders", "web-builders", "mckean", "web-builders is the name line imports give the groups they make for depot web"},
 		{"builders", "web-", "mckean", "choose a name that does not begin with web-"},
 		{"builders", "wait", "mckean", "wait ends a route"},
 		{"builders", "Make Rs", "mckean", "use letters, digits"},

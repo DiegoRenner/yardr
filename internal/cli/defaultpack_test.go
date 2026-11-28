@@ -145,8 +145,8 @@ func TestDefaultPackSetting(t *testing.T) {
 	t.Chdir(filepath.Dir(own))
 	for _, tc := range []struct{ value, want string }{
 		{"./ledgers", "a directory is given as an absolute path"},
-		{filepath.Join(own, "nothing"), "no pack there"},
-		{"two words", "a pack's name, or its directory as an absolute path"},
+		{filepath.Join(own, "nothing"), "no line there"},
+		{"two words", "a line's name, or its directory as an absolute path"},
 	} {
 		if _, err := run(t, a.settingsCmd(), "set", "default_pack", tc.value); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("default_pack %q: err = %v, want %q", tc.value, err, tc.want)

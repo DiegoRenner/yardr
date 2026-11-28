@@ -429,7 +429,7 @@ func TestSourcePackApplyByACrewMemberAddsNoSource(t *testing.T) {
 	home := t.TempDir()
 	plan := build(t, st, load(t, writePack(t, sourcePackFiles())), pack.Options{Home: home})
 	res, err := pack.Apply(ctx, st, plan, pack.ApplyOptions{SourceRefused: map[string]string{"acme": "adding is the operator's"}, Actor: "ann"})
-	if err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of pack acme-pack; this is ann") ||
+	if err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of acme-pack; this is ann") ||
 		!strings.Contains(err.Error(), "applying again records nothing") || !strings.Contains(err.Error(), "yardr bead ask --new - with Q: Apply connector acme-pack?, C: the operator must approve the connector's import and R: pack apply acme-pack on stdin") {
 		t.Fatalf("apply as ann = %+v, %v; want nothing added and the record refused with the run card", res, err)
 	}
@@ -682,7 +682,7 @@ func TestSourcePackApplyByNonOperatorEndsAtTheRecord(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err := pack.Apply(ctx, st, build(t, st, p, o), pack.ApplyOptions{Actor: "yardmaster"})
-	if err == nil || !strings.Contains(err.Error(), "may record the import of pack acme-pack") ||
+	if err == nil || !strings.Contains(err.Error(), "may record the import of acme-pack") ||
 		!strings.Contains(err.Error(), "applying again records nothing") {
 		t.Fatalf("err = %v, want the record refused before the fold", err)
 	}

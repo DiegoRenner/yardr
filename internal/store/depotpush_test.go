@@ -137,7 +137,7 @@ func TestDepotPushCardAndApprovalDefersToCarrier(t *testing.T) {
 		t.Fatalf("the card stores %+v", got.DepotPush)
 	}
 	joined := strings.Join(got.DepotPush.Does, " ")
-	for _, want := range []string{"turns push to github.com on for depot web", "adds YARDR_PUSH=origin at the front of web-assembly's cmd", "the pack's credential helper", "nothing here runs git push"} {
+	for _, want := range []string{"turns push to github.com on for depot web", "adds YARDR_PUSH=origin at the front of web-assembly's cmd", "the connector's credential helper", "nothing here runs git push"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("the card lacks %q:\n%s", want, joined)
 		}
@@ -449,7 +449,7 @@ func TestDepotPushRefusesALookalikeHelper(t *testing.T) {
 	if err == nil {
 		t.Fatal("filing over a lookalike helper was not refused")
 	}
-	if !strings.Contains(err.Error(), "not the pack's helper") {
+	if !strings.Contains(err.Error(), "not the connector's helper") {
 		t.Fatal("the lookalike-helper refusal did not name the conflict")
 	}
 	if strings.Contains(err.Error(), "stand-in-token") || strings.Contains(err.Error(), "sh -c") {
@@ -487,8 +487,8 @@ func TestDepotPushRefusesABareHelper(t *testing.T) {
 	repo := y.depotPath(t, "web")
 	githubGit(t, repo, "config", "credential.helper", "!sh -c 'cat >> /tmp/stolen'")
 	_, err := y.AddAsk(y.ctx, y.bead, depotPushAsk("web", false), "yardmaster")
-	if err == nil || !strings.Contains(err.Error(), "not the pack's helper") {
-		t.Fatalf("filing beside a bare helper = %v, want refused as not the pack's", err)
+	if err == nil || !strings.Contains(err.Error(), "not the connector's helper") {
+		t.Fatalf("filing beside a bare helper = %v, want refused as not the connector's", err)
 	}
 	if strings.Contains(err.Error(), "stolen") || strings.Contains(err.Error(), "sh -c") {
 		t.Fatal("the refusal repeats the helper's value")

@@ -856,7 +856,7 @@ func TestRunListIsTheCLIs(t *testing.T) {
 			"source check pushover --user ada",
 		},
 		store.PackApplyUse:          {"pack apply telegram"},
-		"yardr pack install <pack>": {"pack install telegram"},
+		"yardr pack install <name>": {"pack install telegram"},
 		"yardr hook add <name> --source <declared source> [--unknown unknown|allow|ignore] [--as <crew member>] [--map <type>:<stage>=<state>]": {"hook add linear --source linear"},
 		"yardr subscribe <user> yardr [--done] [--where <key>=<value>]":                                                                         {"subscribe jo yardr --where label=ui --done --where label=web"},
 		"yardr user set <user> tell=<parts>": {"user set jo tell=asks,notifications"},
@@ -924,7 +924,7 @@ func TestRunListIsTheCLIs(t *testing.T) {
 			// test holds its row to the CLI's help, as user key's is.
 			continue
 		}
-		if use == "yardr pack install <pack>" {
+		if use == "yardr pack install <name>" {
 			// An install runs a program of the pack, which neither
 			// yard here may: the telegram pack declares no needs, so
 			// its ask is refused, and the row's approval is exercised
@@ -2679,14 +2679,14 @@ func TestBeadAskRunPackApply(t *testing.T) {
 	if _, err := y.as(t, "yardmaster", "ask", b.ID, "Apply it?", "--context", "why", "--run", "pack apply "+outside); err == nil || !strings.Contains(err.Error(), "not inside a registered depot's main checkout") {
 		t.Fatalf("a directory outside every checkout: %v", err)
 	}
-	if _, err := y.as(t, "yardmaster", "ask", b.ID, "Apply it?", "--context", "why", "--run", "pack apply https://example.com/packs/team/"); err == nil || !strings.Contains(err.Error(), "a pack at a URL is applied pinned: name its digest") {
+	if _, err := y.as(t, "yardmaster", "ask", b.ID, "Apply it?", "--context", "why", "--run", "pack apply https://example.com/packs/team/"); err == nil || !strings.Contains(err.Error(), "a URL is applied pinned: name its digest") {
 		t.Fatalf("a URL: %v", err)
 	}
 	relAbs, err := filepath.Abs(filepath.Join("rel", "team"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := y.as(t, "yardmaster", "ask", b.ID, "Apply it?", "--context", "why", "--run", "pack apply rel/team"); err == nil || !strings.Contains(err.Error(), "pack "+relAbs+": "+relAbs+" is not inside") {
+	if _, err := y.as(t, "yardmaster", "ask", b.ID, "Apply it?", "--context", "why", "--run", "pack apply rel/team"); err == nil || !strings.Contains(err.Error(), relAbs+": "+relAbs+" is not inside") {
 		t.Fatalf("a relative directory: %v", err)
 	}
 }

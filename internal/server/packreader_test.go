@@ -68,7 +68,7 @@ func TestReadEmbeddedSourcePack(t *testing.T) {
 		t.Fatalf("the pushover reading = %+v", r.Sources)
 	}
 	if _, err := readEmbeddedPack(context.Background(), "nosuchpack", "", store.Mappings{}, st, t.TempDir()); err == nil ||
-		!strings.Contains(err.Error(), "yardr embeds no pack of that name") {
+		!strings.Contains(err.Error(), "yardr embeds nothing of that name") {
 		t.Fatalf("a name yardr does not embed = %v", err)
 	}
 }

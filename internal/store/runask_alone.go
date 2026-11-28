@@ -106,12 +106,12 @@ var aloneList = []aloneCommand{{
 	},
 }, {
 	words: []string{"pack", "apply"},
-	parse: aloneArgs("yardr pack apply <pack>", 0, -1),
+	parse: aloneArgs("yardr pack apply <name>", 0, -1),
 	check: func(ctx context.Context, w *wtx, argv []string, actor string) error {
 		// No one check: applying a pack is many changes at once, each
 		// with its own check, and the pack is read from the machine it
 		// is applied on.
-		return fmt.Errorf("applying a pack changes many things at once, from files of this machine: it is the operator's alone, typed in a terminal and never proposed as a run ask")
+		return fmt.Errorf("yardr pack apply changes many things at once, from files of this machine: it is the operator's alone, typed in a terminal and never proposed as a run ask")
 	},
 }, {
 	words: []string{"crew", "add"},

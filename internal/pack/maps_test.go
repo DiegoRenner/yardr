@@ -648,7 +648,7 @@ func TestStageMapRefusedLeavesTheRestOfTheImport(t *testing.T) {
 	}
 	seedGroups(t, st, plan, a)
 	res, err := pack.Apply(ctx, st, plan, pack.ApplyOptions{Answers: a, MapRefused: map[string]string{"linear": "not the operator"}, Actor: "boss"})
-	if err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of pack starter; this is boss") ||
+	if err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of starter; this is boss") ||
 		!strings.Contains(err.Error(), "applying again records nothing") {
 		t.Fatalf("apply as boss = %+v, %v; want the rest imported and the record refused with the run card", res, err)
 	}

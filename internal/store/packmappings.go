@@ -47,7 +47,7 @@ func (m Mappings) Bound() []string {
 }
 
 // PackApplyUse is how a refusal names the row.
-const PackApplyUse = "yardr pack apply <name> [--replace <file>] [--sha256 <digest>] [--depot <depot> [--flow <flow>] [--crew <pack>=<yard>] [--group <pack>=<yard>] [--bind <spec>] [--members <group>=<a,b>] [--open-threads <crew>=<sources>] [--calls <who>=<source>:<calls>]]"
+const PackApplyUse = "yardr pack apply <name> [--replace <file>] [--sha256 <digest>] [--depot <depot> [--flow <flow>] [--crew <name>=<yard>] [--group <name>=<yard>] [--bind <spec>] [--members <group>=<a,b>] [--open-threads <crew>=<sources>] [--calls <who>=<source>:<calls>]]"
 
 // packApplyFlags are the words a card carries: --replace over differing files
 // under the line's directory, --sha256 pinning a directory or URL to the
@@ -103,7 +103,7 @@ func packApplyWords(rest []string) (string, string, Mappings, []string, string, 
 		return "", "", m, nil, "", err
 	}
 	if len(args) != 1 {
-		return "", "", m, nil, "", fmt.Errorf("--run takes %s: one pack's name, not %d words", PackApplyUse, len(args))
+		return "", "", m, nil, "", fmt.Errorf("--run takes %s: one name, not %d words", PackApplyUse, len(args))
 	}
 	once := func(flag string) (string, error) {
 		if len(values[flag]) > 1 {
@@ -116,7 +116,7 @@ func packApplyWords(rest []string) (string, string, Mappings, []string, string, 
 		for _, kv := range values[flag] {
 			pack, yard, ok := strings.Cut(kv, "=")
 			if !ok || pack == "" || yard == "" {
-				return nil, fmt.Errorf("--run takes %s: %s %s is not <pack>=<yard>", PackApplyUse, flag, kv)
+				return nil, fmt.Errorf("--run takes %s: %s %s is not <name>=<yard>", PackApplyUse, flag, kv)
 			}
 			if _, twice := out[pack]; twice {
 				return nil, fmt.Errorf("--run takes %s: %s names %s twice", PackApplyUse, flag, pack)
@@ -138,7 +138,7 @@ func packApplyWords(rest []string) (string, string, Mappings, []string, string, 
 	}
 	if IsPackURL(args[0]) {
 		if sha == "" {
-			return "", "", m, nil, "", fmt.Errorf("pack %s: a pack at a URL is applied pinned: name its digest (--sha256, as yardr pack check %s prints it)", args[0], args[0])
+			return "", "", m, nil, "", fmt.Errorf("%s: a URL is applied pinned: name its digest (--sha256, as yardr pack check %s prints it)", args[0], args[0])
 		}
 	} else if sha != "" && !IsPackDir(args[0]) {
 		return "", "", m, nil, "", fmt.Errorf("--run takes %s, and pack apply with --sha256 shapes the import, which a card answers none of: it is the operator's to type in a terminal (yardr pack check %s shows its plan there)", PackApplyUse, "<name>")
@@ -191,7 +191,7 @@ func (w *wtx) packTargetsSeen(seenMap map[string]string, name, depot string, m M
 	if _, err := get(w.Tx, bPacks, join(depot, name), &rec); err != nil {
 		return err
 	}
-	seenMap[packTargetKey+"import of pack "+name+" in depot "+depot] = seen(rec)
+	seenMap[packTargetKey+"import of line "+name+" in depot "+depot] = seen(rec)
 	for _, yard := range m.Crew {
 		var c CrewMember
 		if _, err := get(w.Tx, bCrew, yard, &c); err != nil {
@@ -434,7 +434,7 @@ func (s *Store) SetPackReader(r PackReader) { s.packReader = r }
 // and with the mappings the card holds.
 func (s *Store) ReadPack(ctx context.Context, name string, depot string, mappings Mappings) (*PackReading, error) {
 	if s.packReader == nil {
-		return nil, fmt.Errorf("pack %s: no server has registered its reading of the packs yardr embeds on this store", name)
+		return nil, fmt.Errorf("%s: no server has registered its reading of what yardr embeds on this store", name)
 	}
 	return s.packReader(ctx, name, depot, mappings, s)
 }
@@ -444,7 +444,7 @@ func (s *Store) ReadPack(ctx context.Context, name string, depot string, mapping
 // refuses it, and a setup card alone goes on from it: to the pack the
 // operator applied from a directory (SetAppliedPackReader). A reader wraps
 // it with %w, so the words of its refusal stay its own.
-var ErrNotEmbedded = errors.New("yardr embeds no pack of that name")
+var ErrNotEmbedded = errors.New("yardr embeds nothing of that name")
 
 // SetAppliedPackReader tells the store how its owning process reads the
 // pack the operator applied from a directory, as SetPackReader tells it how
@@ -463,7 +463,7 @@ func (s *Store) SetAppliedPackReader(r PackReader) { s.appliedReader = r }
 func (w *wtx) setupReading(pack string) (*PackReading, error) {
 	read := w.packReaderOf()
 	if read == nil {
-		return nil, fmt.Errorf("pack %s: no server has registered its reading of the packs yardr embeds on this store, so no card can be written from the binary that runs the yard: a setup is proposed from a yard its server runs", pack)
+		return nil, fmt.Errorf("%s: no server has registered its reading of what yardr embeds on this store, so no card can be written from the binary that runs the yard: a setup is proposed from a yard its server runs", pack)
 	}
 	reading, err := read(context.Background(), pack, "", Mappings{}, w.store)
 	if errors.Is(err, ErrNotEmbedded) && w.store.appliedReader != nil {
@@ -497,7 +497,7 @@ func (s *Store) SetDirectoryPackReader(r PackReader) { s.directoryReader = r }
 // stands resolved, as the card resolved it (ResolvePackDir).
 func (s *Store) ReadDirPack(ctx context.Context, dir string, depot string, mappings Mappings) (*PackReading, error) {
 	if s.directoryReader == nil {
-		return nil, fmt.Errorf("pack %s: no server has registered its reading of a directory pack on this store", dir)
+		return nil, fmt.Errorf("%s: no server has registered its reading of a folder on this store", dir)
 	}
 	return s.directoryReader(ctx, dir, depot, mappings, s)
 }

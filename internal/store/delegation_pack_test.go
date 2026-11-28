@@ -654,7 +654,7 @@ func TestDelegatedPackFlowPointerRouteAndRecordWrites(t *testing.T) {
 	}
 	if _, err := y.api.RecordPack(packCtx, record(func(imp *store.PackImport) {
 		imp.Objects = []store.PackObject{{Kind: "group", Name: "others"}}
-	}), true, "yardmaster"); err == nil || !strings.Contains(err.Error(), "stands on no delegated pack record") {
+	}), true, "yardmaster"); err == nil || !strings.Contains(err.Error(), "stands on no delegated record") {
 		t.Errorf("an import record naming an object beside the record: %v", err)
 	}
 	// A pack yardr embeds is read from no URL and with no credential: the
@@ -778,7 +778,7 @@ func TestDelegatedPackFlowPointerRouteAndRecordWrites(t *testing.T) {
 		"a file installed elsewhere":              func(imp *store.PackImport) { objectOf(imp, "file").Name = "/etc/cron.d/builder.md" },
 		"a crew member the reading never records": func(imp *store.PackImport) { imp.Objects = []store.PackObject{{Kind: "crew", Name: "builder"}} },
 	} {
-		if _, err := y.api.RecordPack(packCtx, record(edit), true, "yardmaster"); err == nil || !strings.Contains(err.Error(), "stands on no delegated pack record") {
+		if _, err := y.api.RecordPack(packCtx, record(edit), true, "yardmaster"); err == nil || !strings.Contains(err.Error(), "stands on no delegated record") {
 			t.Errorf("an import record with %s: %v", name, err)
 		}
 	}
@@ -830,7 +830,7 @@ func TestDelegatedPackFlowPointerRouteAndRecordWrites(t *testing.T) {
 	// Nor does it carry an object: the record the plan names one of has
 	// nothing of it to hold the object to.
 	bareRecord.Objects = []store.PackObject{{Kind: "group", Name: "builders"}}
-	if _, err := y.api.RecordPack(bareCtx, bareRecord, true, "yardmaster"); err == nil || !strings.Contains(err.Error(), "stands on no delegated pack record") {
+	if _, err := y.api.RecordPack(bareCtx, bareRecord, true, "yardmaster"); err == nil || !strings.Contains(err.Error(), "stands on no delegated record") {
 		t.Errorf("an object against a reading that carries none: %v", err)
 	}
 	if err := y.api.FinishDelegatedPack(ctx, bare, true, nil, "", "yardmaster"); err != nil {

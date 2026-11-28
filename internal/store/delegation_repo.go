@@ -46,10 +46,10 @@ func (s *Store) packRepoReader(ctx context.Context, start DelegatedPackStart, ac
 		return nil, nil
 	}
 	if start.Digest == "" {
-		return nil, fmt.Errorf("pack %s: a pack of the packs repository is applied pinned: the run names its digest, as yardr pack check prints it", start.Pack)
+		return nil, fmt.Errorf("%s: an entry of the yardr-packs repository is applied pinned: the run names its digest, as yardr pack check prints it", start.Pack)
 	}
 	if s.packFetcher == nil {
-		return nil, fmt.Errorf("pack %s: no server has registered its fetching of the packs repository on this store, so no pack of it can be applied by a delegated run", start.Pack)
+		return nil, fmt.Errorf("%s: no server has registered its fetching of the yardr-packs repository on this store, so nothing from it can be applied by a delegated run", start.Pack)
 	}
 	err := s.read(func(tx *bolt.Tx) error {
 		d, err := delegatedIn(ctx, tx, actor)
@@ -57,7 +57,7 @@ func (s *Store) packRepoReader(ctx context.Context, start DelegatedPackStart, ac
 			return err
 		}
 		if d == nil {
-			return fmt.Errorf("pack %s: starting a delegated pack record takes a delegated run (--for <operator> --mail <seq>)", start.Pack)
+			return fmt.Errorf("%s: starting a delegated apply record takes a delegated run (--for <operator> --mail <seq>)", start.Pack)
 		}
 		return s.may(ctx, tx, actor, ActApplyPack, Object{Kind: KindPack, Name: start.Pack, Delegate: true})
 	})
@@ -79,7 +79,7 @@ func TextSum(text string) string {
 // packBackByHand is the taking-back words of a delegated pack run that no
 // pinned re-apply takes back: a pack yardr embeds, whose prior digest the
 // record does not hold.
-const packBackByHand = "no one command takes a pack apply back: an operator reads this record and sets each updated object back from the before-state it holds, or re-applies the pack that stood before where its digest is known"
+const packBackByHand = "no one command takes an apply back: an operator reads this record and sets each updated object back from the before-state it holds, or re-applies what stood before where its digest is known"
 
 // packBack is a delegated pack run's prior digest and its taking-back
 // words. A pack of the packs repository is taken back by re-applying the
@@ -97,7 +97,7 @@ func (w *wtx) packBack(start DelegatedPackStart, of string) (prior, back string,
 		return "", "", err
 	}
 	if rec == nil {
-		return "", "no earlier delegated run of this pack from the repository stands in this depot, so there is no digest to pin a take-back to: an operator sets each updated object back from the before-state this record holds, and removes each object it created by name", nil
+		return "", "no earlier delegated run of it from the repository stands in this depot, so there is no digest to pin a take-back to: an operator sets each updated object back from the before-state this record holds, and removes each object it created by name", nil
 	}
 	argv := []string{"pack", "apply", body.From, "--sha256", "sha256:" + body.Digest, "--depot", start.Depot}
 	for _, flag := range packMappingFlags(rec.Mappings) {
@@ -115,14 +115,13 @@ func (w *wtx) packBack(start DelegatedPackStart, of string) (prior, back string,
 func (w *wtx) priorRepoPack(of string) (*Delegation, DelegatedBody, error) {
 	c := w.Bucket(bDelegations).Cursor()
 	for k, raw := c.Last(); k != nil; k, raw = c.Prev() {
-		// Every delegated run of the yard is in this bucket: the state and
-		// the words of what it changed are read first, the rest of a record
-		// only for the one that is the answer.
+		// Every delegated run of the yard is in this bucket; old pack records
+		// retain "pack " in Of, and only a match needs the rest of the record.
 		var head struct{ State, Of string }
 		if err := json.Unmarshal(raw, &head); err != nil {
 			return nil, DelegatedBody{}, fmt.Errorf("%s/%q: %w", bDelegations, k, err)
 		}
-		if head.State != "done" || head.Of != of {
+		if head.State != "done" || (head.Of != of && head.Of != "pack "+of) {
 			continue
 		}
 		var rec Delegation
@@ -151,7 +150,7 @@ func delegatedPackMail(rec Delegation, body DelegatedBody) string {
 	if len(command) > MaxMailBytes/2 {
 		command = command[:MaxMailBytes/2] + "…"
 	}
-	text := fmt.Sprintf("yardmaster for %s ran, on your mail %d (record %d, which yardr delegation show %d reads):\n  %s\n%s: pack %s, digest sha256:%s",
+	text := fmt.Sprintf("yardmaster for %s ran, on your mail %d (record %d, which yardr delegation show %d reads):\n  %s\n%s: %s, digest sha256:%s",
 		rec.For, rec.Mail, rec.ID, rec.ID, or(command, "(no command words were sent)"), rec.Of, body.Pack, body.Digest)
 	if body.From != "" {
 		prior := "none known"

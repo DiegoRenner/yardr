@@ -354,7 +354,7 @@ func TestPackApplyByAnotherSessionAddsNoSource(t *testing.T) {
 	dir := pushoverPack(t)
 	a.actor = "web-builder-1"
 	const refusal = "adding a source is the operator's (me), and this is web-builder-1"
-	const unrecorded = "only the operator (me) may record the import of pack notify; this is web-builder-1"
+	const unrecorded = "only the operator (me) may record the import of notify; this is web-builder-1"
 
 	out, err := run(t, a.packCmd(), "apply", dir, "--depot", "web", "--yes")
 	if err == nil || !strings.Contains(err.Error(), unrecorded) {

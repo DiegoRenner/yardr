@@ -384,7 +384,7 @@ func TestSetupCardOfAnAppliedDirectoryHoldsTheRecordToTheOperator(t *testing.T) 
 		dir := dirPackRepo(t)
 		commit := dirGit(t, dir, "rev-parse", "HEAD")
 		if _, err := st.RecordPack(ctx, store.PackImport{Pack: "dirmail", Source: dir, Commit: commit}, true, "yardmaster"); err == nil ||
-			!strings.Contains(err.Error(), "may record the import of pack dirmail") {
+			!strings.Contains(err.Error(), "may record the import of dirmail") {
 			t.Fatalf("the record = %v, want the operator's refusal", err)
 		}
 		_, err := st.AddAsk(ctx, bead, setupAskOf("dirmail", store.Grantee{Crew: "yardmaster"}), "yardmaster")

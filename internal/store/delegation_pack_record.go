@@ -74,9 +74,9 @@ func startSourceHeld(start *DelegatedPackStart, reading *PackReading) error {
 		return nil
 	}
 	if head := LabelWithoutBuild(reading.Label, reading.Build); start.From == "" && strings.HasPrefix(start.Source, head+" ") {
-		return fmt.Errorf("pack %s: the command and the server are two builds: the command read it from %q and the server reads it from %q, and a run across two builds writes the import and then cannot record it: apply again once both are one build: nothing was written", start.Pack, start.Source, held)
+		return fmt.Errorf("%s: the command and the server are two builds: the command read it from %q and the server reads it from %q, and a run across two builds writes the import and then cannot record it: apply again once both are one build: nothing was written", start.Pack, start.Source, held)
 	}
-	return fmt.Errorf("pack %s: the command read it from %q, and the run is held to %q: nothing was written", start.Pack, start.Source, held)
+	return fmt.Errorf("%s: the command read it from %q, and the run is held to %q: nothing was written", start.Pack, start.Source, held)
 }
 
 // packImportHeld refuses an import's record imp that is not the one the
@@ -101,9 +101,9 @@ func packImportHeld(rec *Delegation, imp PackImport) error {
 	case !differs:
 		return nil
 	case name == "source" || name == "auth":
-		return fmt.Errorf("pack %s: the delegated pack record %d reads the pack from %s, and its import records no other source and no credential", imp.Pack, rec.ID, or(held.Source, "the binary that runs the yard"))
+		return fmt.Errorf("%s: the delegated record %d reads it from %s, and its import records no other source and no credential", imp.Pack, rec.ID, or(held.Source, "the binary that runs the yard"))
 	}
-	return fmt.Errorf("pack %s: the delegated pack record %d records the import's %s as %s, not as this import has it", imp.Pack, rec.ID, name, heldWords(value))
+	return fmt.Errorf("%s: the delegated record %d records the import's %s as %s, not as this import has it", imp.Pack, rec.ID, name, heldWords(value))
 }
 
 // packObjectHeld refuses an object po of the import record of pack that is
@@ -141,10 +141,10 @@ func packObjectHeld(rec *Delegation, pack string, po PackObject) error {
 		}
 	}
 	if near == nil {
-		return fmt.Errorf("pack %s: object %s stands on no delegated pack record %d", pack, objectWords(po), rec.ID)
+		return fmt.Errorf("%s: object %s stands on no delegated record %d", pack, objectWords(po), rec.ID)
 	}
 	name, value, _ := differingField(*near, po)
-	return fmt.Errorf("pack %s: the delegated pack record %d records the import's %s with its %s as %s, not as this import has it", pack, rec.ID, objectWords(po), name, heldWords(value))
+	return fmt.Errorf("%s: the delegated record %d records the import's %s with its %s as %s, not as this import has it", pack, rec.ID, objectWords(po), name, heldWords(value))
 }
 
 // packObjectsLeftOut refuses an import's record imp that leaves out an object
@@ -165,7 +165,7 @@ func packObjectsLeftOut(rec *Delegation, imp PackImport) error {
 	}
 	for _, h := range rec.Import.Objects {
 		if h = normalObject(h); !slices.ContainsFunc(got, func(po PackObject) bool { return reflect.DeepEqual(po, h) }) {
-			return fmt.Errorf("pack %s: the delegated pack record %d records the import with %s, which this import's record leaves out", imp.Pack, rec.ID, objectWords(h))
+			return fmt.Errorf("%s: the delegated record %d records the import with %s, which this import's record leaves out", imp.Pack, rec.ID, objectWords(h))
 		}
 	}
 	return nil

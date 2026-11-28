@@ -403,7 +403,7 @@ groups:
 	// One-word `pack install <pack>` still belongs to the pack install row and
 	// is refused on the general card (parsePackInstall unchanged).
 	if out, err := runYardr("yardmaster", "bead", "ask", bead.ID, "Install pack?", "--to", "mckean", "--context", "test",
-		"--run-word", "pack", "--run-word", "install", "--run-word", "telegram"); err == nil || !strings.Contains(out, "pack install <pack>") {
+		"--run-word", "pack", "--run-word", "install", "--run-word", "telegram"); err == nil || !strings.Contains(out, "pack install <name>") {
 		t.Fatalf("one-word pack install on general card = %v\n%s, want pack install row refusal", err, out)
 	}
 

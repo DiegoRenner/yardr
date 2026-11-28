@@ -226,7 +226,7 @@ func TestSocketCarriesAFreshWitness(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &r); err != nil {
 		t.Fatal(err)
 	}
-	if r.Error == nil || r.Error.Message != "the call's delegated pack record names no id" {
+	if r.Error == nil || r.Error.Message != "the call's delegated apply record names no id" {
 		t.Fatalf("a malformed delegated pack header answers %+v", r.Error)
 	}
 }

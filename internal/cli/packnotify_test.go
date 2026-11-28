@@ -200,7 +200,7 @@ func TestPackApplySourceBaseSkipped(t *testing.T) {
 	a := openApp(t)
 	a.actor = "web-builder-1"
 	out, err := run(t, a.packCmd(), "apply", "posthog", "--yes", "--source-base", "posthog=eu")
-	if err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of pack posthog; this is web-builder-1") {
+	if err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of posthog; this is web-builder-1") {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	const notAdded = "the source posthog was not added: adding a source is the operator's (me), and this is web-builder-1"
@@ -483,7 +483,7 @@ func TestPackApplyNotifyByAnother(t *testing.T) {
 	userEnv := envFile(t, "PUSHOVER_USER=u9f2k4xq71ab03cd55ef8gh2ij6kl9\n", 0o600)
 	out, err := run(t, a.packCmd(), "apply", "pushover", "--yes",
 		"--source-env", "pushover="+srcEnv, "--notify", "ada=pushover,"+userEnv)
-	if err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of pack pushover; this is web-builder-1") {
+	if err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of pushover; this is web-builder-1") {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	const notAdded = "the source pushover was not added: adding a source is the operator's (me), and this is web-builder-1. The rest of the import does not depend on it\n"
@@ -506,7 +506,7 @@ func TestPackApplyNotifyByAnother(t *testing.T) {
 	}
 	b.actor = "ada"
 	out, err = run(t, b.packCmd(), "apply", "pushover", "--yes", "--notify", "ada=pushover")
-	if err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of pack pushover; this is ada") {
+	if err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of pushover; this is ada") {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	const adaNotAdded = "the source pushover was not added: adding a source is the operator's (me), and this is ada."

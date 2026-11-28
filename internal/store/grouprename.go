@@ -92,7 +92,7 @@ func (r GroupRenamed) String() string {
 		lines = append(lines, "groups whose members listed it list the new name: "+strings.Join(r.Members, ", "))
 	}
 	if len(r.Packs) > 0 {
-		lines = append(lines, "pack imports that recorded it: "+strings.Join(r.Packs, ", "))
+		lines = append(lines, "line imports that recorded it: "+strings.Join(r.Packs, ", "))
 	}
 	for _, u := range r.Unserved {
 		lines = append(lines, fmt.Sprintf("default %s (%s -> %s) no longer serves %s: no group %s", u.Route.ID, u.Route.Stage, u.Route.GroupList(), u.Depot, r.From))
@@ -184,7 +184,7 @@ func (w *wtx) checkGroupRename(name, to string) (*Group, error) {
 		return nil, fmt.Errorf("group %s is there already: a rename never replaces a group. Remove that one first (yardr group rm %s), or pick another name", to, to)
 	}
 	if depot := w.importerNamespace(to); depot != "" {
-		return nil, fmt.Errorf("group %s: %s is the name pack imports give the groups they make for depot %s, so a group called that would be taken for the pack's by its next import: choose a name that does not begin with %s", to, to, depot, DepotGroupPrefix(depot))
+		return nil, fmt.Errorf("group %s: %s is the name line imports give the groups they make for depot %s, so a group called that would be taken for the line's by its next import: choose a name that does not begin with %s", to, to, depot, DepotGroupPrefix(depot))
 	}
 	if err := w.groupAddName(to); err != nil {
 		return nil, err

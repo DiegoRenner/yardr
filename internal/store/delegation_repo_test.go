@@ -211,7 +211,7 @@ func TestDelegatedPackFromTheRepository(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rec := y.body(t, embeddedID); rec.From != "" || rec.Prior != "" || !strings.Contains(rec.Back, "no one command takes a pack apply back") {
+	if rec := y.body(t, embeddedID); rec.From != "" || rec.Prior != "" || !strings.Contains(rec.Back, "no one command takes an apply back") {
 		t.Errorf("an embedded record's body = %+v; want no origin and no prior", rec)
 	}
 	finish(embeddedID, true)
@@ -248,7 +248,7 @@ func TestDelegatedPackSourceOfTheRepositoryIsHeldByItsHash(t *testing.T) {
 		t.Fatal(err)
 	}
 	packCtx := store.WithDelegatedPack(ctx, id)
-	if _, err := y.api.PutSource(packCtx, "wire.yaml", strings.Replace(wire, "/ping", "/pong", 1), "yardmaster"); err == nil || !strings.Contains(err.Error(), "is not the text pack wire carries") {
+	if _, err := y.api.PutSource(packCtx, "wire.yaml", strings.Replace(wire, "/ping", "/pong", 1), "yardmaster"); err == nil || !strings.Contains(err.Error(), "is not the text wire carries") {
 		t.Errorf("a text beside the record's hash: %v", err)
 	}
 	if _, err := y.api.PutSource(packCtx, "wire.yaml", wire, "yardmaster"); err != nil {

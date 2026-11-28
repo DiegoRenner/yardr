@@ -271,7 +271,7 @@ func TestPackApplySourcePackByAnotherSessionAddsNoSource(t *testing.T) {
 	dir := kindPack(t)
 	const refusal = "adding a source is the operator's (me), and this is web-builder-1"
 	out, err := run(t, a.packCmd(), "apply", dir, "--yes")
-	if err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of pack acme-pack; this is web-builder-1") {
+	if err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of acme-pack; this is web-builder-1") {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	for _, want := range []string{

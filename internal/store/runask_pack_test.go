@@ -241,12 +241,12 @@ func TestPackApplyRefusals(t *testing.T) {
 		{"pack apply wired --group a=b", "needs --depot"},
 		{"pack apply wired --depot a --depot b", "one --depot, not 2"},
 		{"pack apply wired --depot a --flow b --flow c", "one --flow, not 2"},
-		{"pack apply wired --depot a --crew b", "is not <pack>=<yard>"},
+		{"pack apply wired --depot a --crew b", "is not <name>=<yard>"},
 		{"pack apply wired --depot a --group b=c --group b=d", "names b twice"},
 		{"pack apply wired --depot a --bind b=\u202ec", "is none of their characters"},
 		{"pack apply wired --depot a --bind b=c\nd=e", "is none of their characters"},
-		{"pack apply wired --depot nosuch", "pack wired: depot nosuch"},
-		{"pack apply wired extra", "one pack's name"},
+		{"pack apply wired --depot nosuch", "wired: depot nosuch"},
+		{"pack apply wired extra", "one name"},
 		{"pack apply nosuch", "yardr embeds no pack of that name"},
 	} {
 		ask := packAsk()
@@ -372,7 +372,7 @@ func TestPackApplyFirstInstallCardAndStale(t *testing.T) {
 		{"the mapping's target", "the group takers", func() error {
 			return y.PutGroup(y.ctx, Group{Name: "takers", Runner: "exec", Config: map[string]any{"cmd": "true"}}, "mckean")
 		}},
-		{"the depot's pack record", "the import of pack starter in depot web", func() error {
+		{"the depot's pack record", "the import of line starter in depot web", func() error {
 			_, err := y.RecordPack(y.ctx, PackImport{Pack: "starter", Depot: "web", Source: "x"}, true, "mckean")
 			return err
 		}},
@@ -1664,7 +1664,7 @@ func TestPackApplyDirectoryStale(t *testing.T) {
 		return nil, errors.New("pack.yaml: not found: a pack is a directory with a pack.yaml")
 	})
 	if _, err := y.ApproveAsk(y.ctx, y.bead, seq, "mckean", true, nil); err == nil ||
-		!strings.Contains(err.Error(), "holds no pack now") || !strings.Contains(err.Error(), "from before that changed") || !strings.Contains(err.Error(), nothingRan) {
+		!strings.Contains(err.Error(), "holds nothing to apply now") || !strings.Contains(err.Error(), "from before that changed") || !strings.Contains(err.Error(), nothingRan) {
 		t.Fatalf("an emptied directory: ApproveAsk = %v", err)
 	}
 	y.setDirPack(f)
@@ -1704,7 +1704,7 @@ func TestPackApplyDirectoryRefusals(t *testing.T) {
 		name, words, want string
 		plan              *AskPlan
 	}{
-		{"a pin naming another directory", " --depot web --sha256 " + wrong, "the pin is sha256:" + wrong + ", and the directory " + resolved + " as read has sha256:" + dirPackDigest, firstInstallPlan()},
+		{"a pin naming another directory", " --depot web --sha256 " + wrong, "the pin is sha256:" + wrong + ", and the folder " + resolved + " as read has sha256:" + dirPackDigest, firstInstallPlan()},
 		{"a pin that is no digest", " --depot web --sha256 abc", `"abc": not a digest`, firstInstallPlan()},
 		{"past the file bound", " --depot web", "a card holds at most 131072 together, so this is the operator's to type in a terminal (yardr pack check " + dir + " shows it there)", &AskPlan{Objects: []AskPlanObject{{Kind: "file", Name: "big", Action: "create", Text: strings.Repeat("a", MaxRunPackFiles+1)}}}},
 		{"a plan that asks", " --depot web", "its plan asks or refuses, so no card can apply it", &AskPlan{Missing: []string{"group.web-builders.kind: which agent?"}}},
@@ -1802,10 +1802,10 @@ func TestPackApplyDirectoryPathRefusals(t *testing.T) {
 		name, argv, want string
 	}{
 		{"outside every checkout", "pack apply " + outside, outside + " is not inside a registered depot's main checkout of this yard (a worktree of a depot is not its main checkout)"},
-		{"a relative path", "pack apply packs/team", `"packs/team" is no absolute directory: a card names the directory as an absolute path inside a registered depot's main checkout`},
-		{"a URL", "pack apply https://example.com/packs/team/", "pack https://example.com/packs/team/: a pack at a URL is applied pinned: name its digest (--sha256, as yardr pack check https://example.com/packs/team/ prints it)"},
-		{"a URL with a pin", "pack apply https://example.com/packs/team/ --sha256 " + dirPackDigest, "pack https://example.com/packs/team/: no server has registered its fetching of the packs repository on this store"},
-		{"a record", "pack apply oldteam", "pack oldteam: this yard imported it from /elsewhere/oldteam, and a card applies a pack yardr embeds, a directory inside a depot's main checkout, or the packs repository's URL pinned with --sha256"},
+		{"a relative path", "pack apply packs/team", `"packs/team" is no absolute directory: a card names the folder as an absolute path inside a registered depot's main checkout`},
+		{"a URL", "pack apply https://example.com/packs/team/", "https://example.com/packs/team/: a URL is applied pinned: name its digest (--sha256, as yardr pack check https://example.com/packs/team/ prints it)"},
+		{"a URL with a pin", "pack apply https://example.com/packs/team/ --sha256 " + dirPackDigest, "https://example.com/packs/team/: no server has registered its fetching of the yardr-packs repository on this store"},
+		{"a record", "pack apply oldteam", "oldteam: this yard imported it from /elsewhere/oldteam, and a card applies what yardr embeds, a folder inside a depot's main checkout, or a yardr-packs URL pinned with --sha256"},
 		{"an unknown name", "pack apply nosuch", "pack nosuch: yardr embeds no pack of that name: it is the operator's to apply in a terminal (yardr pack check nosuch)"},
 	} {
 		dirCalled = false
@@ -1872,7 +1872,7 @@ func TestPackApplyDirectoryPathRefusals(t *testing.T) {
 	}
 	ask = packAsk()
 	ask.Run.Argv = []string{"pack apply " + filepath.Join(t.TempDir(), "team")}
-	if _, err := plain.AddAsk(plain.ctx, plain.bead, ask, "yardmaster"); err == nil || !strings.Contains(err.Error(), "no server has registered its reading of a directory pack") {
+	if _, err := plain.AddAsk(plain.ctx, plain.bead, ask, "yardmaster"); err == nil || !strings.Contains(err.Error(), "no server has registered its reading of a folder") {
 		t.Errorf("no directory reading: AddAsk = %v", err)
 	}
 }
@@ -2143,7 +2143,7 @@ func TestPackApplyURLStale(t *testing.T) {
 	seq = y.ask(t, ask, "yardmaster")
 	u.readErr = errors.New("pack.yaml: not found: a pack is a directory with a pack.yaml")
 	if _, err := y.ApproveAsk(y.ctx, y.bead, seq, "mckean", true, nil); err == nil ||
-		!strings.Contains(err.Error(), "holds no pack now") || !strings.Contains(err.Error(), "from before that changed") || !strings.Contains(err.Error(), nothingRan) {
+		!strings.Contains(err.Error(), "holds nothing to apply now") || !strings.Contains(err.Error(), "from before that changed") || !strings.Contains(err.Error(), nothingRan) {
 		t.Fatalf("an unreadable origin: ApproveAsk = %v", err)
 	}
 }
@@ -2177,7 +2177,7 @@ func TestPackApplyURLRefusals(t *testing.T) {
 		name, words, want string
 		fetched           bool
 	}{
-		{"no pin", urlPackURL + " --depot web", "a pack at a URL is applied pinned: name its digest (--sha256, as yardr pack check " + urlPackURL + " prints it)", false},
+		{"no pin", urlPackURL + " --depot web", "a URL is applied pinned: name its digest (--sha256, as yardr pack check " + urlPackURL + " prints it)", false},
 		{"a pin that is no digest", urlPackURL + " --depot web --sha256 abc", `"abc": not a digest`, true},
 		{"a pin naming other bytes", urlPackURL + " --depot web --sha256 " + wrong, "the pin is sha256:" + wrong + ", the pack read has sha256:" + urlPackDigest, true},
 		{"another host", "https://evil.example.com/yardr-packs/main/team/ --sha256 " + urlPackDigest, "is not in the packs repository", false},
@@ -2226,7 +2226,7 @@ func TestPackApplyURLRefusals(t *testing.T) {
 	}
 	ask := packAsk()
 	ask.Run.Argv = []string{"pack apply " + urlPackURL + " --sha256 " + urlPackDigest}
-	if _, err := plain.AddAsk(plain.ctx, plain.bead, ask, "yardmaster"); err == nil || !strings.Contains(err.Error(), "no server has registered its fetching of the packs repository") {
+	if _, err := plain.AddAsk(plain.ctx, plain.bead, ask, "yardmaster"); err == nil || !strings.Contains(err.Error(), "no server has registered its fetching of the yardr-packs repository") {
 		t.Errorf("no fetching: AddAsk = %v", err)
 	}
 }

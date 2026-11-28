@@ -99,6 +99,37 @@ func TestDelegatedPackRecordExpires(t *testing.T) {
 	}
 }
 
+// Records kept the kind in Of before the wording change; a later take-back
+// still needs their digest.
+func TestPriorRepoPackMatchesLegacyLabel(t *testing.T) {
+	t.Parallel()
+	s, err := openStore(t, filepath.Join(t.TempDir(), "yard.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close(context.Background()) })
+
+	legacy := &Delegation{ID: 1, State: "done", Of: "pack starter in depot shed", DelegatedBody: DelegatedBody{
+		Pack: "starter", From: "https://repo.example/starter/", Digest: "abc123",
+	}}
+	if err := s.write(func(w *wtx) error { return put(w.Tx, bDelegations, seqKey(legacy.ID), legacy) }); err != nil {
+		t.Fatal(err)
+	}
+	var got *Delegation
+	var body DelegatedBody
+	if err := s.write(func(w *wtx) error {
+		var err error
+		got, body, err = w.priorRepoPack("starter in depot shed")
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if got == nil || got.ID != legacy.ID || body.From != legacy.DelegatedBody.From ||
+		body.Digest != legacy.DelegatedBody.Digest {
+		t.Fatalf("prior repository record = %v, %+v; want legacy record %d and its origin and digest", got, body, legacy.ID)
+	}
+}
+
 // An import record under a started delegated pack record is held in every
 // field but its objects, its time and its actor, the ones no socket caller
 // can set among them (ApprovedBead and ApprovedAsk are json:"-"): a field
@@ -177,7 +208,7 @@ func TestPackObjectHeldHoldsEveryField(t *testing.T) {
 			t.Errorf("an object with %s forged: %v", field.Name, err)
 		}
 	}
-	if err := packObjectHeld(&Delegation{ID: 7}, "starter", group); err == nil || !strings.Contains(err.Error(), "stands on no delegated pack record 7") {
+	if err := packObjectHeld(&Delegation{ID: 7}, "starter", group); err == nil || !strings.Contains(err.Error(), "stands on no delegated record 7") {
 		t.Errorf("an object against a record that holds none: %v", err)
 	}
 

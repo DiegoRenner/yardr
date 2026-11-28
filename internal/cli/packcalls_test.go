@@ -400,7 +400,7 @@ func TestPackApplyOnlyTheOperatorGrantsCalls(t *testing.T) {
 	a := deskYard(t, dir)
 	a.actor = "boss"
 	args := append([]string{"apply", dir, "--depot", "web", "--yes"}, deskFlags...)
-	const refused = "only the operator (me) may record the import of pack desk; this is boss"
+	const refused = "only the operator (me) may record the import of desk; this is boss"
 	for _, flag := range []string{"builders=crm:read", "builders=crm:none"} {
 		out, err := run(t, a.packCmd(), append(args, "--calls", flag)...)
 		if err == nil || !strings.Contains(err.Error(), refused) || !strings.Contains(err.Error(), "applying again records nothing") || strings.Contains(out, "may now call") {

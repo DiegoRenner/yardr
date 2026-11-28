@@ -606,7 +606,7 @@ func (w *wtx) checkDepotPush(gp AskDepotPush, st *depotPushState, asking bool) (
 			localPack = localPack || IsPackHelper(helper, st.src.Helper)
 		}
 		if localPack && len(st.localValues) != 1 {
-			return false, false, fmt.Errorf("depot %s: more than one credential helper line stands in its own git config, so a depot-push card cannot remove only the pack's line", depot)
+			return false, false, fmt.Errorf("depot %s: more than one credential helper line stands in its own git config, so a depot-push card cannot remove only the connector's line", depot)
 		}
 		gitOn = localPack
 	} else {
@@ -617,7 +617,7 @@ func (w *wtx) checkDepotPush(gp AskDepotPush, st *depotPushState, asking bool) (
 		if len(st.helperValues) == 1 && !gitOn {
 			// The helper's value is not repeated: an inline helper may carry
 			// a token, and this text lands in notes, events and logs.
-			return false, false, fmt.Errorf("depot %s: a credential helper already answers for https://%s, and it is not the pack's helper, so a depot-push card writes nothing over it", depot, st.src.Host)
+			return false, false, fmt.Errorf("depot %s: a credential helper already answers for https://%s, and it is not the connector's helper, so a depot-push card writes nothing over it", depot, st.src.Host)
 		}
 	}
 	cmdOn = st.pushSet && st.pushVal == depotPushOnValue
@@ -627,7 +627,7 @@ func (w *wtx) checkDepotPush(gp AskDepotPush, st *depotPushState, asking bool) (
 		}
 	} else {
 		if asking && cmdOn && gitOn {
-			return false, false, fmt.Errorf("depot %s: push to %s is on already (YARDR_PUSH=origin in %s-assembly's cmd and the pack's helper in its git config)", depot, st.src.Host, depot)
+			return false, false, fmt.Errorf("depot %s: push to %s is on already (YARDR_PUSH=origin in %s-assembly's cmd and the connector's helper in its git config)", depot, st.src.Host, depot)
 		}
 	}
 	return cmdOn, gitOn, nil
@@ -679,9 +679,9 @@ func (w *wtx) depotPushCard(bead string, gp AskDepotPush, asking bool) (AskDepot
 			does = append(does, fmt.Sprintf("%s's cmd holds no YARDR_PUSH=origin, so its cmd stands untouched.", groupName))
 		}
 		if gitOn {
-			does = append(does, fmt.Sprintf("takes the pack's helper line for https://%s out of depot %s's own git config with git -C %s config --unset %s; no other depot's config changes.", st.src.Host, gp.Depot, gp.Depot, st.src.HelperKey))
+			does = append(does, fmt.Sprintf("takes the connector's helper line for https://%s out of depot %s's own git config with git -C %s config --unset %s; no other depot's config changes.", st.src.Host, gp.Depot, gp.Depot, st.src.HelperKey))
 		} else {
-			does = append(does, fmt.Sprintf("depot %s's git config holds no pack helper line for https://%s, so its config stands untouched.", gp.Depot, st.src.Host))
+			does = append(does, fmt.Sprintf("depot %s's git config holds no connector helper line for https://%s, so its config stands untouched.", gp.Depot, st.src.Host))
 		}
 		does = append(does, "landings of the depot then land here and push nowhere.")
 		return AskDepotPush{Depot: gp.Depot, Off: true, Does: does,
@@ -697,9 +697,9 @@ func (w *wtx) depotPushCard(bead string, gp AskDepotPush, asking bool) (AskDepot
 		does = append(does, fmt.Sprintf("adds YARDR_PUSH=origin at the front of %s's cmd, before its assignments and its command; the rest of the cmd stands untouched, YARDR_LAND as it was.", groupName))
 	}
 	if gitOn {
-		does = append(does, fmt.Sprintf("the pack's helper already answers for https://%s in depot %s's git config with the source's token, so its config stands untouched: the helper is verified and nothing is written.", st.src.Host, gp.Depot))
+		does = append(does, fmt.Sprintf("the connector's helper already answers for https://%s in depot %s's git config with the source's token, so its config stands untouched: the helper is verified and nothing is written.", st.src.Host, gp.Depot))
 	} else {
-		does = append(does, fmt.Sprintf("points depot %s's own git at the pack's credential helper for https://%s alone; no other depot's config changes, and the config holds the helper's path alone, no token.", gp.Depot, st.src.Host))
+		does = append(does, fmt.Sprintf("points depot %s's own git at the connector's credential helper for https://%s alone; no other depot's config changes, and the config holds the helper's path alone, no token.", gp.Depot, st.src.Host))
 	}
 	does = append(does, "nothing here runs git push: the assembly pushes at landing, as it does on any yard.")
 	return AskDepotPush{Depot: gp.Depot, Does: does,

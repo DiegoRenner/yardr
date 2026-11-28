@@ -932,7 +932,7 @@ func TestSetupAskReadsAnAppliedPackOnlyWhereNoneIsEmbedded(t *testing.T) {
 		t.Fatalf("the applied reader's refusal = %v after %d reads of the directory, want it to stand after a read more", err, asked)
 	}
 	y.Store.SetAppliedPackReader(nil)
-	if _, err := y.AddAsk(y.ctx, y.bead, setupAsk(), "yardmaster"); err == nil || !strings.Contains(err.Error(), "embeds no pack of that name") {
+	if _, err := y.AddAsk(y.ctx, y.bead, setupAsk(), "yardmaster"); err == nil || !strings.Contains(err.Error(), "embeds nothing of that name") {
 		t.Fatalf("a store with no applied reader = %v, want the embedded reading's refusal", err)
 	}
 }

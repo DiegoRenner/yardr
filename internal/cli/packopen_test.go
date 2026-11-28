@@ -559,7 +559,7 @@ func TestPackApplyOnlyTheOperatorGrants(t *testing.T) {
 	a.actor = "boss"
 	args := append([]string{"apply", dir, "--depot", "web", "--yes"}, starterFlags...)
 	const says = "crew member boss was not let open threads in linear: only the operator (me) may grant that, and this is boss."
-	const refused = "only the operator (me) may record the import of pack starter; this is boss"
+	const refused = "only the operator (me) may record the import of starter; this is boss"
 
 	setInteractive(t, false)
 	out, err := run(t, a.packCmd(), append(args, "--open-threads", "yardmaster=linear")...)

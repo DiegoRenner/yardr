@@ -26,7 +26,7 @@ import (
 )
 
 // packInstallUse is how a refusal names the pack install a run ask takes.
-const packInstallUse = "yardr pack install <pack>"
+const packInstallUse = "yardr pack install <name>"
 
 // packInstallDescription is the command's Short in internal/cli, checked
 // there so the card keeps the help the person would see at a terminal.
@@ -49,7 +49,7 @@ func init() {
 // parsePackInstall reads the words of pack install <pack>: one pack.
 func parsePackInstall(rest []string) ([]string, error) {
 	if len(rest) != 1 {
-		return nil, fmt.Errorf("--run takes %s: one pack, not %d words", packInstallUse, len(rest))
+		return nil, fmt.Errorf("--run takes %s: one name, not %d words", packInstallUse, len(rest))
 	}
 	return []string{rest[0]}, nil
 }
@@ -59,7 +59,7 @@ func parsePackInstall(rest []string) ([]string, error) {
 // where the server registered its reading of the packs.
 func checkPackInstall(ctx context.Context, w *wtx, argv []string, actor string) error {
 	if w.packReaderOf() == nil {
-		return fmt.Errorf("pack %s: no server has registered its reading of the packs yardr embeds on this store, so no card can be written from the binary that runs the yard: a pack is proposed from a yard its server runs", argv[2])
+		return fmt.Errorf("%s: no server has registered its reading of what yardr embeds on this store, so no card can be written from the binary that runs the yard: a card is proposed from a yard its server runs", argv[2])
 	}
 	return w.may(ctx, actor, ActApplyPack, Object{Kind: KindPack, Name: argv[2], Ask: Askable})
 }
@@ -99,7 +99,7 @@ func (w *wtx) packInstallNeeds(pack string) (*PackReading, []AskSource, []resolv
 		return nil, nil, nil, err
 	}
 	if reading == nil || reading.Name != pack {
-		return nil, nil, nil, fmt.Errorf("pack %s: the server's reading named another pack: nothing was stored", pack)
+		return nil, nil, nil, fmt.Errorf("%s: the server's reading named another: nothing was stored", pack)
 	}
 	carried := make([]AskSource, 0, len(reading.Sources))
 	decls := map[string]*source.Declaration{}

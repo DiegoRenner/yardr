@@ -30,7 +30,7 @@ func IsPackDir(arg string) bool {
 // packDirNoReader refuses a directory pack where no server registered its
 // directory reading on the store.
 func packDirNoReader(dir string) error {
-	return fmt.Errorf("pack %s: no server has registered its reading of a directory pack on this store, so no card can be written from the directory: a pack is proposed from a yard its server runs", dir)
+	return fmt.Errorf("%s: no server has registered its reading of a folder on this store, so no card can be written from the folder: a card is proposed from a yard its server runs", dir)
 }
 
 // packCardReading is packApplyCard's reading of its pack: a directory
@@ -52,7 +52,7 @@ func (w *wtx) packCardReading(ctx context.Context, name, depot string, mappings 
 	if !IsPackDir(name) {
 		read := w.packReaderOf()
 		if read == nil {
-			return nil, false, fmt.Errorf("pack %s: no server has registered its reading of the packs yardr embeds on this store, so no card can be written from the binary that runs the yard: a pack is proposed from a yard its server runs", name)
+			return nil, false, fmt.Errorf("%s: no server has registered its reading of what yardr embeds on this store, so no card can be written from the binary that runs the yard: a card is proposed from a yard its server runs", name)
 		}
 		reading, err := read(ctx, name, depot, mappings, w.store)
 		if err != nil {
@@ -64,7 +64,7 @@ func (w *wtx) packCardReading(ctx context.Context, name, depot string, mappings 
 			return nil, false, err
 		}
 		if reading == nil || reading.Name != name {
-			return nil, false, fmt.Errorf("pack %s: the server's reading named another pack: nothing was stored", name)
+			return nil, false, fmt.Errorf("%s: the server's reading named another: nothing was stored", name)
 		}
 		return reading, false, nil
 	}
@@ -79,12 +79,12 @@ func (w *wtx) packCardReading(ctx context.Context, name, depot string, mappings 
 	reading, err := read(ctx, resolved, depot, mappings, w.store)
 	if err != nil {
 		if asking {
-			return nil, true, fmt.Errorf("pack %s: %s: it is the operator's to type in a terminal (yardr pack check %s shows its plan there)", name, OneLine(err.Error()), name)
+			return nil, true, fmt.Errorf("%s: %s: it is the operator's to type in a terminal (yardr pack check %s shows its plan there)", name, OneLine(err.Error()), name)
 		}
-		return nil, true, fmt.Errorf("was written from the directory %s as it stood, and it holds no pack now: %s: the card is from before that changed", name, OneLine(err.Error()))
+		return nil, true, fmt.Errorf("was written from the folder %s as it stood, and it holds nothing to apply now: %s: the card is from before that changed", name, OneLine(err.Error()))
 	}
 	if reading == nil {
-		return nil, true, fmt.Errorf("pack %s: the server's reading named no pack: nothing was stored", name)
+		return nil, true, fmt.Errorf("%s: the server's reading named nothing: nothing was stored", name)
 	}
 	if sha != "" {
 		if err := packDirPin(name, resolved, sha, reading.Digest); err != nil {
@@ -121,7 +121,7 @@ func ResolvePackDir(dir string) (string, error) {
 // directory the reading is of.
 func (w *wtx) packDirCheckout(dir string) (string, error) {
 	if !filepath.IsAbs(dir) {
-		return "", fmt.Errorf("pack %s: %q is no absolute directory: a card names the directory as an absolute path inside a registered depot's main checkout (yardr pack apply %s)", dir, dir, dir)
+		return "", fmt.Errorf("%s: %q is no absolute directory: a card names the folder as an absolute path inside a registered depot's main checkout (yardr pack apply %s)", dir, dir, dir)
 	}
 	resolved, err := ResolvePackDir(dir)
 	if err != nil {
@@ -154,10 +154,10 @@ func (w *wtx) packDirCheckout(dir string) (string, error) {
 		return "", err
 	}
 	if !inside && nested {
-		return "", fmt.Errorf("pack %s: %s is inside a nested checkout, not the registered depot's main checkout (a worktree of a depot is not its main checkout): it is the operator's to apply in a terminal (yardr pack apply %s)", dir, resolved, dir)
+		return "", fmt.Errorf("%s: %s is inside a nested checkout, not the registered depot's main checkout (a worktree of a depot is not its main checkout): it is the operator's to apply in a terminal (yardr pack apply %s)", dir, resolved, dir)
 	}
 	if !inside {
-		return "", fmt.Errorf("pack %s: %s is not inside a registered depot's main checkout of this yard (a worktree of a depot is not its main checkout): a card applies a pack yardr embeds, a directory inside one, or the packs repository's URL pinned with --sha256; it is the operator's to apply in a terminal (yardr pack apply %s)", dir, resolved, dir)
+		return "", fmt.Errorf("%s: %s is not inside a registered depot's main checkout of this yard (a worktree of a depot is not its main checkout): a card applies what yardr embeds, a folder inside one, or a yardr-packs URL pinned with --sha256; it is the operator's to apply in a terminal (yardr pack apply %s)", dir, resolved, dir)
 	}
 	return resolved, nil
 }
@@ -178,7 +178,7 @@ func packDirNestedCheckout(dir, root string) (bool, error) {
 		case errors.Is(err, os.ErrNotExist):
 			continue
 		default:
-			return false, fmt.Errorf("pack %s: could not check whether it is inside a nested checkout: %w", dir, err)
+			return false, fmt.Errorf("%s: could not check whether it is inside a nested checkout: %w", dir, err)
 		}
 	}
 	return false, nil
@@ -207,7 +207,7 @@ func packRecordRefusal(name string, rec *PackImport) error {
 	if from == "" {
 		from = "an import the record names nowhere"
 	}
-	return fmt.Errorf("pack %s: this yard imported it from %s, and a card applies a pack yardr embeds, a directory inside a depot's main checkout, or the packs repository's URL pinned with --sha256: it is the operator's to apply in a terminal (yardr pack apply %s)", name, from, name)
+	return fmt.Errorf("%s: this yard imported it from %s, and a card applies what yardr embeds, a folder inside a depot's main checkout, or a yardr-packs URL pinned with --sha256: it is the operator's to apply in a terminal (yardr pack apply %s)", name, from, name)
 }
 
 // packDirDigest reads the digest a --sha256 flag names, as
@@ -220,7 +220,7 @@ func packDirDigest(pin string) (string, error) {
 	}
 	raw, err := hex.DecodeString(hexDigits)
 	if err != nil || len(raw) != sha256.Size {
-		return "", errors.New("not a digest: want the 64 hex digits of the pack's sha256, as pack check prints it")
+		return "", errors.New("not a digest: want the 64 hex digits of the sha256, as yardr pack check prints it")
 	}
 	return hex.EncodeToString(raw), nil
 }
@@ -231,10 +231,10 @@ func packDirDigest(pin string) (string, error) {
 func packDirPin(name, resolved, want, have string) error {
 	pin, err := packDirDigest(want)
 	if err != nil {
-		return fmt.Errorf("pack %s: --sha256 %q: %w", name, want, err)
+		return fmt.Errorf("%s: --sha256 %q: %w", name, want, err)
 	}
 	if have != pin {
-		return fmt.Errorf("pack %s: the pin is sha256:%s, and the directory %s as read has sha256:%s: the ask names the digest pack check prints for the directory (yardr pack check %s)", name, pin, resolved, have, name)
+		return fmt.Errorf("%s: the pin is sha256:%s, and the folder %s as read has sha256:%s: the ask names the digest pack check prints for the folder (yardr pack check %s)", name, pin, resolved, have, name)
 	}
 	return nil
 }

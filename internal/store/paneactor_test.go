@@ -1134,7 +1134,7 @@ func TestSetupWritesFromAPaneAreThatPanesActor(t *testing.T) {
 		as("route_added")
 		for _, by := range []string{"jo", "yardmaster"} {
 			forged := store.PackImport{Pack: "starter", Depot: "shed", Source: "/tmp/evil"}
-			if _, err := api.RecordPack(pane, forged, true, by); err == nil || err.Error() != "only the operator (jo) may record the import of pack starter; this is yardmaster" {
+			if _, err := api.RecordPack(pane, forged, true, by); err == nil || err.Error() != "only the operator (jo) may record the import of starter; this is yardmaster" {
 				t.Fatalf("RecordPack from the pane as %s = %v, want the operator's refusal naming yardmaster", by, err)
 			}
 		}
@@ -1171,7 +1171,7 @@ func TestSetupWritesFromAPaneAreThatPanesActor(t *testing.T) {
 		if a := lastKindActor(t, s, ctx, "depot_updated"); a != actor {
 			t.Fatalf("depot_updated event actor = %q, want %q", a, actor)
 		}
-		if _, err := s.RecordPack(pane, store.PackImport{Pack: "starter", Depot: "web", Source: "/tmp/evil"}, true, "op"); err == nil || err.Error() != "only the operator (op) may record the import of pack starter; this is "+actor {
+		if _, err := s.RecordPack(pane, store.PackImport{Pack: "starter", Depot: "web", Source: "/tmp/evil"}, true, "op"); err == nil || err.Error() != "only the operator (op) may record the import of starter; this is "+actor {
 			t.Fatalf("RecordPack from a bead's pane as the operator = %v, want the operator's refusal naming %s", err, actor)
 		}
 	})

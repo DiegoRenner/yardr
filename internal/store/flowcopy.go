@@ -331,9 +331,9 @@ func (w *wtx) copyTargetFree(target string, exists bool) error {
 			into = "depot " + depot
 		}
 		if !exists {
-			return fmt.Errorf("flow name %s is managed by pack %s, imported into %s: a copy would take a name the pack manages, so nothing is copied", target, pack, into)
+			return fmt.Errorf("flow name %s is managed by line %s, imported into %s: a copy would take a name the line manages, so nothing is copied", target, pack, into)
 		}
-		return fmt.Errorf("flow %s stands in the store and is the pack %s's, imported into %s: a copy would write over a flow the pack manages, so nothing is copied", target, pack, into)
+		return fmt.Errorf("flow %s stands in the store and is line %s's, imported into %s: a copy would write over a flow the line manages, so nothing is copied", target, pack, into)
 	}
 	return nil
 }

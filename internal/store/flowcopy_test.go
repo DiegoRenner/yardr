@@ -570,7 +570,7 @@ func TestCopyRepoFlowsAfterSwitchingBackReplacesTheEarlierCopy(t *testing.T) {
 	if _, err := y.RecordPack(y.ctx, PackImport{Pack: "starter", Depot: "web", Objects: []PackObject{{Kind: "flow", Name: "web.default"}}}, true, "mckean"); err != nil {
 		t.Fatal(err)
 	}
-	y.copyRefused(t, "web", "mckean", "flow web.default stands in the store and is the pack starter's, imported into depot web")
+	y.copyRefused(t, "web", "mckean", "flow web.default stands in the store and is line starter's, imported into depot web")
 }
 
 // foldsCase says whether the file system of dir takes Probe and probe for one

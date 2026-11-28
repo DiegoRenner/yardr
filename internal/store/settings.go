@@ -193,7 +193,7 @@ var partyName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/-]*$`)
 // KnownSettings are the yard's settings. A key that is not here is read by
 // nothing, and SetSetting refuses it.
 var KnownSettings = append([]Setting{
-	{Key: OperatorSetting, Help: "who the role prompts name, the person agents bring decisions to (a pack's roles are installed naming them); default: your login name",
+	{Key: OperatorSetting, Help: "who the role prompts name, the person agents bring decisions to (a line's roles are installed naming them); default: your login name",
 		Check: func(string) error { return nil }},
 	{Key: YardmasterSetting, Help: "the yardmaster crew member's name, whom the role prompts tell agents to mail, and who may shape the yard beside the operator: restart, enable and remove crew members, and remove groups, flows and routes", Default: "yardmaster",
 		Check: func(v string) error {
@@ -226,8 +226,8 @@ var KnownSettings = append([]Setting{
 		}},
 	{Key: DefaultKindSetting, Help: "the agent kind of herdr groups and crew members whose config names none", Default: "claude",
 		Catalogued: checkDefaultKind},
-	{Key: DefaultPackSetting, Help: "the pack a depot is set up from when yardr depot init names none, and the pack yardr init takes the yardmaster's role from: " +
-		"a pack's name (one the yard has imported, or one yardr carries), its directory, absolute, or a pack's URL; default: starter, and dir for a directory depot",
+	{Key: DefaultPackSetting, Help: "the line a depot is set up from when yardr depot init names none, and the line yardr init takes the yardmaster's role from: " +
+		"a line's name (one the yard has imported, or one yardr carries), its folder, absolute, or a line's URL; default: starter, and dir for a directory depot",
 		Default: "starter", Check: checkDefaultPack},
 	{Key: PermissionsPresetSetting, Help: "the permission preset new agents run with, named as yardr init --permissions names it for the yard's harness: " +
 		"a yard made with one gives each new agent that preset's flags for its kind instead of the kind's unattended flags; unset, new agents get the unattended flags. " +
@@ -624,7 +624,7 @@ func checkDefaultPack(v string) error {
 	}
 	if !strings.ContainsRune(v, filepath.Separator) && !strings.Contains(v, "/") && v != "." && v != ".." {
 		if !partyName.MatchString(v) {
-			return fmt.Errorf("%s %q: a pack's name, or its directory as an absolute path", DefaultPackSetting, v)
+			return fmt.Errorf("%s %q: a line's name, or its directory as an absolute path", DefaultPackSetting, v)
 		}
 		return nil
 	}
@@ -632,7 +632,7 @@ func checkDefaultPack(v string) error {
 		return fmt.Errorf("%s %q: a directory is given as an absolute path, since the setting is read wherever yardr depot init is run", DefaultPackSetting, v)
 	}
 	if _, err := os.Stat(filepath.Join(v, packFile)); err != nil {
-		return fmt.Errorf("%s %q: no pack there: %w", DefaultPackSetting, v, err)
+		return fmt.Errorf("%s %q: no line there: %w", DefaultPackSetting, v, err)
 	}
 	return nil
 }
@@ -915,7 +915,7 @@ func upgradeFromTellable(tx *bolt.Tx) error {
 	}
 	if u.Notify == "" {
 		return fmt.Errorf("%s: the operator %s names no notify source, and a failed install is told outside the yard: "+
-			"name one first (yardr pack apply pushover --source-env pushover=<file> --notify %s=pushover,<file>, or the telegram pack the same way)",
+			"name one first (yardr pack apply pushover --source-env pushover=<file> --notify %s=pushover,<file>, or the telegram connector the same way)",
 			UpgradeFromSetting, operator, operator)
 	}
 	return nil

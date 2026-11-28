@@ -277,7 +277,7 @@ func TestApplySubscribingTheInvokerItselfPassesUnrecorded(t *testing.T) {
 	plan := build(t, st, load(t, starter), o)
 	seedGroups(t, st, plan, answered(t, plan, answers))
 	res, err := pack.Apply(ctx, st, plan, pack.ApplyOptions{Answers: answered(t, plan, answers), Actor: "boss"})
-	if err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of pack starter; this is boss") ||
+	if err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of starter; this is boss") ||
 		!strings.Contains(err.Error(), "applying again records nothing") ||
 		!strings.Contains(err.Error(), "yardr bead ask --new - with Q: Apply line starter to depot web?, C: the operator must approve the line's import and R: pack apply starter --depot web on stdin") {
 		t.Fatalf("apply as boss = %+v, %v; want the import written and the record refused with the run card", res, err)
@@ -296,7 +296,7 @@ func TestApplySubscribingTheInvokerItselfPassesUnrecorded(t *testing.T) {
 	// who writes one of its own, to have the yard's flow read as what an
 	// import wrote, is refused as the operator's gate refuses the import.
 	forged := store.PackImport{Pack: "starter", Depot: "web", Objects: []store.PackObject{{Kind: "flow", Name: "starter.default", SHA256: strings.Repeat("0", 64)}}}
-	if _, err := st.RecordPack(ctx, forged, true, "boss"); err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of pack starter; this is boss") {
+	if _, err := st.RecordPack(ctx, forged, true, "boss"); err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of starter; this is boss") {
 		t.Fatalf("a crew member's record of a flow digest = %v", err)
 	}
 	if recs, _ := st.Packs(ctx); len(recs) != 0 {
@@ -1161,7 +1161,7 @@ func TestApplyMeetsTheStoresConfigCheck(t *testing.T) {
 
 	plan = build(t, st, load(t, starter), o)
 	res, err := pack.Apply(ctx, st, plan, pack.ApplyOptions{Answers: answered(t, plan, nil), Actor: "yardmaster"})
-	if err == nil || !strings.Contains(err.Error(), "may record the import of pack starter") ||
+	if err == nil || !strings.Contains(err.Error(), "may record the import of starter") ||
 		!strings.Contains(err.Error(), "applying again records nothing") {
 		t.Fatalf("the import as yardmaster = %+v, %v; want it written and the record refused", res, err)
 	}

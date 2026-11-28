@@ -550,12 +550,12 @@ func (w *wtx) checkCarrySource(carried AskSource, seenFingerprint string, snap C
 		// Not the pack's text yet: either the card's standing, whose
 		// copies a hand moved, or a third declaration under the name.
 		if moved := inventoryMoved(carried.Inventory, inv); moved != "" {
-			return "", fmt.Errorf("the source %s stands with another declaration than the pack's, and %s since the card was written", name, moved)
+			return "", fmt.Errorf("the source %s stands with another declaration than the approved one, and %s since the card was written", name, moved)
 		}
-		return "", fmt.Errorf("the source %s stands with another declaration than the one approved: neither the card's nor the pack's text", name)
+		return "", fmt.Errorf("the source %s stands with another declaration than the one approved: neither the card's nor the approved text", name)
 	}
 	if src.EnvFile != snap.EnvFile || src.MintCommand != snap.MintCommand {
-		return "", fmt.Errorf("the source %s stands with its credential set since the approval (env_file %q, mint_command %q): neither as the card recorded it nor as the pack left it", name, src.EnvFile, src.MintCommand)
+		return "", fmt.Errorf("the source %s stands with its credential set since the approval (env_file %q, mint_command %q): neither as the card recorded it nor as the approval left it", name, src.EnvFile, src.MintCommand)
 	}
 	oldByPath := map[string]AskInventory{}
 	for _, e := range carried.Inventory {
@@ -573,9 +573,9 @@ func (w *wtx) checkCarrySource(carried AskSource, seenFingerprint string, snap C
 			continue
 		}
 		if _, ok := oldByPath[e.Path]; ok {
-			return "", fmt.Errorf("the command copy %s of the source %s stands at sha256 %s, mode %s: neither the card's old standing nor the pack's new one", e.Path, name, e.SHA256, e.Mode)
+			return "", fmt.Errorf("the command copy %s of the source %s stands at sha256 %s, mode %s: neither the card's old standing nor the approved new one", e.Path, name, e.SHA256, e.Mode)
 		}
-		return "", fmt.Errorf("the command copy %s of the source %s stands since the card was written: neither the card's nor the pack's", e.Path, name)
+		return "", fmt.Errorf("the command copy %s of the source %s stands since the card was written: neither the card's nor the approved one", e.Path, name)
 	}
 	return CarryStored, nil
 }

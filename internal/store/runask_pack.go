@@ -102,7 +102,7 @@ func checkPackApply(ctx context.Context, w *wtx, run AskRun, actor string) error
 			return packDirNoReader(run.Argv[2])
 		}
 	} else if w.packReaderOf() == nil {
-		return fmt.Errorf("pack %s: no server has registered its reading of the packs yardr embeds on this store, so no card can be written from the binary that runs the yard: a pack is proposed from a yard its server runs", run.Argv[2])
+		return fmt.Errorf("%s: no server has registered its reading of what yardr embeds on this store, so no card can be written from the binary that runs the yard: a card is proposed from a yard its server runs", run.Argv[2])
 	}
 	return w.may(ctx, actor, ActApplyPack, Object{Kind: KindPack, Name: run.Argv[2], Ask: Askable})
 }
@@ -340,7 +340,7 @@ func (w *wtx) packApplyCard(run AskRun, asking bool) (AskRun, error) {
 		// the approval is the gate. What the store holds to here is that
 		// the depot stands; one that holds the pack reads as a re-apply.
 		if w.Bucket(bDepots).Get([]byte(depot)) == nil {
-			return AskRun{}, fmt.Errorf("pack %s: depot %s: %w", name, depot, ErrNotFound)
+			return AskRun{}, fmt.Errorf("%s: depot %s: %w", name, depot, ErrNotFound)
 		}
 	}
 	reading, dirForm, err := w.packCardReading(WithPackReplace(context.Background(), replace), name, depot, mappings, sha, asking)

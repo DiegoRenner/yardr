@@ -25,7 +25,7 @@ func IsPackURL(s string) bool {
 // packURLNoFetcher refuses a pack of the packs repository where no
 // server registered its fetching of it on the store.
 func packURLNoFetcher(url string) error {
-	return fmt.Errorf("pack %s: no server has registered its fetching of the packs repository on this store, so no card can be written from what it serves: a pack is proposed from a yard its server runs", url)
+	return fmt.Errorf("%s: no server has registered its fetching of the yardr-packs repository on this store, so no card can be written from what it serves: a card is proposed from a yard its server runs", url)
 }
 
 type urlPackKey struct{}
@@ -77,12 +77,12 @@ func (w *wtx) packURLCardReading(ctx context.Context, url, depot string, mapping
 	reading, err := read(ctx, "", depot, mappings, w.store)
 	if err != nil {
 		if asking {
-			return nil, fmt.Errorf("pack %s: %s: it is the operator's to type in a terminal (yardr pack check %s shows its plan there)", url, OneLine(err.Error()), url)
+			return nil, fmt.Errorf("%s: %s: it is the operator's to type in a terminal (yardr pack check %s shows its plan there)", url, OneLine(err.Error()), url)
 		}
-		return nil, fmt.Errorf("was written from the pack at %s as it stood, and it holds no pack now: %s: the card is from before that changed", url, OneLine(err.Error()))
+		return nil, fmt.Errorf("was written from the URL %s as it stood, and it holds nothing to apply now: %s: the card is from before that changed", url, OneLine(err.Error()))
 	}
 	if reading == nil {
-		return nil, fmt.Errorf("pack %s: the server's reading named no pack: nothing was stored", url)
+		return nil, fmt.Errorf("%s: the server's reading named nothing: nothing was stored", url)
 	}
 	return reading, nil
 }
