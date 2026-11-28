@@ -166,7 +166,7 @@ func (w *wtx) validateSetupApproval(ctx context.Context, id string, seq uint64, 
 	case r.AskErr != nil:
 		return nil, r.AskErr
 	case r.Ask.Setup == nil:
-		return nil, fmt.Errorf("ask %d sets up no pack: a preset pick with the account settles a setup ask alone", seq)
+		return nil, fmt.Errorf("ask %d sets up no connector: a preset pick with the account settles a setup ask alone", seq)
 	case r.State == AskDeclined:
 		return nil, fmt.Errorf("ask %d was declined: %s", seq, declinedLine(*r.Current))
 	case r.State == AskTakenBack:

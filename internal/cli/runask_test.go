@@ -1033,7 +1033,7 @@ func TestRunListIsTheCLIs(t *testing.T) {
 						description = asked.Ask.Run.Description
 					}
 				}
-				if description != "Import a pack into the yard: set the yard to what the pack says" {
+				if description != "Import a connector into the yard: set the yard to what it says" {
 					t.Errorf("%s card description %q, want the yard wording for a kind-source pack", use, description)
 				}
 				done, err := approved.st.ApproveAsk(ctx, ab.ID, seq, "jo", false, nil)
@@ -2557,7 +2557,7 @@ func TestBeadAskRunPackApply(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"the yard says: pack telegram (embedded in yardr test), of kind source, into the yard: it adds 1 source",
+		"the yard says: connector telegram (embedded in yardr test), into the yard: it adds 1 source",
 		"the yard says: source phone: its calls go to https://phone.example.com/v1",
 		"the declaration of source phone, whole as carried:",
 		"the operator can take it back: yardr source rm phone",
@@ -2625,7 +2625,7 @@ func TestBeadAskRunPackApply(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"pack team (directory " + resolved + " in yardr test), of kind git, into depot site",
+		"line team (directory " + resolved + " in yardr test), of kind git, into depot site",
 		"digest sha256:" + teamDigest,
 	} {
 		if !strings.Contains(shown, want) {
@@ -2662,7 +2662,7 @@ func TestBeadAskRunPackApply(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"pack phone (" + repoURL + "), digest sha256:" + repoDigest + ", of kind source",
+		"connector phone (" + repoURL + "), digest sha256:" + repoDigest + ", into the yard",
 		"source phone: its calls go to https://phone.example.com/v1",
 	} {
 		if !strings.Contains(shown, want) {

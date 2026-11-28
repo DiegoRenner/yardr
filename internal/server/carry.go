@@ -454,10 +454,10 @@ func (c *carrier) carryPackApply(ctx context.Context, rec *store.Carry, run *sto
 	if reading.Name != run.Pack.Name || reading.Kind != run.Pack.Kind ||
 		store.LabelWithoutBuild(reading.Label, reading.Build) != store.LabelWithoutBuild(run.Pack.Label, cardedBuild) ||
 		!sameSources(reading.Sources, run.Carried) {
-		return nil, nil, staleWords(store.CardedUnder(rec.Ask, cardedBuild, reading.Build)+", whose pack differs", terminal)
+		return nil, nil, staleWords(fmt.Sprintf("%s, whose %s differs", store.CardedUnder(rec.Ask, cardedBuild, reading.Build), pack.Noun(run.Pack.Kind, false)), terminal)
 	}
 	if reading.Depot != depot {
-		return nil, nil, staleWords(fmt.Sprintf("pack %s would now be re-applied to depot %s, not %s", name, reading.Depot, depot), terminal)
+		return nil, nil, staleWords(fmt.Sprintf("line %s would now be re-applied to depot %s, not %s", name, reading.Depot, depot), terminal)
 	}
 	p, sub := applied, fs.FS(nil)
 	var urlPack *pack.Pack
@@ -570,7 +570,7 @@ func (c *carrier) carryPackApply(ctx context.Context, rec *store.Carry, run *sto
 			return nil, nil, failWords(fmt.Sprintf("source %s does not stand after the import: %v", carried.Name, err), terminal)
 		}
 		if src.Text != carried.Text {
-			return nil, nil, failWords(fmt.Sprintf("source %s stands with another declaration than the pack's after the import", carried.Name), terminal)
+			return nil, nil, failWords(fmt.Sprintf("source %s stands with another declaration than the %s's after the import", carried.Name, pack.Noun(run.Pack.Kind, false)), terminal)
 		}
 		if failure := verifyCarried(c.home, carried); failure != "" {
 			return nil, nil, failWords(failure, terminal)
@@ -818,15 +818,15 @@ func packResult(res *pack.Result, plan *pack.Plan) string {
 func packResultLines(res *pack.Result, plan *pack.Plan, owedCredential bool) []string {
 	var lines []string
 	if res.Wrote() {
-		line := fmt.Sprintf("applied pack %s to %s: %d created, %d changed, %d unchanged", res.Pack, inDepot(res.Depot), res.Created, res.Changed, res.Unchanged)
+		line := fmt.Sprintf("applied %s %s to %s: %d created, %d changed, %d unchanged", plan.Noun(), res.Pack, inDepot(res.Depot), res.Created, res.Changed, res.Unchanged)
 		if res.Differs > 0 {
 			line += fmt.Sprintf(", %d differ", res.Differs)
 		}
 		lines = append(lines, line)
 	} else if res.Differs > 0 {
-		lines = append(lines, fmt.Sprintf("pack %s is applied to %s: nothing written; %d differ and are left as the yard has them", res.Pack, inDepot(res.Depot), res.Differs))
+		lines = append(lines, fmt.Sprintf("%s %s is applied to %s: nothing written; %d differ and are left as the yard has them", plan.Noun(), res.Pack, inDepot(res.Depot), res.Differs))
 	} else {
-		lines = append(lines, fmt.Sprintf("pack %s is already applied to %s: nothing changed", res.Pack, inDepot(res.Depot)))
+		lines = append(lines, fmt.Sprintf("%s %s is already applied to %s: nothing changed", plan.Noun(), res.Pack, inDepot(res.Depot)))
 	}
 	for _, d := range plan.Declared {
 		lines = append(lines, fmt.Sprintf("declared source %s: %s", d.Source, d.Action))

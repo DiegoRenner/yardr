@@ -103,8 +103,8 @@ func TestCarrySetupGoogleMail(t *testing.T) {
 	}
 	lines := resolvedLines(t, st, bead, seq)
 	for _, want := range []string{
-		"approved, ran: setup of pack google-mail, preset read to crew yardmaster; gave GOOGLE_ACCOUNT",
-		"applied pack google-mail to the yard",
+		"approved, ran: setup of connector google-mail, preset read to crew yardmaster; gave GOOGLE_ACCOUNT",
+		"applied connector google-mail to the yard",
 		"declared source google-mail",
 		"the account GOOGLE_ACCOUNT is set in " + envFile,
 		"may call google-mail",
@@ -227,7 +227,7 @@ calls:
 	}
 	rec.Host = "user@evil.example"
 	_, failure = c.carrySetupHost(ctx, rec, setup)
-	for _, want := range []string{"pack widget is applied, but the host of source widget was not set", "has a user or password in it", "yardr source set widget host=user@evil.example"} {
+	for _, want := range []string{"connector widget is applied, but the host of source widget was not set", "has a user or password in it", "yardr source set widget host=user@evil.example"} {
 		if !strings.Contains(failure, want) {
 			t.Fatalf("the failure lacks %q: %s", want, failure)
 		}
@@ -530,7 +530,7 @@ func TestCarrySetupApplyFailureStopsRest(t *testing.T) {
 	if grants, err := st.SourceGrants(ctx, "google-mail"); err != nil || len(grants) != 0 {
 		t.Fatalf("a failed apply granted: %+v, %v", grants, err)
 	}
-	if lines := resolvedLines(t, st, bead, seq); !strings.Contains(lines, "approved, failed: setup of pack google-mail, preset read to crew yardmaster; gave GOOGLE_ACCOUNT") {
+	if lines := resolvedLines(t, st, bead, seq); !strings.Contains(lines, "approved, failed: setup of connector google-mail, preset read to crew yardmaster; gave GOOGLE_ACCOUNT") {
 		t.Fatalf("the failed card reads:\n%s", lines)
 	}
 }
@@ -561,7 +561,7 @@ func TestCarrySetupAccountFailureStopsGrants(t *testing.T) {
 
 	rec := carryState(t, st, bead, seq)
 	for _, want := range []string{
-		"pack google-mail is applied",
+		"connector google-mail is applied",
 		"yardr source key google-mail GOOGLE_ACCOUNT",
 		"yardr source grant google-mail read --crew yardmaster",
 	} {
@@ -594,7 +594,7 @@ func TestCarrySetupGrantsFailureStopsRest(t *testing.T) {
 
 	rec := carryState(t, st, bead, seq)
 	for _, want := range []string{
-		"pack google-mail is applied and the account GOOGLE_ACCOUNT is set in",
+		"connector google-mail is applied and the account GOOGLE_ACCOUNT is set in",
 		"builders",
 		"yardr source grant google-mail read --group builders",
 		"yardr source grant google-mail read --crew yardmaster",
@@ -659,7 +659,7 @@ func TestCarrySetupLostValuesFailsAskedAgain(t *testing.T) {
 
 	rec := carryState(t, st, bead, seq)
 	for _, want := range []string{
-		"pack google-mail is applied",
+		"connector google-mail is applied",
 		"Ask for it again",
 		"GOOGLE_ACCOUNT",
 		"--secret google-mail",

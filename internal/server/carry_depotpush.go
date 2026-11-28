@@ -166,7 +166,7 @@ func (c *carrier) carryDepotPush(ctx context.Context, rec *store.Carry) (string,
 				return "", pushFail("the pack's helper still stands in depot %s's git config", depotName)
 			}
 		}
-		return fmt.Sprintf("push to %s is off for depot %s: YARDR_PUSH is out of %s's cmd and the pack's helper line is out of its git config", ps.Host, depotName, groupName), ""
+		return fmt.Sprintf("push to %s is off for depot %s: YARDR_PUSH is out of %s's cmd and the connector's helper line is out of its git config", ps.Host, depotName, groupName), ""
 	}
 
 	if !store.PushTokenStanding(c.home, ps) {
@@ -224,7 +224,7 @@ func (c *carrier) carryDepotPush(ctx context.Context, rec *store.Carry) (string,
 			return "", pushFail("the pack's helper does not stand in depot %s's git config after writing it", depotName)
 		}
 	}
-	return fmt.Sprintf("push to %s is on for depot %s: YARDR_PUSH=origin stands in %s's cmd and the pack's helper stands in its git config for https://%s", ps.Host, depotName, groupName, ps.Host), ""
+	return fmt.Sprintf("push to %s is on for depot %s: YARDR_PUSH=origin stands in %s's cmd and the connector's helper stands in its git config for https://%s", ps.Host, depotName, groupName, ps.Host), ""
 }
 
 func pushOf(cmd string) (string, bool) {

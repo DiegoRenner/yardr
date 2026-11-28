@@ -32,13 +32,18 @@ const installFake = "#!/bin/sh\nset -eu\nd=${PATH%%:*}\nprintf '#!/bin/sh\\nexit
 // that uses it stays sequential: it sets the process PATH.
 func needfulYard(t *testing.T, installText *string) (*askYard, string) {
 	t.Helper()
+	return needfulYardKind(t, installText, "source")
+}
+
+func needfulYardKind(t *testing.T, installText *string, kind string) (*askYard, string) {
+	t.Helper()
 	y, _ := runYard(t)
 	bin := t.TempDir()
 	t.Setenv("PATH", bin+":/usr/bin:/bin")
 	t.Setenv("FAKE_TOOL_BIN", "")
 	y.Store.SetPackReader(func(ctx context.Context, name string, depot string, mappings Mappings, yard API) (*PackReading, error) {
 		sum := sha256.Sum256([]byte(*installText))
-		return &PackReading{Name: name, Kind: "source", Label: "embedded in yardr test", Build: "test",
+		return &PackReading{Name: name, Kind: kind, Label: "embedded in yardr test", Build: "test",
 			Sources: []AskSource{{Name: "needful", Text: needfulDecl,
 				Files: []AskFile{{Program: "install-fake", Text: *installText, SHA256: hex.EncodeToString(sum[:])}}}}}, nil
 	})
@@ -53,47 +58,68 @@ func needfulAsk(t *testing.T, y *askYard) uint64 {
 // The card names the missing program, its pack, and its install file
 // whole with its sha256, and weighs code (strong).
 func TestPackInstallCard(t *testing.T) {
-	text := installFake
-	y, _ := needfulYard(t, &text)
-	seq := needfulAsk(t, y)
-	r := y.asked(t, seq)
-	if r.Ask.Run == nil {
-		t.Fatalf("the ask holds no run: %+v", r.Ask)
-	}
-	joined := strings.Join(r.Ask.Run.Does, "\n")
 	sum := sha256.Sum256([]byte(installFake))
-	for _, want := range []string{"pack needful", "needs fake-tool, which is not on this machine", "install-fake", hex.EncodeToString(sum[:]), "its text whole:", "#!/bin/sh"} {
-		if !strings.Contains(joined, want) {
-			t.Errorf("the card says nothing of %q:\n%s", want, joined)
-		}
-	}
-	classes := weightClasses(r.Ask.Weight)
-	if len(classes) != 1 || classes[0] != WeightCode {
-		t.Fatalf("the card weighs %v, want code alone", classes)
-	}
-	if !StrongWeight(r.Ask.Weight) {
-		t.Fatalf("the card is not strong: %v", r.Ask.Weight)
+	for _, tc := range []struct {
+		kind, noun string
+	}{
+		{"source", "connector"},
+		{"git", "line"},
+	} {
+		t.Run(tc.kind, func(t *testing.T) {
+			text := installFake
+			y, _ := needfulYardKind(t, &text, tc.kind)
+			seq := needfulAsk(t, y)
+			r := y.asked(t, seq)
+			if r.Ask.Run == nil {
+				t.Fatalf("the ask holds no run: %+v", r.Ask)
+			}
+			joined := strings.Join(r.Ask.Run.Does, "\n")
+			for _, want := range []string{tc.noun + " needful", "needs fake-tool, which is not on this machine", "install-fake", hex.EncodeToString(sum[:]), "its text whole:", "#!/bin/sh"} {
+				if !strings.Contains(joined, want) {
+					t.Errorf("the card says nothing of %q:\n%s", want, joined)
+				}
+			}
+			classes := weightClasses(r.Ask.Weight)
+			if len(classes) != 1 || classes[0] != WeightCode {
+				t.Fatalf("the card weighs %v, want code alone", classes)
+			}
+			if !strings.Contains(r.Ask.Weight[0].Line, "for "+tc.noun+" needful") {
+				t.Errorf("the card weight says %q, want %q", r.Ask.Weight[0].Line, "for "+tc.noun+" needful")
+			}
+			if !StrongWeight(r.Ask.Weight) {
+				t.Fatalf("the card is not strong: %v", r.Ask.Weight)
+			}
+		})
 	}
 }
 
 // Approving installs the missing program from the card's bytes and
 // records what it installed; the program stands after.
 func TestPackInstallApprove(t *testing.T) {
-	text := installFake
-	y, bin := needfulYard(t, &text)
-	seq := needfulAsk(t, y)
-	done, err := y.ApproveAsk(y.ctx, y.bead, seq, "mckean", true, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if done.Result != "pack needful: installed fake-tool" {
-		t.Fatalf("the approval recorded %q", done.Result)
-	}
-	if _, err := os.Stat(filepath.Join(bin, "fake-tool")); err != nil {
-		t.Fatalf("fake-tool does not stand in %s after approval: %v", bin, err)
-	}
-	if r := y.asked(t, seq); r.State != AskAnswered {
-		t.Fatalf("the ask is %s after approval", r.State)
+	for _, tc := range []struct {
+		kind, noun string
+	}{
+		{"source", "connector"},
+		{"git", "line"},
+	} {
+		t.Run(tc.kind, func(t *testing.T) {
+			text := installFake
+			y, bin := needfulYardKind(t, &text, tc.kind)
+			seq := needfulAsk(t, y)
+			done, err := y.ApproveAsk(y.ctx, y.bead, seq, "mckean", true, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := tc.noun + " needful: installed fake-tool"; done.Result != want {
+				t.Fatalf("the approval recorded %q, want %q", done.Result, want)
+			}
+			if _, err := os.Stat(filepath.Join(bin, "fake-tool")); err != nil {
+				t.Fatalf("fake-tool does not stand in %s after approval: %v", bin, err)
+			}
+			if r := y.asked(t, seq); r.State != AskAnswered {
+				t.Fatalf("the ask is %s after approval", r.State)
+			}
+		})
 	}
 }
 
@@ -148,7 +174,7 @@ func TestPackInstallRetry(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if done.Result != "pack needful: installed fake-tool" {
+	if done.Result != "connector needful: installed fake-tool" {
 		t.Fatalf("the retry recorded %q", done.Result)
 	}
 	if _, err := os.Stat(filepath.Join(bin, "fake-tool")); err != nil {
@@ -236,7 +262,7 @@ func TestMissingNeedLines(t *testing.T) {
 	decls := map[string]*source.Declaration{"needful": d}
 	carried := []AskSource{{Name: "needful", Text: needfulDecl}}
 	lines := missingNeedLines(decls, carried, "needful")
-	if len(lines) != 1 || !strings.Contains(lines[0], "the pack needs fake-tool") || !strings.Contains(lines[0], "yardr pack install needful") {
+	if len(lines) != 1 || !strings.Contains(lines[0], "the connector needs fake-tool") || !strings.Contains(lines[0], "yardr pack install needful") {
 		t.Fatalf("lines = %v, want one naming the install command", lines)
 	}
 	if err := os.WriteFile(filepath.Join(bin, "fake-tool"), []byte("#!/bin/sh\nexit 0\n"), 0o700); err != nil {

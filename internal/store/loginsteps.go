@@ -24,10 +24,10 @@ import (
 func loginStepLines(run []string, paste string) []string {
 	var lines []string
 	if len(run) > 0 {
-		lines = append(lines, safeSourceCardLine("the pack's sign-in, shown only and never run by the yard: run "+strings.Join(run, "; then ")))
+		lines = append(lines, safeSourceCardLine("the connector's sign-in, shown only and never run by the yard: run "+strings.Join(run, "; then ")))
 	}
 	if paste != "" {
-		lines = append(lines, safeSourceCardLine("the pack's sign-in: "+paste))
+		lines = append(lines, safeSourceCardLine("the connector's sign-in: "+paste))
 	}
 	return lines
 }
@@ -96,7 +96,7 @@ func missingNeedLines(decls map[string]*source.Declaration, carried []AskSource,
 				continue
 			}
 			seenProg[n.Program] = true
-			lines = append(lines, safeSourceCardLine(fmt.Sprintf("the pack needs %s, which is not on this machine: yardr pack install %s installs it", n.Program, pack)))
+			lines = append(lines, safeSourceCardLine(fmt.Sprintf("the connector needs %s, which is not on this machine: yardr pack install %s installs it", n.Program, pack)))
 		}
 	}
 	return lines
@@ -112,7 +112,7 @@ func setupDoesForStale(does []string, label, build string) []string {
 	stripped := doesWithoutBuild(does, label, build)
 	out := make([]string, 0, len(stripped))
 	for _, line := range stripped {
-		if strings.HasPrefix(line, "the pack needs ") && strings.HasSuffix(line, " installs it") {
+		if strings.HasPrefix(line, "the connector needs ") && strings.HasSuffix(line, " installs it") {
 			continue
 		}
 		out = append(out, line)

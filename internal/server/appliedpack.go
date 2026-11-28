@@ -71,22 +71,22 @@ func appliedPack(ctx context.Context, name string, yard store.API) (*pack.Pack, 
 			rec = &recs[i]
 		}
 	}
-	const not = "yardr embeds no pack of that name"
+	const not = "yardr embeds no connector of that name"
 	switch {
 	case rec == nil:
-		return nil, "", fmt.Errorf("pack %s: %s, and this yard has no record of applying one from a directory: the operator applies it from its directory in a terminal first (yardr pack apply <directory>), and a setup card is asked after", name, not)
+		return nil, "", fmt.Errorf("connector %s: %s, and this yard has no record of applying one from a directory: the operator applies it from its directory in a terminal first (yardr pack apply <directory>), and a setup card is asked after", name, not)
 	case pack.IsURL(rec.Source):
-		return nil, "", fmt.Errorf("pack %s: %s, and this yard applied it from the URL %s: a pack at a URL is the operator's to apply in a terminal (yardr pack apply <url>), and no setup card is asked of one", name, not, rec.Source)
+		return nil, "", fmt.Errorf("%s %s: %s, and this yard applied it from the URL %s: one at a URL is the operator's to apply in a terminal (yardr pack apply <url>), and no setup card is asked of one", pack.RecordNoun(*rec), name, not, rec.Source)
 	case !filepath.IsAbs(rec.Source):
-		return nil, "", fmt.Errorf("pack %s: %s, and this yard's record of it names %q, which is no directory it was applied from: the operator applies it from its directory in a terminal (yardr pack apply <directory>), and a setup card is asked after", name, not, rec.Source)
+		return nil, "", fmt.Errorf("%s %s: %s, and this yard's record of it names %q, which is no directory it was applied from: the operator applies it from its directory in a terminal (yardr pack apply <directory>), and a setup card is asked after", pack.RecordNoun(*rec), name, not, rec.Source)
 	}
 	dir, terminal := rec.Source, "yardr pack apply "+rec.Source
 	p, err := pack.LoadDir(dir)
 	if err != nil {
-		return nil, "", fmt.Errorf("pack %s: the directory %s it was applied from does not hold it now: %w: the operator applies it again in a terminal (%s) and a setup card is asked after", name, dir, err, terminal)
+		return nil, "", fmt.Errorf("%s %s: the directory %s it was applied from does not hold it now: %w: the operator applies it again in a terminal (%s) and a setup card is asked after", pack.RecordNoun(*rec), name, dir, err, terminal)
 	}
 	if p.Name != name {
-		return nil, "", fmt.Errorf("pack %s: the directory %s it was applied from holds the pack %s now: the operator applies it again in a terminal (%s) and a setup card is asked after", name, dir, p.Name, terminal)
+		return nil, "", fmt.Errorf("%s %s: the directory %s it was applied from holds %s %s now: the operator applies it again in a terminal (%s) and a setup card is asked after", pack.RecordNoun(*rec), name, dir, p.Noun(), p.Name, terminal)
 	}
 	label := dir
 	if rec.Commit != "" {
@@ -119,22 +119,22 @@ func appliedPack(ctx context.Context, name string, yard store.API) (*pack.Pack, 
 		if by == "" {
 			by = "nobody"
 		}
-		return nil, "", fmt.Errorf("pack %s: this yard's record of it says %s applied it from %s, and a setup card is of a pack %s applied in a terminal: the operator applies it again in a terminal (%s) and a setup card is asked after", name, by, dir, store.OperatorWords(ops), terminal)
+		return nil, "", fmt.Errorf("connector %s: this yard's record of it says %s applied it from %s, and a setup card is of a connector %s applied in a terminal: the operator applies it again in a terminal (%s) and a setup card is asked after", name, by, dir, store.OperatorWords(ops), terminal)
 	}
 	switch {
 	case rec.Commit == "":
-		return nil, "", fmt.Errorf("pack %s: it was applied from %s, which was in no git repository then, so there is no commit to pin a setup card to: the operator keeps the pack in a repository and applies it again in a terminal (%s)", name, dir, terminal)
+		return nil, "", fmt.Errorf("connector %s: it was applied from %s, which was in no git repository then, so there is no commit to pin a setup card to: the operator keeps the connector in a repository and applies it again in a terminal (%s)", name, dir, terminal)
 	case rec.Dirty:
-		return nil, "", fmt.Errorf("pack %s: it was applied from %s with uncommitted changes, so no commit says what was applied: the operator commits them and applies it again in a terminal (%s)", name, dir, terminal)
+		return nil, "", fmt.Errorf("connector %s: it was applied from %s with uncommitted changes, so no commit says what was applied: the operator commits them and applies it again in a terminal (%s)", name, dir, terminal)
 	}
 	sha, dirty := pack.Commit(dir)
 	switch {
 	case sha == "":
-		return nil, "", fmt.Errorf("pack %s: %s is in no git repository now, or git cannot say, so nothing pins it to the commit %s it was applied at: the operator applies it again in a terminal (%s)", name, dir, commit12(rec.Commit), terminal)
+		return nil, "", fmt.Errorf("connector %s: %s is in no git repository now, or git cannot say, so nothing pins it to the commit %s it was applied at: the operator applies it again in a terminal (%s)", name, dir, commit12(rec.Commit), terminal)
 	case sha != rec.Commit:
-		return nil, "", fmt.Errorf("pack %s: %s is at the commit %s now, not the %s it was applied at: the operator applies it again in a terminal (%s) and a setup card is asked after", name, dir, commit12(sha), commit12(rec.Commit), terminal)
+		return nil, "", fmt.Errorf("connector %s: %s is at the commit %s now, not the %s it was applied at: the operator applies it again in a terminal (%s) and a setup card is asked after", name, dir, commit12(sha), commit12(rec.Commit), terminal)
 	case dirty:
-		return nil, "", fmt.Errorf("pack %s: %s has uncommitted changes now, and a setup card is held to the commit %s it was applied at: the operator commits or drops them, or applies it again in a terminal (%s)", name, dir, commit12(rec.Commit), terminal)
+		return nil, "", fmt.Errorf("connector %s: %s has uncommitted changes now, and a setup card is held to the commit %s it was applied at: the operator commits or drops them, or applies it again in a terminal (%s)", name, dir, commit12(rec.Commit), terminal)
 	}
 	return p, label, nil
 }

@@ -490,10 +490,10 @@ func TestCarryPackRejectsChangedReadingIdentity(t *testing.T) {
 				reading.Label, reading.Build = "embedded in yardr test2", "test2"
 			case "label base":
 				reading.Label, reading.Build = "read from a directory test2", "test2"
-				words = "was carded under yardr " + wasBuild + " and this yard now runs yardr test2, whose pack differs"
+				words = "was carded under yardr " + wasBuild + " and this yard now runs yardr test2, whose connector differs"
 			case "bytes":
 				reading.Sources[0].Text += "# changed in the new build\n"
-				words = "whose pack differs"
+				words = "whose connector differs"
 			}
 			st.SetPackReader(func(context.Context, string, string, store.Mappings, store.API) (*store.PackReading, error) {
 				return reading, nil

@@ -131,16 +131,16 @@ func TestCarrySetupGoogleMailShowsItsSignIn(t *testing.T) {
 	}
 	joined := strings.Join(setup.Does, "\n")
 	for _, want := range []string{
-		"the pack's sign-in, shown only and never run by the yard: run gws auth login -s gmail; then gws auth export --unmasked",
+		"the connector's sign-in, shown only and never run by the yard: run gws auth login -s gmail; then gws auth export --unmasked",
 		"paste the whole output of gws auth export --unmasked into the Google sign-in card for this account",
-		"the pack needs gws, which is not on this machine: yardr pack install google-mail installs it",
+		"the connector needs gws, which is not on this machine: yardr pack install google-mail installs it",
 	} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("google-mail's setup card lacks %q:\n%s", want, joined)
 		}
 	}
 	accountAt := setupLineIndex(setup.Does, "the account GOOGLE_ACCOUNT")
-	signAt := setupLineIndex(setup.Does, "the pack's sign-in")
+	signAt := setupLineIndex(setup.Does, "the connector's sign-in")
 	if accountAt < 0 || signAt != accountAt+1 {
 		t.Errorf("the sign-in stands at %d, the account at %d, want it right after the account:\n%s", signAt, accountAt, joined)
 	}

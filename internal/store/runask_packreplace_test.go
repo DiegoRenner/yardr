@@ -78,7 +78,7 @@ func packApplyReplaceShowsWhole(t *testing.T) {
 		"the change to file scripts/merge-local",
 		"-echo old",
 		"+echo new",
-		"the file scripts/merge-local as the pack would install it, whole as carried:",
+		"the file scripts/merge-local as the line would install it, whole as carried:",
 		"#!/bin/sh",
 		"echo new",
 	} {

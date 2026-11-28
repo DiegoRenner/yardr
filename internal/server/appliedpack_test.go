@@ -255,7 +255,7 @@ func TestSetupCardOfAnAppliedDirectoryRefusals(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(dir, "pack.yaml"), []byte(other), 0o644); err != nil {
 				t.Fatal(err)
 			}
-		}, "holds the pack another now"},
+		}, "holds connector another now"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			st, home, bead := appliedYard(t)
@@ -284,7 +284,7 @@ func TestSetupCardOfAnAppliedDirectoryRefusesAPackOfAnotherKind(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err := st.AddAsk(ctx, bead, setupAskOf("dirmail", store.Grantee{Crew: "yardmaster"}), "yardmaster")
-	if err == nil || !strings.Contains(err.Error(), "--setup sets up a pack of kind source, and pack dirmail is kind git") {
+	if err == nil || !strings.Contains(err.Error(), "--setup sets up a connector, and line dirmail is kind git") {
 		t.Fatalf("the ask = %v", err)
 	}
 }

@@ -102,7 +102,7 @@ func readPack(ctx context.Context, p *pack.Pack, read func(rel string) ([]byte, 
 	}
 	if p.Kind == pack.KindSource {
 		if !mappings.IsZero() {
-			return nil, fmt.Errorf("pack %s is of kind source and takes no depot mappings", name)
+			return nil, fmt.Errorf("connector %s takes no depot mappings", name)
 		}
 		plan, err := pack.Build(ctx, yard, p, pack.Options{Home: home})
 		if err != nil {
@@ -128,9 +128,9 @@ func readPack(ctx context.Context, p *pack.Pack, read func(rel string) ([]byte, 
 		}
 		switch {
 		case len(depots) == 0:
-			return nil, fmt.Errorf("pack %s: this yard has no standing import of it, so there is nothing to re-apply: a first install is asked with its depot named and the mappings that answer its plan (the run ask pack apply %s --depot <depot>); a plan that still asks is the operator's to type in a terminal (yardr pack check %s --depot <depot> shows its plan there)", name, name, name)
+			return nil, fmt.Errorf("%s %s: this yard has no standing import of it, so there is nothing to re-apply: a first install is asked with its depot named and the mappings that answer its plan (the run ask pack apply %s --depot <depot>); a plan that still asks is the operator's to type in a terminal (yardr pack check %s --depot <depot> shows its plan there)", p.Noun(), name, name, name)
 		case len(depots) > 1:
-			return nil, fmt.Errorf("pack %s: this yard holds it in depots %s, so with no depot named there is no single depot to re-apply to: the ask names which (the run ask pack apply %s --depot <depot>; yardr pack check %s --depot <depot> shows its plan)", name, strings.Join(depots, ", "), name, name)
+			return nil, fmt.Errorf("%s %s: this yard holds it in depots %s, so with no depot named there is no single depot to re-apply to: the ask names which (the run ask pack apply %s --depot <depot>; yardr pack check %s --depot <depot> shows its plan)", p.Noun(), name, strings.Join(depots, ", "), name, name)
 		}
 		target = depots[0]
 	}
@@ -426,7 +426,7 @@ func askPlanFrom(read func(rel string) ([]byte, error), plan *pack.Plan, answers
 				}
 				ao.Text = string(raw)
 			} else if slices.Contains(replace, o.Name) {
-				out.Refused = append(out.Refused, fmt.Sprintf("file %s cannot be read to show the pack's text whole", o.Name))
+				out.Refused = append(out.Refused, fmt.Sprintf("file %s cannot be read to show the %s's text whole", o.Name, plan.Noun()))
 			}
 			if !utf8.ValidString(ao.Text) || hasOld && !utf8.ValidString(oldText) {
 				out.NonText = append(out.NonText, o.Name)

@@ -59,8 +59,8 @@ func TestRunAskPresetGrant(t *testing.T) {
 	read := "may make every read call of " + crmAt + ", with the credential the yard holds for it: today that is find (GET /contacts), get (GET /contacts/{id}), and it covers any read call the operator later gives the source."
 	note := "may make the call note (POST /contacts/{id}/notes) of " + crmAt + ", with the credential the yard holds for it, which changes something there."
 	want := []string{
-		"the group builders (exec), and so each session it starts, with the preset standard of pack crm-pack, " + read + " " + note + " It is granted nothing of crm now.",
-		"the crew member yardmaster (herdr, claude) with the preset standard of pack crm-pack, " + read + " " + note + " It is granted nothing of crm now.",
+		"the group builders (exec), and so each session it starts, with the preset standard of connector crm-pack, " + read + " " + note + " It is granted nothing of crm now.",
+		"the crew member yardmaster (herdr, claude) with the preset standard of connector crm-pack, " + read + " " + note + " It is granted nothing of crm now.",
 	}
 	if !slices.Equal(run.Does, want) {
 		t.Fatalf("the card says:\n%s\nwant:\n%s", strings.Join(run.Does, "\n"), strings.Join(want, "\n"))
@@ -102,7 +102,7 @@ func TestRunAskPresetGrant(t *testing.T) {
 	// Asking refuses a grantee that holds every call of the preset
 	// already, and allows one that holds only some.
 	if _, err := y.AddAsk(y.ctx, y.bead, listAsk("mckean", "source grant crm --preset standard --group builders"), "yardmaster"); err == nil ||
-		!strings.Contains(err.Error(), "group builders holds every call of the preset standard of pack crm-pack already: leave it out of the command, which would change nothing for it") {
+		!strings.Contains(err.Error(), "group builders holds every call of the preset standard of connector crm-pack already: leave it out of the command, which would change nothing for it") {
 		t.Fatalf("asking for a grantee that holds the preset = %v", err)
 	}
 	y = presetYard(t, presetStandard())
@@ -147,7 +147,7 @@ func TestRunAskPresetGrantAfterGrantsLand(t *testing.T) {
 	if _, err := y.GrantSource(y.ctx, "crm", "note", Grantee{Crew: "yardmaster"}, "", "mckean"); err != nil {
 		t.Fatal(err)
 	}
-	y.refusedStale(t, seq, "would grant the preset standard of pack crm-pack of the source crm to crew member yardmaster, and crew member yardmaster holds it already: it was granted since")
+	y.refusedStale(t, seq, "would grant the preset standard of connector crm-pack of the source crm to crew member yardmaster, and crew member yardmaster holds it already: it was granted since")
 	if got := y.grants(t); !slices.Equal(got, []string{"crew member yardmaster: note,read"}) {
 		t.Fatalf("the refused approval granted %v", got)
 	}
@@ -160,7 +160,7 @@ func TestRunAskPresetGrantAfterGrantsLand(t *testing.T) {
 	if _, err := y.GrantSource(y.ctx, "crm", "read", Grantee{Crew: "yardmaster"}, "", "mckean"); err != nil {
 		t.Fatal(err)
 	}
-	y.refusedStale(t, seq, "would grant the preset one of pack crm-pack of the source crm to crew member yardmaster, and crew member yardmaster holds it already")
+	y.refusedStale(t, seq, "would grant the preset one of connector crm-pack of the source crm to crew member yardmaster, and crew member yardmaster holds it already")
 
 	// A preset may name one read call. If a broad read grant lands after
 	// the ask alongside another missing call, the approval runs past that
@@ -221,7 +221,7 @@ func TestRunAskPresetGrantStale(t *testing.T) {
 	y = presetYard(t, f)
 	seq = y.ask(t, listAsk("mckean", "source grant crm --preset standard --crew yardmaster"), "yardmaster")
 	f.pack = "crm-pack-two"
-	y.refusedStale(t, seq, "was written from the preset standard of pack crm-pack: the source crm is declared by pack crm-pack-two now.")
+	y.refusedStale(t, seq, "was written from the preset standard of connector crm-pack: the source crm is declared by connector crm-pack-two now.")
 
 	// The source replaced under its name with the same reads reads the
 	// same on the card, sentence for sentence, and is another.
@@ -280,7 +280,7 @@ func TestRunAskPresetGrantRefusals(t *testing.T) {
 	// A store no server owns resolves no preset.
 	plain := listYard(t)
 	if _, err := plain.AddAsk(plain.ctx, plain.bead, listAsk("mckean", "source grant crm --preset standard --crew yardmaster"), "yardmaster"); err == nil ||
-		!strings.Contains(err.Error(), "no server has registered its reading of the packs yardr embeds on this store") {
+		!strings.Contains(err.Error(), "no server has registered its reading of the connectors yardr embeds on this store") {
 		t.Fatalf("a preset grant with no server reading = %v", err)
 	}
 
@@ -290,7 +290,7 @@ func TestRunAskPresetGrantRefusals(t *testing.T) {
 	odd.calls["standard"] = []string{"read", "missing"}
 	y = presetYard(t, odd)
 	if _, err := y.AddAsk(y.ctx, y.bead, listAsk("mckean", "source grant crm --preset standard --crew yardmaster"), "yardmaster"); err == nil ||
-		!strings.Contains(err.Error(), "the preset standard of pack crm-pack grants missing of the source crm, and the yard's declaration has no such call (it has: find, get, note)") ||
+		!strings.Contains(err.Error(), "the preset standard of connector crm-pack grants missing of the source crm, and the yard's declaration has no such call (it has: find, get, note)") ||
 		!strings.Contains(err.Error(), "grant by name in a terminal (yardr source grant crm read|<call> --group <group> | --crew <crew member>)") {
 		t.Fatalf("a preset call the declaration has not = %v", err)
 	}
@@ -307,7 +307,7 @@ func TestRunAskPresetGrantAs(t *testing.T) {
 	if want := []string{"source", "grant", "crm", "--preset", "standard", "--crew", "yardmaster", "--as", "ada"}; !slices.Equal(run.Argv, want) {
 		t.Fatalf("the ask stores argv %v, want %v", run.Argv, want)
 	}
-	if len(run.Does) != 1 || !strings.Contains(run.Does[0], "with the preset standard of pack crm-pack, may make every read call of "+crmAt+" as ada, with the credential in ada's env file") ||
+	if len(run.Does) != 1 || !strings.Contains(run.Does[0], "with the preset standard of connector crm-pack, may make every read call of "+crmAt+" as ada, with the credential in ada's env file") ||
 		!strings.Contains(run.Does[0], "It is granted nothing of crm as ada now.") {
 		t.Fatalf("the card says %q", run.Does)
 	}

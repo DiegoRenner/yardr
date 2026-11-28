@@ -222,7 +222,7 @@ func TestSetupCardShowsDeclarationMintAccountAndPresets(t *testing.T) {
 	digest := hex.EncodeToString(sum[:])
 	joined := strings.Join(setup.Does, "\n")
 	for _, want := range []string{
-		"pack setupmail (embedded in yardr test1), of kind source, into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.",
+		"connector setupmail (embedded in yardr test1), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.",
 		"source setupmail: its calls go to https://setupmail.example.com/v1.",
 		"Its credential is the variable SETUP_TOKEN (the name, never the value), minted from SETUP_ACCOUNT",
 		"command file setup-mint, copied to <home>/sources/setupmail/setup-mint: sha256 " + digest + ", mode 0700",
@@ -263,9 +263,9 @@ func TestSetupCardShowsDeclarationMintAccountAndPresets(t *testing.T) {
 	lines := strings.Join(got.Lines(testCatalogue()), "\n")
 	for _, want := range []string{
 		"yardmaster says: the yardmaster reads mail to work beads",
-		"when you approve, the yard applies the pack, takes the account, and grants the preset you pick, and nothing else:",
+		"when you approve, the yard applies the connector, takes the account, and grants the preset you pick, and nothing else:",
 		"yardr pack apply setupmail, the account SETUP_ACCOUNT, and the preset's grants to crew yardmaster",
-		"the yard says: pack setupmail (embedded in yardr test1)",
+		"the yard says: connector setupmail (embedded in yardr test1)",
 		"the yard says: the account SETUP_ACCOUNT: type it unseen.",
 		"the yard says: grants to crew yardmaster — pick one:",
 		"1. read: may make every read call",
@@ -301,22 +301,22 @@ func TestSetupCardShowsDeclarationMintAccountAndPresets(t *testing.T) {
 		case strings.HasPrefix(line, "grants to "):
 			grantsAt = i
 			kept = append(kept, line)
-		case strings.Contains(line, "pack's sign-in") || strings.Contains(line, "sign-in card for this account"):
+		case strings.Contains(line, "connector's sign-in") || strings.Contains(line, "sign-in card for this account"):
 		default:
 			kept = append(kept, line)
 		}
 	}
 	joined2 := strings.Join(does2, "\n")
 	for _, want := range []string{
-		"the pack's sign-in, shown only and never run by the yard: run setup-mint login; then setup-mint export",
+		"the connector's sign-in, shown only and never run by the yard: run setup-mint login; then setup-mint export",
 		"paste the export into the sign-in card for this account",
 	} {
 		if !strings.Contains(joined2, want) {
-			t.Errorf("the setup card lacks the pack's sign-in %q:\n%s", want, joined2)
+			t.Errorf("the setup card lacks the connector's sign-in %q:\n%s", want, joined2)
 		}
 	}
 	if accountAt < 0 || grantsAt < 0 || len(does2) != len(plainDoes)+2 ||
-		does2[accountAt+1] == "" || !strings.Contains(does2[accountAt+1], "pack's sign-in") || grantsAt != accountAt+3 {
+		does2[accountAt+1] == "" || !strings.Contains(does2[accountAt+1], "connector's sign-in") || grantsAt != accountAt+3 {
 		t.Errorf("the sign-in stands at account %d, grants %d, of %d lines, want right after the account:\n%s", accountAt, grantsAt, len(does2), joined2)
 	}
 	if keptNorm, plainNorm := strings.ReplaceAll(strings.Join(kept, "\n"), y2.home, "<home>"),
@@ -614,7 +614,7 @@ func setupAskSourceBase(t *testing.T) {
 	y.setSetupPack(setupMailPack())
 	ask = setupAsk()
 	ask.Setup.Base = "eu"
-	if _, err := y.AddAsk(y.ctx, y.bead, ask, "yardmaster"); err == nil || !strings.Contains(err.Error(), "--source-base eu: pack setupmail declares no bases") {
+	if _, err := y.AddAsk(y.ctx, y.bead, ask, "yardmaster"); err == nil || !strings.Contains(err.Error(), "--source-base eu: connector setupmail declares no bases") {
 		t.Errorf("a setup with a base of a pack without bases was stored or refused otherwise: %v", err)
 	}
 }
@@ -830,8 +830,16 @@ func TestSetupAskRefusesWhatCannotBeCarded(t *testing.T) {
 	depot := setupMailPack()
 	depot.kind = "crew"
 	y.setSetupPack(depot)
-	if _, err := y.AddAsk(y.ctx, y.bead, setupAsk(), "yardmaster"); err == nil || !strings.Contains(err.Error(), "pack of kind source") {
+	if _, err := y.AddAsk(y.ctx, y.bead, setupAsk(), "yardmaster"); err == nil || !strings.Contains(err.Error(), "--setup sets up a connector, and line setupmail is kind crew") {
 		t.Errorf("a setup of a crew pack was stored or refused otherwise: %v", err)
+	}
+	y.Store.SetPackReader(func(ctx context.Context, name string, depot string, mappings Mappings, yard API) (*PackReading, error) {
+		r := setupMailPack().reading()
+		r.Kind = ""
+		return r, nil
+	})
+	if _, err := y.AddAsk(y.ctx, y.bead, setupAsk(), "yardmaster"); err == nil || !strings.Contains(err.Error(), "--setup sets up a connector, and setupmail is of no kind") || strings.Contains(err.Error(), "line setupmail") {
+		t.Errorf("a setup of an empty-kind pack was stored or refused otherwise: %v", err)
 	}
 	none := setupMailPack()
 	none.presets = nil
@@ -982,7 +990,7 @@ func TestSetupApprovalRecordsCarryPending(t *testing.T) {
 	}
 	got := y.asked(t, seq)
 	lines := strings.Join(got.Lines(testCatalogue()), "\n")
-	if !strings.Contains(lines, "mckean approved, to be carried out: setup of pack setupmail, preset drafts to crew yardmaster; gave SETUP_ACCOUNT") {
+	if !strings.Contains(lines, "mckean approved, to be carried out: setup of connector setupmail, preset drafts to crew yardmaster; gave SETUP_ACCOUNT") {
 		t.Errorf("the approved card reads:\n%s", lines)
 	}
 	if pending, err := y.PendingCarry(y.ctx, y.now); err != nil || !pending {
@@ -992,7 +1000,7 @@ func TestSetupApprovalRecordsCarryPending(t *testing.T) {
 	if err != nil || claimed == nil || claimed.Ask != seq {
 		t.Errorf("the watcher did not claim the setup: %+v, %v", claimed, err)
 	}
-	if ev := lastAnswer(t, y); !strings.Contains(ev.Data["answer"].(string), "approved ask "+strconv.FormatUint(seq, 10)+" on "+y.bead+": setup of pack setupmail, preset drafts to crew yardmaster; gave SETUP_ACCOUNT") {
+	if ev := lastAnswer(t, y); !strings.Contains(ev.Data["answer"].(string), "approved ask "+strconv.FormatUint(seq, 10)+" on "+y.bead+": setup of connector setupmail, preset drafts to crew yardmaster; gave SETUP_ACCOUNT") {
 		t.Errorf("the answer event reads %q", ev.Data["answer"])
 	}
 	// The card is strong and the approval came through no device, so the
@@ -1491,7 +1499,7 @@ func TestSetupStaleBuild(t *testing.T) {
 	seq = y.ask(t, setupAsk(), "yardmaster")
 	f.label, f.build = "", ""
 	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "")
-	if err == nil || !strings.Contains(err.Error(), "was carded under yardr test2") || !strings.Contains(err.Error(), "whose pack differs") {
+	if err == nil || !strings.Contains(err.Error(), "was carded under yardr test2") || !strings.Contains(err.Error(), "whose connector differs") {
 		t.Errorf("an approval past a reading with no label was recorded or refused otherwise: %v", err)
 	}
 }
@@ -1505,7 +1513,7 @@ func TestSetupStaleBytes(t *testing.T) {
 	seq := y.ask(t, setupAsk(), "yardmaster")
 	f.sources[0].text = strings.Replace(setupDecl, "search: { kind: read", "search: { kind: read", 1) + "# a comment line\n"
 	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "")
-	if err == nil || !strings.Contains(err.Error(), "whose pack differs") {
+	if err == nil || !strings.Contains(err.Error(), "whose connector differs") {
 		t.Errorf("an approval past changed bytes was recorded or refused otherwise: %v", err)
 	}
 }
@@ -1663,7 +1671,7 @@ func TestSetupHeldAlreadyRefusesApproval(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"STATIC_TOKEN": "tok"}, "", "mckean", true, "", "")
-	if err == nil || !strings.Contains(err.Error(), "would grant the preset all of pack setupmail to crew yardmaster, and it is held already") {
+	if err == nil || !strings.Contains(err.Error(), "would grant the preset all of connector setupmail to crew yardmaster, and it is held already") {
 		t.Errorf("an approval of a held preset was recorded or refused otherwise: %v", err)
 	}
 

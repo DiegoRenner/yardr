@@ -58,7 +58,7 @@ func packReplaceNames(words []string) ([]string, error) {
 // no files under a line's directory to replace.
 func packSourceWords(name string, replace []string) error {
 	if len(replace) > 0 {
-		return fmt.Errorf("pack %s: --replace sets the original's version of a differing file under a line's directory, and a pack of kind source has none: propose the apply without it", name)
+		return fmt.Errorf("connector %s: --replace sets the original's version of a differing file under a line's directory, and a connector has none: propose the apply without it", name)
 	}
 	return nil
 }
@@ -71,9 +71,9 @@ func packReplaceWhole(name string, reading *PackReading, replace []string) error
 		i := slices.IndexFunc(reading.Plan.Objects, func(o AskPlanObject) bool { return o.Kind == "file" && o.Name == f })
 		switch {
 		case i < 0 || reading.Plan.Objects[i].Action != "change":
-			return fmt.Errorf("pack %s: --replace %s: the file does not differ in the plan, so there is nothing to replace (yardr pack check %s --depot %s shows what differs)", name, f, name, reading.Depot)
+			return fmt.Errorf("line %s: --replace %s: the file does not differ in the plan, so there is nothing to replace (yardr pack check %s --depot %s shows what differs)", name, f, name, reading.Depot)
 		case reading.Plan.Objects[i].FileNewSHA == "" || reading.Plan.Objects[i].FileOldSHA == "" || reading.Plan.Objects[i].OldText == nil:
-			return fmt.Errorf("pack %s: --replace %s: the reading carries nothing of it to show whole, so this is the operator's to type in a terminal (yardr pack apply %s --depot %s --replace %s)", name, f, name, reading.Depot, f)
+			return fmt.Errorf("line %s: --replace %s: the reading carries nothing of it to show whole, so this is the operator's to type in a terminal (yardr pack apply %s --depot %s --replace %s)", name, f, name, reading.Depot, f)
 		}
 	}
 	return nil
@@ -109,7 +109,7 @@ func packPlanFileLines(o AskPlanObject) []string {
 		}
 	}
 	if o.Text != "" || o.FileNewSHA != "" {
-		out = append(out, "  the file "+OneLine(o.Name)+" as the pack would install it, whole as carried:")
+		out = append(out, "  the file "+OneLine(o.Name)+" as the line would install it, whole as carried:")
 		out = append(out, packTextLines(o.Text)...)
 	}
 	return out
@@ -135,5 +135,5 @@ func packReplaceWeight(run AskRun) []AskWeight {
 	if run.Pack == nil || len(run.Pack.Replace) == 0 {
 		return nil
 	}
-	return []AskWeight{weighs(WeightCode, fmt.Sprintf("the pack %s's version of %s, set over the yard's copy", run.Pack.Name, andList(run.Pack.Replace)))}
+	return []AskWeight{weighs(WeightCode, fmt.Sprintf("the line %s's version of %s, set over the yard's copy", run.Pack.Name, andList(run.Pack.Replace)))}
 }

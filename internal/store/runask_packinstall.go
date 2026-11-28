@@ -30,7 +30,7 @@ const packInstallUse = "yardr pack install <pack>"
 
 // packInstallDescription is the command's Short in internal/cli, checked
 // there so the card keeps the help the person would see at a terminal.
-const packInstallDescription = "Install the programs a pack declares it needs that this machine lacks"
+const packInstallDescription = "Install the programs a line or connector needs that this machine lacks"
 
 func init() {
 	runList = append(runList, runCommand{
@@ -74,6 +74,20 @@ type resolvedNeed struct {
 	file *AskFile
 }
 
+func installKindNoun(kind string) string {
+	if kind == "source" {
+		return "connector"
+	}
+	return "line"
+}
+
+func installCardNoun(does []string) string {
+	if len(does) > 0 && strings.HasPrefix(does[0], "line ") {
+		return "line"
+	}
+	return "connector"
+}
+
 // packInstallNeeds reads the pack argv names as a setup card reads it
 // (setupReading: the embedded pack, else the one the operator applied
 // from a directory) and answers its missing programs, each once, in
@@ -110,13 +124,12 @@ func (w *wtx) packInstallNeeds(pack string) (*PackReading, []AskSource, []resolv
 			if !strings.HasPrefix(n.Install[0], "/") {
 				for j := range carried[i].Files {
 					if carried[i].Files[j].Program == n.Install[0] {
-						f := carried[i].Files[j]
-						rn.file = &f
+						rn.file = &carried[i].Files[j]
 						break
 					}
 				}
 				if rn.file == nil {
-					return nil, nil, nil, fmt.Errorf("source %s: its declaration names the install file %s of %s, and the pack carries no bytes for it", d.Name, n.Install[0], n.Program)
+					return nil, nil, nil, fmt.Errorf("source %s: its declaration names the install file %s of %s, and the %s carries no bytes for it", d.Name, n.Install[0], n.Program, installKindNoun(reading.Kind))
 				}
 			}
 			out = append(out, rn)
@@ -129,20 +142,16 @@ func (w *wtx) packInstallNeeds(pack string) (*PackReading, []AskSource, []resolv
 // needs, each once: what a card with nothing missing is refused for.
 func declaredNeeds(carried []AskSource) (int, error) {
 	seenProg := map[string]bool{}
-	n := 0
 	for _, s := range carried {
 		d, err := source.Parse("pack source "+s.Name, []byte(s.Text))
 		if err != nil {
 			return 0, fmt.Errorf("%s", OneLine(err.Error()))
 		}
 		for _, need := range d.Needs {
-			if !seenProg[need.Program] {
-				seenProg[need.Program] = true
-				n++
-			}
+			seenProg[need.Program] = true
 		}
 	}
-	return n, nil
+	return len(seenProg), nil
 }
 
 // packInstallCard is the card of pack install <pack>: per missing
@@ -167,6 +176,7 @@ func (w *wtx) packInstallCardNeeds(argv []string, asking bool) (AskRun, []resolv
 	if err != nil {
 		return AskRun{}, nil, err
 	}
+	noun := installKindNoun(reading.Kind)
 	seenMap := map[string]string{
 		"pack " + pack:            reading.Label,
 		"pack " + pack + " build": reading.Build,
@@ -175,17 +185,17 @@ func (w *wtx) packInstallCardNeeds(argv []string, asking bool) (AskRun, []resolv
 	back := "an installed program is not removed by the yard"
 	if len(needs) == 0 {
 		if !asking {
-			return AskRun{Argv: argv, Does: []string{fmt.Sprintf("every program pack %s needs is on this machine now.", pack)},
-				Back: back, BackBy: "nobody", Seen: seenMap}, nil, nil
+			return AskRun{Argv: argv, Does: []string{fmt.Sprintf("every program %s %s needs is on this machine now.", noun, pack)}, Back: back, BackBy: "nobody", Seen: seenMap}, nil, nil
 		}
-		declared, err := declaredNeeds(carried)
-		if err != nil {
+		if declared, err := declaredNeeds(carried); err != nil {
 			return AskRun{}, nil, err
+		} else if declared == 0 {
+			if reading.Kind == "" {
+				return AskRun{}, nil, fmt.Errorf("%s declares no program it needs: its sources name no needs, so there is nothing to install", pack)
+			}
+			return AskRun{}, nil, fmt.Errorf("%s %s declares no program it needs: its sources name no needs, so there is nothing to install", noun, pack)
 		}
-		if declared == 0 {
-			return AskRun{}, nil, fmt.Errorf("pack %s declares no program it needs: its sources name no needs, so there is nothing to install", pack)
-		}
-		return AskRun{}, nil, fmt.Errorf("pack %s needs nothing this machine lacks: every program it names is here, so there is nothing to install", pack)
+		return AskRun{}, nil, fmt.Errorf("%s %s needs nothing this machine lacks: every program it names is here, so there is nothing to install", noun, pack)
 	}
 	var does []string
 	totalText := 0
@@ -194,22 +204,22 @@ func (w *wtx) packInstallCardNeeds(argv []string, asking bool) (AskRun, []resolv
 		if rn.need.Env != "" {
 			env = fmt.Sprintf(" (%s names no program to run either)", rn.need.Env)
 		}
-		does = append(does, safeSourceCardLine(fmt.Sprintf("pack %s (%s) needs %s, which is not on this machine%s.", pack, reading.Label, rn.need.Program, env)))
+		does = append(does, safeSourceCardLine(fmt.Sprintf("%s %s (%s) needs %s, which is not on this machine%s.", noun, pack, reading.Label, rn.need.Program, env)))
 		switch {
 		case rn.file == nil:
 			if asking {
-				return AskRun{}, nil, fmt.Errorf("pack %s: the install of %s names the absolute program %s, which is the operator's own to have installed: install it with %s in a terminal", pack, rn.need.Program, rn.need.Install[0], packInstallUse)
+				return AskRun{}, nil, fmt.Errorf("%s %s: the install of %s names the absolute program %s, which is the operator's own to have installed: install it with %s in a terminal", noun, pack, rn.need.Program, rn.need.Install[0], packInstallUse)
 			}
 			does = append(does, safeSourceCardLine(fmt.Sprintf("the install of %s names an absolute program now.", rn.need.Program)))
 			seenMap["need "+rn.need.Program] = seen(rn.need.Program, "absolute")
 		case len(rn.file.Text) > MaxRunSourceCommandFile:
-			return AskRun{}, nil, fmt.Errorf("pack %s: the install file %s of %s is %d bytes: a card holds at most %d, so this is the operator's to type in a terminal (%s)", pack, rn.file.Program, rn.need.Program, len(rn.file.Text), MaxRunSourceCommandFile, packInstallUse)
+			return AskRun{}, nil, fmt.Errorf("%s %s: the install file %s of %s is %d bytes: a card holds at most %d, so this is the operator's to type in a terminal (%s)", noun, pack, rn.file.Program, rn.need.Program, len(rn.file.Text), MaxRunSourceCommandFile, packInstallUse)
 		case strings.IndexFunc(rn.file.Text, crewRoleHidden) >= 0 || strings.Contains(rn.file.Text, NoteFilesMark) || strings.Contains(rn.file.Text, WeightMark):
-			return AskRun{}, nil, fmt.Errorf("pack %s: the install file %s of %s holds control characters or a mark the yard draws on a card itself, which a card would not show as written: install it with %s in a terminal", pack, rn.file.Program, rn.need.Program, packInstallUse)
+			return AskRun{}, nil, fmt.Errorf("%s %s: the install file %s of %s holds control characters or a mark the yard draws on a card itself, which a card would not show as written: install it with %s in a terminal", noun, pack, rn.file.Program, rn.need.Program, packInstallUse)
 		default:
 			totalText += len(rn.file.Text)
 			if totalText > MaxRunSourceTexts {
-				return AskRun{}, nil, fmt.Errorf("pack %s: its install files run to %d bytes together: a card holds at most %d, so this is the operator's to type in a terminal (%s)", pack, totalText, MaxRunSourceTexts, packInstallUse)
+				return AskRun{}, nil, fmt.Errorf("%s %s: its install files run to %d bytes together: a card holds at most %d, so this is the operator's to type in a terminal (%s)", noun, pack, totalText, MaxRunSourceTexts, packInstallUse)
 			}
 			does = append(does, safeSourceCardLine(fmt.Sprintf("the install file %s (sha256 %s, %d bytes) is run as %s; its text whole:", rn.file.Program, rn.file.SHA256, len(rn.file.Text), showCommand(rn.need.Install))))
 			does = append(does, strings.Split(strings.TrimRight(rn.file.Text, "\n"), "\n")...)
@@ -223,7 +233,7 @@ func (w *wtx) packInstallCardNeeds(argv []string, asking bool) (AskRun, []resolv
 // no more: a program the card named was installed since, or its
 // install's bytes are not the bytes the card showed.
 func (w *wtx) packInstallStale(seq uint64, was, now AskRun) error {
-	pack := was.Argv[2]
+	pack, noun := was.Argv[2], installCardNoun(was.Does)
 	for key, wasSeen := range was.Seen {
 		program, isNeed := strings.CutPrefix(key, "need ")
 		if !isNeed {
@@ -232,9 +242,9 @@ func (w *wtx) packInstallStale(seq uint64, was, now AskRun) error {
 		nowSeen, ok := now.Seen[key]
 		switch {
 		case !ok:
-			return fmt.Errorf("ask %d was written while %s was missing for pack %s: it is installed since. %s", seq, program, pack, nothingRan)
+			return fmt.Errorf("ask %d was written while %s was missing for %s %s: it is installed since. %s", seq, program, noun, pack, nothingRan)
 		case nowSeen != wasSeen:
-			return fmt.Errorf("ask %d was written for another install of %s for pack %s: its bytes changed since, and changed bytes are a new card. %s", seq, program, pack, nothingRan)
+			return fmt.Errorf("ask %d was written for another install of %s for %s %s: its bytes changed since, and changed bytes are a new card. %s", seq, program, noun, pack, nothingRan)
 		}
 	}
 	return staleCard(seq, was, now)
@@ -250,7 +260,7 @@ func packInstallWeight(w *wtx, run AskRun) ([]AskWeight, error) {
 		}
 	}
 	slices.Sort(programs)
-	return []AskWeight{weighs(WeightCode, fmt.Sprintf("the install of %s for pack %s, a program the yard then runs", strings.Join(programs, ", "), run.Argv[2]))}, nil
+	return []AskWeight{weighs(WeightCode, fmt.Sprintf("the install of %s for %s %s, a program the yard then runs", strings.Join(programs, ", "), installCardNoun(run.Does), run.Argv[2]))}, nil
 }
 
 // runPackInstall refuses: installing is a program run, which no
@@ -267,20 +277,15 @@ func runPackInstall(ctx context.Context, w *wtx, argv []string, actor string, by
 func (s *Store) packInstallTarget(id string, seq uint64) bool {
 	found := false
 	_ = s.read(func(tx *bolt.Tx) error {
-		row, err := loadBead(tx, id)
-		if err != nil {
-			return nil
-		}
-		notes, err := beadNotes(tx, row.UUID)
-		if err != nil {
-			return nil
-		}
-		for _, r := range ResolveAsks(notes, now()) {
-			if r.Note.Seq != seq || r.AskErr != nil || r.Ask.Run == nil {
-				continue
-			}
-			if _, argv, err := parseRun(r.Ask.Run.Argv); err == nil && len(argv) >= 3 && argv[0] == "pack" && argv[1] == "install" {
-				found = true
+		if row, err := loadBead(tx, id); err == nil {
+			if notes, err := beadNotes(tx, row.UUID); err == nil {
+				for _, r := range ResolveAsks(notes, now()) {
+					if r.Note.Seq == seq && r.AskErr == nil && r.Ask.Run != nil {
+						if _, argv, err := parseRun(r.Ask.Run.Argv); err == nil && len(argv) >= 3 && argv[0] == "pack" && argv[1] == "install" {
+							found = true
+						}
+					}
+				}
 			}
 		}
 		return nil
@@ -291,14 +296,12 @@ func (s *Store) packInstallTarget(id string, seq uint64) bool {
 // packInstallJob is one phased install between its writes: what the
 // card held, and each install stood as it is run.
 type packInstallJob struct {
-	asker   string
-	argv    []string
-	does    []string
-	pack    string
-	decls   []*source.Declaration
-	needs   []source.Need
-	argvs   [][]string
-	cleanup []func()
+	asker, pack, noun string
+	argv, does        []string
+	decls             []*source.Declaration
+	needs             []source.Need
+	argvs             [][]string
+	cleanup           []func()
 }
 
 // approvePackInstall is ApproveAsk for a pack install, in three
@@ -308,11 +311,10 @@ type packInstallJob struct {
 // what failed, and approving again retries it.
 func (s *Store) approvePackInstall(ctx context.Context, id string, seq uint64, actor string, weighed bool) (*AskApproved, error) {
 	var job *packInstallJob
-	err := s.writeVia(ctx, func(w *wtx) (err error) {
+	if err := s.writeVia(ctx, func(w *wtx) (err error) {
 		job, err = w.preparePackInstall(ctx, id, seq, actor, weighed)
 		return err
-	})
-	if err != nil {
+	}); err != nil {
 		return nil, err
 	}
 	defer func() {
@@ -324,20 +326,18 @@ func (s *Store) approvePackInstall(ctx context.Context, id string, seq uint64, a
 	for i, n := range job.needs {
 		if err := source.InstallNeed(ctx, job.decls[i], n, job.argvs[i]); err != nil {
 			if len(programs) > 0 {
-				return nil, fmt.Errorf("installing %s for pack %s failed: %v (installed %s before it failed: ask a new card for the rest)", n.Program, job.pack, err, strings.Join(programs, ", "))
+				return nil, fmt.Errorf("installing %s for %s %s failed: %v (installed %s before it failed: ask a new card for the rest)", n.Program, job.noun, job.pack, err, strings.Join(programs, ", "))
 			}
-			return nil, fmt.Errorf("installing %s for pack %s failed: %v. Approve again to retry", n.Program, job.pack, err)
+			return nil, fmt.Errorf("installing %s for %s %s failed: %v. Approve again to retry", n.Program, job.noun, job.pack, err)
 		}
 		programs = append(programs, n.Program)
 	}
-	result := fmt.Sprintf("pack %s: installed %s", job.pack, strings.Join(programs, ", "))
+	result := fmt.Sprintf("%s %s: installed %s", job.noun, job.pack, strings.Join(programs, ", "))
 	var out *AskApproved
-	err = s.writeVia(ctx, func(w *wtx) error {
-		var err error
+	if err := s.writeVia(ctx, func(w *wtx) (err error) {
 		out, err = w.finishPhasedRun(ctx, id, seq, actor, job.asker, job.argv, job.does, result)
 		return err
-	})
-	if err != nil {
+	}); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -349,11 +349,10 @@ func (s *Store) approvePackInstall(ctx context.Context, id string, seq uint64, a
 // strong gates. It writes nothing the install changes: each install
 // is stood from the card's bytes here and run between the writes.
 func (w *wtx) preparePackInstall(ctx context.Context, id string, seq uint64, actor string, weighed bool) (*packInstallJob, error) {
-	who, err := paneAuthor(w.Tx, callerOf(ctx), actor)
+	actor, err := paneAuthor(w.Tx, callerOf(ctx), actor)
 	if err != nil {
 		return nil, err
 	}
-	actor = who
 	row, err := w.loadBead(id)
 	if err != nil {
 		return nil, err
@@ -413,7 +412,7 @@ func (w *wtx) preparePackInstall(ctx context.Context, id string, seq uint64, act
 	if err := w.gateRefusal(seq, weight, r.Ask.Weight, actor, weighed); err != nil {
 		return nil, err
 	}
-	job := &packInstallJob{asker: r.Note.Author, argv: argv, does: was.Does, pack: argv[2]}
+	job := &packInstallJob{asker: r.Note.Author, argv: argv, does: was.Does, pack: argv[2], noun: installCardNoun(was.Does)}
 	ok := false
 	defer func() {
 		if !ok {

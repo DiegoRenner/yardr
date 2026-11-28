@@ -355,7 +355,7 @@ func (w *wtx) depotAddCard(run AskRun, asking bool) (AskRun, error) {
 	}
 	switch {
 	case found:
-		does = append(does, fmt.Sprintf("the clone answers with the credential of the source %s for https://%s: the carrying out wires the pack's helper into the depot's own git config alone, and no token stands in the card, the config or a log.", ps.Name, ps.Host))
+		does = append(does, fmt.Sprintf("the clone answers with the credential of the source %s for https://%s: the carrying out wires the connector's helper into the depot's own git config alone, and no token stands in the card, the config or a log.", ps.Name, ps.Host))
 	case isSSHFetch(cloneURL):
 		does = append(does, "the clone goes over SSH as the yard's user with that user's own keys, and no source gives it a credential.")
 	case isLocalFetch(cloneURL):

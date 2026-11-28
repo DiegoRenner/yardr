@@ -118,7 +118,7 @@ func TestDirectoryPackApplyEndToEnd(t *testing.T) {
 		t.Fatalf("the card pins %q", digest)
 	}
 	for _, want := range []string{
-		"pack mini (directory " + resolved + " in yardr ",
+		"line mini (directory " + resolved + " in yardr ",
 		"of no kind, into depot yardr",
 		"digest sha256:" + digest,
 		"file roles/builder.md: change",

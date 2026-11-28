@@ -332,7 +332,7 @@ func TestBeadAskSetupRefusals(t *testing.T) {
 		"no grantee":                   {[]string{"ask", b.ID, "Q", "--setup", "clipphone", "--context", "C"}, "--crew <name> or --group <name>"},
 		"crew without":                 {[]string{"ask", b.ID, "Q", "--crew", "yardmaster", "--context", "C", "--option", "A: B"}, "they go with --setup <name>"},
 		"base without":                 {[]string{"ask", b.ID, "Q", "--source-base", "eu", "--context", "C", "--option", "A: B"}, "it goes with --setup <name>"},
-		"base of a pack without bases": {[]string{"ask", b.ID, "Q", "--setup", "clipphone", "--crew", "yardmaster", "--source-base", "eu", "--context", "C"}, "pack clipphone declares no bases"},
+		"base of a pack without bases": {[]string{"ask", b.ID, "Q", "--setup", "clipphone", "--crew", "yardmaster", "--source-base", "eu", "--context", "C"}, "connector clipphone declares no bases"},
 		"no such pack":                 {[]string{"ask", b.ID, "Q", "--setup", "nosuch", "--crew", "yardmaster", "--context", "C"}, "embeds no pack"},
 		"writer option":                {[]string{"ask", b.ID, "Q", "--setup", "clipphone", "--crew", "yardmaster", "--context", "C", "--option", "A: B"}, "takes no --option"},
 		"bad recommend":                {[]string{"ask", b.ID, "Q", "--setup", "clipphone", "--crew", "yardmaster", "--context", "C", "--recommend", "9", "--why", "W"}, "--recommend 9 names none"},

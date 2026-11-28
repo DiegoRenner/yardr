@@ -142,7 +142,7 @@ func TestRunAskDepotAdd(t *testing.T) {
 		{fetch: "ssh://git.example.net/ada/web.git", display: "ssh://git.example.net/ada/web.git", does: ssh, isSSH: true},
 		{fetch: "foo:bar", display: "foo:bar", does: ssh, isSSH: true},
 		{fetch: "https://github.com/ada/web.git", display: "https://github.com/ada/web.git",
-			does: "the clone answers with the credential of the source github for https://github.com: the carrying out wires the pack's helper into the depot's own git config alone, and no token stands in the card, the config or a log."},
+			does: "the clone answers with the credential of the source github for https://github.com: the carrying out wires the connector's helper into the depot's own git config alone, and no token stands in the card, the config or a log."},
 		{fetch: "https://example.com/ada/web.git", display: "https://example.com/ada/web.git",
 			refuse: "no source gives git a credential for example.com"},
 		{fetch: "file:///repos/web.git", display: "file:///repos/web.git", does: local, isLocal: true},

@@ -347,7 +347,7 @@ var runList = []runCommand{{
 }, {
 	words:       []string{"pack", "apply"},
 	use:         PackApplyUse,
-	description: "Import a pack into a depot: set the yard to what the pack says",
+	description: "Import a line into a depot: set the yard to what it says",
 	commas:      true,
 	parse:       parsePackApply,
 	checkRun:    checkPackApply,

@@ -39,7 +39,7 @@ func packFetcherFor(home, origin string) store.PackFetcher {
 			// from the fetched bytes, held to its directory's by the
 			// load above.
 			if name != "" && name != p.Name {
-				return nil, fmt.Errorf("pack %s: the pack fetched from %s is %s: nothing was written", name, p.Dir, p.Name)
+				return nil, fmt.Errorf("%s %s: the %s fetched from %s is %s: nothing was written", p.Noun(), name, p.Noun(), p.Dir, p.Name)
 			}
 			reading, err := readPack(ctx, p, p.ReadFile, p.Dir, name, depot, mappings, yard, home)
 			if err != nil {

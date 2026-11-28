@@ -478,7 +478,7 @@ func anUpdate(calls []string) string {
 // a credential; outside where a preset grants an update call, whichever
 // preset the pick takes; and what its carried sources bring.
 func (w *wtx) setupWeight(s AskSetup) ([]AskWeight, error) {
-	out := []AskWeight{weighs(WeightCredential, fmt.Sprintf("the account %s of pack %s", strings.Join(s.Account, " and "), s.Pack))}
+	out := []AskWeight{weighs(WeightCredential, fmt.Sprintf("the account %s of connector %s", strings.Join(s.Account, " and "), s.Pack))}
 	decls := map[string]*source.Declaration{}
 	for _, c := range s.Carried {
 		d, err := source.Parse("pack source "+c.Name, []byte(c.Text))
@@ -709,7 +709,7 @@ func packApplyWeight(w *wtx, run AskRun) ([]AskWeight, error) {
 			}
 		}
 		if len(made) > 0 {
-			code = append(code, fmt.Sprintf("the first install of pack %s into depot %s makes %s", run.Pack.Name, depot, andList(made)))
+			code = append(code, fmt.Sprintf("the first install of line %s into depot %s makes %s", run.Pack.Name, depot, andList(made)))
 		}
 	}
 	for _, g := range m.callGrants() {

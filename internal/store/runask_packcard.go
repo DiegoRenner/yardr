@@ -45,7 +45,7 @@ func (w *wtx) packDepotDoes(name string, reading *PackReading, carried []AskSour
 		case "differs":
 			does = append(does, fmt.Sprintf("%s %s: differs, left as the yard has it.", o.Kind, o.Name))
 		case "dropped":
-			does = append(does, fmt.Sprintf("%s %s: dropped by the pack, left where it stands.", o.Kind, o.Name))
+			does = append(does, fmt.Sprintf("%s %s: dropped by the line, left where it stands.", o.Kind, o.Name))
 		}
 		does = append(does, packObjectNotes(o)...)
 	}
@@ -78,7 +78,7 @@ func packDepotLine(name string, reading *PackReading, counts map[string]int) str
 	} else {
 		kind = "kind " + kind
 	}
-	line := fmt.Sprintf("pack %s (%s), of %s, into depot %s: %d to create, %d to change, %d unchanged",
+	line := fmt.Sprintf("line %s (%s), of %s, into depot %s: %d to create, %d to change, %d unchanged",
 		name, reading.Label, kind, reading.Depot, counts["create"], counts["change"], counts["unchanged"])
 	if n := counts["differs"]; n > 0 {
 		line += fmt.Sprintf(", %d differ", n)
@@ -150,7 +150,7 @@ func (w *wtx) packSummary(card *AskRun, reading *PackReading, carried []AskSourc
 	}
 	name := card.Pack.Name
 	if payload > MaxRunPackCarried {
-		return false, fmt.Errorf("pack %s: its carried file texts and diffs run to %d bytes: a summary card carries at most %d together, so this is the operator's to type in a terminal (yardr pack check %s shows it there)", name, payload, MaxRunPackCarried, name)
+		return false, fmt.Errorf("line %s: its carried file texts and diffs run to %d bytes: a summary card carries at most %d together, so this is the operator's to type in a terminal (yardr pack check %s shows it there)", name, payload, MaxRunPackCarried, name)
 	}
 	first, err := w.packFirstInstall(name, reading.Depot)
 	if err != nil {
@@ -189,7 +189,7 @@ func (w *wtx) packReplaces(carried []AskSource) (bool, error) {
 func packSummaryDoes(name string, reading *PackReading, carried []AskSource, decls map[string]*source.Declaration, first bool) ([]string, []AskPackFile) {
 	head := []string{packSummaryLine(name, reading)}
 	if first {
-		head = append(head, fmt.Sprintf("this is a first install: depot %s holds no import of pack %s.", reading.Depot, name))
+		head = append(head, fmt.Sprintf("this is a first install: depot %s holds no import of line %s.", reading.Depot, name))
 	}
 	for _, flag := range packMappingFlags(reading.Mappings) {
 		head = append(head, "the plan uses mapping "+flag+".")
@@ -262,7 +262,7 @@ func packCarriesFile(o AskPlanObject) bool {
 func packSummaryLine(name string, reading *PackReading) string {
 	line := fmt.Sprintf("%s, digest sha256:%s. It asks nothing.", packDepotLine(name, reading, packActionCounts(reading.Plan)), reading.Digest)
 	if len(reading.Programs) > 0 {
-		line += fmt.Sprintf(" It runs %s of the pack: %s.", countNoun(len(reading.Programs), "program"), strings.Join(reading.Programs, ", "))
+		line += fmt.Sprintf(" It runs %s of the line: %s.", countNoun(len(reading.Programs), "program"), strings.Join(reading.Programs, ", "))
 	}
 	return line
 }
@@ -279,7 +279,7 @@ func packSummaryObjects(plan *AskPlan) []string {
 		switch {
 		case packCarriesFile(o):
 		case o.Action == "dropped":
-			out = append(out, fmt.Sprintf("%s %s: dropped by the pack, left where it stands.", o.Kind, o.Name))
+			out = append(out, fmt.Sprintf("%s %s: dropped by the line, left where it stands.", o.Kind, o.Name))
 		case o.Action == "differs":
 			g := group{o.Kind, o.Action}
 			if names[g] == nil {

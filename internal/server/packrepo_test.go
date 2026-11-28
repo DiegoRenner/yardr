@@ -216,7 +216,7 @@ func TestRepositoryPackApplyEndToEnd(t *testing.T) {
 	}
 	lines := resolvedLines(t, st, bead, seq)
 	for _, want := range []string{
-		"pack telegram (" + from + "), digest sha256:" + digest + ", of kind source, into the yard: it adds 1 source",
+		"connector telegram (" + from + "), digest sha256:" + digest + ", into the yard: it adds 1 source",
 		"source telegram: its calls go to https://api.telegram.org",
 	} {
 		if !strings.Contains(lines, want) {

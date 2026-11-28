@@ -176,7 +176,7 @@ func TestPackApplyAskStoresServerBytes(t *testing.T) {
 	}
 	joined := strings.Join(got.Ask.Run.Does, "\n")
 	for _, want := range []string{
-		"pack wired (embedded in yardr test1), of kind source, into the yard: it adds 1 source",
+		"connector wired (embedded in yardr test1), into the yard: it adds 1 source",
 		"source wired: its calls go to https://wired.example.com/v1",
 		"call ping (read): GET /me",
 		"command file wired/thread:",
@@ -189,13 +189,13 @@ func TestPackApplyAskStoresServerBytes(t *testing.T) {
 	if strings.Contains(joined, "nothing to read here") || strings.Contains(joined, "forged") {
 		t.Errorf("the writer's words stood:\n%s", joined)
 	}
-	if got.Ask.Run.Description != "Import a pack into the yard: set the yard to what the pack says" {
+	if got.Ask.Run.Description != "Import a connector into the yard: set the yard to what it says" {
 		t.Errorf("the card's description = %q", got.Ask.Run.Description)
 	}
 	// The queue and the bead carry the yard's sentences whole.
 	q, err := y.UserAsks(y.ctx, "mckean", "mckean")
 	if err != nil || len(q.Open) != 1 || q.Open[0].Run == nil || q.Open[0].Run.Pack == nil ||
-		!strings.Contains(strings.Join(q.Open[0].Run.Does, "\n"), "pack wired (embedded in yardr test1)") {
+		!strings.Contains(strings.Join(q.Open[0].Run.Does, "\n"), "connector wired (embedded in yardr test1)") {
 		t.Fatalf("the queue's row = %+v, %v", q, err)
 	}
 	done, err := y.ApproveAsk(y.ctx, y.bead, seq, "mckean", true, nil)
@@ -229,7 +229,7 @@ func TestPackApplyRefusals(t *testing.T) {
 		{"pack apply wired --replace /etc/passwd", "is not a relative file path under the line's directory"},
 		{"pack apply wired --replace ../x", "is not a relative file path under the line's directory"},
 		{"pack apply wired --replace scripts/a --replace scripts/a", "--replace names scripts/a twice"},
-		{"pack apply wired --replace scripts/a", "pack of kind source"},
+		{"pack apply wired --replace scripts/a", "a connector has none"},
 		{"pack apply wired --auth=x", "pack apply with --auth"},
 		{"pack apply wired --sha256 abc", "pack apply with --sha256"},
 		{"pack apply wired --prune", "pack apply with --prune"},
@@ -245,7 +245,7 @@ func TestPackApplyRefusals(t *testing.T) {
 		{"pack apply wired --depot a --group b=c --group b=d", "names b twice"},
 		{"pack apply wired --depot a --bind b=\u202ec", "is none of their characters"},
 		{"pack apply wired --depot a --bind b=c\nd=e", "is none of their characters"},
-		{"pack apply wired --depot nosuch", "depot nosuch"},
+		{"pack apply wired --depot nosuch", "pack wired: depot nosuch"},
 		{"pack apply wired extra", "one pack's name"},
 		{"pack apply nosuch", "yardr embeds no pack of that name"},
 	} {
@@ -326,7 +326,7 @@ func TestPackApplyFirstInstallCardAndStale(t *testing.T) {
 	joined := strings.Join(run.Does, "\n")
 	for _, want := range []string{
 		"into depot web: 4 to create",
-		"this is a first install: depot web holds no import of pack starter.",
+		"this is a first install: depot web holds no import of line starter.",
 		"the plan uses mapping --flow fresh.",
 		"the plan uses mapping --group builders=takers.",
 		"the plan uses mapping --bind reviewers=claude:opus.",
@@ -528,7 +528,7 @@ func TestPackApplyStaleBuild(t *testing.T) {
 	changed["wired/thread"] = "#!/bin/sh\n# thread, changed in the new build\n"
 	f.files = changed
 	if _, err := y.ApproveAsk(y.ctx, y.bead, seq2, "mckean", false, nil); err == nil ||
-		!strings.Contains(err.Error(), "whose pack differs") {
+		!strings.Contains(err.Error(), "whose bytes differ") {
 		t.Fatalf("changed bytes: ApproveAsk = %v", err)
 	}
 
@@ -540,7 +540,7 @@ func TestPackApplyStaleBuild(t *testing.T) {
 	seq3 := y.ask(t, packAsk(), "yardmaster")
 	f.label, f.build = "", ""
 	if _, err := y.ApproveAsk(y.ctx, y.bead, seq3, "mckean", false, nil); err == nil ||
-		!strings.Contains(err.Error(), "whose pack differs") {
+		!strings.Contains(err.Error(), "whose bytes differ") {
 		t.Fatalf("a reading with no label: ApproveAsk = %v", err)
 	}
 	for _, open := range []uint64{seq2, seq3} {
@@ -561,7 +561,7 @@ func TestPackApplyStaleBuild(t *testing.T) {
 	oldSeq := oldYard.ask(t, packAsk(), "yardmaster")
 	oldPack.label, oldPack.build = "embedded in yardr two", "two"
 	if _, err := oldYard.ApproveAsk(oldYard.ctx, oldYard.bead, oldSeq, "mckean", false, nil); err == nil ||
-		!strings.Contains(err.Error(), "was carded under an older yardr and this yard now runs yardr two, whose pack differs") ||
+		!strings.Contains(err.Error(), "was carded under an older yardr and this yard now runs yardr two, whose bytes differ") ||
 		!strings.Contains(err.Error(), "Nothing ran. Decline it; it is asked again if it is still wanted.") {
 		t.Fatalf("an older card: ApproveAsk = %v", err)
 	}
@@ -749,7 +749,7 @@ func TestPackApplyCardsOrphanCopyDirectory(t *testing.T) {
 	}
 	joined := strings.Join(got.Ask.Run.Does, "\n")
 	for _, want := range []string{
-		"the source wired is not in the yard, but its command copy directory has entries this pack would replace or remove.",
+		"the source wired is not in the yard, but its command copy directory has entries this import would replace or remove.",
 		"command file wired/thread: [wired/thread, reply] (thread.reply, handed the credential): sha256 ",
 		"the copy would remove extra.txt, which neither declaration names: sha256 ",
 	} {
@@ -1073,13 +1073,13 @@ func TestPackApplyDepotCardAndStale(t *testing.T) {
 	}
 	joined := strings.Join(got.Ask.Run.Does, "\n")
 	for _, want := range []string{
-		"pack starter (embedded in yardr test1), of kind git, into depot yardr: 1 to create, 1 to change, 0 unchanged, and 1 dropped",
+		"line starter (embedded in yardr test1), of kind git, into depot yardr: 1 to create, 1 to change, 0 unchanged, and 1 dropped",
 		"file roles/a.md: change, sha256 " + strings.Repeat("a", 64) + " -> sha256 " + strings.Repeat("b", 64),
 		"group builders: create (runner: none -> exec)",
 		// What the pack sets in the cmd of a group it creates is on the
 		// card: the approval has the yard write it.
 		"group builders: cmd sets YARDR_LAND=squash before the script.",
-		"file roles/old.md: dropped by the pack, left where it stands.",
+		"file roles/old.md: dropped by the line, left where it stands.",
 		"depot yardr would follow flow default; it follows other now.",
 		"the plan uses mapping --flow default.",
 		"the plan uses mapping --crew yardmaster=mayor.",
@@ -1093,7 +1093,7 @@ func TestPackApplyDepotCardAndStale(t *testing.T) {
 			t.Errorf("the card lacks %q:\n%s", want, joined)
 		}
 	}
-	if got.Ask.Run.Description != "Import a pack into depot yardr: set the yard to what the pack says" {
+	if got.Ask.Run.Description != "Import a line into depot yardr: set the yard to what it says" {
 		t.Errorf("the card's description = %q", got.Ask.Run.Description)
 	}
 	if lines := strings.Join(got.Lines(testCatalogue()), "\n"); !strings.Contains(lines, "-old role") || !strings.Contains(lines, "+new role") {
@@ -1281,14 +1281,14 @@ func TestPackApplySummaryCard(t *testing.T) {
 	}
 	joined := strings.Join(run.Does, "\n")
 	for _, want := range []string{
-		"pack starter (embedded in yardr test1), of kind git, into depot web: 23 to create, 1 to change, 1 unchanged, and 1 dropped and left where they stand, digest sha256:" + summaryDigest + ". It asks nothing. It runs 1 program of the pack: scripts/merge-local.",
-		"this is a first install: depot web holds no import of pack starter.",
+		"line starter (embedded in yardr test1), of kind git, into depot web: 23 to create, 1 to change, 1 unchanged, and 1 dropped and left where they stand, digest sha256:" + summaryDigest + ". It asks nothing. It runs 1 program of the line: scripts/merge-local.",
+		"this is a first install: depot web holds no import of line starter.",
 		"file roles/0.md: create, sha256 (none) -> sha256 " + strings.Repeat("b", 64) + ", 7001 bytes (1 insertions, 0 deletions).",
 		"groups to create: web-builders, web-assembly.",
 		"group web-assembly: cmd sets YARDR_LAND=squash before the script.",
 		"crew yardmaster: change (on: a -> b).",
 		"routes to create: stage new.",
-		"file roles/old.md: dropped by the pack, left where it stands.",
+		"file roles/old.md: dropped by the line, left where it stands.",
 		"depot web would follow flow starter.default; it follows default now.",
 		"source wired: added, its calls go to https://wired.example.com/v1, with command files wired/limits sha256 ",
 		"in all: 23 to create, 1 to change, 1 unchanged, 1 no longer in it.",
@@ -1315,7 +1315,7 @@ func TestPackApplySummaryCard(t *testing.T) {
 		}
 	}
 	// A terminal reads the texts behind the card, as behind a whole one.
-	if lines := strings.Join(got.Lines(testCatalogue()), "\n"); !strings.Contains(lines, "the file roles/19.md as the pack would install it") {
+	if lines := strings.Join(got.Lines(testCatalogue()), "\n"); !strings.Contains(lines, "the file roles/19.md as the line would install it") {
 		t.Errorf("the terminal card lacks a file's text")
 	}
 	if !StrongWeight(got.Ask.Weight) {
@@ -1345,11 +1345,11 @@ func TestPackApplySummaryCard(t *testing.T) {
 		move       func()
 		back       func()
 	}{
-		{"the digest alone, for a file no plan object shows", "whose pack differs",
+		{"the digest alone, for a file no plan object shows", "whose bytes differ",
 			func() { f.digest = strings.Repeat("e", 64) }, func() { f.digest = summaryDigest }},
 		{"a plan object", "the object file roles/0.md",
 			func() { f.plan.Objects[0].Text += "more" }, func() { f.plan.Objects[0].Text = strings.TrimSuffix(f.plan.Objects[0].Text, "more") }},
-		{"the pack's label", "whose pack differs",
+		{"the pack's label", "whose bytes differ",
 			func() { f.label = "embedded in yardr other" }, func() { f.label = "embedded in yardr test1" }},
 	} {
 		seq := y.ask(t, summaryAsk(), "yardmaster")
@@ -1590,9 +1590,9 @@ func TestPackApplyDirectoryCard(t *testing.T) {
 	}
 	joined := strings.Join(run.Does, "\n")
 	for _, want := range []string{
-		"pack team (directory " + resolved + " in yardr test1), of kind git, into depot web: 3 to create, 0 to change, 0 unchanged, and 0 dropped and left where they stand, digest sha256:" + dirPackDigest + ". It asks nothing.",
+		"line team (directory " + resolved + " in yardr test1), of kind git, into depot web: 3 to create, 0 to change, 0 unchanged, and 0 dropped and left where they stand, digest sha256:" + dirPackDigest + ". It asks nothing.",
 		"the plan uses mapping --flow fresh.",
-		"this is a first install: depot web holds no import of pack team.",
+		"this is a first install: depot web holds no import of line team.",
 		"file roles/a.md: create, sha256 (none) -> sha256 " + strings.Repeat("b", 64),
 	} {
 		if !strings.Contains(joined, want) {
@@ -1640,7 +1640,7 @@ func TestPackApplyDirectoryStale(t *testing.T) {
 		move       func()
 		back       func()
 	}{
-		{"the digest", "whose pack differs",
+		{"the digest", "whose bytes differ",
 			func() { f.digest = strings.Repeat("e", 64) }, func() { f.digest = dirPackDigest }},
 		{"a changed file", "the object file roles/a.md",
 			func() { f.plan.Objects[0].Text = "role changed\n" }, func() { f.plan.Objects[0].Text = "role\n" }},
@@ -1898,7 +1898,7 @@ func TestPackApplyDirectorySourceCard(t *testing.T) {
 	}
 	joined := strings.Join(run.Does, "\n")
 	for _, want := range []string{
-		"pack team (directory " + resolved + " in yardr test1), digest sha256:" + dirPackDigest + ", of kind source, into the yard: it adds 1 source",
+		"connector team (directory " + resolved + " in yardr test1), digest sha256:" + dirPackDigest + ", into the yard: it adds 1 source",
 		"source wired: its calls go to https://wired.example.com/v1",
 	} {
 		if !strings.Contains(joined, want) {
@@ -1937,7 +1937,7 @@ func TestPackApplyURLSummaryCard(t *testing.T) {
 	}
 	joined := strings.Join(run.Does, "\n")
 	for _, want := range []string{
-		"pack team (" + urlPackURL + "), of kind git, into depot web: 23 to create, 1 to change, 1 unchanged, and 1 dropped and left where they stand, digest sha256:" + urlPackDigest + ".",
+		"line team (" + urlPackURL + "), of kind git, into depot web: 23 to create, 1 to change, 1 unchanged, and 1 dropped and left where they stand, digest sha256:" + urlPackDigest + ".",
 		"file roles/0.md: create, sha256 (none) -> sha256 " + strings.Repeat("b", 64),
 		"in all: 23 to create, 1 to change, 1 unchanged, 1 no longer in it.",
 	} {
@@ -2073,9 +2073,9 @@ func TestPackApplyURLCard(t *testing.T) {
 	}
 	joined := strings.Join(run.Does, "\n")
 	for _, want := range []string{
-		"pack team (" + urlPackURL + "), of kind git, into depot web: 3 to create, 0 to change, 0 unchanged, and 0 dropped and left where they stand, digest sha256:" + urlPackDigest + ". It asks nothing.",
+		"line team (" + urlPackURL + "), of kind git, into depot web: 3 to create, 0 to change, 0 unchanged, and 0 dropped and left where they stand, digest sha256:" + urlPackDigest + ". It asks nothing.",
 		"the plan uses mapping --flow fresh.",
-		"this is a first install: depot web holds no import of pack team.",
+		"this is a first install: depot web holds no import of line team.",
 		"file roles/a.md: create, sha256 (none) -> sha256 " + strings.Repeat("b", 64),
 	} {
 		if !strings.Contains(joined, want) {
@@ -2252,7 +2252,7 @@ func TestPackApplyURLSourceCard(t *testing.T) {
 	}
 	joined := strings.Join(run.Does, "\n")
 	for _, want := range []string{
-		"pack team (" + urlPackURL + "), digest sha256:" + urlPackDigest + ", of kind source, into the yard: it adds 1 source",
+		"connector team (" + urlPackURL + "), digest sha256:" + urlPackDigest + ", into the yard: it adds 1 source",
 		"source wired: its calls go to https://wired.example.com/v1",
 	} {
 		if !strings.Contains(joined, want) {

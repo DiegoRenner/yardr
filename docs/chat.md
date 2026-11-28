@@ -681,14 +681,14 @@ a directory says.
 
 ```
 ask 3101 · open · to mckean · asked by yardmaster · 1m ago
-  WEIGHTY · credential: gives a credential or an address to the yard: the account GOOGLE_ACCOUNT of pack google-mail
+  WEIGHTY · credential: gives a credential or an address to the yard: the account GOOGLE_ACCOUNT of connector google-mail
   WEIGHTY · outside: lets the yard change something outside it: the preset drafts lets crew yardmaster call draft of google-mail (an update)
   WEIGHTY · code: brings a program the yard will run: the command file google-mint of google-mail (new)
   Set up Gmail for the yardmaster?
   yardmaster says: The yardmaster reads mail to work beads; drafts only, the person sends.
-  when you approve, the yard applies the pack, takes the account, and grants the preset you pick, and nothing else:
+  when you approve, the yard applies the connector, takes the account, and grants the preset you pick, and nothing else:
       yardr pack apply google-mail, the account GOOGLE_ACCOUNT, and the preset's grants to crew yardmaster
-  the yard says: pack google-mail (embedded in yardr 06740fc8c90b), of kind source, into the yard: it adds one source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.
+  the yard says: connector google-mail (embedded in yardr 06740fc8c90b), into the yard: it adds one source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.
   the yard says: source google-mail: [... the declaration as the apply card renders it, with the mint and its digest ...]
   [... each call as the apply card renders it ...]
   the yard says: the account GOOGLE_ACCOUNT: type it unseen. It is written to /home/mckean/.yardr/sources/google-mail.env, named in the answer, never the value.
@@ -727,10 +727,10 @@ as ran or failed:
 
 ```
 $ yardr bead answer yardr-k3vd 3101 1 --secret
-  WEIGHTY · credential: gives a credential or an address to the yard: the account GOOGLE_ACCOUNT of pack google-mail
+  WEIGHTY · credential: gives a credential or an address to the yard: the account GOOGLE_ACCOUNT of connector google-mail
   WEIGHTY · code: brings a program the yard will run: the command file google-mint of google-mail (new)
 ask 3101 is weighty (credential, code): type 3101 to approve it, anything else stops: 3101
-ask 3101, asked by yardmaster: setup of pack google-mail, preset read to crew yardmaster
+ask 3101, asked by yardmaster: setup of connector google-mail, preset read to crew yardmaster
 mckean gave GOOGLE_ACCOUNT
 mckean approved it: approved, to be carried out
 ```

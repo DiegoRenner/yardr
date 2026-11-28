@@ -421,13 +421,13 @@ func (s *Store) newAsk(ctx context.Context, ask Ask, actor string) (func(w *wtx,
 	if ask.Setup != nil {
 		switch {
 		case ask.Secret != nil || ask.Run != nil:
-			return nil, fmt.Errorf("an ask asks for a secret, proposes a command, or sets up a pack: --secret, --run or --setup, one of the three")
+			return nil, fmt.Errorf("an ask asks for a secret, proposes a command, or sets up a connector: --secret, --run or --setup, one of the three")
 		case len(ask.Options) > 0:
-			return nil, fmt.Errorf("a setup ask takes no --option: its options are the pack's presets, picked with the account")
+			return nil, fmt.Errorf("a setup ask takes no --option: its options are the connector's presets, picked with the account")
 		case len(about) > 0:
-			return nil, fmt.Errorf("a setup ask takes no --about: it is about the pack it names")
+			return nil, fmt.Errorf("a setup ask takes no --about: it is about the connector it names")
 		case runContextLines(ask.Context) > MaxRunContext:
-			return nil, fmt.Errorf("a setup ask takes at most %d lines of --context, and this has %d: the pack and what the yard says of it must stay in sight", MaxRunContext, runContextLines(ask.Context))
+			return nil, fmt.Errorf("a setup ask takes at most %d lines of --context, and this has %d: the connector and what the yard says of it must stay in sight", MaxRunContext, runContextLines(ask.Context))
 		case outside:
 			return nil, fmt.Errorf("a setup is approved in the yard that runs it, by its operator: %s is of another yard, and no approval crosses a link", ask.To)
 		}
@@ -435,7 +435,7 @@ func (s *Store) newAsk(ctx context.Context, ask Ask, actor string) (func(w *wtx,
 	if ask.DepotPush != nil {
 		switch {
 		case ask.Secret != nil || ask.Run != nil || ask.Setup != nil:
-			return nil, fmt.Errorf("an ask asks for a secret, proposes a command, sets up a pack, or turns a depot's push on or off: --secret, --run, --setup or --depot-push, one of the four")
+			return nil, fmt.Errorf("an ask asks for a secret, proposes a command, sets up a connector, or turns a depot's push on or off: --secret, --run, --setup or --depot-push, one of the four")
 		case len(ask.Options) > 0 || ask.Recommend != 0:
 			return nil, fmt.Errorf("a depot-push ask takes no --option and no --recommend: its answer is the operator's approval, or a decline")
 		case len(about) > 0:
@@ -1416,7 +1416,7 @@ func (r ResolvedAsk) lines(cat Catalogue, mark func(string) string) []string {
 		out = append(out, "  "+strings.ReplaceAll(NoteLetters(r.Ask.Run.TakenBack()), "\n", "\n  "))
 	case r.Ask.Setup != nil && r.State == AskAnswered:
 	case r.Ask.Setup != nil:
-		out = append(out, "  when you approve, the yard applies the pack, takes the account, and grants the preset you pick, and nothing else:",
+		out = append(out, "  when you approve, the yard applies the connector, takes the account, and grants the preset you pick, and nothing else:",
 			"      "+strings.ReplaceAll(NoteLetters(r.Ask.Setup.Summary()), "\n", "\n      "))
 		for _, does := range r.Ask.Setup.Does {
 			out = append(out, "  the yard says: "+safeSourceCardLine(does))
@@ -1494,7 +1494,7 @@ func (r ResolvedAsk) lines(cat Catalogue, mark func(string) string) []string {
 			if c.Answer.Option >= 1 && c.Answer.Option <= len(r.Ask.Options) {
 				preset = OneLine(r.Ask.Options[c.Answer.Option-1].Label)
 			}
-			what := fmt.Sprintf("setup of pack %s, preset %s to %s",
+			what := fmt.Sprintf("setup of connector %s, preset %s to %s",
 				OneLine(r.Ask.Setup.Pack), preset, OneLine(r.Ask.Setup.Grantees()))
 			if c.Answer.Account != "" {
 				what += "; took " + OneLine(c.Answer.Account)

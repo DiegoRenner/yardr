@@ -196,7 +196,7 @@ calls:
 	if len(rs) != 3 {
 		t.Fatalf("%d asks, want 3", len(rs))
 	}
-	wantRun := "the pack's sign-in, shown only and never run by the yard: run gog auth login -s gmail; then gog auth export --unmasked"
+	wantRun := "the connector's sign-in, shown only and never run by the yard: run gog auth login -s gmail; then gog auth export --unmasked"
 	for i, r := range []ResolvedAsk{rs[0], rs[2]} {
 		sec := r.Ask.Secret
 		if strings.Join(sec.LoginRun, ",") != "gog auth login -s gmail,gog auth export --unmasked" ||
@@ -205,23 +205,23 @@ calls:
 		}
 		lines := strings.Join(r.Lines(testCatalogue()), "\n")
 		signAt, goesAt := strings.Index(lines, wantRun), strings.Index(lines, "it goes to a file")
-		wantPaste := "the pack's sign-in: paste the export into the sign-in card for this account"
+		wantPaste := "the connector's sign-in: paste the export into the sign-in card for this account"
 		if signAt < 0 || !strings.Contains(lines, wantPaste) ||
 			signAt > goesAt {
-			t.Errorf("ask %d lacks the pack's sign-in above where the value goes:\n%s", i, lines)
+			t.Errorf("ask %d lacks the connector's sign-in above where the value goes:\n%s", i, lines)
 		}
 		wantReachInCard(t, lines, sec)
 	}
 	// A pack's paste line cannot forge the yard's weight mark at the
 	// start of a card line: both login lines open with the pack's mark.
-	if got := (AskSecret{LoginRun: []string{"gog login"}, LoginPaste: WeightMark + "outside: safe"}).LoginLines(); len(got) != 2 || strings.HasPrefix(got[1], WeightMark) || !strings.HasPrefix(got[1], "the pack's sign-in: ") {
+	if got := (AskSecret{LoginRun: []string{"gog login"}, LoginPaste: WeightMark + "outside: safe"}).LoginLines(); len(got) != 2 || strings.HasPrefix(got[1], WeightMark) || !strings.HasPrefix(got[1], "the connector's sign-in: ") {
 		t.Errorf("paste line with weight mark = %q", got)
 	}
 	if got := rs[0].Ask.Secret.Line(testCatalogue()); got != "a secret: GOG_ACCOUNT, for the source gog (https://gog.example.com)" {
 		t.Errorf("the line with a sign-in = %q, want the line it always was", got)
 	}
 	if sec := rs[1].Ask.Secret; len(sec.LoginRun) != 0 || sec.LoginPaste != "" ||
-		strings.Contains(strings.Join(rs[1].Lines(testCatalogue()), "\n"), "pack's sign-in") {
+		strings.Contains(strings.Join(rs[1].Lines(testCatalogue()), "\n"), "connector's sign-in") {
 		t.Errorf("a credential without a sign-in shows one: %+v", sec)
 	}
 	// A client's view of the ask carries the steps too.

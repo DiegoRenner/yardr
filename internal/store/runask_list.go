@@ -531,14 +531,14 @@ func (w *wtx) presetReaderOf() PresetReader {
 func (w *wtx) presetOf(name, preset string) (*PresetReading, error) {
 	read := w.presetReaderOf()
 	if read == nil {
-		return nil, fmt.Errorf("source %s: no server has registered its reading of the packs yardr embeds on this store, so no preset can be resolved from the binary that runs the yard: a preset grant is proposed from a yard its server runs", name)
+		return nil, fmt.Errorf("source %s: no server has registered its reading of the connectors yardr embeds on this store, so no preset can be resolved from the binary that runs the yard: a preset grant is proposed from a yard its server runs", name)
 	}
 	pr, err := read(name, preset)
 	if err != nil {
 		return nil, err
 	}
 	if pr == nil || pr.Pack == "" || len(pr.Calls) == 0 {
-		return nil, fmt.Errorf("source %s: the server's reading of the preset %s holds no pack or calls: nothing was stored", name, preset)
+		return nil, fmt.Errorf("source %s: the server's reading of the preset %s holds no connector or calls: nothing was stored", name, preset)
 	}
 	d, err := declared(w.Tx, name)
 	if err != nil {
@@ -546,7 +546,7 @@ func (w *wtx) presetOf(name, preset string) (*PresetReading, error) {
 	}
 	for _, what := range pr.Calls {
 		if err := grantable(d, what); err != nil {
-			return nil, fmt.Errorf("the preset %s of pack %s grants %s of the source %s, and the yard's declaration has no such call (it has: %s): grant by name in a terminal (yardr source grant %s read|<call> --group <group> | --crew <crew member>)", preset, pr.Pack, what, name, or(strings.Join(callNames(d), ", "), "none"), name)
+			return nil, fmt.Errorf("the preset %s of connector %s grants %s of the source %s, and the yard's declaration has no such call (it has: %s): grant by name in a terminal (yardr source grant %s read|<call> --group <group> | --crew <crew member>)", preset, pr.Pack, what, name, or(strings.Join(callNames(d), ", "), "none"), name)
 		}
 	}
 	return pr, nil
@@ -635,7 +635,7 @@ func (w *wtx) grantCard(argv []string, asking bool) (AskRun, error) {
 	if preset != "" {
 		// A space and no comma before it: a group's sentence ends in
 		// one already ("and so each session it starts,").
-		with = fmt.Sprintf(" with the preset %s of pack %s,", preset, pack)
+		with = fmt.Sprintf(" with the preset %s of connector %s,", preset, pack)
 	}
 	fingerprint, err := w.sourceSeen(src)
 	if err != nil {
@@ -667,7 +667,7 @@ func (w *wtx) grantCard(argv []string, asking bool) (AskRun, error) {
 		holder := (&SourceGrant{Grantee: t, As: as}).Holder()
 		if preset != "" {
 			if asking && presetHeld(g, d, calls, as) {
-				return AskRun{}, fmt.Errorf("%s holds every call of the preset %s of pack %s already: leave it out of the command, which would change nothing for it", holder, preset, pack)
+				return AskRun{}, fmt.Errorf("%s holds every call of the preset %s of connector %s already: leave it out of the command, which would change nothing for it", holder, preset, pack)
 			}
 		} else {
 			c, isCall := d.Call(what)
@@ -776,7 +776,7 @@ func (w *wtx) presetBytesStale(seq uint64, name, preset string, was, now AskRun)
 		return staleCard(seq, was, now)
 	}
 	if wasPack != nowPack {
-		return fmt.Errorf("ask %d was written from the preset %s of pack %s: the source %s is declared by pack %s now. %s", seq, preset, wasPack, name, nowPack, nothingRan)
+		return fmt.Errorf("ask %d was written from the preset %s of connector %s: the source %s is declared by connector %s now. %s", seq, preset, wasPack, name, nowPack, nothingRan)
 	}
 	wasBuild, nowBuild := was.Seen["pack "+wasPack+" build"], now.Seen["pack "+nowPack+" build"]
 	wasLabel := LabelWithoutBuild(was.Seen["pack "+wasPack], wasBuild)
@@ -856,7 +856,7 @@ func (w *wtx) grantStale(seq uint64, was, now AskRun) error {
 			if presetHeld(g, d, pr.Calls, as) {
 				holder := (&SourceGrant{Grantee: t, As: as}).Holder()
 				e := lastEvent(w.Tx, "source_granted", grantedPresetMatch(name, t, as, pr.Calls))
-				return fmt.Errorf("ask %d would grant the preset %s of pack %s of the source %s to %s, and %s holds it already: it was granted since%s. %s", seq, preset, pr.Pack, name, holder, holder, since(e), nothingRan)
+				return fmt.Errorf("ask %d would grant the preset %s of connector %s of the source %s to %s, and %s holds it already: it was granted since%s. %s", seq, preset, pr.Pack, name, holder, holder, since(e), nothingRan)
 			}
 		}
 		return nil

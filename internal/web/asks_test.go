@@ -1125,8 +1125,8 @@ func TestHomeNeedsASecretAsk(t *testing.T) {
 		{"home", html.UnescapeString(answerSection(t, f2.get("/").body))},
 		{"bead", html.UnescapeString(f2.get("/beads/" + b2.ID).body)},
 	} {
-		runWant := "the pack's sign-in, shown only and never run by the yard: run gog auth login; then gog auth export"
-		pasteWant := "the pack's sign-in: paste the export into the sign-in card for this account"
+		runWant := "the connector's sign-in, shown only and never run by the yard: run gog auth login; then gog auth export"
+		pasteWant := "the connector's sign-in: paste the export into the sign-in card for this account"
 		reachWant := "lands in: the source's env_file, or sources/gog.env in the yard's home when it has none"
 		runAt, pasteAt, reachAt := strings.Index(page.body, runWant), strings.Index(page.body, pasteWant), strings.Index(page.body, reachWant)
 		if runAt < 0 || pasteAt < 0 || reachAt < 0 || !(runAt < pasteAt && pasteAt < reachAt) {

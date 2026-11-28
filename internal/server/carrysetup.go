@@ -115,12 +115,12 @@ func (c *carrier) carrySetupBase(ctx context.Context, rec *store.Carry, setup *s
 	for _, carried := range setup.Carried {
 		src, err := c.st.GetSource(ctx, carried.Name)
 		if err != nil {
-			return nil, failWords(fmt.Sprintf("pack %s is applied, but the base of source %s was not set: %v", setup.Pack, carried.Name, err),
+			return nil, failWords(fmt.Sprintf("connector %s is applied, but the base of source %s was not set: %v", setup.Pack, carried.Name, err),
 				"yardr source set "+carried.Name+" base="+setup.Base)
 		}
 		d, err := src.Declaration()
 		if err != nil {
-			return nil, failWords(fmt.Sprintf("pack %s is applied, but the base of source %s was not set: %v", setup.Pack, carried.Name, err),
+			return nil, failWords(fmt.Sprintf("connector %s is applied, but the base of source %s was not set: %v", setup.Pack, carried.Name, err),
 				"yardr source set "+carried.Name+" base="+setup.Base)
 		}
 		if len(d.Bases) == 0 {
@@ -128,7 +128,7 @@ func (c *carrier) carrySetupBase(ctx context.Context, rec *store.Carry, setup *s
 		}
 		saved, err := c.st.SetSource(ctx, carried.Name, store.SourceBase, setup.Base, rec.Actor)
 		if err != nil {
-			return nil, failWords(fmt.Sprintf("pack %s is applied, but the base of source %s was not set: %v", setup.Pack, carried.Name, err),
+			return nil, failWords(fmt.Sprintf("connector %s is applied, but the base of source %s was not set: %v", setup.Pack, carried.Name, err),
 				"yardr source set "+carried.Name+" base="+setup.Base)
 		}
 		url, _ := d.BaseURL(saved.Base)
@@ -151,7 +151,7 @@ func (c *carrier) carrySetupHost(ctx context.Context, rec *store.Carry, setup *s
 	var lines []string
 	for _, carried := range setup.Carried {
 		failed := func(err error) ([]string, string) {
-			return nil, failWords(fmt.Sprintf("pack %s is applied, but the host of source %s was not set: %v", setup.Pack, carried.Name, err),
+			return nil, failWords(fmt.Sprintf("connector %s is applied, but the host of source %s was not set: %v", setup.Pack, carried.Name, err),
 				"yardr source set "+carried.Name+" host="+rec.Host)
 		}
 		src, err := c.st.GetSource(ctx, carried.Name)
@@ -187,7 +187,7 @@ func (c *carrier) carrySetupSite(ctx context.Context, rec *store.Carry, setup *s
 	var lines []string
 	for _, carried := range setup.Carried {
 		failed := func(err error) ([]string, string) {
-			return nil, failWords(fmt.Sprintf("pack %s is applied, but the site of source %s was not set: %v", setup.Pack, carried.Name, err),
+			return nil, failWords(fmt.Sprintf("connector %s is applied, but the site of source %s was not set: %v", setup.Pack, carried.Name, err),
 				"yardr source set "+carried.Name+" site="+rec.Site)
 		}
 		src, err := c.st.GetSource(ctx, carried.Name)
@@ -253,7 +253,7 @@ func (c *carrier) carrySetupHeld(ctx context.Context, rec *store.Carry, setup *s
 func (c *carrier) carrySetupAccount(ctx context.Context, rec *store.Carry, setup *store.AskSetup, picked int) (string, string) {
 	srcs, err := setupAccountSources(setup)
 	if err != nil {
-		return "", failWords(fmt.Sprintf("pack %s is applied, but %v", setup.Pack, err),
+		return "", failWords(fmt.Sprintf("connector %s is applied, but %v", setup.Pack, err),
 			"yardr pack apply "+setup.Pack)
 	}
 	preset := setup.Presets[picked-1]
@@ -274,7 +274,7 @@ func (c *carrier) carrySetupAccountKept(ctx context.Context, rec *store.Carry, s
 	names := strings.Join(setup.Account, " and ")
 	file, stands := c.setupAccountStands(ctx, srcs[0], setup.Account)
 	if !stands {
-		return "", fmt.Sprintf("pack %s is applied, but the account %s kept no longer stands in its file. Ask for it again (%s), or type it with %s in a terminal, then grant the preset's calls: %s.",
+		return "", fmt.Sprintf("connector %s is applied, but the account %s kept no longer stands in its file. Ask for it again (%s), or type it with %s in a terminal, then grant the preset's calls: %s.",
 			setup.Pack, names, setupSecretAsk(rec.Bead, srcs[0]), setupKeyCommand(srcs[0], setup.Account),
 			strings.Join(setupGrantCommands(setup, preset), "; "))
 	}
@@ -297,7 +297,7 @@ func setupAccountSources(setup *store.AskSetup) ([]string, error) {
 		}
 	}
 	if len(out) == 0 {
-		return nil, fmt.Errorf("pack %s names no credential, so no account is owed", setup.Pack)
+		return nil, fmt.Errorf("connector %s names no credential, so no account is owed", setup.Pack)
 	}
 	return out, nil
 }
@@ -317,13 +317,13 @@ func (c *carrier) carrySetupAccountPicked(ctx context.Context, rec *store.Carry,
 		}
 	}
 	if carded == nil {
-		return "", fmt.Sprintf("pack %s is applied, but the candidate %s the approval took is none the card listed. Ask for the account again (%s), or type it with %s in a terminal, then grant the preset's calls: %s.",
+		return "", fmt.Sprintf("connector %s is applied, but the candidate %s the approval took is none the card listed. Ask for the account again (%s), or type it with %s in a terminal, then grant the preset's calls: %s.",
 			setup.Pack, rec.Account, setupSecretAsk(rec.Bead, srcs[0]), setupKeyCommand(srcs[0], setup.Account),
 			strings.Join(setupGrantCommands(setup, preset), "; "))
 	}
 	s, err := c.st.GetSource(ctx, rec.Account)
 	if err != nil {
-		return "", fmt.Sprintf("pack %s is applied, but the candidate %s the approval took is not in the yard since. Ask for the account again (%s), or type it with %s in a terminal, then grant the preset's calls: %s.",
+		return "", fmt.Sprintf("connector %s is applied, but the candidate %s the approval took is not in the yard since. Ask for the account again (%s), or type it with %s in a terminal, then grant the preset's calls: %s.",
 			setup.Pack, rec.Account, setupSecretAsk(rec.Bead, srcs[0]), setupKeyCommand(srcs[0], setup.Account),
 			strings.Join(setupGrantCommands(setup, preset), "; "))
 	}
@@ -333,25 +333,25 @@ func (c *carrier) carrySetupAccountPicked(ctx context.Context, rec *store.Carry,
 	}
 	f, err := store.ReadEnvFile(file)
 	if err != nil {
-		return "", fmt.Sprintf("pack %s is applied, but the candidate %s no longer holds %s as carded: its file is not read. Ask for the account again (%s), or type it with %s in a terminal, then grant the preset's calls: %s.",
+		return "", fmt.Sprintf("connector %s is applied, but the candidate %s no longer holds %s as carded: its file is not read. Ask for the account again (%s), or type it with %s in a terminal, then grant the preset's calls: %s.",
 			setup.Pack, rec.Account, names, setupSecretAsk(rec.Bead, srcs[0]), setupKeyCommand(srcs[0], setup.Account),
 			strings.Join(setupGrantCommands(setup, preset), "; "))
 	}
 	if f.Path != carded.File {
-		return "", fmt.Sprintf("pack %s is applied, but the candidate %s no longer holds %s as carded: its file is %s now, not %s. Ask for the account again (%s), or type it with %s in a terminal, then grant the preset's calls: %s.",
+		return "", fmt.Sprintf("connector %s is applied, but the candidate %s no longer holds %s as carded: its file is %s now, not %s. Ask for the account again (%s), or type it with %s in a terminal, then grant the preset's calls: %s.",
 			setup.Pack, rec.Account, names, f.Path, carded.File, setupSecretAsk(rec.Bead, srcs[0]), setupKeyCommand(srcs[0], setup.Account),
 			strings.Join(setupGrantCommands(setup, preset), "; "))
 	}
 	for _, n := range setup.Account {
 		if source.Lookup(f.Env, n) != carded.Values[n] {
-			return "", fmt.Sprintf("pack %s is applied, but the candidate %s no longer holds %s as carded: its file no longer holds it. Ask for the account again (%s), or type it with %s in a terminal, then grant the preset's calls: %s.",
+			return "", fmt.Sprintf("connector %s is applied, but the candidate %s no longer holds %s as carded: its file no longer holds it. Ask for the account again (%s), or type it with %s in a terminal, then grant the preset's calls: %s.",
 				setup.Pack, rec.Account, names, setupSecretAsk(rec.Bead, srcs[0]), setupKeyCommand(srcs[0], setup.Account),
 				strings.Join(setupGrantCommands(setup, preset), "; "))
 		}
 	}
 	for _, src := range srcs {
 		if _, err := c.st.SetSource(ctx, src, store.SourceEnvFile, carded.File, rec.Actor); err != nil {
-			return "", fmt.Sprintf("pack %s is applied, but the source %s was not pointed at %s: %v. Finish it with %s in a terminal, then grant the preset's calls: %s.",
+			return "", fmt.Sprintf("connector %s is applied, but the source %s was not pointed at %s: %v. Finish it with %s in a terminal, then grant the preset's calls: %s.",
 				setup.Pack, src, carded.File, err, setupPointCommand(src, carded.File),
 				strings.Join(setupGrantCommands(setup, preset), "; "))
 		}
@@ -360,7 +360,7 @@ func (c *carrier) carrySetupAccountPicked(ctx context.Context, rec *store.Carry,
 	// at the file, and the file holds the carded values.
 	for _, src := range srcs {
 		if s, err := c.st.GetSource(ctx, src); err != nil || s.EnvFile != carded.File {
-			return "", fmt.Sprintf("pack %s is applied, but the source %s does not point at %s after the pointing. Finish it with %s in a terminal, then grant the preset's calls: %s.",
+			return "", fmt.Sprintf("connector %s is applied, but the source %s does not point at %s after the pointing. Finish it with %s in a terminal, then grant the preset's calls: %s.",
 				setup.Pack, src, carded.File, setupPointCommand(src, carded.File),
 				strings.Join(setupGrantCommands(setup, preset), "; "))
 		}
@@ -386,7 +386,7 @@ func (c *carrier) carrySetupAccountTyped(ctx context.Context, rec *store.Carry, 
 			}
 			file, stands := c.setupAccountStands(ctx, src, setup.Account)
 			if !stands {
-				return "", fmt.Sprintf("pack %s is applied, but the account %s the approval typed no longer stands in its file. Ask for it again (%s), or type it with %s in a terminal, then grant the preset's calls: %s.",
+				return "", fmt.Sprintf("connector %s is applied, but the account %s the approval typed no longer stands in its file. Ask for it again (%s), or type it with %s in a terminal, then grant the preset's calls: %s.",
 					setup.Pack, names, setupSecretAsk(rec.Bead, src), setupKeyCommand(src, setup.Account),
 					strings.Join(setupGrantCommands(setup, preset), "; "))
 			}
@@ -395,7 +395,7 @@ func (c *carrier) carrySetupAccountTyped(ctx context.Context, rec *store.Carry, 
 			}
 			return file, ""
 		}
-		return "", fmt.Sprintf("pack %s is applied, but the account %s the approval typed is lost: the server stopped before a completed account write was recorded, and a typed value is kept in no note. Ask for it again (%s), or type it with %s in a terminal, then grant the preset's calls: %s.",
+		return "", fmt.Sprintf("connector %s is applied, but the account %s the approval typed is lost: the server stopped before a completed account write was recorded, and a typed value is kept in no note. Ask for it again (%s), or type it with %s in a terminal, then grant the preset's calls: %s.",
 			setup.Pack, names, setupSecretAsk(rec.Bead, src), setupKeyCommand(src, setup.Account),
 			strings.Join(setupGrantCommands(setup, preset), "; "))
 	}
@@ -409,11 +409,11 @@ func (c *carrier) carrySetupAccountTyped(ctx context.Context, rec *store.Carry, 
 	if err != nil {
 		var lost *store.KeyNotRecorded
 		if errors.As(err, &lost) {
-			return "", fmt.Sprintf("pack %s is applied, but %v Finish it with %s in a terminal, then grant the preset's calls: %s.",
+			return "", fmt.Sprintf("connector %s is applied, but %v Finish it with %s in a terminal, then grant the preset's calls: %s.",
 				setup.Pack, err, setupKeyCommand(src, setup.Account),
 				strings.Join(setupGrantCommands(setup, preset), "; "))
 		}
-		return "", fmt.Sprintf("pack %s is applied, but the account %s was not written to %s: %v. Finish it with %s in a terminal, then grant the preset's calls: %s.",
+		return "", fmt.Sprintf("connector %s is applied, but the account %s was not written to %s: %v. Finish it with %s in a terminal, then grant the preset's calls: %s.",
 			setup.Pack, names, setup.AccountFile, err, setupKeyCommand(src, setup.Account),
 			strings.Join(setupGrantCommands(setup, preset), "; "))
 	}
@@ -421,13 +421,13 @@ func (c *carrier) carrySetupAccountTyped(ctx context.Context, rec *store.Carry, 
 	// back from the file the write reports.
 	f, err := store.ReadEnvFile(keyed.File)
 	if err != nil {
-		return "", fmt.Sprintf("pack %s is applied, but the account %s does not stand in %s after the write: %v. Finish it with %s in a terminal, then grant the preset's calls: %s.",
+		return "", fmt.Sprintf("connector %s is applied, but the account %s does not stand in %s after the write: %v. Finish it with %s in a terminal, then grant the preset's calls: %s.",
 			setup.Pack, names, keyed.File, err, setupKeyCommand(src, setup.Account),
 			strings.Join(setupGrantCommands(setup, preset), "; "))
 	}
 	for _, n := range setup.Account {
 		if source.Lookup(f.Env, n) != values[n] {
-			return "", fmt.Sprintf("pack %s is applied, but the account %s does not stand in %s after the write: %s does not hold the approved value. Finish it with %s in a terminal, then grant the preset's calls: %s.",
+			return "", fmt.Sprintf("connector %s is applied, but the account %s does not stand in %s after the write: %s does not hold the approved value. Finish it with %s in a terminal, then grant the preset's calls: %s.",
 				setup.Pack, names, keyed.File, n, setupKeyCommand(src, setup.Account),
 				strings.Join(setupGrantCommands(setup, preset), "; "))
 		}
@@ -450,7 +450,7 @@ func (c *carrier) carrySetupAccountMissing(ctx context.Context, rec *store.Carry
 	for _, src := range srcs {
 		s, err := c.st.GetSource(ctx, src)
 		if err != nil {
-			return "", fmt.Sprintf("pack %s is applied, but the account %s was not written for the source %s: %v. Finish it with %s in a terminal, then grant the preset's calls: %s.",
+			return "", fmt.Sprintf("connector %s is applied, but the account %s was not written for the source %s: %v. Finish it with %s in a terminal, then grant the preset's calls: %s.",
 				setup.Pack, names, src, err, setupKeyCommand(src, setup.Account),
 				strings.Join(setupGrantCommands(setup, preset), "; "))
 		}
@@ -466,11 +466,11 @@ func (c *carrier) carrySetupAccountMissing(ctx context.Context, rec *store.Carry
 		if err != nil {
 			var lost *store.KeyNotRecorded
 			if errors.As(err, &lost) {
-				return "", fmt.Sprintf("pack %s is applied, but %v Finish it with %s in a terminal, then grant the preset's calls: %s.",
+				return "", fmt.Sprintf("connector %s is applied, but %v Finish it with %s in a terminal, then grant the preset's calls: %s.",
 					setup.Pack, err, setupKeyCommand(src, setup.Account),
 					strings.Join(setupGrantCommands(setup, preset), "; "))
 			}
-			return "", fmt.Sprintf("pack %s is applied, but the account %s was not written to %s: %v. Finish it with %s in a terminal, then grant the preset's calls: %s.",
+			return "", fmt.Sprintf("connector %s is applied, but the account %s was not written to %s: %v. Finish it with %s in a terminal, then grant the preset's calls: %s.",
 				setup.Pack, names, file, err, setupKeyCommand(src, setup.Account),
 				strings.Join(setupGrantCommands(setup, preset), "; "))
 		}
@@ -479,20 +479,20 @@ func (c *carrier) carrySetupAccountMissing(ctx context.Context, rec *store.Carry
 		}
 		f, err := store.ReadEnvFile(keyed.File)
 		if err != nil {
-			return "", fmt.Sprintf("pack %s is applied, but the account %s does not stand in %s after the write: %v. Finish it with %s in a terminal, then grant the preset's calls: %s.",
+			return "", fmt.Sprintf("connector %s is applied, but the account %s does not stand in %s after the write: %v. Finish it with %s in a terminal, then grant the preset's calls: %s.",
 				setup.Pack, names, keyed.File, err, setupKeyCommand(src, setup.Account),
 				strings.Join(setupGrantCommands(setup, preset), "; "))
 		}
 		for n, want := range values {
 			if got := source.Lookup(f.Env, n); got != want {
-				return "", fmt.Sprintf("pack %s is applied, but the account %s does not stand in %s after the write: %s does not hold the approved value. Finish it with %s in a terminal, then grant the preset's calls: %s.",
+				return "", fmt.Sprintf("connector %s is applied, but the account %s does not stand in %s after the write: %s does not hold the approved value. Finish it with %s in a terminal, then grant the preset's calls: %s.",
 					setup.Pack, names, keyed.File, n, setupKeyCommand(src, setup.Account),
 					strings.Join(setupGrantCommands(setup, preset), "; "))
 			}
 		}
 		for _, n := range setup.Account {
 			if source.Lookup(f.Env, n) == "" {
-				return "", fmt.Sprintf("pack %s is applied, but the account %s does not stand in %s after the write: %s is still missing. Finish it with %s in a terminal, then grant the preset's calls: %s.",
+				return "", fmt.Sprintf("connector %s is applied, but the account %s does not stand in %s after the write: %s is still missing. Finish it with %s in a terminal, then grant the preset's calls: %s.",
 					setup.Pack, names, keyed.File, n, setupKeyCommand(src, setup.Account),
 					strings.Join(setupGrantCommands(setup, preset), "; "))
 			}
@@ -511,7 +511,7 @@ func (c *carrier) carrySetupMissingResumed(ctx context.Context, rec *store.Carry
 	for _, src := range srcs {
 		file, stands := c.setupAccountStands(ctx, src, setup.Account)
 		if !stands {
-			return "", fmt.Sprintf("pack %s is applied, but the account %s the approval typed no longer stands in its file. Ask for it again (%s), or type it with %s in a terminal, then grant the preset's calls: %s.",
+			return "", fmt.Sprintf("connector %s is applied, but the account %s the approval typed no longer stands in its file. Ask for it again (%s), or type it with %s in a terminal, then grant the preset's calls: %s.",
 				setup.Pack, names, setupSecretAsk(rec.Bead, src), setupKeyCommand(src, setup.Account),
 				strings.Join(setupGrantCommands(setup, preset), "; "))
 		}
@@ -548,7 +548,7 @@ func (c *carrier) carrySetupLeaveShared(ctx context.Context, rec *store.Carry, s
 		return ""
 	}
 	if _, err := c.st.SetSource(ctx, src, store.SourceEnvFile, own, rec.Actor); err != nil {
-		return fmt.Sprintf("pack %s is applied, but the source %s was not left its shared file for %s: %v. Finish it with %s in a terminal, then grant the preset's calls: %s.",
+		return fmt.Sprintf("connector %s is applied, but the source %s was not left its shared file for %s: %v. Finish it with %s in a terminal, then grant the preset's calls: %s.",
 			setup.Pack, src, own, err, setupKeyCommand(src, setup.Account),
 			strings.Join(setupGrantCommands(setup, preset), "; "))
 	}
@@ -561,14 +561,14 @@ func (c *carrier) carrySetupLeaveShared(ctx context.Context, rec *store.Carry, s
 func (c *carrier) carrySetupPointSiblings(ctx context.Context, rec *store.Carry, setup *store.AskSetup, preset store.AskPreset, siblings []string, file string) string {
 	for _, src := range siblings {
 		if _, err := c.st.SetSource(ctx, src, store.SourceEnvFile, file, rec.Actor); err != nil {
-			return fmt.Sprintf("pack %s is applied and the account %s is set in %s, but the source %s was not pointed at it: %v. Finish it with %s in a terminal, then grant the preset's calls: %s.",
+			return fmt.Sprintf("connector %s is applied and the account %s is set in %s, but the source %s was not pointed at it: %v. Finish it with %s in a terminal, then grant the preset's calls: %s.",
 				setup.Pack, strings.Join(setup.Account, " and "), file, src, err, setupPointCommand(src, file),
 				strings.Join(setupGrantCommands(setup, preset), "; "))
 		}
 	}
 	for _, src := range siblings {
 		if s, err := c.st.GetSource(ctx, src); err != nil || s.EnvFile != file {
-			return fmt.Sprintf("pack %s is applied and the account %s is set in %s, but the source %s does not point at it after the pointing. Finish it with %s in a terminal, then grant the preset's calls: %s.",
+			return fmt.Sprintf("connector %s is applied and the account %s is set in %s, but the source %s does not point at it after the pointing. Finish it with %s in a terminal, then grant the preset's calls: %s.",
 				setup.Pack, strings.Join(setup.Account, " and "), file, src, setupPointCommand(src, file),
 				strings.Join(setupGrantCommands(setup, preset), "; "))
 		}
@@ -639,7 +639,7 @@ func (c *carrier) carrySetupGrants(ctx context.Context, rec *store.Carry, setup 
 	// What stands is verified, never trusted: every planned call is read
 	// back from the yard.
 	if missing := c.setupMissingGrants(ctx, setup, preset); len(missing) > 0 {
-		stands := fmt.Sprintf("pack %s is applied and the account %s is set in %s",
+		stands := fmt.Sprintf("connector %s is applied and the account %s is set in %s",
 			setup.Pack, strings.Join(setup.Account, " and "), file)
 		return nil, fmt.Sprintf("%s, but %s no longer stand after the granting. Finish it with %s in a terminal, or ask again if it is still wanted.",
 			stands, strings.Join(missing, ", "), strings.Join(setupGrantCommands(setup, preset), "; "))
@@ -695,7 +695,7 @@ func (c *carrier) carrySetupGrant(ctx context.Context, rec *store.Carry, setup *
 // the apply and the account — with the commands that grant every call of
 // the preset still missing, read back from the yard.
 func (c *carrier) setupGrantFailure(ctx context.Context, setup *store.AskSetup, preset store.AskPreset, file, why string) string {
-	stands := fmt.Sprintf("pack %s is applied and the account %s is set in %s",
+	stands := fmt.Sprintf("connector %s is applied and the account %s is set in %s",
 		setup.Pack, strings.Join(setup.Account, " and "), file)
 	var missing []string
 	for _, t := range setup.To {

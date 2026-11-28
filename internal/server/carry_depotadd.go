@@ -139,7 +139,7 @@ func (c *carrier) carryDepotAdd(ctx context.Context, rec *store.Carry) (string, 
 		localHelpers, ok := gitConfigGetAll(path, ps.HelperKey, true)
 		if !ok || len(localHelpers) != 1 || !store.IsPackHelper(localHelpers[0], ps.Helper) {
 			removeClone()
-			return "", depotAddFail("the pack's helper does not stand in depot %s's git config after writing it", name)
+			return "", depotAddFail("the connector's helper does not stand in depot %s's git config after writing it", name)
 		}
 	}
 	depot := store.Depot{Name: name, Path: path, Kind: store.DepotGit, Base: base, Test: run.Test}

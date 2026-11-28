@@ -34,7 +34,7 @@ func checkSetupBase(pack string, carried []AskSource, decls map[string]*source.D
 		}
 	}
 	if !any {
-		return fmt.Errorf("--source-base %s: pack %s declares no bases: none of its sources names region bases", base, pack)
+		return fmt.Errorf("--source-base %s: connector %s declares no bases: none of its sources names region bases", base, pack)
 	}
 	return nil
 }
@@ -154,7 +154,7 @@ func checkSetupSite(seq uint64, was AskSetup, site string) error {
 		return nil
 	}
 	if was.SiteTemplate == "" {
-		return fmt.Errorf("ask %d takes no site: a site is asked where a source's declaration names a path_template, and none of this pack's does", seq)
+		return fmt.Errorf("ask %d takes no site: a site is asked where a source's declaration names a path_template, and none of this connector's does", seq)
 	}
 	for _, c := range was.Carried {
 		d, err := source.Parse("pack source "+c.Name, []byte(c.Text))
@@ -181,7 +181,7 @@ func checkSetupHost(seq uint64, was AskSetup, host string) error {
 		return nil
 	}
 	if was.HostTemplate == "" {
-		return fmt.Errorf("ask %d takes no host: a host is asked where a source's declaration names a base_template, and none of this pack's does", seq)
+		return fmt.Errorf("ask %d takes no host: a host is asked where a source's declaration names a base_template, and none of this connector's does", seq)
 	}
 	for _, c := range was.Carried {
 		d, err := source.Parse("pack source "+c.Name, []byte(c.Text))

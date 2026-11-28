@@ -536,7 +536,7 @@ func TestSetupApprovalTakesCandidate(t *testing.T) {
 		t.Error("a picked approval handed values to the memory")
 	}
 	lines := strings.Join(y.asked(t, seq).Lines(testCatalogue()), "\n")
-	if !strings.Contains(lines, "approved, to be carried out: setup of pack setupmail, preset read to crew yardmaster; took setupcal") {
+	if !strings.Contains(lines, "approved, to be carried out: setup of connector setupmail, preset read to crew yardmaster; took setupcal") {
 		t.Errorf("the approved card reads:\n%s", lines)
 	}
 }

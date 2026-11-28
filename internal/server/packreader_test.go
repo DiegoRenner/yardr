@@ -398,8 +398,8 @@ func TestPackApplyTelegramCard(t *testing.T) {
 		t.Fatalf("the source pack's ask card gained a digest: %+v", telegramRun)
 	}
 	for _, want := range []string{
-		"pack telegram (embedded in yardr ",
-		"of kind source, into the yard: it adds 1 source and copies 2 command files (6 commands)",
+		"connector telegram (embedded in yardr ",
+		"), into the yard: it adds 1 source and copies 2 command files (6 commands)",
 		"POST /bot{credential}/sendMessage",
 		"TELEGRAM_BOT_TOKEN",
 		"in the request path",
