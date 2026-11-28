@@ -535,9 +535,24 @@ func FormatLineNeed(s LineNeedStatus, yardr string) string {
 	}
 }
 
+// ToolInstallForm is the pack install --tool command form shown beside a
+// missing tool need, with an angle-bracket placeholder where the yardmaster
+// or operator writes this machine's install command. yardr is the command
+// prefix ("yardr" when empty, or "yardr --home <dir>").
+func ToolInstallForm(yardr, line, tool string) string {
+	if yardr == "" {
+		yardr = "yardr"
+	}
+	return fmt.Sprintf("%s pack install %s --tool %s -- <install command for this machine>", yardr, line, tool)
+}
+
 // FormatLineNeedLine formats one need status of an applied line (pack in
-// depot), shared by yardr pack needs and yardr doctor so both print the same
-// words for the same yard.
+// depot), shared by pack apply's result, yardr pack needs and yardr doctor
+// so all three print the same words for the same yard.
 func FormatLineNeedLine(packName, depot string, s LineNeedStatus, yardr string) string {
-	return fmt.Sprintf("line %s in %s: %s", packName, inDepot(depot), FormatLineNeed(s, yardr))
+	line := fmt.Sprintf("line %s in %s: %s", packName, inDepot(depot), FormatLineNeed(s, yardr))
+	if s.Kind == LineNeedTool && s.Status == NeedMissing {
+		line += "; install it with " + ToolInstallForm(yardr, packName, s.Need)
+	}
+	return line
 }

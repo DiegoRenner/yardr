@@ -80,18 +80,24 @@ func TestInitKeepsAYardmasterOfAnotherName(t *testing.T) {
 	}
 }
 
-// Help lists every command and flag yardr takes: none is hidden. A word
-// yardr had before was kept for a release as a hidden command or flag
-// (yardr-4c01 dropped the last), so one that help does not list is one
-// nobody was told of.
+// Help lists every public command and flag yardr takes. The server injects
+// the hidden --bead flag when it carries a general tool install card.
 func TestHelpListsEveryCommandAndFlag(t *testing.T) {
 	t.Parallel()
+	beadHidden := false
 	var walk func(c *cobra.Command)
 	walk = func(c *cobra.Command) {
 		if c.Hidden {
 			t.Errorf("%s is hidden", c.CommandPath())
 		}
 		c.Flags().VisitAll(func(f *pflag.Flag) {
+			if c.CommandPath() == "yardr pack install" && f.Name == "bead" {
+				beadHidden = true
+				if !f.Hidden {
+					t.Errorf("%s --%s must be hidden", c.CommandPath(), f.Name)
+				}
+				return
+			}
 			if f.Hidden {
 				t.Errorf("%s --%s is hidden", c.CommandPath(), f.Name)
 			}
@@ -101,4 +107,7 @@ func TestHelpListsEveryCommandAndFlag(t *testing.T) {
 		}
 	}
 	walk((&app{st: storetest.New(t), actor: "me"}).rootCmd())
+	if !beadHidden {
+		t.Error("yardr pack install lacks its hidden --bead flag")
+	}
 }

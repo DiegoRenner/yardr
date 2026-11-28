@@ -114,6 +114,19 @@ func TestInstallNeed(t *testing.T) {
 	if len(d.MissingNeeds()) != 0 {
 		t.Fatalf("missing after install = %+v", d.MissingNeeds())
 	}
+	// RunInstall runs an argv directly under the given env without a shell
+	// and returns stderr on failure.
+	marker := filepath.Join(t.TempDir(), "run-install-ran")
+	if err := RunInstall(context.Background(), "test tool install", []string{"/bin/sh", "-c", "printf '%s' \"$TEST_MARK\" > \"$1\"", "_", marker}, append(d.CommandEnv(""), "TEST_MARK=ok")); err != nil {
+		t.Fatalf("RunInstall: %v", err)
+	}
+	got, err := os.ReadFile(marker)
+	if err != nil || string(got) != "ok" {
+		t.Fatalf("RunInstall marker = %q, %v; want ok", got, err)
+	}
+	if err := RunInstall(context.Background(), "failing install", []string{"/bin/sh", "-c", "echo bad-mirror >&2; exit 2"}, d.CommandEnv("")); err == nil || !strings.Contains(err.Error(), "bad-mirror") {
+		t.Fatalf("RunInstall failure = %v, want stderr bad-mirror", err)
+	}
 }
 
 func TestInstallNeedInstallsNothing(t *testing.T) {

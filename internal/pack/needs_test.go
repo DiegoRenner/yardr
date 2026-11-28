@@ -257,6 +257,23 @@ groups:
 	if !strings.Contains(connLine, "missing connector github") || !strings.Contains(connLine, "yardr pack apply github") {
 		t.Fatalf("connector line = %q", connLine)
 	}
+	// ToolInstallForm and FormatLineNeedLine append the install offer for
+	// missing tools only, never for missing connectors or ok/peer-only needs.
+	wantForm := "yardr pack install connline --tool gh -- <install command for this machine>"
+	if got := pack.ToolInstallForm("", "connline", "gh"); got != wantForm {
+		t.Errorf("ToolInstallForm default = %q, want %q", got, wantForm)
+	}
+	if got := pack.ToolInstallForm("yardr --home /h", "connline", "gh"); got != "yardr --home /h pack install connline --tool gh -- <install command for this machine>" {
+		t.Errorf("ToolInstallForm with home = %q", got)
+	}
+	toolLine := pack.FormatLineNeedLine("connline", "web", plan.LineNeeds[0], "")
+	if want := "line connline in depot web: gh: missing; install it with " + wantForm; toolLine != want {
+		t.Errorf("missing tool line = %q, want %q", toolLine, want)
+	}
+	connNeedLine := pack.FormatLineNeedLine("connline", "web", plan.LineNeeds[1], "")
+	if strings.Contains(connNeedLine, "install it with") || !strings.Contains(connNeedLine, "yardr pack apply github") {
+		t.Errorf("missing connector line = %q", connNeedLine)
+	}
 
 	// Declare github -> connector status becomes ok.
 	decl := "name: github\nbase: https://api.github.com\ncalls:\n  ping: { kind: read, request: { method: GET, path: / } }\n"

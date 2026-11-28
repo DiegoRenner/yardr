@@ -64,6 +64,10 @@ const gitConfig = "[maintenance]\n\tauto = false\n[gc]\n\tauto = 0\n"
 // before the tests run, read only after, so no test assigns it.
 var gitConfigFile string
 
+// testRealHome is the process's HOME before TestMain replaces it with an empty
+// directory, so a test that invokes `go build` can still reach Go's caches.
+var testRealHome string
+
 func TestMain(m *testing.M) {
 	// Code that starts a part of yardr runs its own binary again (as
 	// `server run`, `daemon`, `web serve`), and in a test that binary is
@@ -150,6 +154,7 @@ func TestMain(m *testing.M) {
 	if err := os.Setenv(config.Key("HOME"), filepath.Join(nowhere, "y")); err != nil {
 		panic(err)
 	}
+	testRealHome = os.Getenv("HOME")
 	os.Setenv("HOME", nowhere)
 	// No test starts a real daemon or talks to a real herdr: the test
 	// binary is not yardr, and the herdr on PATH is somebody's own. A test

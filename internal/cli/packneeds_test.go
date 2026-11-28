@@ -78,9 +78,17 @@ groups:
 	if !strings.Contains(out, pack.CheckNotRunDetail) {
 		t.Errorf("pack check output lacks %q:\n%s", pack.CheckNotRunDetail, out)
 	}
-	// Whoever applies the line sees the command the apply will run.
+	// Whoever applies the line sees the command the apply will run, and
+	// missing tools (not "not run" needs or connectors) show the install form.
 	if !strings.Contains(out, "check command: mytool --version") {
 		t.Errorf("pack check output does not show the check command:\n%s", out)
+	}
+	wantPlanInstall := "    install with: yardr pack install needline --tool missing-tool -- <install command for this machine>"
+	if !strings.Contains(out, wantPlanInstall) {
+		t.Errorf("pack check output lacks %q:\n%s", wantPlanInstall, out)
+	}
+	if strings.Contains(out, "--tool mytool") || strings.Contains(out, "--tool github") {
+		t.Errorf("pack check offered install for not-run tool or connector:\n%s", out)
 	}
 	if !strings.Contains(out, "missing connector github") || !strings.Contains(out, "yardr pack apply github") {
 		t.Errorf("pack check output lacks missing connector advice:\n%s", out)
@@ -103,7 +111,7 @@ groups:
 		t.Fatalf("check command ran during pack show")
 	}
 
-	// Applying runs the check and prints each missing need.
+	// Applying runs the check and prints each missing need with the install offer for tools.
 	out, err = run(t, a.packCmd(), "apply", dir, "--depot", "web", "--yes", "--bind", "builders=claude")
 	if err != nil {
 		t.Fatalf("pack apply: %v\n%s", err, out)
@@ -111,8 +119,9 @@ groups:
 	if _, err := os.Stat(marker); err != nil {
 		t.Fatalf("check command did not run during pack apply: %v", err)
 	}
-	if !strings.Contains(out, "missing-tool: missing") {
-		t.Errorf("pack apply output lacks missing-tool:\n%s", out)
+	wantApplyTool := "line needline in depot web: missing-tool: missing; install it with yardr pack install needline --tool missing-tool -- <install command for this machine>"
+	if !strings.Contains(out, wantApplyTool) {
+		t.Errorf("pack apply output lacks %q:\n%s", wantApplyTool, out)
 	}
 	if !strings.Contains(out, "missing connector github") || !strings.Contains(out, "yardr pack apply github") {
 		t.Errorf("pack apply output lacks missing connector github:\n%s", out)
@@ -189,9 +198,16 @@ groups:
 			if len(missingFromNeeds) != 2 {
 				t.Fatalf("missing lines from pack needs = %v, want 2", missingFromNeeds)
 			}
+			wantToolOffer := "; install it with " + yardrAt(a.cfg.Home) + " pack install docline --tool missing-tool -- <install command for this machine>"
+			if !strings.Contains(needsOut, "missing-tool: missing"+wantToolOffer) {
+				t.Errorf("pack needs lacks tool install offer %q:\n%s", wantToolOffer, needsOut)
+			}
 			for _, want := range missingFromNeeds {
 				if !slices.Contains(part.Notes, want) {
 					t.Errorf("doctor notes = %v, missing exact pack needs line %q", part.Notes, want)
+				}
+				if strings.Contains(want, "missing connector") && strings.Contains(want, "install it with") {
+					t.Errorf("connector line carries tool install offer: %q", want)
 				}
 			}
 			for _, note := range part.Notes {

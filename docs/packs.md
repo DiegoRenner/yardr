@@ -634,6 +634,18 @@ plain `note packs` with its `--replace` command, keeps `pack apply` advice
 for files not yet copied, and counts other differing files with `pack check
 --diff`.
 
+**When a line's tool is missing.** Read the missing tools in the apply's
+result or in `yardr doctor`'s notes (each ends with the install form), check
+which package manager this machine has (`brew`, `apt-get`, `dnf`, `pacman`),
+and file `yardr pack install <line> --tool <tool> -- <manager command>` as a
+general card (`--run-word` or `G:`). Use that manager's syntax, such as
+`brew install <package>`, `apt-get install <package>`, `dnf install
+<package>`, or `pacman -S <package>`, and add your own words saying why the
+line needs it and why that package manager fits this machine.
+The card answers `started` at once; the install may run up to 15 minutes, and
+its result is written as a note on the card's bead (`yardr bead watch <bead>
+--kind noted`).
+
 ## How a pack maps to the yard
 
 Everything is matched by name, so importing twice changes nothing the
@@ -1616,7 +1628,10 @@ yard's list on later applies. `yardr pack needs <line> add <need>` and `rm
 <need>` edit that list (on every depot the line is applied to, or only the one
 `--depot` names), where `<need>` is a tool name or `connector:<source>`. A tool
 with `any`, `env` or `check` can be removed with `rm` by its name; `add` takes
-only a bare tool name or `connector:<source>`.
+only a bare tool name or `connector:<source>`. A missing tool is printed with
+the `yardr pack install <line> --tool <tool> -- <install command for this
+machine>` form, described under
+[Comparing a line with its original](#comparing-a-line-with-its-original).
 
 ## yardr pack export
 

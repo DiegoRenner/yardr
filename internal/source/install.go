@@ -134,18 +134,25 @@ func InstallArgv(n Need, data []byte) ([]string, func(), error) {
 	return append([]string{}, n.Install...), none, nil
 }
 
+// RunInstall runs an install argv without a shell through config.Command:
+// stdin closed, in no pack's directory, under env, for InstallTimeout at
+// most and with stdout capped at MaxInstallOutput. Shared by connector
+// installs (InstallNeed) and line tool installs (pack install --tool).
+func RunInstall(ctx context.Context, what string, argv, env []string) error {
+	_, _, err := config.Command{What: what, Argv: argv, Env: env, Timeout: InstallTimeout, Max: MaxInstallOutput}.OutputWithStderr(ctx)
+	return err
+}
+
 // InstallNeed runs a need's install, argv with its program already
 // stood as InstallArgv stands it, and says whether the program is
-// there after. The run is argv without a shell through
-// config.Command, as every program the yard runs: stdin closed, in
-// no pack's directory, under the declaration's command environment
-// with no credential, for InstallTimeout at most. Success is an
-// exit of 0 with the program present after, held again here, so an
-// install that answers 0 and puts nothing fails the carry.
+// there after. The run is argv without a shell through RunInstall,
+// under the declaration's command environment with no credential, for
+// InstallTimeout at most. Success is an exit of 0 with the program
+// present after, held again here, so an install that answers 0 and
+// puts nothing fails the carry.
 func InstallNeed(ctx context.Context, d *Declaration, n Need, argv []string) error {
 	what := "install of " + n.Program + " for source " + d.Name + " (" + strings.Join(argv, " ") + ")"
-	_, _, err := config.Command{What: what, Argv: argv, Env: d.CommandEnv(""), Timeout: InstallTimeout, Max: MaxInstallOutput}.OutputWithStderr(ctx)
-	if err != nil {
+	if err := RunInstall(ctx, what, argv, d.CommandEnv("")); err != nil {
 		return err
 	}
 	if !NeedPresent(n) {

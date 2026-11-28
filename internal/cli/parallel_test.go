@@ -208,6 +208,7 @@ var allowSerial = map[string]string{
 	"TestOwnGroupCancelStillCleansAGroupWithoutItsLeader":   "assign:ownGroupDescribe,assign:ownGroupKill",
 	"TestOwnGroupCancelWhileRunningKillsTheGroup":           "assign:ownGroupKill",
 	"TestPackInstall":                                       "t.Setenv",
+	"TestPackInstallTool":                                   "t.Setenv",
 	"TestPackNeedsAddRmAndReapply":                          "t.Setenv",
 	"TestPackNeedsAndDoctorMatchWords":                      "t.Setenv",
 	"TestPackNeedsCheckAndShowRunNothing":                   "t.Setenv",

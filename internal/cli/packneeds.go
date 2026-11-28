@@ -37,6 +37,9 @@ func printPlanNeeds(w io.Writer, p *pack.Plan) {
 		if len(n.Check) > 0 {
 			fmt.Fprintf(w, "    check command: %s\n", strings.Join(n.Check, " "))
 		}
+		if n.Kind == pack.LineNeedTool && n.Status == pack.NeedMissing {
+			fmt.Fprintf(w, "    install with: %s\n", pack.ToolInstallForm("yardr", p.Pack, n.Need))
+		}
 	}
 }
 

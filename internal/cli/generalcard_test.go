@@ -45,6 +45,8 @@ func TestGeneralCommandNamed(t *testing.T) {
 		{"source", "rm", "crm"},
 		{"timer", "rm", "t1"},
 		{"user", "rm", "ada"},
+		{"pack", "install", "design", "--tool", "ffmpeg", "--bead", "yardr-1", "--", "sh", "-c", "echo hi"},
+		{"pack", "install", "--tool", "ffmpeg", "design", "--bead", "yardr-1", "--", "brew", "install", "ffmpeg"},
 	} {
 		args := append([]string{"--home", home, "--actor", "mckean"}, words...)
 		if err := a.generalCommandNamed(root, args); err != nil {
