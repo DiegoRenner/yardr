@@ -27,6 +27,22 @@ func TestGeneralCommandNamed(t *testing.T) {
 			t.Errorf("%v carried: exit %d, %s", words, code, &errs)
 		}
 	}
+	// A general card never runs under line or connector: cards normalize those
+	// words to pack at ask time, and carrying out refuses them directly too.
+	const wantPackOnly = "a general card carries a yardr pack command, not yardr line or yardr connector. Nothing ran"
+	for _, words := range [][]string{
+		{"line", "install", "design", "--tool", "ffmpeg", "--", "echo", "hi"},
+		{"connector", "install", "linear"},
+		{"line", "apply", "starter", "--depot", "web"},
+		{"connector", "list"},
+		{"--json", "line", "install", "design"},
+	} {
+		var errs bytes.Buffer
+		args := append([]string{"--home", home, "--actor", "mckean"}, words...)
+		if code := execute(&app{env: carried, stderr: &errs}, args); code == 0 || !strings.Contains(errs.String(), wantPackOnly) {
+			t.Errorf("%v carried: exit %d, %s", words, code, &errs)
+		}
+	}
 	// The commands whose card was deleted name themselves first and take
 	// their flags after, so the rule lets each of them run when carried.
 	a := &app{env: carried}

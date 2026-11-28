@@ -84,15 +84,16 @@ func TestInitKeepsAYardmasterOfAnotherName(t *testing.T) {
 // the hidden --bead flag when it carries a general tool install card.
 func TestHelpListsEveryCommandAndFlag(t *testing.T) {
 	t.Parallel()
-	beadHidden := false
+	beadHidden := 0
+	installPaths := []string{"yardr pack install", "yardr line install", "yardr connector install"}
 	var walk func(c *cobra.Command)
 	walk = func(c *cobra.Command) {
 		if c.Hidden {
 			t.Errorf("%s is hidden", c.CommandPath())
 		}
 		c.Flags().VisitAll(func(f *pflag.Flag) {
-			if c.CommandPath() == "yardr pack install" && f.Name == "bead" {
-				beadHidden = true
+			if slices.Contains(installPaths, c.CommandPath()) && f.Name == "bead" {
+				beadHidden++
 				if !f.Hidden {
 					t.Errorf("%s --%s must be hidden", c.CommandPath(), f.Name)
 				}
@@ -107,7 +108,7 @@ func TestHelpListsEveryCommandAndFlag(t *testing.T) {
 		}
 	}
 	walk((&app{st: storetest.New(t), actor: "me"}).rootCmd())
-	if !beadHidden {
-		t.Error("yardr pack install lacks its hidden --bead flag")
+	if beadHidden != len(installPaths) {
+		t.Errorf("saw hidden --bead flag on %d install commands, want %d (%v)", beadHidden, len(installPaths), installPaths)
 	}
 }

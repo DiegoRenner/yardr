@@ -16,7 +16,9 @@ through `yardr pack`). Every pack is one of three things:
 - A **frame alone** (`pageframe`): a page frame and nothing else.
 
 The commands (`yardr pack`) and `pack.yaml` keep the word `pack` for all
-three. `yardr pack check` reads a pack and shows what importing it would
+three. `yardr line` and `yardr connector` are the same commands as `yardr
+pack` (with `list` showing only that kind). A run card proposed with either
+spelling stores and shows the `pack` words. `yardr pack check` reads a pack and shows what importing it would
 change; `yardr pack apply` imports it; `yardr pack list` shows what the yard
 imported; `yardr pack export` writes a depot's line out as a pack
 ([below](#yardr-pack-export)). `yardr depot init` sets a new depot up from the yard's

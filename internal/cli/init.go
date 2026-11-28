@@ -235,7 +235,7 @@ var lookPath = exec.LookPath
 // harness and docs, which print what this build was made with and
 // carries, and telemetry, which reads the store and the state file itself.
 var noOnboarding = []string{"server", "init", "daemon", "settings", "telemetry", "doctor", "status", "upgrade", "up", "down", "uninstall", "version", "harness", "docs", "help", "completion",
-	cobra.ShellCompRequestCmd, cobra.ShellCompNoDescRequestCmd, "store compact", "pack check", "pack show"}
+	cobra.ShellCompRequestCmd, cobra.ShellCompNoDescRequestCmd, "store compact", "pack check", "pack show", "line check", "line show", "connector check", "connector show"}
 
 // firstRun runs before every command: on a home with no yard yet it runs the
 // onboarding in a terminal, and refuses with how to initialize otherwise.

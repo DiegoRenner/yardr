@@ -2531,6 +2531,33 @@ func TestPackApplyAbsDir(t *testing.T) {
 			t.Errorf("packApplyAbsDir(%q) = %q, %v, want %q", c.in, got, err, c.want)
 		}
 	}
+	// A leading line or connector word (after an optional yardr) becomes pack
+	// before packApplyAbsDir runs, for both --run and --run-word.
+	for _, c := range []struct{ in, want string }{
+		{"yardr line apply starter --depot x", "yardr pack apply starter --depot x"},
+		{"line apply ./rel --depot web", "pack apply " + abs("./rel") + " --depot web"},
+		{"yardr connector apply ../up", "yardr pack apply " + abs("../up")},
+		{"connector install linear", "pack install linear"},
+		{"yardr linear apply x", "yardr linear apply x"},
+		{"depot add line", "depot add line"},
+	} {
+		got, err := askRunCarried(c.in, nil, "", false, "", false, nil, nil, "", false, nil)
+		if err != nil || len(got.Argv) != 1 || got.Argv[0] != c.want {
+			t.Errorf("askRunCarried(%q) = %+v, %v, want %q", c.in, got, err, c.want)
+		}
+	}
+	for _, c := range []struct{ in, want []string }{
+		{[]string{"line", "apply", "starter", "--depot", "x"}, []string{"pack", "apply", "starter", "--depot", "x"}},
+		{[]string{"yardr", "line", "apply", "starter", "--depot", "x"}, []string{"yardr", "pack", "apply", "starter", "--depot", "x"}},
+		{[]string{"connector", "install", "linear"}, []string{"pack", "install", "linear"}},
+		{[]string{"yardr", "connector", "list"}, []string{"yardr", "pack", "list"}},
+		{[]string{"depot", "add", "line"}, []string{"depot", "add", "line"}},
+	} {
+		got, err := askRunCarried("", c.in, "", false, "", false, nil, nil, "", false, nil)
+		if err != nil || !slices.Equal(got.General, c.want) {
+			t.Errorf("askRunCarried words %v = %+v, %v, want %v", c.in, got, err, c.want)
+		}
+	}
 }
 
 // yardr bead ask --run "pack apply <name>" sends argv alone: the card is
@@ -2688,5 +2715,60 @@ func TestBeadAskRunPackApply(t *testing.T) {
 	}
 	if _, err := y.as(t, "yardmaster", "ask", b.ID, "Apply it?", "--context", "why", "--run", "pack apply rel/team"); err == nil || !strings.Contains(err.Error(), relAbs+": "+relAbs+" is not inside") {
 		t.Fatalf("a relative directory: %v", err)
+	}
+	// Proposing with line or connector words stores and shows pack words, and
+	// the same words as --run-word are refused as having their own card.
+	if err := y.st.PutDepot(context.Background(), store.Depot{Name: "x", Path: t.TempDir()}, "jo"); err != nil {
+		t.Fatal(err)
+	}
+	y.own.SetPackReader(func(ctx context.Context, name string, depot string, mappings store.Mappings, yard store.API) (*store.PackReading, error) {
+		return &store.PackReading{Name: name, Kind: "git", Depot: depot, Mappings: mappings,
+			Label: "embedded in yardr test", Build: "test",
+			Plan: &store.AskPlan{Objects: []store.AskPlanObject{{Kind: "file", Name: "roles/a.md", Action: "create",
+				FileNewSHA: strings.Repeat("b", 64), Text: "role\n", Diff: "+role\n"}}}}, nil
+	})
+	out, err = y.as(t, "yardmaster", "ask", b.ID, "Apply starter line?", "--context", "why", "--run", "yardr line apply starter --depot x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "to approve, yardr pack apply starter --depot x\n") {
+		t.Fatalf("bead ask --run 'yardr line apply ...' printed %q", out)
+	}
+	q, err := y.st.UserAsks(context.Background(), "jo", "jo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := q.Open[len(q.Open)-1]
+	if last.Run == nil || last.Run.Command != "yardr pack apply starter --depot x" {
+		t.Fatalf("stored card command = %+v, want yardr pack apply starter --depot x", last.Run)
+	}
+	for _, c := range []struct {
+		words []string
+		want  string
+	}{
+		{[]string{"line", "apply", "starter", "--depot", "x"}, "yardr pack apply"},
+		{[]string{"yardr", "line", "apply", "starter", "--depot", "x"}, "yardr pack apply"},
+		{[]string{"connector", "apply", "telegram"}, "yardr pack apply"},
+		{[]string{"connector", "install", "telegram"}, "has its own card"},
+		{[]string{"yardr", "line", "install", "telegram"}, "has its own card"},
+	} {
+		args := []string{"ask", b.ID, "Run it?", "--context", "why"}
+		for _, w := range c.words {
+			args = append(args, "--run-word", w)
+		}
+		if _, err := y.as(t, "yardmaster", args...); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("--run-word %v: got %v, want %q", c.words, err, c.want)
+		}
+	}
+	// A general card for a line's tool install normalizes to pack install so
+	// the server's tool-install detector and generalCommandNamed see pack.
+	out, err = y.as(t, "yardmaster", "ask", b.ID, "Install ffmpeg?", "--context", "why",
+		"--run-word", "line", "--run-word", "install", "--run-word", "design",
+		"--run-word", "--tool", "--run-word", "ffmpeg", "--run-word", "--", "--run-word", "echo", "--run-word", "hi")
+	if err != nil {
+		t.Fatalf("general card with line install --tool: %v", err)
+	}
+	if !strings.Contains(out, "to approve, yardr pack install design --tool ffmpeg -- echo hi\n") {
+		t.Fatalf("general card printed %q", out)
 	}
 }

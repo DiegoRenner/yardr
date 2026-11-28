@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 	"syscall"
+	"unicode"
 	"unicode/utf8"
 
 	"yardr.dev/yardr/internal/pack"
@@ -30,16 +31,20 @@ import (
 // and makes are the values of --run-says and --run-makes. Words given
 // (the --run-word values, in order) make a general run ask instead: the
 // verbatim words whole, with nothing read beside them, and the two
-// forms together are refused. A pack apply of a relative directory is
-// sent absolute, against the directory the ask is typed in, since a
-// relative path means nothing to the yard's server.
+// forms together are refused. A leading line or connector word (after an
+// optional yardr) is turned into pack for both --run and --run-word, so the
+// store matches its pack rows, never-list and alone rules and the card shows
+// yardr pack. A pack apply of a relative directory is sent absolute, against
+// the directory the ask is typed in, since a relative path means nothing to
+// the yard's server.
 func askRunCarried(command string, words []string, test string, testSet bool, role string, roleSet bool, says, makes []string, flow string, flowSet bool, flowLines []string) (*store.AskRun, error) {
 	if len(words) > 0 {
 		if command != "" {
 			return nil, fmt.Errorf("--run proposes a command of the list and --run-word gives a general card's words: one of the two")
 		}
-		return &store.AskRun{General: slices.Clone(words)}, nil
+		return &store.AskRun{General: normalizePackWords(words)}, nil
 	}
+	command = normalizePackCommand(command)
 	command, err := packApplyAbsDir(command)
 	if err != nil {
 		return nil, err
@@ -223,6 +228,53 @@ func hookTableCarried(says, makes []string) (*store.AskHookTable, error) {
 		}
 	}
 	return &store.AskHookTable{Says: says, Makes: makes}, nil
+}
+
+// normalizePackWords clones words and turns a leading "line" or "connector"
+// word (after an optional "yardr") into "pack" so the store reads and stores
+// the pack words its run-ask rules key on.
+func normalizePackWords(words []string) []string {
+	out := slices.Clone(words)
+	at := 0
+	if len(out) > 0 && out[0] == "yardr" {
+		at = 1
+	}
+	if at < len(out) && (out[at] == "line" || out[at] == "connector") {
+		out[at] = "pack"
+	}
+	return out
+}
+
+// normalizePackCommand rewrites a leading "line" or "connector" word (after
+// an optional "yardr") in command to "pack", leaving the rest of the line
+// untouched so any shape the store refuses stays refused.
+func normalizePackCommand(command string) string {
+	nextWord := func(pos int) (start, end int) {
+		s := strings.IndexFunc(command[pos:], func(r rune) bool { return !unicode.IsSpace(r) })
+		if s < 0 {
+			return -1, -1
+		}
+		start = pos + s
+		e := strings.IndexFunc(command[start:], unicode.IsSpace)
+		if e < 0 {
+			return start, len(command)
+		}
+		return start, start + e
+	}
+	start, end := nextWord(0)
+	if start < 0 {
+		return command
+	}
+	if command[start:end] == "yardr" {
+		start, end = nextWord(end)
+		if start < 0 {
+			return command
+		}
+	}
+	if w := command[start:end]; w == "line" || w == "connector" {
+		return command[:start] + "pack" + command[end:]
+	}
+	return command
 }
 
 // packApplyAbsDir is a pack apply run ask's command with a relative
