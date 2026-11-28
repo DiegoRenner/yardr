@@ -77,7 +77,7 @@ type shape struct {
 
 var gitDepot = depotKind{
 	name: "web", kind: "git", base: "main", pack: "starter",
-	other: "dir", refuses: "depot web is a git depot, and pack dir is for a directory depot:",
+	other: "dir", refuses: "depot web is a git depot, and line dir is for a directory depot:",
 	work:    `echo greeting > greeting.txt && git add greeting.txt && git commit -q -m "add a greeting"`,
 	approve: " --outcome done-safe",
 	ends:    "merged",
@@ -86,7 +86,7 @@ var gitDepot = depotKind{
 
 var dirDepot = depotKind{
 	name: "notes", kind: "dir", pack: "dir",
-	other: "starter", refuses: "depot notes is a directory depot, and pack starter is for a git depot:",
+	other: "starter", refuses: "depot notes is a directory depot, and line starter is for a git depot:",
 	work: `echo greeting > greeting.txt`,
 	ends: "done",
 }
