@@ -23,6 +23,7 @@ type exposeAnswers struct {
 	Notes []string `json:"notes"`
 	// open are the crew members still to ask about, in a terminal.
 	open []pack.Expose
+	noun string
 }
 
 // packExpose settles what the plan's Expose come to, as openThreads does
@@ -33,7 +34,7 @@ type exposeAnswers struct {
 // grant is the store's to refuse (store.AllowPeer), and said here, the
 // import does the rest.
 func (a *app) packExpose(ctx context.Context, st store.API, p *pack.Plan, mayAsk bool) (*exposeAnswers, error) {
-	out := &exposeAnswers{Answers: map[string]map[string]bool{}, Notes: []string{}}
+	out := &exposeAnswers{Answers: map[string]map[string]bool{}, Notes: []string{}, noun: p.Noun()}
 	var operator string
 	var is, checked bool
 	for _, ex := range p.Expose {
@@ -49,8 +50,8 @@ func (a *app) packExpose(ctx context.Context, st store.API, p *pack.Plan, mayAsk
 		}
 		switch {
 		case !is:
-			out.Notes = append(out.Notes, fmt.Sprintf("crew member %s was not exposed to %s: only %s may expose someone of the yard to a peer, and this is %s. The rest of the import does not depend on it; %s applies the pack again to be asked",
-				ex.CrewMember, strings.Join(ex.Asks, ", "), store.OperatorWords(strings.Split(operator, ", ")), a.who(), operator))
+			out.Notes = append(out.Notes, fmt.Sprintf("crew member %s was not exposed to %s: only %s may expose someone of the yard to a peer, and this is %s. The rest of the import does not depend on it; %s applies the %s again to be asked",
+				ex.CrewMember, strings.Join(ex.Asks, ", "), store.OperatorWords(strings.Split(operator, ", ")), a.who(), operator, p.Noun()))
 		case mayAsk:
 			out.open = append(out.open, ex)
 		default:
@@ -65,12 +66,13 @@ func (a *app) packExpose(ctx context.Context, st store.API, p *pack.Plan, mayAsk
 // to it. No is the default: leaving the form at its first key exposes it
 // to nobody.
 func (o *exposeAnswers) ask() error {
+	noun := or(o.noun, "line")
 	for _, ex := range o.open {
 		answers := map[string]bool{}
 		for _, peer := range ex.Asks {
 			yes := false
 			if err := ask(huh.NewConfirm().Title(fmt.Sprintf("Expose %s to %s?", ex.CrewMember, peer)).
-				Description(fmt.Sprintf("The pack asks for it. Yes shows %s the crew member, by name and with one line of what it does, and lets its mail reach it (yardr peer allow %s --expose %s); no leaves the link as it is. Either answer is recorded and not asked again.", peer, peer, ex.CrewMember)).
+				Description(fmt.Sprintf("The %s asks for it. Yes shows %s the crew member, by name and with one line of what it does, and lets its mail reach it (yardr peer allow %s --expose %s); no leaves the link as it is. Either answer is recorded and not asked again.", noun, peer, peer, ex.CrewMember)).
 				Value(&yes)); err != nil {
 				return err
 			}

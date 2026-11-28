@@ -56,21 +56,21 @@ func PresetOfSource(fsys fs.FS, source, preset string) (string, []string, error)
 	slices.Sort(declaring)
 	switch {
 	case len(declaring) == 0:
-		return "", nil, fmt.Errorf("source %s: no embedded pack declares it, so no preset names its calls: grant by name in a terminal (%s)", source, byName("read|<call>"))
+		return "", nil, fmt.Errorf("source %s: no embedded connector declares it, so no preset names its calls: grant by name in a terminal (%s)", source, byName("read|<call>"))
 	case len(declaring) > 1:
-		return "", nil, fmt.Errorf("the source %s is declared by packs %s: a preset grant names one pack's preset, so grant by name in a terminal (%s)", source, strings.Join(declaring, ", "), byName("read|<call>"))
+		return "", nil, fmt.Errorf("the source %s is declared by %s: a preset grant names one connector's preset, so grant by name in a terminal (%s)", source, strings.Join(declaring, ", "), byName("read|<call>"))
 	}
 	name := declaring[0]
 	if kinds[name] != KindSource {
-		return "", nil, fmt.Errorf("pack %s declares the source %s and is of kind %s: only a pack of kind source carries presets, so grant by name in a terminal (%s)", name, source, orKind(kinds[name]), byName("read|<call>"))
+		return "", nil, fmt.Errorf("line %s declares the source %s and is of kind %s: only a connector carries presets, so grant by name in a terminal (%s)", name, source, orKind(kinds[name]), byName("read|<call>"))
 	}
 	i := slices.IndexFunc(presets[name], func(pr Preset) bool { return pr.Name == preset })
 	if i < 0 {
-		return "", nil, fmt.Errorf("pack %s has no preset %s (yardr pack show %s prints its presets numbered): grant by name in a terminal (%s)", name, preset, name, byName("read|<call>"))
+		return "", nil, fmt.Errorf("connector %s has no preset %s (yardr pack show %s prints its presets numbered): grant by name in a terminal (%s)", name, preset, name, byName("read|<call>"))
 	}
 	j := slices.IndexFunc(presets[name][i].Grants, func(g CallsAsked) bool { return g.Source == source })
 	if j < 0 {
-		return "", nil, fmt.Errorf("the preset %s of pack %s grants nothing of the source %s: grant by name in a terminal (%s)", preset, name, source, byName("read|<call>"))
+		return "", nil, fmt.Errorf("the preset %s of connector %s grants nothing of the source %s: grant by name in a terminal (%s)", preset, name, source, byName("read|<call>"))
 	}
 	return name, slices.Clone(presets[name][i].Grants[j].Calls), nil
 }
@@ -112,7 +112,7 @@ func (r *reader) preset(e entry, declared []Declared) (Preset, bool) {
 		}
 	}
 	if e.v.Kind == yaml.MappingNode && !grants {
-		r.errf(e.k, join(e.path, "grants"), "missing: the calls the preset grants of the pack's sources (grants: { <source>: [read] })")
+		r.errf(e.k, join(e.path, "grants"), "missing: the calls the preset grants of the connector's sources (grants: { <source>: [read] })")
 		ok = false
 	}
 	return pr, ok
@@ -123,7 +123,7 @@ func (r *reader) preset(e entry, declared []Declared) (Preset, bool) {
 // source grant takes.
 func (r *reader) presetGrants(k entry, declared []Declared, ok *bool) []CallsAsked {
 	if k.v.Kind == yaml.MappingNode && len(k.v.Content) == 0 {
-		r.errf(k.v, k.path, "empty: name a source the pack declares and its calls ({ <source>: [read] }), or leave the preset out")
+		r.errf(k.v, k.path, "empty: name a source the connector declares and its calls ({ <source>: [read] }), or leave the preset out")
 		*ok = false
 	}
 	var out []CallsAsked
@@ -138,7 +138,7 @@ func (r *reader) presetGrants(k entry, declared []Declared, ok *bool) []CallsAsk
 				}
 				declares = strings.Join(names, ", ")
 			}
-			r.errf(s.k, s.path, "the pack declares no source %s (it declares: %s): a preset grants a source the pack's sources declare", s.key, declares)
+			r.errf(s.k, s.path, "the connector declares no source %s (it declares: %s): a preset grants a source the connector's sources declare", s.key, declares)
 			*ok = false
 			continue
 		}

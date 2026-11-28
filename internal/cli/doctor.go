@@ -652,7 +652,7 @@ func optionalParts(ctx context.Context, cfg *config.Config, st store.API, uses [
 		return nil, err
 	}
 	pack := optionalPart{Key: "packs", Title: "packs",
-		Detail: fmt.Sprintf("no pack is imported; %s pack apply <dir> --depot <depot> (docs/packs.md)", yardr)}
+		Detail: fmt.Sprintf("nothing is imported; %s pack apply <dir> --depot <depot> (docs/packs.md)", yardr)}
 	if len(packs) > 0 {
 		var names []string
 		for _, p := range packs {

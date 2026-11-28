@@ -56,7 +56,7 @@ func (b *planner) crew() error {
 			}
 		}
 		if pr.Name == "yardmaster" && pr.Role != "" {
-			b.plan.Refused = append(b.plan.Refused, fmt.Sprintf("%s is no longer read: packs no longer set the yardmaster prompt — move these words to a section (pack.yaml crew section:, at most %d bytes, first line saying when it applies)", pr.Role, maxSection))
+			b.plan.Refused = append(b.plan.Refused, fmt.Sprintf("%s is no longer read: lines no longer set the yardmaster prompt — move these words to a section (pack.yaml crew section:, at most %d bytes, first line saying when it applies)", pr.Role, maxSection))
 		}
 		name, told := b.plan.Crew[pr.Name], b.told[pr.Name]
 		i := slices.IndexFunc(have, func(r store.CrewMember) bool { return r.Name == name })
@@ -140,7 +140,7 @@ func (b *planner) crew() error {
 				for i, r := range have {
 					names[i] = r.Name
 				}
-				ask := "which crew member of the yard takes the pack's " + pr.Name + " (--crew " + pr.Name + "=<name>)?"
+				ask := "which crew member of the yard takes the " + b.p.Noun() + "'s " + pr.Name + " (--crew " + pr.Name + "=<name>)?"
 				if len(names) > 0 {
 					ask += " The yard has: " + strings.Join(names, ", ") + "."
 				}
@@ -244,12 +244,12 @@ func packPrompt(home, prompt string) bool {
 func promptPack(home, prompt string) string {
 	rel, err := filepath.Rel(config.At(home).Packs(), prompt)
 	if err != nil || !filepath.IsLocal(rel) {
-		return "a pack"
+		return "a line"
 	}
 	if name, _, ok := strings.Cut(filepath.ToSlash(rel), "/"); ok && name != "" {
 		return name
 	}
-	return "a pack"
+	return "a line"
 }
 
 func sameSet(a, b []string) bool {
@@ -297,7 +297,7 @@ func (b *planner) subSkip(source string) (need Need, skip bool, err error) {
 	}
 	whose := "the yard's"
 	if slices.ContainsFunc(b.p.Declared, func(d Declared) bool { return d.Name == source }) {
-		whose = "the pack's"
+		whose = "the " + b.p.Noun() + "'s"
 	}
 	return Need{"hook", "missing", fmt.Sprintf("source %s receives no webhooks: %s declaration of %s has no hook key; the subscription is skipped", source, whose, source)}, true, nil
 }
@@ -497,7 +497,7 @@ func (b *planner) openSkip(source string) (need Need, skip bool, err error) {
 	}
 	whose := "the yard's"
 	if slices.ContainsFunc(b.p.Declared, func(d Declared) bool { return d.Name == source }) {
-		whose = "the pack's"
+		whose = "the " + b.p.Noun() + "'s"
 	}
 	return Need{"source", "missing", fmt.Sprintf("source %s opens no thread: %s declaration of %s lacks the keys opening takes", source, whose, source)}, true, nil
 }

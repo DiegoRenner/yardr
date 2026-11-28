@@ -543,7 +543,7 @@ func TestAFrameOnlyPackAppliesToTheYard(t *testing.T) {
 		"pack.yaml": "name: acme-flow\napi: 4\nkind: source\nsources:\n  acme:\n    declaration: acme.yaml\nframe: frames/page.html\n",
 		"acme.yaml": decl, "acme/run": "#!/bin/sh\n", "frames/page.html": pageFrame,
 	})
-	if _, err := pack.LoadDir(source); err == nil || !strings.Contains(err.Error(), "a pack of kind source carries sources alone, and no frame") {
+	if _, err := pack.LoadDir(source); err == nil || !strings.Contains(err.Error(), "a connector carries sources alone, and no frame") {
 		t.Fatalf("a source pack with a frame: %v", err)
 	}
 }

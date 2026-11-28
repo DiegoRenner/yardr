@@ -39,7 +39,7 @@ func TestDoctorNamesStaleEmbeddedPackCopy(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, _ := run(t, a.doctorCmd())
-	for _, want := range []string{"note", "packs", "pack starter in depot web", "1 file differs from yardr",
+	for _, want := range []string{"note", "packs", "line starter in depot web", "1 file differs from yardr",
 		"pack check starter --depot web --diff"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("doctor lacks %q:\n%s", want, out)
@@ -61,7 +61,7 @@ func TestDoctorNamesStaleEmbeddedPackCopy(t *testing.T) {
 	for runNo := 1; runNo <= 2; runNo++ {
 		out, _ = run(t, a.doctorCmd())
 		for _, want := range []string{
-			"note", "packs", "pack starter in depot web",
+			"note", "packs", "line starter in depot web",
 			"scripts/merge-local differs from yardr",
 			"pack apply starter --depot web --replace scripts/merge-local",
 			"1 other file differs",

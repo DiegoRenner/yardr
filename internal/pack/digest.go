@@ -129,7 +129,7 @@ func ParseDigest(s string) (string, error) {
 	}
 	raw, err := hex.DecodeString(hexDigits)
 	if err != nil || len(raw) != sha256.Size {
-		return "", errors.New("not a digest: want the 64 hex digits of the pack's sha256, as pack check prints it")
+		return "", errors.New("not a digest: want the 64 hex digits of the sha256, as pack check prints it")
 	}
 	return hex.EncodeToString(raw), nil
 }
@@ -139,7 +139,7 @@ func ParseDigest(s string) (string, error) {
 // given), and the error names both digests. A caller that holds the plan to
 // it before it asks anything or writes anything installs nothing of a pack
 // that is not the one that was read.
-func (p *Plan) CheckDigest(want string) error { return checkDigest(p.Pack, want, p.Digest) }
+func (p *Plan) CheckDigest(want string) error { return checkDigest(p.Noun(), p.Pack, want, p.Digest) }
 
 // CheckDigest holds a pack that is read without a plan of it to want, as the
 // plan's holds a plan: yardr init installs the yardmaster's role from the
@@ -152,18 +152,18 @@ func (p *Pack) CheckDigest(want string) error {
 	if err != nil {
 		return err
 	}
-	return checkDigest(p.Name, want, have)
+	return checkDigest(p.Noun(), p.Name, want, have)
 }
 
 // checkDigest refuses the pack called name, whose digest is have, unless
 // want, in any form ParseDigest takes, is it.
-func checkDigest(name, want, have string) error {
+func checkDigest(noun, name, want, have string) error {
 	pin, err := ParseDigest(want)
 	if err != nil {
 		return fmt.Errorf("%q: %w", want, err)
 	}
 	if have != pin {
-		return fmt.Errorf("pack %s is not the one pinned: the pin is sha256:%s, the pack read has sha256:%s; nothing was changed", name, pin, have)
+		return fmt.Errorf("%s %s is not the one pinned: the pin is sha256:%s, the %s read has sha256:%s; nothing was changed", noun, name, pin, noun, have)
 	}
 	return nil
 }

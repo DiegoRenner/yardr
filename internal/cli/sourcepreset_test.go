@@ -77,7 +77,7 @@ func TestSourceGrantPresetAs(t *testing.T) {
 	t.Parallel()
 	jo, ada := presetYard(t, presetMail)
 	if _, err := run(t, jo.sourceCmd(), "grant", "google-mail", "--preset", "drafts", "--crew", "yardmaster", "--as", "ada"); err == nil ||
-		!strings.Contains(err.Error(), "preset drafts of pack google-mail: granting a call of a source as ada is ada's to give, and nobody else's") {
+		!strings.Contains(err.Error(), "preset drafts of connector google-mail: granting a call of a source as ada is ada's to give, and nobody else's") {
 		t.Fatalf("the operator granting a preset as ada = %v", err)
 	}
 	out, err := run(t, ada.sourceCmd(), "grant", "google-mail", "--preset", "drafts", "--crew", "yardmaster", "--as", "ada")
@@ -94,7 +94,7 @@ func TestSourceGrantPresetRefusals(t *testing.T) {
 	jo, _ := presetYard(t, presetMail)
 	for _, c := range []struct{ args, want []string }{
 		{[]string{"grant", "google-mail", "--preset", "nosuch", "--crew", "yardmaster"},
-			[]string{"pack google-mail has no preset nosuch", "yardr pack show google-mail", "in a terminal"}},
+			[]string{"connector google-mail has no preset nosuch", "yardr pack show google-mail", "in a terminal"}},
 		{[]string{"grant", "google-mail", "read", "--preset", "drafts", "--crew", "yardmaster"},
 			[]string{"want the source alone with --preset <name>"}},
 		{[]string{"grant", "google-mail", "--crew", "yardmaster"},
@@ -121,13 +121,13 @@ func TestSourceGrantPresetRefusals(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := run(t, jo.sourceCmd(), "grant", "crm", "--preset", "read", "--crew", "yardmaster"); err == nil ||
-		!strings.Contains(err.Error(), "source crm: no embedded pack declares it") ||
+		!strings.Contains(err.Error(), "source crm: no embedded connector declares it") ||
 		!strings.Contains(err.Error(), "in a terminal") {
 		t.Fatalf("a preset of a source no pack declares = %v", err)
 	}
 	jo, _ = presetYard(t, strings.Replace(presetMail, "  draft: { kind: update, request: { method: POST, path: /gmail/v1/users/me/drafts } }\n", "", 1))
 	if _, err := run(t, jo.sourceCmd(), "grant", "google-mail", "--preset", "drafts", "--crew", "yardmaster"); err == nil ||
-		!strings.Contains(err.Error(), `preset drafts of pack google-mail: source google-mail has no call "draft"`) {
+		!strings.Contains(err.Error(), `preset drafts of connector google-mail: source google-mail has no call "draft"`) {
 		t.Fatalf("a preset call the declaration has not = %v", err)
 	}
 }

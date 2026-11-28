@@ -82,7 +82,7 @@ func (p *Pack) placeholderErrors() Errors {
 		for i, line := range strings.Split(string(text), "\n") {
 			for _, m := range placeholder.FindAllString(line, -1) {
 				if name := m[2 : len(m)-2]; !slices.Contains(known, name) {
-					errs = append(errs, Error{File: file, Line: i + 1, Msg: fmt.Sprintf("placeholder %s: an import fills %s (the operator and the pack's crew) and nothing else", m, strings.Join(may, ", "))})
+					errs = append(errs, Error{File: file, Line: i + 1, Msg: fmt.Sprintf("placeholder %s: an import fills %s (the operator and the line's crew) and nothing else", m, strings.Join(may, ", "))})
 				}
 			}
 		}

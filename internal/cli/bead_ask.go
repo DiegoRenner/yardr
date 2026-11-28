@@ -328,34 +328,34 @@ typed, as the operator, once, and what the command prints is told to
 the asker. --run-word goes with no --run and no --run-test,
 --run-role, --run-says or --run-makes.
 
---setup <pack> sets up a pack of kind source as one decision: the apply,
-the account and the grants. The pack is one yardr embeds, or one the
+--setup <name> sets up a connector as one decision: the apply,
+the account and the grants. The connector is one yardr embeds, or one the
 operator applied from a directory in a terminal (yardr pack apply
 <directory>) and left as it was: the yard's record of that apply names the
-directory and its git commit, and the card is refused for a pack never
+directory and its git commit, and the card is refused for a connector never
 applied, applied from a URL or from a directory in no git repository, or
 whose directory is at another commit or has uncommitted changes now; the
 operator applies it again in a terminal first. The card shows the
-directory's files whole, as it shows an embedded pack's. It takes --crew
+directory's files whole, as it shows an embedded connector's. It takes --crew
 <name> and --group <group>, repeatable, at least one: who the grants are
 for. --source-base
-<name> calls the pack's region base <name>, for a pack whose source
+<name> calls the connector's region base <name>, for a connector whose source
 declares bases; the card shows the base it will call. A source that declares
 a base_template makes the card ask the host of a server of the operator's own
 above the account, and a path_template the site (one path segment) the calls
 are scoped to beside it, each typed with the approval and never named here. --recommend
 counts the card's preset options as yardr pack show prints them, with
---why saying why, as on any option ask. The card shows the pack's
+--why saying why, as on any option ask. The card shows the connector's
 declaration whole with its mint, the account to type unseen or the listed
 candidates to take, and one option per preset, each rendered by the yard
 from the declarations with the grantee, and You decide last, which grants
 the recommended preset. The operator approves with the preset pick and
 the account together (yardr bead answer <id> <ask> <n> --secret, or
 --account <source> where the card lists one); the yard then applies the
-pack, sets the base where one was chosen, takes the account, and grants
+connector, sets the base where one was chosen, takes the account, and grants
 the preset picked, as the operator.
 An approval is refused when the yard changed since the ask, which is then
-asked again. A pack past 40 lines, one carrying sources under different
+asked again. A connector past 40 lines, one carrying sources under different
 credentials, and one with no presets stay on the existing per-step flow:
 a pack apply card, an account card per source, and a grant card per
 source and kind. --as is refused: a grant as a user is that user's alone
@@ -375,13 +375,13 @@ untouched, YARDR_LAND as it was) and points that depot's own git at the
 credential helper of the source whose host its origin is on, for that
 host alone, through git -C <depot> config; the off card takes exactly
 those two back out. Which source that is, its host, its helper and
-the variable its token is in are the pack's to say, read from its
+the variable its token is in are the connector's to say, read from its
 declaration. The card carries the outside weight, is refused on a yard
 with no edge, for a depot whose origin is not https on such a host,
 with no token of that source standing, already fully on (or, off, not
 on), with no <depot>-assembly group, or with YARDR_PUSH of another
 value standing, and where a helper already answers for the host the
-approval verifies it is the pack's helper answering with the source's
+approval verifies it is the connector's helper answering with the source's
 token and writes nothing. A carry that failed after one half is
 completed by filing the card again. Nothing here runs git push, and
 no token stands in the card, the cmd, the config or a log.
@@ -541,17 +541,17 @@ what the person asked does, and this is the asker's own.`,
 			// --as with --setup is refused as the card's, not as a
 			// secret's missing flag.
 			case c.Flags().Changed("setup") && c.Flags().Changed("run"):
-				return fmt.Errorf("--setup sets up a pack and --run proposes a command: one of the two")
+				return fmt.Errorf("--setup sets up a connector and --run proposes a command: one of the two")
 			case c.Flags().Changed("setup") && c.Flags().Changed("secret"):
-				return fmt.Errorf("--setup sets up a pack and --secret asks for a value: one of the two")
+				return fmt.Errorf("--setup sets up a connector and --secret asks for a value: one of the two")
 			case c.Flags().Changed("setup") && c.Flags().Changed("secret-login"):
-				return fmt.Errorf("--setup sets up a pack and --secret-login asks for a value: one of the two")
+				return fmt.Errorf("--setup sets up a connector and --secret-login asks for a value: one of the two")
 			case c.Flags().Changed("setup") && c.Flags().Changed("secret-hook"):
-				return fmt.Errorf("--setup sets up a pack and --secret-hook asks for a value: one of the two")
+				return fmt.Errorf("--setup sets up a connector and --secret-hook asks for a value: one of the two")
 			case c.Flags().Changed("depot-push") && c.Flags().Changed("depot-push-off"):
 				return fmt.Errorf("--depot-push turns a depot's push on and --depot-push-off turns it off: one of the two")
 			case (c.Flags().Changed("depot-push") || c.Flags().Changed("depot-push-off")) && c.Flags().Changed("setup"):
-				return fmt.Errorf("--depot-push turns a depot's push on or off and --setup sets up a pack: one of the two")
+				return fmt.Errorf("--depot-push turns a depot's push on or off and --setup sets up a connector: one of the two")
 			case (c.Flags().Changed("depot-push") || c.Flags().Changed("depot-push-off")) && c.Flags().Changed("run"):
 				return fmt.Errorf("--depot-push turns a depot's push on or off and --run proposes a command: one of the two")
 			case (c.Flags().Changed("depot-push") || c.Flags().Changed("depot-push-off")) && c.Flags().Changed("secret"):
@@ -577,9 +577,9 @@ what the person asked does, and this is the asker's own.`,
 			case c.Flags().Changed("secret-google") && (c.Flags().Changed("secret") || c.Flags().Changed("secret-login") || c.Flags().Changed("secret-hook") || c.Flags().Changed("setup") || c.Flags().Changed("depot-push") || c.Flags().Changed("depot-push-off") || c.Flags().Changed("run") || c.Flags().Changed("run-word")):
 				return fmt.Errorf("--secret-google asks for a Google sign-in and the other flag asks for or proposes another thing: one of the two")
 			case !c.Flags().Changed("setup") && (c.Flags().Changed("crew") || c.Flags().Changed("group")):
-				return fmt.Errorf("--crew and --group name who a setup's grants are for: they go with --setup <pack>")
+				return fmt.Errorf("--crew and --group name who a setup's grants are for: they go with --setup <name>")
 			case !c.Flags().Changed("setup") && c.Flags().Changed("source-base"):
-				return fmt.Errorf("--source-base names the region base a setup's calls go to: it goes with --setup <pack>")
+				return fmt.Errorf("--source-base names the region base a setup's calls go to: it goes with --setup <name>")
 			case askForUser != "" && askSecret == "" && !c.Flags().Changed("secret-login"):
 				return fmt.Errorf("--for-user says whose own address in a source is asked for: it goes with --secret <source>")
 			case askForUser != "" && len(askEnv) > 0:
@@ -627,7 +627,7 @@ what the person asked does, and this is the asker's own.`,
 			case c.Flags().Changed("run") && c.Flags().Changed("secret-hook"):
 				return fmt.Errorf("--run proposes a command and --secret-hook asks for a value: one of the two; for a new hook, use two asks with the secret first")
 			case c.Flags().Changed("setup") && c.Flags().Changed("run-word"):
-				return fmt.Errorf("--setup sets up a pack and --run-word gives a general card's words: one of the two")
+				return fmt.Errorf("--setup sets up a connector and --run-word gives a general card's words: one of the two")
 			case (c.Flags().Changed("depot-push") || c.Flags().Changed("depot-push-off")) && c.Flags().Changed("run-word"):
 				return fmt.Errorf("--depot-push turns a depot's push on or off and --run-word gives a general card's words: one of the two")
 			case c.Flags().Changed("run-word") && c.Flags().Changed("run"):
@@ -918,12 +918,12 @@ what the person asked does, and this is the asker's own.`,
 	ask.Flags().StringArrayVar(&askRunMakes, "run-makes", nil, "with --run hook add <name> ... (R:): a makes line the ask proposes (M:), repeatable in order, carried beside the command since a line needs spaces and ->")
 	ask.Flags().StringVar(&askRunFlow, "run-flow", "", "with --run flow set <name> or flow set-stage <flow> <stage> (R:): the file whose flow or stage file text the ask carries beside the command, shown whole on the card")
 	ask.Flags().StringArrayVar(&askRunFlowLines, "run-flow-line", nil, "with --run flow set <name> (R:): one line of the flow the ask carries (F: on stdin), repeatable in order, instead of --run-flow <file>")
-	ask.Flags().StringVar(&askSetup, "setup", "", "set up this pack of kind source (one yardr embeds, or one the operator applied from a directory and left as it was) as one decision: the apply, the account and the grants, with --crew/--group naming who the grants are for")
-	ask.Flags().StringVar(&askDepotPush, "depot-push", "", "turn this depot's push to its origin on as one decision for the operator to approve: YARDR_PUSH=origin in <depot>-assembly's cmd and the pack's helper in the depot's git config, carried out by the server")
+	ask.Flags().StringVar(&askSetup, "setup", "", "set up this connector (one yardr embeds, or one the operator applied from a directory and left as it was) as one decision: the apply, the account and the grants, with --crew/--group naming who the grants are for")
+	ask.Flags().StringVar(&askDepotPush, "depot-push", "", "turn this depot's push to its origin on as one decision for the operator to approve: YARDR_PUSH=origin in <depot>-assembly's cmd and the connector's helper in the depot's git config, carried out by the server")
 	ask.Flags().StringVar(&askDepotPushOff, "depot-push-off", "", "turn this depot's push off as one decision for the operator to approve: the exact reverse of --depot-push for the depot")
 	ask.Flags().StringArrayVar(&askCrew, "crew", nil, "with --setup: the grants are for this crew member (repeatable; at least one of --crew and --group)")
 	ask.Flags().StringArrayVar(&askGroup, "group", nil, "with --setup: the grants are for this group's sessions (repeatable; at least one of --crew and --group)")
-	ask.Flags().StringVar(&askSourceBase, "source-base", "", "with --setup: the setup's calls go to the pack's region base <name>, for a pack whose source declares bases")
+	ask.Flags().StringVar(&askSourceBase, "source-base", "", "with --setup: the setup's calls go to the connector's region base <name>, for a connector whose source declares bases")
 	ask.Flags().StringSliceVar(&askEnv, "env", nil, "with --secret: only these variables of the source's credential (default the mint's inputs where the declaration names a mint, else every one it names)")
 	ask.Flags().BoolVar(&askTakeBack, "take-back", false, "take an open ask back instead of asking: <id> <ask> <reason|-> (the asker's, the operator's, or a crew member passing a stage ask up)")
 	ask.Flags().BoolVar(&askNew, "new", false, "the question is about no bead: make one titled with it, and the ask on it, in one write")

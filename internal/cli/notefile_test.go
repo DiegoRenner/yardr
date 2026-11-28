@@ -657,7 +657,7 @@ func TestBeadNoteDressesAFragment(t *testing.T) {
 	if err := os.WriteFile(installed, []byte(strings.Replace(brandFrame("Classes: .meta"), "<!--yardr:content-->", "", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	refuse("the frame that dresses pages here, frames/page.html of pack brand (installed at "+installed+")", "words", "--page", frag, "--title", "T")
+	refuse("the frame that dresses pages here, frames/page.html of frame brand (installed at "+installed+")", "words", "--page", frag, "--title", "T")
 	refuse("has no <!--yardr:content-->", "words", "--page", frag, "--title", "T")
 	// The page over the yard's limit is refused naming what it is, before
 	// the fragment or any other file is put.

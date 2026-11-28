@@ -201,8 +201,8 @@ func TestDepotSourcesPackFlowDepotRoles(t *testing.T) {
 		"flow type/train pack starter (store starter.train)",
 		"stage train:backlog none", "stage train:open none", "stage train:review none", "stage train:review-security none", "stage train:approved none",
 		"stage train:in-pr pack starter ("+filepath.Join(trainStages, "in-pr.md")+")", "stage train:land none", "stage train:merge pack starter ("+filepath.Join(trainStages, "merge.md")+")", "stage train:decide none",
-		"role web-builders depot (.yardr/roles/builder.md@"+sha+") pack starter has a copy",
-		"role web-reviewers depot (.yardr/roles/reviewer.md@"+sha+") pack starter has a copy",
+		"role web-builders depot (.yardr/roles/builder.md@"+sha+") line starter has a copy",
+		"role web-reviewers depot (.yardr/roles/reviewer.md@"+sha+") line starter has a copy",
 		"role web-security-reviewers pack starter ("+filepath.Join(config.At(home).PackRoles("starter"), "review-security.md")+")",
 		"role boss none",
 		"rules web none",
@@ -214,7 +214,7 @@ func TestDepotSourcesPackFlowDepotRoles(t *testing.T) {
 	if out, err = run(t, a.depotSourcesCmd(), "web"); err != nil {
 		t.Fatal(err)
 	}
-	if got := sourceLines(t, out)[0]; got != "flow default depot (.yardr/flows/default.flow@"+sha+") pack starter has flow starter.default" {
+	if got := sourceLines(t, out)[0]; got != "flow default depot (.yardr/flows/default.flow@"+sha+") line starter has flow starter.default" {
 		t.Errorf("after clearing the pointer: %s", got)
 	}
 }

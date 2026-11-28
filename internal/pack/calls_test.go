@@ -175,7 +175,7 @@ func TestPlanAsksAboutCallsOnceTheSourceHasItsCredential(t *testing.T) {
 	}
 	for _, c := range plan.Calls {
 		if len(c.Asks)+len(c.Has)+len(c.Declined) != 0 || !slices.Equal(c.Lacks, c.Wants) || len(c.Missing) != 1 || c.Missing[0].What != store.SourceEnvFile ||
-			!strings.Contains(c.Missing[0].Detail, "yardr source key crm gives CRM_TOKEN, or yardr source set crm env_file=<file> names a file the operator keeps themselves; an agent asks from its pane: yardr bead ask <bead> - --secret crm, with the question and where to get it on stdin, then apply the pack again") {
+			!strings.Contains(c.Missing[0].Detail, "yardr source key crm gives CRM_TOKEN, or yardr source set crm env_file=<file> names a file the operator keeps themselves; an agent asks from its pane: yardr bead ask <bead> - --secret crm, with the question and where to get it on stdin, then apply the line again") {
 			t.Fatalf("before the credential: %+v", c)
 		}
 	}
@@ -283,14 +283,14 @@ func TestCallsOfASourceThePackDoesNotDeclare(t *testing.T) {
 
 	plan := build(t, st, load(t, dir), o)
 	if c := asked(t, plan, "builders", "crm"); !slices.Equal(c.Lacks, []string{"read"}) || len(c.Missing) != 1 || c.Missing[0].What != "source" ||
-		!strings.Contains(c.Missing[0].Detail, "the yard has no source crm, and the pack declares none") {
+		!strings.Contains(c.Missing[0].Detail, "the yard has no source crm, and the line declares none") {
 		t.Fatalf("without the source: %+v", c)
 	}
 	// A source the binary carries a pack for names it.
 	linYaml := strings.ReplaceAll(yaml, "crm: [export]", "linear: [ping]")
 	linPlan := build(t, st, load(t, writePack(t, callsFiles(linYaml, ""))), o)
 	if c := asked(t, linPlan, "assembly", "linear"); len(c.Missing) != 1 || c.Missing[0].What != "source" ||
-		!strings.Contains(c.Missing[0].Detail, "the yard has no source linear, and the pack declares none: yardr pack apply linear brings it") {
+		!strings.Contains(c.Missing[0].Detail, "the yard has no source linear, and the line declares none: yardr pack apply linear brings it") {
 		t.Fatalf("without the packed source: %+v", c)
 	}
 	// So does one whose Go adapter is still compiled in: the pack may
@@ -298,7 +298,7 @@ func TestCallsOfASourceThePackDoesNotDeclare(t *testing.T) {
 	ghYaml := strings.ReplaceAll(yaml, "crm: [export]", "github: [ping]")
 	ghPlan := build(t, st, load(t, writePack(t, callsFiles(ghYaml, ""))), o)
 	if c := asked(t, ghPlan, "assembly", "github"); len(c.Missing) != 1 || c.Missing[0].What != "source" ||
-		!strings.Contains(c.Missing[0].Detail, "the yard has no source github, and the pack declares none: yardr pack apply github brings it") {
+		!strings.Contains(c.Missing[0].Detail, "the yard has no source github, and the line declares none: yardr pack apply github brings it") {
 		t.Fatalf("without the packed source: %+v", c)
 	}
 	applyCalls(t, st, plan, nil)

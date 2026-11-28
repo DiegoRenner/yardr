@@ -27,18 +27,18 @@ write:
   - for a script (exec) group, the lists of members of other groups that name
     it, since its sessions count as the group where a list does;
   - what its arrivals have cost, so that the estimates stand;
-  - the pack imports that recorded it, so that the next pack apply finds the
+  - the imports that recorded it, so that the next pack apply finds the
     renamed group and brings no group called <old> back.
 
 The old name is free afterwards and reaches nothing. The event log and the
 notes keep it, and so do the sessions that ended; what names it outside the
-yard's records (a script, a role prompt, a pack's own files) is for you to
+yard's records (a script, a role prompt, a line's own files) is for you to
 change. A yard default route that names its group by the depot template
 ({depot}-builders) is not renamed with it, and stops serving the depot whose
 group this was: the command says which.
 
 Refused when <old> is no group, when <new> is a group already (a rename never
-replaces one), and when <new> is a name pack imports give the groups they make
+replaces one), and when <new> is a name imports give the groups they make
 for a depot of this yard, <depot>-<name>, which the next import would take for
 its own. The rest of a name is held to what a new group's is.
 

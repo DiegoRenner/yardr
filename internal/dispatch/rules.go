@@ -541,7 +541,7 @@ func (d *Dispatcher) hookEvent(ctx context.Context, ev ruleEvent, pass *hookPass
 		// comes back as an event like any other. It reports nothing.
 		res = ignored("the yard's own action")
 	case len(h.Says) == 0:
-		res = ignored("hook %s has no table of what its events say of a bead (yardr hook add --says, or a pack's sources.%s.says)",
+		res = ignored("hook %s has no table of what its events say of a bead (yardr hook add --says, or a line's sources.%s.says)",
 			h.Name, cmp.Or(ev.source, "<source>"))
 	case line == nil:
 	case elsewhere != "":

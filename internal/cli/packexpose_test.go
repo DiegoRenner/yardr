@@ -125,7 +125,7 @@ func TestPackApplyAsksTheOperatorWhomToExposeTo(t *testing.T) {
 	if out, err = run(t, a.packCmd(), args...); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	if n := len(*asked); n < 3 || !slices.Equal((*asked)[n-2:], []string{"Expose boss to north?", "Expose boss to south?"}) || !strings.HasPrefix((*asked)[n-3], "Apply pack starter") {
+	if n := len(*asked); n < 3 || !slices.Equal((*asked)[n-2:], []string{"Expose boss to north?", "Expose boss to south?"}) || !strings.HasPrefix((*asked)[n-3], "Apply line starter") {
 		t.Fatalf("asked %q, want one question per peer, after the confirmation", *asked)
 	}
 	if exposedTo(t, a, "north") != "boss" || exposedTo(t, a, "south") != "" {
@@ -177,7 +177,7 @@ func TestPackApplyExposesNobodyUnasked(t *testing.T) {
 	linkedTo(t, a, "north")
 	setInteractive(t, false)
 	out, err := run(t, a.packCmd(), args...)
-	if err != nil || !strings.Contains(out, "applied pack starter to depot web") || !strings.Contains(out, names) {
+	if err != nil || !strings.Contains(out, "applied line starter to depot web") || !strings.Contains(out, names) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	if exposedTo(t, a, "north") != "" || record(a) != nil {

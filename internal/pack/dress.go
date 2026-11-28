@@ -50,8 +50,8 @@ func Dress(frame ResolvedFrame, fragment []byte, title string) ([]byte, error) {
 		if frame.Path != "" {
 			where = " (installed at " + frame.Path + ")"
 		}
-		return nil, fmt.Errorf("the frame that dresses pages here, %s of pack %s%s, does not meet what a frame is held to; an installed copy may have been edited since its pack was checked, so mend it or apply the pack again:\n  %s",
-			frame.File, frame.Pack, where, strings.Join(problems, "\n  "))
+		return nil, fmt.Errorf("the frame that dresses pages here, %s of %s %s%s, does not meet what a frame is held to; an installed copy may have been edited since its %s was checked, so mend it or apply the %s again:\n  %s",
+			frame.File, frame.noun(), frame.Pack, where, frame.noun(), frame.noun(), strings.Join(problems, "\n  "))
 	}
 
 	titleAt, contentAt, titleText := -1, -1, -1
@@ -71,7 +71,7 @@ func Dress(frame ResolvedFrame, fragment []byte, title string) ([]byte, error) {
 		}
 	}
 	if titleAt < 0 || contentAt < 0 || titleText < 0 {
-		return nil, fmt.Errorf("the frame %s of pack %s met its contract but its title and content places were not found, which is a mistake of yardr, not of the frame", frame.File, frame.Pack)
+		return nil, fmt.Errorf("the frame %s of %s %s met its contract but its title and content places were not found, which is a mistake of yardr, not of the frame", frame.File, frame.noun(), frame.Pack)
 	}
 
 	type edit struct {
@@ -98,7 +98,7 @@ func Dress(frame ResolvedFrame, fragment []byte, title string) ([]byte, error) {
 	// would not read as HTML is a file that downloads: refused here, with
 	// the reason, before anything is put.
 	if !strings.HasPrefix(http.DetectContentType(out), "text/html") {
-		return nil, fmt.Errorf("a page made in the frame %s of pack %s would not be read as a page, since the yard tells a page from the first bytes it holds: a frame opens with <!DOCTYPE html>, <html> or a comment, and no byte order mark", frame.File, frame.Pack)
+		return nil, fmt.Errorf("a page made in the frame %s of %s %s would not be read as a page, since the yard tells a page from the first bytes it holds: a frame opens with <!DOCTYPE html>, <html> or a comment, and no byte order mark", frame.File, frame.noun(), frame.Pack)
 	}
 	return out, nil
 }

@@ -97,18 +97,18 @@ pick with the account typed unseen beside it, as --secret types it.
 <n> --account <source> answers it taking the named candidate's account
 instead, one the card lists with its address; where the card lists any,
 exactly one of the two settles the account, and where it lists none the
-typed value does. A drift card, on a pack already applied, is kept with a
+typed value does. A drift card, on a connector already applied, is kept with a
 bare <n> where its file holds every name, typed missing names where the
 update newly needs them, or a candidate's file taken as ever. The yard
-then applies the pack, takes the account, and grants the preset picked,
+then applies the connector, takes the account, and grants the preset picked,
 as the operator, and records what ran. It is the operator's to give, and
 is refused from the pane of an agent. A pick with --secret or --account
 is allowed on a setup ask only, as a bare pick that keeps is; everywhere
 else a secret answer still takes no pick.
 
 --host <host> beside either, or beside a bare <n> that keeps a card's standing
-account, where the card asks one (its host line, above the account: a pack
-whose source declares a base_template), sends the pack's calls to a server of
+account, where the card asks one (its host line, above the account: a connector
+whose source declares a base_template), sends the connector's calls to a server of
 your own: a name or an address with an optional port and nothing else, held to
 what a base is. The account typed or taken is given for that host, and the yard
 sets the host before it writes the account. The account that stands, kept with
@@ -116,8 +116,8 @@ a bare <n>, was given for the host in use: the new host holds it back until it
 is typed again (yardr source key), and a card with part of it standing takes
 every name typed with a host. The host is the operator's to type, here or on
 the card, and an agent has no word for it. --site <site> beside either, where
-the card asks one (its site line: a pack whose source declares a
-path_template), scopes the pack's calls to that site: one path segment and
+the card asks one (its site line: a connector whose source declares a
+path_template), scopes the connector's calls to that site: one path segment and
 nothing else, held to what a base is. The account is given for that host and
 site together (its key is the host with the segment after it), and the yard
 sets the site before it writes the account, as it sets a host; a kept account
@@ -220,7 +220,7 @@ options go as mail to the asker instead (yardr mail <asker>@<peer>).`,
 					return fmt.Errorf("--secret gives the secret and takes nothing else: the value is typed at a terminal")
 				}
 				if setup, err := askedSetup(c.Context(), st, id, askSeq); err == nil && setup != nil {
-					return fmt.Errorf("ask %d sets up a pack: pick its preset with the account: yardr bead answer %s %d <n> --secret (or --account <source> where the card lists one)", askSeq, id, askSeq)
+					return fmt.Errorf("ask %d sets up a connector: pick its preset with the account: yardr bead answer %s %d <n> --secret (or --account <source> where the card lists one)", askSeq, id, askSeq)
 				}
 				if ansHost != "" {
 					return fmt.Errorf("--host goes with a setup ask's account, and ask %d asks for a secret, which has no host: yardr bead answer %s %d --secret", askSeq, id, askSeq)
@@ -354,7 +354,7 @@ options go as mail to the asker instead (yardr mail <asker>@<peer>).`,
 	answer.Flags().StringArrayVar(&ansValue, "value", nil, "with --approve: <name>=<value> the approval gives in the clear, one the card asks for (repeatable)")
 	answer.Flags().BoolVar(&ansSecret, "secret", false, "give the secret a secret ask asks for: typed unseen at a terminal, after its card's gate")
 	answer.Flags().StringVar(&ansAccount, "account", "", "with a preset pick on a setup ask: take this listed candidate's account instead of typing one")
-	answer.Flags().StringVar(&ansHost, "host", "", "with a setup ask's account, or the bare pick that keeps it, where the card asks a host: the host of a server of your own that the pack's calls go to, in place of the address in use")
-	answer.Flags().StringVar(&ansSite, "site", "", "with a setup ask's account, or the bare pick that keeps it, where the card asks a site: the site (one path segment) that the pack's calls are scoped to, in place of the address in use")
+	answer.Flags().StringVar(&ansHost, "host", "", "with a setup ask's account, or the bare pick that keeps it, where the card asks a host: the host of a server of your own that the connector's calls go to, in place of the address in use")
+	answer.Flags().StringVar(&ansSite, "site", "", "with a setup ask's account, or the bare pick that keeps it, where the card asks a site: the site (one path segment) that the connector's calls are scoped to, in place of the address in use")
 	return answer
 }

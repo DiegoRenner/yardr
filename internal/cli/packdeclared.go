@@ -20,15 +20,15 @@ func printPlanMaps(w io.Writer, p *pack.Plan, optional map[string]bool, refused 
 		}
 		if m.Pack != "" {
 			fmt.Fprintf(w, "\nstage map of source %s, as crew member %s\n", m.Source, m.As)
-			fmt.Fprintf(w, "  the pack says %s\n", strings.Join(pack.MapLines(m.Map), " "))
+			fmt.Fprintf(w, "  the %s says %s\n", p.Noun(), strings.Join(pack.MapLines(m.Map), " "))
 		} else {
 			fmt.Fprintf(w, "\nwhat the events of source %s say of a bead, and make\n", m.Source)
 		}
 		for _, l := range store.SayLines(m.Says) {
-			fmt.Fprintf(w, "  the pack says %s\n", l)
+			fmt.Fprintf(w, "  the %s says %s\n", p.Noun(), l)
 		}
 		for _, l := range store.MakeLines(m.Makes) {
-			fmt.Fprintf(w, "  the pack makes %s\n", l)
+			fmt.Fprintf(w, "  the %s makes %s\n", p.Noun(), l)
 		}
 		var mapChanges []pack.Diff
 		for _, o := range p.Objects {

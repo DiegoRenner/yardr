@@ -96,8 +96,8 @@ func stalePackNotes(ctx context.Context, st store.API, cfg *config.Config) ([]st
 			parts = append(parts, fmt.Sprintf("%s not yet copied (%s): %s pack apply %s%s",
 				plural(len(missing), "file"), strings.Join(names, ", "), yardr, rec.Pack, depot))
 		}
-		notes = append(notes, fmt.Sprintf("pack %s in %s: %s",
-			rec.Pack, inDepot(rec.Depot), strings.Join(parts, "; ")))
+		notes = append(notes, fmt.Sprintf("%s %s in %s: %s",
+			p.Noun(), rec.Pack, inDepot(rec.Depot), strings.Join(parts, "; ")))
 	}
 	return notes, nil
 }

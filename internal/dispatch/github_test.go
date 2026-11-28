@@ -868,7 +868,7 @@ func TestGitHubHookWithoutATableMovesNothing(t *testing.T) {
 	if a, b := r.stageOf(t, "yard-a"), r.stageOf(t, "yard-b"); a != "in-pr" || b != "review" {
 		t.Fatalf("yard-a in %s, yard-b in %s: a hook without a table moved a train", a, b)
 	}
-	const why = " ignored: hook gh has no table of what its events say of a bead (yardr hook add --says, or a pack's sources.github.says)"
+	const why = " ignored: hook gh has no table of what its events say of a bead (yardr hook add --says, or a line's sources.github.says)"
 	wantRules(t, r.rules(t, "yard-a"), "pull_request"+why)
 	wantRules(t, r.rules(t, "yard-b"), "pull_request_review"+why, "workflow_run"+why)
 	if len(r.asked) != 0 {

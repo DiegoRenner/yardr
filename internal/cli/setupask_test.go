@@ -129,7 +129,7 @@ func TestBeadAskSetupAndAnswer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "ask 1, asked by yardmaster: setup of pack clipphone, preset read to crew yardmaster\njo gave CLIPHONE_ACCOUNT\njo approved it: approved, to be carried out\n"; out != want {
+	if want := "ask 1, asked by yardmaster: setup of connector clipphone, preset read to crew yardmaster\njo gave CLIPHONE_ACCOUNT\njo approved it: approved, to be carried out\n"; out != want {
 		t.Fatalf("answer printed %q, want %q", out, want)
 	}
 	beadAskSetupSourceBase(t)
@@ -199,7 +199,7 @@ func beadAnswerSetupHost(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "ask 1, asked by yardmaster: setup of pack clipphone, preset read to crew yardmaster\njo gave CLIPHONE_ACCOUNT\njo gave the host 192.168.1.20:8443\njo approved it: approved, to be carried out\n"; out != want {
+	if want := "ask 1, asked by yardmaster: setup of connector clipphone, preset read to crew yardmaster\njo gave CLIPHONE_ACCOUNT\njo gave the host 192.168.1.20:8443\njo approved it: approved, to be carried out\n"; out != want {
 		t.Fatalf("answer printed %q, want %q", out, want)
 	}
 	if rec, err := y.own.CarryOf(context.Background(), b.ID, 1); err != nil || rec.Host != "192.168.1.20:8443" {
@@ -267,7 +267,7 @@ func beadAnswerSetupSite(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "ask 1, asked by yardmaster: setup of pack clipphone, preset read to crew yardmaster\njo gave CLIPHONE_ACCOUNT\njo gave the site cloud-1\njo approved it: approved, to be carried out\n"; out != want {
+	if want := "ask 1, asked by yardmaster: setup of connector clipphone, preset read to crew yardmaster\njo gave CLIPHONE_ACCOUNT\njo gave the site cloud-1\njo approved it: approved, to be carried out\n"; out != want {
 		t.Fatalf("answer printed %q, want %q", out, want)
 	}
 	if rec, err := y.own.CarryOf(context.Background(), b.ID, 1); err != nil || rec.Site != "cloud-1" {
@@ -330,8 +330,8 @@ func TestBeadAskSetupRefusals(t *testing.T) {
 		"as":                           {[]string{"ask", b.ID, "Q", "--setup", "clipphone", "--crew", "yardmaster", "--as", "ada", "--context", "C"}, "--setup refuses --as"},
 		"for-user":                     {[]string{"ask", b.ID, "Q", "--setup", "clipphone", "--for-user", "ada", "--context", "C"}, "not --setup"},
 		"no grantee":                   {[]string{"ask", b.ID, "Q", "--setup", "clipphone", "--context", "C"}, "--crew <name> or --group <name>"},
-		"crew without":                 {[]string{"ask", b.ID, "Q", "--crew", "yardmaster", "--context", "C", "--option", "A: B"}, "they go with --setup <pack>"},
-		"base without":                 {[]string{"ask", b.ID, "Q", "--source-base", "eu", "--context", "C", "--option", "A: B"}, "it goes with --setup <pack>"},
+		"crew without":                 {[]string{"ask", b.ID, "Q", "--crew", "yardmaster", "--context", "C", "--option", "A: B"}, "they go with --setup <name>"},
+		"base without":                 {[]string{"ask", b.ID, "Q", "--source-base", "eu", "--context", "C", "--option", "A: B"}, "it goes with --setup <name>"},
 		"base of a pack without bases": {[]string{"ask", b.ID, "Q", "--setup", "clipphone", "--crew", "yardmaster", "--source-base", "eu", "--context", "C"}, "pack clipphone declares no bases"},
 		"no such pack":                 {[]string{"ask", b.ID, "Q", "--setup", "nosuch", "--crew", "yardmaster", "--context", "C"}, "embeds no pack"},
 		"writer option":                {[]string{"ask", b.ID, "Q", "--setup", "clipphone", "--crew", "yardmaster", "--context", "C", "--option", "A: B"}, "takes no --option"},
@@ -434,7 +434,7 @@ calls:
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "ask 1, asked by yardmaster: setup of pack clipphone, preset read to crew yardmaster\njo took clipphone2\njo approved it: approved, to be carried out\n"; out != want {
+	if want := "ask 1, asked by yardmaster: setup of connector clipphone, preset read to crew yardmaster\njo took clipphone2\njo approved it: approved, to be carried out\n"; out != want {
 		t.Fatalf("answer printed %q, want %q", out, want)
 	}
 	// --secret and --account together settle nothing, and --account alone
@@ -478,7 +478,7 @@ func TestBeadAnswerSetupKeep(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "ask 1, asked by yardmaster: setup of pack clipphone, preset read to crew yardmaster\njo kept the standing account\njo approved it: approved, to be carried out\n"; out != want {
+	if want := "ask 1, asked by yardmaster: setup of connector clipphone, preset read to crew yardmaster\njo kept the standing account\njo approved it: approved, to be carried out\n"; out != want {
 		t.Fatalf("answer printed %q, want %q", out, want)
 	}
 	beadAnswerSetupKeepHost(t)
@@ -532,7 +532,7 @@ func beadAnswerSetupKeepHost(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "ask 1, asked by yardmaster: setup of pack clipphone, preset read to crew yardmaster\njo kept the standing account\njo gave the host 192.168.1.20:8443\njo approved it: approved, to be carried out\n"; out != want {
+	if want := "ask 1, asked by yardmaster: setup of connector clipphone, preset read to crew yardmaster\njo kept the standing account\njo gave the host 192.168.1.20:8443\njo approved it: approved, to be carried out\n"; out != want {
 		t.Fatalf("answer printed %q, want %q", out, want)
 	}
 	if rec, err := y.own.CarryOf(ctx, b.ID, 1); err != nil || rec.Host != "192.168.1.20:8443" || !rec.Keep {

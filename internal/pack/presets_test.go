@@ -75,13 +75,13 @@ sources:
 	}{
 		{name: "a source the pack does not declare",
 			presets: "  read:\n    grants:\n      other: [read]\n",
-			key:     "presets.read.grants.other", line: 9, msg: "the pack declares no source other (it declares: acme)"},
+			key:     "presets.read.grants.other", line: 9, msg: "the connector declares no source other (it declares: acme)"},
 		{name: "a call the declaration does not name",
 			presets: "  read:\n    grants:\n      acme: [read, missing]\n",
 			key:     "presets.read.grants.acme", line: 9, msg: "acme.yaml declares no call missing (it has: ping, note)"},
 		{name: "an empty preset",
 			presets: "  read:\n    about: Read-only words\n    grants: {}\n",
-			key:     "presets.read.grants", line: 9, msg: "empty: name a source the pack declares and its calls"},
+			key:     "presets.read.grants", line: 9, msg: "empty: name a source the connector declares and its calls"},
 		{name: "a preset without grants",
 			presets: "  read:\n    about: Read-only words\n",
 			key:     "presets.read.grants", line: 7, msg: "missing: the calls the preset grants"},
@@ -96,7 +96,7 @@ presets:
     grants:
       acme: [read]
 `,
-			key: "presets", line: 3, msg: "a pack of kind git carries no presets"},
+			key: "presets", line: 3, msg: "a line of kind git carries no presets"},
 		{name: "presets on a pack without a kind",
 			yaml: `name: acme-pack
 presets:
@@ -104,7 +104,7 @@ presets:
     grants:
       acme: [read]
 `,
-			key: "presets", line: 2, msg: "a pack without a kind carries no presets"},
+			key: "presets", line: 2, msg: "a line without a kind carries no presets"},
 		{name: "an unknown preset key",
 			presets: "  read:\n    about: Read-only words\n    grant: {}\n",
 			key:     "presets.read.grant", line: 9, msg: "unknown key (known here: about, grants)"},

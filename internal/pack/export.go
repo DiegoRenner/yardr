@@ -107,7 +107,7 @@ func Export(ctx context.Context, st store.API, o ExportOptions) (*Exported, erro
 		name = depot.Name
 	}
 	if !validName.MatchString(name) {
-		return nil, fmt.Errorf("pack name %q: use letters, digits, '.', '_' or '-' (--name <pack>)", name)
+		return nil, fmt.Errorf("line name %q: use letters, digits, '.', '_' or '-' (--name <name>)", name)
 	}
 	dir, err := filepath.Abs(o.Dir)
 	if err != nil {
@@ -131,7 +131,7 @@ func Export(ctx context.Context, st store.API, o ExportOptions) (*Exported, erro
 		return nil, err
 	}
 	if _, err := LoadDir(dir); err != nil {
-		return nil, fmt.Errorf("the pack written to %s does not read back as a pack, which is a mistake of yardr pack export, not of the yard:\n%w", dir, err)
+		return nil, fmt.Errorf("the line written to %s does not read back, which is a mistake of yardr pack export, not of the yard:\n%w", dir, err)
 	}
 	return e.out, nil
 }
@@ -146,7 +146,7 @@ func emptyDir(dir string) error {
 	case err != nil:
 		return err
 	case len(entries) > 0:
-		return fmt.Errorf("%s is not empty: a pack is written to a new or an empty directory, never over what is there", dir)
+		return fmt.Errorf("%s is not empty: a line is written to a new or an empty directory, never over what is there", dir)
 	}
 	return nil
 }
@@ -228,14 +228,14 @@ func (e *exporter) flows() error {
 		f := g.Flow
 		key := e.flowKey(g, packs)
 		if !validName.MatchString(key) {
-			return fmt.Errorf("flow %s of depot %s: a pack cannot call a flow %q (letters, digits, '.', '_' or '-')", f.Name, e.depot.Name, key)
+			return fmt.Errorf("flow %s of depot %s: a line cannot call a flow %q (letters, digits, '.', '_' or '-')", f.Name, e.depot.Name, key)
 		}
 		if other, dup := from[key]; dup {
-			return fmt.Errorf("flows %s and %s of depot %s would both be %s in the pack: rename one of them in the yard", other, flowOf(g), e.depot.Name, key)
+			return fmt.Errorf("flows %s and %s of depot %s would both be %s in the line: rename one of them in the yard", other, flowOf(g), e.depot.Name, key)
 		}
 		from[key] = flowOf(g)
 		if len(f.Terminal) == 0 {
-			return fmt.Errorf("flow %s of depot %s has no stage that closes a bead: a pack's flow has one (end: true)", f.Name, e.depot.Name)
+			return fmt.Errorf("flow %s of depot %s has no stage that closes a bead: a line's flow has one (end: true)", f.Name, e.depot.Name)
 		}
 		pf := Flow{Name: key, Type: g.Type}
 		for _, s := range f.Stages {
@@ -419,11 +419,11 @@ func (e *exporter) routes() error {
 			}
 			switch {
 			case len(cands) == 0:
-				e.left("%s: no group in the pack: the yard routes it to nobody", where)
+				e.left("%s: no group in the line: the yard routes it to nobody", where)
 			case some:
-				e.left("%s: no group in the pack: a route takes only some of its beads (a label, a bead priority, an originator or a type), which a pack's stage cannot say; its beads wait for a hand until the importer routes them", where)
+				e.left("%s: no group in the line: a route takes only some of its beads (a label, a bead priority, an originator or a type), which a line's stage cannot say; its beads wait for a hand until the importer routes them", where)
 			case cands[0].Quotaed():
-				e.left("%s: no group in the pack: what works it is a route with a condition or further groups (%s), and a pack names one group for a stage; its beads wait for a hand until the importer routes them", where, cands[0].GroupList())
+				e.left("%s: no group in the line: what works it is a route with a condition or further groups (%s), and a line names one group for a stage; its beads wait for a hand until the importer routes them", where, cands[0].GroupList())
 			default:
 				win := cands[0]
 				exported[win.ID] = true
@@ -441,9 +441,9 @@ func (e *exporter) routes() error {
 		}
 		reason := why[r.ID]
 		if reason == "" {
-			reason = "another route of the stage is the one the pack follows"
+			reason = "another route of the stage is the one the line follows"
 		}
-		e.left("route %s: not in the pack: %s", e.routeName(r), reason)
+		e.left("route %s: not in the line: %s", e.routeName(r), reason)
 		for _, rg := range r.Groups() {
 			if !slices.Contains(e.routed, rg.Name) && !slices.Contains(lost, rg.Name) {
 				lost = append(lost, rg.Name)
@@ -451,7 +451,7 @@ func (e *exporter) routes() error {
 		}
 	}
 	for _, name := range lost {
-		e.left("group %s: not in the pack: only routes that are not in the pack lead to it", name)
+		e.left("group %s: not in the line: only routes that are not in the line lead to it", name)
 	}
 	return nil
 }
@@ -463,13 +463,13 @@ func (e *exporter) routes() error {
 func routeWhy(r store.Route, typ string) string {
 	switch {
 	case r.ByBead():
-		return "it asks for a label, a bead priority or an originator, and a pack says nothing of the single bead"
+		return "it asks for a label, a bead priority or an originator, and a line says nothing of the single bead"
 	case r.Type != nil && *r.Type != typ:
-		return "it is for beads of type " + *r.Type + " alone, which follow the depot's flow, and a pack routes a stage for every bead of its flow"
+		return "it is for beads of type " + *r.Type + " alone, which follow the depot's flow, and a line routes a stage for every bead of its flow"
 	case r.Quotaed():
-		return "it has a condition or further groups, and a pack names one group for a stage"
+		return "it has a condition or further groups, and a line names one group for a stage"
 	case r.Depot == nil:
-		return "it is a yard default (no depot): it serves every depot that does not state its own route for the same beads, an import leaves it alone, and no pack carries it"
+		return "it is a yard default (no depot): it serves every depot that does not state its own route for the same beads, an import leaves it alone, and no line carries it"
 	}
 	return ""
 }
@@ -506,7 +506,7 @@ func (e *exporter) groups() error {
 	for _, name := range e.routed {
 		i := slices.IndexFunc(have, func(g store.Group) bool { return g.Name == name })
 		if i < 0 {
-			return fmt.Errorf("a route of depot %s leads to group %s, which the yard does not have: a yard to fix (yardr route list), not a pack to write", e.depot.Name, name)
+			return fmt.Errorf("a route of depot %s leads to group %s, which the yard does not have: a yard to fix (yardr route list), not a line to write", e.depot.Name, name)
 		}
 		g := have[i]
 		pn := name
@@ -514,10 +514,10 @@ func (e *exporter) groups() error {
 			pn = short
 		}
 		if !validName.MatchString(pn) {
-			return fmt.Errorf("group %s: a pack cannot call a group %q (letters, digits, '.', '_' or '-')", name, pn)
+			return fmt.Errorf("group %s: a line cannot call a group %q (letters, digits, '.', '_' or '-')", name, pn)
 		}
 		if other, dup := yardOf[pn]; dup {
-			return fmt.Errorf("groups %s and %s would both be %s in the pack: rename one of them in the yard", other, name, pn)
+			return fmt.Errorf("groups %s and %s would both be %s in the line: rename one of them in the yard", other, name, pn)
 		}
 		yardOf[pn], e.packGroup[name] = name, pn
 		pg := Group{Name: pn}
@@ -529,11 +529,11 @@ func (e *exporter) groups() error {
 			carried, eg.Kind = "prompt", "agent"
 			prompt, _ := g.Config["prompt"].(string)
 			if prompt == "" {
-				return fmt.Errorf("group %s has no prompt: a pack's agent group names a role file. Give it one (yardr group set %s prompt=<file>), or route its stages elsewhere", name, name)
+				return fmt.Errorf("group %s has no prompt: a line's agent group names a role file. Give it one (yardr group set %s prompt=<file>), or route its stages elsewhere", name, name)
 			}
 			text, from, err := e.role(prompt)
 			if err != nil {
-				return fmt.Errorf("group %s: its prompt %s: %w: a yard to fix (yardr depot sources %s), not a pack to write", name, prompt, err, e.depot.Name)
+				return fmt.Errorf("group %s: its prompt %s: %w: a yard to fix (yardr depot sources %s), not a line to write", name, prompt, err, e.depot.Name)
 			}
 			pg.Agent, pg.Limit = "roles/"+pn+".md", g.Limit
 			e.files[pg.Agent] = exportFile{text: text, mode: 0o644, from: from, filled: true}
@@ -543,7 +543,7 @@ func (e *exporter) groups() error {
 			script, alone := config.ScriptOf(cmd)
 			info, err := os.Stat(script)
 			if script == "" || !filepath.IsAbs(script) || err != nil || !info.Mode().IsRegular() {
-				return fmt.Errorf("group %s runs %q, whose command names no file by its full path: a pack carries a script as a file, and this command has none to carry", name, cmd)
+				return fmt.Errorf("group %s runs %q, whose command names no file by its full path: a line carries a script as a file, and this command has none to carry", name, cmd)
 			}
 			text, err := os.ReadFile(script)
 			if err != nil {
@@ -552,7 +552,7 @@ func (e *exporter) groups() error {
 			pg.Run, pg.Limit = "scripts/"+pn, g.Limit
 			e.files[pg.Run] = exportFile{text: text, mode: 0o755, from: script}
 			if !alone {
-				e.left("group %s: the pack carries its script alone: the variables set before it and the arguments after it in the group's command stay in the yard (yardr group show %s)", name, name)
+				e.left("group %s: the line carries its script alone: the variables set before it and the arguments after it in the group's command stay in the yard (yardr group show %s)", name, name)
 			}
 		case "manual":
 			eg.Kind, pg.People = "people", true
@@ -562,12 +562,12 @@ func (e *exporter) groups() error {
 				pg.Limit = g.Limit
 			}
 		case store.PeerRunner:
-			return fmt.Errorf("group %s, which a route of depot %s leads to, is worked by another yard (runner %s): a pack names no yard, and its stage would be one nobody works. Route the stage to a group of this yard, or export from the yard that does the work", name, e.depot.Name, g.Runner)
+			return fmt.Errorf("group %s, which a route of depot %s leads to, is worked by another yard (runner %s): a line names no yard, and its stage would be one nobody works. Route the stage to a group of this yard, or export from the yard that does the work", name, e.depot.Name, g.Runner)
 		default:
-			return fmt.Errorf("group %s has runner %s: a pack's group is an agent with a role, a script, or people", name, g.Runner)
+			return fmt.Errorf("group %s has runner %s: a line's group is an agent with a role, a script, or people", name, g.Runner)
 		}
 		if eg.Kind == "people" && len(calls[name]) > 0 {
-			e.left("group %s: source-call grants are not in the pack: a person calls as who they are, not as a people group", name)
+			e.left("group %s: source-call grants are not in the line: a person calls as who they are, not as a people group", name)
 		} else {
 			for _, source := range slices.Sorted(maps.Keys(calls[name])) {
 				words := slices.Clone(calls[name][source])
@@ -597,7 +597,7 @@ func (e *exporter) groups() error {
 			case "people":
 				asks = "an import asks who is in the group, and anything else is set in the yard (yardr group set)"
 			}
-			e.left("group %s: %s: not in the pack; %s", name, strings.Join(stays, ", "), asks)
+			e.left("group %s: %s: not in the line; %s", name, strings.Join(stays, ", "), asks)
 		}
 		e.p.Groups = append(e.p.Groups, pg)
 		e.out.Groups = append(e.out.Groups, eg)
@@ -778,13 +778,13 @@ func (e *exporter) names() error {
 		lines := strings.Split(string(f.text), "\n")
 		for i, line := range lines {
 			if m := placeholder.FindString(line); m != "" {
-				return fmt.Errorf("%s:%d: holds %s: the pack would carry a placeholder that no import fills. Take the braces out of the file in the yard", f.from, i+1, m)
+				return fmt.Errorf("%s:%d: holds %s: the line would carry a placeholder that no import fills. Take the braces out of the file in the yard", f.from, i+1, m)
 			}
 		}
 		for i, line := range lines {
 			for _, r := range crew {
 				if r.Name != operator && len(wholeWords(line, r.Name)) > 0 {
-					e.left("%s:%d: names crew member %s: the name stands in the file as plain text, and the pack brings no crew member of that name", rel, i+1, r.Name)
+					e.left("%s:%d: names crew member %s: the name stands in the file as plain text, and the line brings no crew member of that name", rel, i+1, r.Name)
 				}
 			}
 			at := wholeWords(line, operator)
@@ -844,7 +844,7 @@ func (e *exporter) rules() error {
 	} else if err != nil {
 		return fmt.Errorf("depot %s rules: %w", e.depot.Name, err)
 	}
-	e.left("%s: not in the pack: the depot's standing rules are the depot's own, and a pack has no place for them", depotfile.DepotRules)
+	e.left("%s: not in the line: the depot's standing rules are the depot's own, and a line has no place for them", depotfile.DepotRules)
 	return nil
 }
 
@@ -884,9 +884,9 @@ func (e *exporter) write(dir string) error {
 	return nil
 }
 
-const exportHead = `# Written by yardr pack export: one depot's way of working, as a pack.
+const exportHead = `# Written by yardr pack export: one depot's way of working, as a line.
 # Its role and stage files are copied as the yard has them. Read them
-# through before you share the pack; docs/packs.md says what each key means.
+# through before you share the line; docs/packs.md says what each key means.
 
 `
 

@@ -59,7 +59,7 @@ func recordPrimePack(t *testing.T, st store.API, pack, depot, source, section st
 }
 
 func sectionHeader(pack, file string) string {
-	return "yardmaster section of pack " + pack + ", from " + file + " (from the pack, not checked by yardr):"
+	return "yardmaster section of line " + pack + ", from " + file + " (from the line, not checked by yardr):"
 }
 
 // Sections print whole in alphabetical order until the next whole would
@@ -98,7 +98,7 @@ func TestPrimePrintsPackSectionsWholeThenOneLiners(t *testing.T) {
 		if n := strings.Count(out, sectionHeader(pack, rel)); n != 1 {
 			t.Errorf("the prime heads pack %s %d times, want once:\n%s", pack, n, out)
 		}
-		if !strings.Contains(out, "(from the pack, not checked by yardr)") {
+		if !strings.Contains(out, "(from the line, not checked by yardr)") {
 			t.Errorf("the prime does not say the sections are the packs':\n%s", out)
 		}
 	}
@@ -151,7 +151,7 @@ func TestPrimePrintsPackSectionsWholeThenOneLiners(t *testing.T) {
 	}
 	// Another crew member's prime carries none of it.
 	mustAs(t, st, "jo", "crew", "add", "clerk", "--set", "kind=claude")
-	if clerk := mustAs(t, st, "clerk", "prime", "--crew", "clerk"); strings.Contains(clerk, "yardmaster section of pack") {
+	if clerk := mustAs(t, st, "clerk", "prime", "--crew", "clerk"); strings.Contains(clerk, "yardmaster section of ") {
 		t.Errorf("another crew member primes a yardmaster section:\n%s", clerk)
 	}
 	if len(v.Sections) != 6 || v.Sections[0].Pack != "alpha" || !v.Sections[0].Whole || !v.Sections[3].Whole ||
@@ -254,7 +254,7 @@ func TestOtherPrimeDoesNotFetchPackSection(t *testing.T) {
 	recordPrimePack(t, st, "remote", "", srv.URL, "sections/yardmaster.md")
 	mustAs(t, st, "jo", "crew", "add", "clerk", "--set", "kind=claude")
 	out := mustAs(t, st, "clerk", "prime", "--crew", "clerk")
-	if strings.Contains(out, "yardmaster section of pack") {
+	if strings.Contains(out, "yardmaster section of ") {
 		t.Errorf("another crew member primes a yardmaster section:\n%s", out)
 	}
 	if got := requests.Load(); got != 0 {
@@ -326,7 +326,7 @@ func TestPrimeWithoutSectionsHasNoSectionText(t *testing.T) {
 	t.Parallel()
 	st := userYard(t)
 	out := mustAs(t, st, "yardmaster", "prime", "--crew", "yardmaster")
-	if strings.Contains(out, "yardmaster section of pack") {
+	if strings.Contains(out, "yardmaster section of ") {
 		t.Errorf("a yard with no sections primes one:\n%s", out)
 	}
 	var v map[string]any
@@ -376,7 +376,7 @@ func TestPackShowPrintsYardmasterSection(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	for _, want := range []string{"setup notes of pack sectpack, from SETUP.md (from the pack, not checked by yardr):", sectionHeader("sectpack", "sections/yardmaster.md"), "Mind the held beads."} {
+	for _, want := range []string{"setup notes of line sectpack, from SETUP.md (from the line, not checked by yardr):", sectionHeader("sectpack", "sections/yardmaster.md"), "Mind the held beads."} {
 		if !strings.Contains(out, want) {
 			t.Errorf("show lacks %q:\n%s", want, out)
 		}
@@ -384,7 +384,7 @@ func TestPackShowPrintsYardmasterSection(t *testing.T) {
 	if strings.Contains(out, "Builder body.") {
 		t.Errorf("show prints the builder's section, not the yardmaster's:\n%s", out)
 	}
-	if at, sec := strings.Index(out, "setup notes of pack sectpack"), strings.Index(out, sectionHeader("sectpack", "sections/yardmaster.md")); at < 0 || sec < at {
+	if at, sec := strings.Index(out, "setup notes of line sectpack"), strings.Index(out, sectionHeader("sectpack", "sections/yardmaster.md")); at < 0 || sec < at {
 		t.Errorf("the section is not beside the setup notes:\n%s", out)
 	}
 	a.json = true

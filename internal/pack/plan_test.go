@@ -521,7 +521,7 @@ func TestYardmasterSectionIsRefusedAndRecorded(t *testing.T) {
 		files[role] = "yardmaster\n"
 		st, o := yard(t)
 		plan := build(t, st, load(t, writePack(t, files)), o)
-		want := role + " is no longer read: packs no longer set the yardmaster prompt — move these words to a section (pack.yaml crew section:, at most 2048 bytes, first line saying when it applies)"
+		want := role + " is no longer read: lines no longer set the yardmaster prompt — move these words to a section (pack.yaml crew section:, at most 2048 bytes, first line saying when it applies)"
 		if !slices.Contains(plan.Refused, want) {
 			t.Fatalf("role %s: refused = %v, want %q", role, plan.Refused, want)
 		}
@@ -1253,7 +1253,7 @@ groups:
 	if got := actions(plan, pack.Create); !reflect.DeepEqual(got, want) {
 		t.Fatalf("create = %v\nwant %v", got, want)
 	}
-	if len(plan.Notes) != 1 || !strings.Contains(plan.Notes[0], "flow slow of the pack is not imported") {
+	if len(plan.Notes) != 1 || !strings.Contains(plan.Notes[0], "flow slow of the line is not imported") {
 		t.Fatalf("notes = %v", plan.Notes)
 	}
 	if g := find(t, plan, "group", "people").Group; g.Limit != 7 {
@@ -1338,7 +1338,7 @@ func TestChangedFlowIsShownByStage(t *testing.T) {
 func TestUnknownDepotAndCrew(t *testing.T) {
 	st, o := yard(t)
 	o.Crew = map[string]string{"sheriff": "boss"}
-	if _, err := pack.Build(ctx, st, load(t, starter), o); err == nil || !strings.Contains(err.Error(), "the pack has no crew member sheriff") {
+	if _, err := pack.Build(ctx, st, load(t, starter), o); err == nil || !strings.Contains(err.Error(), "the line has no crew member sheriff") {
 		t.Fatalf("Build = %v", err)
 	}
 	o.Crew, o.Depot = nil, "nope"
@@ -1418,16 +1418,16 @@ func TestGroupOfTheYardTakesThePacks(t *testing.T) {
 	// The pack's builders have another role and limit 5; its reviewers the
 	// role the group has, and its limit.
 	b := find(t, plan, "group", "yardr-builders")
-	if len(b.Keeps) != 2 || !strings.Contains(b.Keeps[0], "prompt /roles/builder.md: the group is the yard's, and the pack's role roles/builder.md is not set on it") ||
-		!strings.Contains(b.Keeps[1], "limit 4: the group is the yard's, and the pack's limit 5 is not set on it") || len(b.Changes) != 0 {
+	if len(b.Keeps) != 2 || !strings.Contains(b.Keeps[0], "prompt /roles/builder.md: the group is the yard's, and the line's role roles/builder.md is not set on it") ||
+		!strings.Contains(b.Keeps[1], "limit 4: the group is the yard's, and the line's limit 5 is not set on it") || len(b.Changes) != 0 {
 		t.Fatalf("yardr-builders keeps %v, changes %v", b.Keeps, b.Changes)
 	}
 	if r := find(t, plan, "group", "yardr-reviewers"); len(r.Keeps)+len(r.Changes) != 0 {
 		t.Fatalf("yardr-reviewers keeps %v, changes %v", r.Keeps, r.Changes)
 	}
 	// And the pack's env, which only a group the import creates gets.
-	if a := find(t, plan, "group", "yardr-refinery"); len(a.Keeps) != 2 || !strings.Contains(a.Keeps[0], "cmd /scripts/land: the group is the yard's, and the pack's script scripts/merge-local") ||
-		a.Keeps[1] != "cmd /scripts/land: the pack's env YARDR_LAND=squash is set on a new group only" || len(a.Env) != 0 {
+	if a := find(t, plan, "group", "yardr-refinery"); len(a.Keeps) != 2 || !strings.Contains(a.Keeps[0], "cmd /scripts/land: the group is the yard's, and the line's script scripts/merge-local") ||
+		a.Keeps[1] != "cmd /scripts/land: the line's env YARDR_LAND=squash is set on a new group only" || len(a.Env) != 0 {
 		t.Fatalf("yardr-refinery keeps %v, env %v", a.Keeps, a.Env)
 	}
 	// Nothing is asked of a group that is taken: its agent is the yard's.
@@ -1589,7 +1589,7 @@ func TestImportAsksWhichGroupTakes(t *testing.T) {
 		t.Fatalf("asks which group takes %v, want the two agent and the two people groups", asks)
 	}
 	q := asks["group.web-builders.group"]
-	if q.Ask != "which group of the yard takes the pack's builders (--group builders=<name>)? The yard has: yardr-builders, yardr-reviewers." || q.Default != "a new group web-builders" {
+	if q.Ask != "which group of the yard takes the line's builders (--group builders=<name>)? The yard has: yardr-builders, yardr-reviewers." || q.Default != "a new group web-builders" {
 		t.Fatalf("question = %+v", q)
 	}
 	if q := asks["group.backlog.group"]; !strings.HasSuffix(q.Ask, "The yard has: triage.") {
@@ -1613,11 +1613,11 @@ func TestImportAsksWhichGroupTakes(t *testing.T) {
 	}
 
 	for flag, want := range map[string]string{
-		"coders=yardr-builders":   "the pack has no group coders",
+		"coders=yardr-builders":   "the line has no group coders",
 		"builders=nope":           "the yard has no group nope (it has, to take an agent group: yardr-builders, yardr-reviewers)",
-		"builders=triage":         "the pack's builders is an agent group, and triage is a people group",
-		"backlog=yardr-builders":  "the pack's backlog is a people group, and yardr-builders is an agent group",
-		"assembly=yardr-builders": "the pack's assembly is a script group, and yardr-builders is an agent group",
+		"builders=triage":         "the line's builders is an agent group, and triage is a people group",
+		"backlog=yardr-builders":  "the line's backlog is a people group, and yardr-builders is an agent group",
+		"assembly=yardr-builders": "the line's assembly is a script group, and yardr-builders is an agent group",
 	} {
 		from, to, _ := strings.Cut(flag, "=")
 		o.Groups = map[string]string{from: to}

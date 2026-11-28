@@ -1350,7 +1350,7 @@ func TestSetupStepsDirDepot(t *testing.T) {
 	if !slices.Equal(keys, []string{stepDepot, stepDepotFiles, stepBuilders, stepReviewers, stepRoutes, stepLimits, stepFirstBead, stepMerged}) {
 		t.Fatalf("keys = %v", keys)
 	}
-	if n := nextStep(steps); n.Key != stepDepotFiles || n.Next != `yardr bead ask --new - with Q: Set up depot docs from dir?, C: the operator must approve the pack's import and R: pack apply dir --depot docs on stdin` {
+	if n := nextStep(steps); n.Key != stepDepotFiles || n.Next != `yardr bead ask --new - with Q: Set up depot docs from dir?, C: the operator must approve the line's import and R: pack apply dir --depot docs on stdin` {
 		t.Fatalf("next = %+v", n)
 	}
 	if err := st.SetSetting(ctx, defaultPackSetting, "research", "me"); err != nil {
@@ -2136,7 +2136,7 @@ func TestDoctorNamesMissingPackPrograms(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "pack google-mail: fake-tool is not on this machine: " + yardrAt(cfg.Home) + " pack install google-mail installs it"
+	want := "connector google-mail: fake-tool is not on this machine: " + yardrAt(cfg.Home) + " pack install google-mail installs it"
 	if !slices.Contains(part.Notes, want) {
 		t.Fatalf("notes = %q, want %q among them", part.Notes, want)
 	}

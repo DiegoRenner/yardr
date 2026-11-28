@@ -913,8 +913,9 @@ func TestRunListIsTheCLIs(t *testing.T) {
 			t.Errorf("%s is on the store's list and this test runs no ask for it", use)
 			continue
 		}
-		if !strings.Contains(askHelp.Long, strings.TrimPrefix(use, "yardr ")) {
-			t.Errorf("yardr bead ask --help does not name %s", use)
+		helpUse := strings.ReplaceAll(strings.TrimPrefix(use, "yardr "), "<pack>", "<name>")
+		if !strings.Contains(askHelp.Long, helpUse) {
+			t.Errorf("yardr bead ask --help does not name %s", helpUse)
 		}
 		if use == "yardr call <source> <call> [param=value ...] [--as <user>]" {
 			// A call is made against its service, which neither yard

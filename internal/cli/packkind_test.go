@@ -75,7 +75,7 @@ func TestPackCheckSourcePackNeedsNoDepot(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	for _, want := range []string{
-		"pack acme-pack (" + dir + "), kind source, into the yard\n",
+		"connector acme-pack (" + dir + "), into the yard\n",
 		"\ndeclared source acme, from acme.yaml\n",
 		"  its calls go to https://acme.test: ping (read)\n",
 		"  command hook.normalize: acme/normalize, sha256 ",
@@ -85,7 +85,7 @@ func TestPackCheckSourcePackNeedsNoDepot(t *testing.T) {
 		// The programs the commands name, each once and in path order, after
 		// the digest that pins them.
 		"\ndigest sha256:",
-		"\nruns 2 programs of the pack as you: acme/normalize, acme/thread\n",
+		"\nruns 2 programs of the connector as you: acme/normalize, acme/thread\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the plan lacks %q:\n%s", want, out)
@@ -176,7 +176,7 @@ func TestPackCheckSourcePackNeedsNoDepot(t *testing.T) {
 	for _, want := range []string{
 		"  its calls go to https://acme.test: ping (read), find (read)\n",
 		"  command call.find.run: acme/find, sha256 ",
-		"\nruns 3 programs of the pack as you: acme/find, acme/normalize, acme/thread\n",
+		"\nruns 3 programs of the connector as you: acme/find, acme/normalize, acme/thread\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the plan with a run call lacks %q:\n%s", want, out)
@@ -196,9 +196,9 @@ func TestPackCheckYardWidePackNeedsNoDepot(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	for _, want := range []string{
-		"pack ci-red (embedded in yardr ",
+		"line ci-red (embedded in yardr ",
 		", kind git, into no depot (--depot <depot> plans the import)\n",
-		"\nwhat the events of source github say of a bead, and make\n  the pack makes conclusion=failure event=workflow_run head_branch=main -> task:new\n",
+		"\nwhat the events of source github say of a bead, and make\n  the line makes conclusion=failure event=workflow_run head_branch=main -> task:new\n",
 		"  would add the makes line \"conclusion=failure event=workflow_run head_branch=main -> task:new\" to hook github\n",
 		"the makes line \"conclusion=failure event=workflow_run head_branch=main -> task:new\" waits for the depot: its stage is held to the flow the depot follows\n",
 	} {
@@ -217,7 +217,7 @@ func TestPackCheckHoldsDepotToThePack(t *testing.T) {
 	t.Parallel()
 	a := packApp(t)
 	if out, err := run(t, a.packCmd(), "check", kindPack(t), "--depot", "web"); err == nil ||
-		!strings.Contains(err.Error(), "pack acme-pack is of kind source: it is imported into the yard, not into a depot (drop --depot)") {
+		!strings.Contains(err.Error(), "connector acme-pack: it is imported into the yard, not into a depot (drop --depot)") {
 		t.Errorf("with --depot: %v\n%s", err, out)
 	}
 	if out, err := run(t, a.packCmd(), "check", "../../packs/starter"); err == nil ||
@@ -244,7 +244,7 @@ func TestPackApplySourcePack(t *testing.T) {
 	}
 	sources := filepath.Join(a.cfg.Home, "sources", "acme")
 	for _, want := range []string{
-		"applied pack acme-pack to the yard: 1 created, 0 changed, 0 unchanged\n",
+		"applied connector acme-pack to the yard: 1 created, 0 changed, 0 unchanged\n",
 		"source acme is declared: 1 call under https://acme.test (yardr source show acme)\n",
 		"  its commands' files are under " + sources + ", each mode 0700: acme/thread, acme/normalize\n",
 		"next, for source acme: no env_file is set for it",
@@ -257,7 +257,7 @@ func TestPackApplySourcePack(t *testing.T) {
 	if got, err := os.ReadFile(thread); err != nil || string(got) != "#!/bin/sh\necho thread\n" {
 		t.Fatalf("the copy = %q, %v", got, err)
 	}
-	if out, err := run(t, a.packCmd(), "list"); err != nil || !strings.Contains(out, "acme-pack in the yard ") {
+	if out, err := run(t, a.packCmd(), "list"); err != nil || !strings.Contains(out, "connector acme-pack in the yard ") {
 		t.Fatalf("pack list: %v\n%s", err, out)
 	}
 }

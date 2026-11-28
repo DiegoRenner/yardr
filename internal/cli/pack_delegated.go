@@ -96,7 +96,7 @@ func refuseFlags(c *cobra.Command, name, use, allow string) error {
 			mappings = append(mappings, "--"+flag)
 		}
 	}
-	return fmt.Errorf("pack %s: a delegated run takes yardr pack apply %s --depot <depot> with its mappings (%s) and no other flag, not --%s", name, use, strings.Join(mappings, ", "), refused)
+	return fmt.Errorf("%s: a delegated run takes yardr pack apply %s --depot <depot> with its mappings (%s) and no other flag, not --%s", name, use, strings.Join(mappings, ", "), refused)
 }
 
 // delegatedPack is the pack a delegated apply takes: one yardr embeds,
@@ -109,10 +109,10 @@ func (a *app) delegatedPack(c *cobra.Command, name string, f *importFlags) (*pac
 		return a.delegatedRepositoryPack(c, name, f)
 	}
 	if store.IsPackDir(name) {
-		return nil, fmt.Errorf("pack %s: a delegated run applies a pack yardr embeds, by name, or one of the packs repository, by its URL and --sha256: a directory is the operator's to type in a terminal", name)
+		return nil, fmt.Errorf("%s: a delegated run takes an embedded name or a yardr-packs URL with --sha256; a directory is the operator's to type in a terminal", name)
 	}
 	if _, err := fs.Stat(packs.FS, name+"/pack.yaml"); err != nil {
-		return nil, fmt.Errorf("pack %s: yardr embeds no pack of that name (it embeds %s): a pack of the packs repository is named by its URL (%s<name>/) and pinned with --sha256, and a pack read from anywhere else is the operator's to type in a terminal", name, strings.Join(embeddedPacks(), ", "), pack.Repository)
+		return nil, fmt.Errorf("%s: yardr embeds none of that name (it embeds %s): one from the yardr-packs repository is named by its URL (%s<name>/) and pinned with --sha256, and anything read from elsewhere is the operator's to type in a terminal", name, strings.Join(embeddedPacks(), ", "), pack.Repository)
 	}
 	if err := refuseFlags(c, name, "<name>", ""); err != nil {
 		return nil, err
@@ -137,7 +137,7 @@ func (a *app) delegatedRepositoryPack(c *cobra.Command, from string, f *importFl
 		return nil, err
 	}
 	if !c.Flags().Changed("sha256") {
-		return nil, fmt.Errorf("pack %s: a pack of the packs repository is applied pinned: add --sha256 <digest>, as yardr pack check %s prints it", name, url)
+		return nil, fmt.Errorf("%s: an entry of the yardr-packs repository is applied pinned: add --sha256 <digest>, as yardr pack check %s prints it", name, url)
 	}
 	if err := refuseFlags(c, name, "<url> --sha256 <digest>", "sha256"); err != nil {
 		return nil, err
@@ -241,7 +241,7 @@ func delegatedAsks(plan *pack.Plan, answers pack.Answers, open, calls map[string
 	if len(asks) == 0 {
 		return nil
 	}
-	return fmt.Errorf("pack %s: its plan asks (%s), and a delegated run answers none of a plan's questions: it refuses whole, and nothing was written", plan.Pack, strings.Join(asks, "; "))
+	return fmt.Errorf("%s %s: its plan asks (%s), and a delegated run answers none of a plan's questions: it refuses whole, and nothing was written", plan.Noun(), plan.Pack, strings.Join(asks, "; "))
 }
 
 // delegatedGrantAnswers are the thread and call grants the mappings
@@ -265,14 +265,14 @@ func delegatedOpenAnswers(plan *pack.Plan, flags []string) (map[string]map[strin
 	for _, kv := range flags {
 		name, v, ok := strings.Cut(kv, "=")
 		if !ok || name == "" || v == "" {
-			return nil, fmt.Errorf("--open-threads %q: want <pack's crew member>=<source>[,<source>], or =none", kv)
+			return nil, fmt.Errorf("--open-threads %q: want <line's crew member>=<source>[,<source>], or =none", kv)
 		}
 		if _, ok := plan.Crew[name]; !ok {
-			return nil, fmt.Errorf("--open-threads %q: the pack has no crew member %s (it has: %s)", kv, name, strings.Join(slices.Sorted(maps.Keys(plan.Crew)), ", "))
+			return nil, fmt.Errorf("--open-threads %q: the %s has no crew member %s (it has: %s)", kv, plan.Noun(), name, strings.Join(slices.Sorted(maps.Keys(plan.Crew)), ", "))
 		}
 		i := slices.IndexFunc(plan.OpenThreads, func(ot pack.OpenThreads) bool { return ot.Pack == name })
 		if i < 0 {
-			return nil, fmt.Errorf("--open-threads %q: the pack asks for no source its crew member %s may open threads in (open_threads)", kv, name)
+			return nil, fmt.Errorf("--open-threads %q: the %s asks for no source its crew member %s may open threads in (open_threads)", kv, plan.Noun(), name)
 		}
 		if _, twice := named[name]; twice {
 			return nil, fmt.Errorf("--open-threads %q: %s is answered twice", kv, name)
@@ -283,7 +283,7 @@ func delegatedOpenAnswers(plan *pack.Plan, flags []string) (map[string]map[strin
 		}
 		for _, src := range strings.Split(v, ",") {
 			if src = strings.TrimSpace(src); !slices.Contains(plan.OpenThreads[i].Wants, src) {
-				return nil, fmt.Errorf("--open-threads %q: the pack does not ask that %s may open threads in %q (it asks for: %s)", kv, name, src, strings.Join(plan.OpenThreads[i].Wants, ", "))
+				return nil, fmt.Errorf("--open-threads %q: the %s does not ask that %s may open threads in %q (it asks for: %s)", kv, plan.Noun(), name, src, strings.Join(plan.OpenThreads[i].Wants, ", "))
 			}
 			named[name] = append(named[name], src)
 		}
@@ -327,11 +327,11 @@ func delegatedCallAnswers(plan *pack.Plan, flags []string) (map[string]map[strin
 			member = name
 		}
 		if _, ok := names[member]; !ok {
-			return nil, fmt.Errorf("--calls %q: the pack has no %s %s (it has: %s)", kv, what, member, strings.Join(slices.Sorted(maps.Keys(names)), ", "))
+			return nil, fmt.Errorf("--calls %q: the %s has no %s %s (it has: %s)", kv, plan.Noun(), what, member, strings.Join(slices.Sorted(maps.Keys(names)), ", "))
 		}
 		i := slices.IndexFunc(plan.Calls, func(cl pack.Calls) bool { return delegatedCallsFlag(cl) == name && cl.Source == src })
 		if i < 0 {
-			return nil, fmt.Errorf("--calls %q: the pack asks for no call of the source %s for its %s %s (calls)", kv, src, what, member)
+			return nil, fmt.Errorf("--calls %q: the %s asks for no call of the source %s for its %s %s (calls)", kv, plan.Noun(), src, what, member)
 		}
 		if _, twice := named[i]; twice {
 			return nil, fmt.Errorf("--calls %q: %s is answered twice for the source %s", kv, name, src)
@@ -342,7 +342,7 @@ func delegatedCallAnswers(plan *pack.Plan, flags []string) (map[string]map[strin
 		}
 		for _, w := range strings.Split(words, ",") {
 			if w = strings.TrimSpace(w); !slices.Contains(plan.Calls[i].Wants, w) {
-				return nil, fmt.Errorf("--calls %q: the pack does not ask that %s may call %q of %s (it asks for: %s)", kv, name, w, src, strings.Join(plan.Calls[i].Wants, ", "))
+				return nil, fmt.Errorf("--calls %q: the %s does not ask that %s may call %q of %s (it asks for: %s)", kv, plan.Noun(), name, w, src, strings.Join(plan.Calls[i].Wants, ", "))
 			}
 			named[i] = append(named[i], w)
 		}

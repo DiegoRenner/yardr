@@ -229,7 +229,7 @@ func (b *planner) routes(flows []Flow) error {
 		for _, s := range f.Stages {
 			if s.Group == "" {
 				if !s.End {
-					b.plan.Notes = append(b.plan.Notes, fmt.Sprintf("stage %s of flow %s names no group: the pack routes it to nobody, and a bead there waits for a hand", s.Name, f.Name))
+					b.plan.Notes = append(b.plan.Notes, fmt.Sprintf("stage %s of flow %s names no group: the line routes it to nobody, and a bead there waits for a hand", s.Name, f.Name))
 				}
 				// A pack import may never remove a yard default: a stage
 				// the pack routes to nobody that a default works can only
@@ -237,7 +237,7 @@ func (b *planner) routes(flows []Flow) error {
 				// stops and says so instead of writing over it.
 				if !s.End {
 					if w := winner(f, s); w != nil && w.Depot == nil {
-						b.plan.Refused = append(b.plan.Refused, fmt.Sprintf("stage %s of flow %s: the pack routes it to nobody, but yard default %s works it to %s; a pack import may not remove a yard default: remove it by hand (yardr route rm %s), or give the stage a group in the pack", s.Name, f.Name, w.ID, w.GroupList(), w.ID))
+						b.plan.Refused = append(b.plan.Refused, fmt.Sprintf("stage %s of flow %s: the line routes it to nobody, but yard default %s works it to %s; an import may not remove a yard default: remove it by hand (yardr route rm %s), or give the stage a group in the line", s.Name, f.Name, w.ID, w.GroupList(), w.ID))
 						continue
 					}
 				}
@@ -283,7 +283,7 @@ func (b *planner) routes(flows []Flow) error {
 				if w.Depot == nil {
 					scope = "yard default"
 				}
-				b.plan.Notes = append(b.plan.Notes, fmt.Sprintf("stage %s of flow %s: worked by %s %s to %s, which has a condition or further groups a pack cannot say; no route written", s.Name, f.Name, scope, w.ID, w.GroupList()))
+				b.plan.Notes = append(b.plan.Notes, fmt.Sprintf("stage %s of flow %s: worked by %s %s to %s, which has a condition or further groups a line cannot say; no route written", s.Name, f.Name, scope, w.ID, w.GroupList()))
 				continue
 			}
 			// A plain yard default that already works the stage for the

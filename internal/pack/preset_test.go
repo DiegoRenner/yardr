@@ -106,10 +106,10 @@ sources:
 		fsys           fstest.MapFS
 		want           []string
 	}{
-		{"acme", "nosuch", presetFS(), []string{"pack acme-pack has no preset nosuch", "yardr pack show acme-pack", "in a terminal", "yardr source grant acme read|<call>"}},
-		{"crm", "read", presetFS(), []string{"source crm: no embedded pack declares it", "in a terminal", "yardr source grant crm read|<call>"}},
-		{"acme", "read", fsys, []string{"declared by packs acme-pack, second-pack", "in a terminal", "yardr source grant acme read|<call>"}},
-		{"acme-too", "beta-only", presetFS(), []string{"the preset beta-only of pack beta-pack grants nothing of the source acme-too", "in a terminal"}},
+		{"acme", "nosuch", presetFS(), []string{"connector acme-pack has no preset nosuch", "yardr pack show acme-pack", "in a terminal", "yardr source grant acme read|<call>"}},
+		{"crm", "read", presetFS(), []string{"source crm: no embedded connector declares it", "in a terminal", "yardr source grant crm read|<call>"}},
+		{"acme", "read", fsys, []string{"the source acme is declared by acme-pack, second-pack", "in a terminal", "yardr source grant acme read|<call>"}},
+		{"acme-too", "beta-only", presetFS(), []string{"the preset beta-only of connector beta-pack grants nothing of the source acme-too", "in a terminal"}},
 	} {
 		if _, _, err := pack.PresetOfSource(c.fsys, c.source, c.preset); err == nil {
 			t.Fatalf("%s %s resolved", c.source, c.preset)
@@ -136,7 +136,7 @@ sources:
 		"acme-pack/acme.yaml": &fstest.MapFile{Data: []byte("name: acme\nbase: https://acme.test\ncredential: { env: ACME_TOKEN }\ncalls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n")},
 	}
 	if _, _, err := pack.PresetOfSource(fsys, "acme", "read"); err == nil ||
-		!strings.Contains(err.Error(), "only a pack of kind source carries presets") ||
+		!strings.Contains(err.Error(), "only a connector carries presets") ||
 		!strings.Contains(err.Error(), "in a terminal") {
 		t.Fatalf("a depot pack declaring the source = %v", err)
 	}

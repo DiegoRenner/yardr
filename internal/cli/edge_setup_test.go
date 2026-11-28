@@ -117,8 +117,8 @@ func TestEdgeSetupGoogleHosted(t *testing.T) {
 	for _, want := range []string{
 		"source google-docs: mint set to yardr edge mint-google " + srv.URL + " google-docs",
 		"source google-calendar: mint set to yardr edge mint-google " + srv.URL + " google-calendar",
-		"source google-drive: kept the pack's mint",
-		"source google-slides: kept the pack's mint",
+		"source google-drive: kept the connector's mint",
+		"source google-slides: kept the connector's mint",
 		"needs https://www.googleapis.com/auth/drive.file, missing from the Google connection's grant",
 		"needs https://www.googleapis.com/auth/presentations, missing from the Google connection's grant",
 		"no provider-terms record is made until you do",
@@ -205,7 +205,7 @@ func TestEdgeSetupGoogleHosted(t *testing.T) {
 	if err != nil {
 		t.Fatalf("setup-google with a copy stored without scopes: %v\n%s%s", err, out, errs)
 	}
-	if want := "source google-drive: skipped (source google-drive declares no mint_scopes, so the hosted mint does not serve it; re-apply its pack (`yardr pack apply google-drive`))"; !strings.Contains(out, want) {
+	if want := "source google-drive: skipped (source google-drive declares no mint_scopes, so the hosted mint does not serve it; re-apply its connector (`yardr pack apply google-drive`))"; !strings.Contains(out, want) {
 		t.Errorf("setup-google says no %q in:\n%s", want, out)
 	}
 	if strings.Contains(out+errs, "google-mail") {

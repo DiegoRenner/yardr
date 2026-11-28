@@ -99,7 +99,7 @@ func TestDelegatedPackApplyThroughTheServerFetcher(t *testing.T) {
 		start store.DelegatedPackStart
 		want  string
 	}{
-		"another origin on this host": {store.DelegatedPackStart{Pack: "telegram", Digest: digest, From: strings.Replace(from, "yardr-packs", "other-packs", 1), Objects: objects}, "is not in the packs repository"},
+		"another origin on this host": {store.DelegatedPackStart{Pack: "telegram", Digest: digest, From: strings.Replace(from, "yardr-packs", "other-packs", 1), Objects: objects}, "is not in the yardr-packs repository"},
 		"a spelling the records lack": {store.DelegatedPackStart{Pack: "telegram", Digest: digest, From: strings.TrimSuffix(from, "/"), Objects: objects}, "write it as " + from},
 		"no pin":                      {store.DelegatedPackStart{Pack: "telegram", From: from, Objects: objects}, "applied pinned"},
 	} {
@@ -269,7 +269,7 @@ func TestRepositoryPackApplyEndToEnd(t *testing.T) {
 	before := hits.Load()
 	other := packAskOf("telegram")
 	other.Run.Argv = []string{"pack apply " + strings.Replace(from, "yardr-packs", "other-packs", 1) + " --sha256 " + digest}
-	if _, err := st.AddAsk(ctx, bead, other, "yardmaster"); err == nil || !strings.Contains(err.Error(), "is not in the packs repository") {
+	if _, err := st.AddAsk(ctx, bead, other, "yardmaster"); err == nil || !strings.Contains(err.Error(), "is not in the yardr-packs repository") {
 		t.Errorf("another origin: %v", err)
 	}
 	if hits.Load() != before {

@@ -29,7 +29,7 @@ func withPublisher(t *testing.T, dir string) string {
 	return dir
 }
 
-const publisherLine = "pack acme-pack, by Ada Lovelace, published at https://packs.example.com/acme-pack (from the pack, not checked by yardr)\n"
+const publisherLine = "connector acme-pack, by Ada Lovelace, published at https://packs.example.com/acme-pack (from the connector, not checked by yardr)\n"
 
 // A pack that says who published it and where checks, shows both as the
 // pack's own words, and applies. Its plan says nothing of either, since
@@ -50,7 +50,7 @@ func TestAPackWithAnAuthorAndAnIDChecksShowsAndApplies(t *testing.T) {
 	}
 
 	// Shown first, a paragraph of its own, before the notes or their absence.
-	if out, err := run(t, a.packCmd(), "show", dir); err != nil || out != publisherLine+"\npack acme-pack carries no setup notes\n" {
+	if out, err := run(t, a.packCmd(), "show", dir); err != nil || out != publisherLine+"\nconnector acme-pack carries no setup notes\n" {
 		t.Fatalf("show: %v\n%s", err, out)
 	}
 	if out, err := run(t, a.packCmd(), "show", withPublisher(t, setupPack(t))); err != nil || out != publisherLine+"\n"+setupMark+"\n"+setupNotes {
@@ -77,7 +77,7 @@ func TestAPackWithAnAuthorAndAnIDChecksShowsAndApplies(t *testing.T) {
 	if err != nil {
 		t.Fatalf("apply: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "applied pack acme-pack to the yard") || strings.Contains(out, "Ada Lovelace") || strings.Contains(out, "packs.example.com") {
+	if !strings.Contains(out, "applied connector acme-pack to the yard") || strings.Contains(out, "Ada Lovelace") || strings.Contains(out, "packs.example.com") {
 		t.Fatalf("apply:\n%s", out)
 	}
 }
@@ -86,11 +86,11 @@ func TestAPackWithAnAuthorAndAnIDChecksShowsAndApplies(t *testing.T) {
 // nothing at all.
 func TestPrintPublisherSaysOnlyWhatThePackSays(t *testing.T) {
 	t.Parallel()
-	const marked = " (from the pack, not checked by yardr)\n\n"
+	const marked = " (from the line, not checked by yardr)\n\n"
 	for _, c := range []struct{ author, id, want string }{
-		{"Ada Lovelace", "https://packs.example.com/acme", "pack acme, by Ada Lovelace, published at https://packs.example.com/acme" + marked},
-		{"Ada Lovelace", "", "pack acme, by Ada Lovelace" + marked},
-		{"", "https://packs.example.com/acme", "pack acme, published at https://packs.example.com/acme" + marked},
+		{"Ada Lovelace", "https://packs.example.com/acme", "line acme, by Ada Lovelace, published at https://packs.example.com/acme" + marked},
+		{"Ada Lovelace", "", "line acme, by Ada Lovelace" + marked},
+		{"", "https://packs.example.com/acme", "line acme, published at https://packs.example.com/acme" + marked},
 		{"", "", ""},
 	} {
 		var b strings.Builder

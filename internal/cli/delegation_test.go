@@ -239,7 +239,7 @@ func (f delegatedFlagRow) says() string {
 // has no row until someone adds one: the test fails on it, and the road
 // refuses it meanwhile.
 var delegatedFlagRows = []delegatedFlagRow{
-	{"depot", []string{"--depot", "web"}, "is of kind source"},
+	{"depot", []string{"--depot", "web"}, "imported into the yard, not into a depot"},
 	{"flow", []string{"--flow", "main"}, "it has no flow (--flow main)"},
 	{"crew", []string{"--crew", "ada"}, `--crew "ada": want`},
 	{"group", []string{"--group", "ada"}, `--group "ada": want`},
@@ -393,8 +393,8 @@ func TestDelegatedPackApplyFromTheCLI(t *testing.T) {
 	// the step that reads it answers, and names one it refuses. A long flag
 	// typed with one dash, as -take, is read as shorthands, which none has.
 	embedded := map[string]string{
-		"pack apply nosuchpack":                            "embeds no pack of that name",
-		"pack apply " + t.TempDir():                        "applies a pack yardr embeds",
+		"pack apply nosuchpack":                            "embeds none of that name",
+		"pack apply " + t.TempDir():                        "directory is the operator's to type in a terminal",
 		"pack apply telegram -replace scripts/merge-local": "unknown shorthand flag: 'r' in -replace",
 	}
 	for _, f := range delegatedFlagRows {
@@ -470,7 +470,7 @@ func TestDelegatedPackApplyFromTheCLI(t *testing.T) {
 	if body, err := st.DelegationBlob(ctx, 1, "jo"); err != nil || body.Pack != "telegram" || body.Digest == "" {
 		t.Fatalf("record 1's body = %+v, %v; want telegram with its digest", body, err)
 	}
-	if show := mustAs(t, st, "jo", "delegation", "show", "1"); !strings.Contains(show, "state: done") || !strings.Contains(show, "pack telegram") {
+	if show := mustAs(t, st, "jo", "delegation", "show", "1"); !strings.Contains(show, "state: done") || !strings.Contains(show, "telegram, digest ") {
 		t.Errorf("delegation show 1:\n%s", show)
 	}
 
@@ -557,9 +557,9 @@ func TestDelegatedPackApplyFromTheCLI(t *testing.T) {
 	}
 	repository := map[string]string{
 		"pack apply " + from: "applied pinned",
-		"pack apply " + strings.Replace(from, "yardr-packs", "other", 1) + " --sha256 " + pin: "is not in the packs repository",
+		"pack apply " + strings.Replace(from, "yardr-packs", "other", 1) + " --sha256 " + pin: "is not in the yardr-packs repository",
 		"pack apply " + from + " --sha256 " + strings.Repeat("a", 64):                         "is not the one pinned",
-		"pack apply " + origin + "pushover/roles/ --sha256 " + pin:                            "want one pack's name",
+		"pack apply " + origin + "pushover/roles/ --sha256 " + pin:                            "want one name and a slash",
 		// A plan that still asks refuses whole, as an embedded one does.
 		"pack apply " + origin + "starter/ --sha256 sha256:" + starterPlan.Digest + " --depot web": "its plan asks",
 	}
@@ -595,7 +595,7 @@ func TestDelegatedPackApplyFromTheCLI(t *testing.T) {
 	if body, err := st.DelegationBlob(ctx, id+1, "jo"); err != nil || body.From != from || body.Digest != plan.Digest || body.Prior != "" {
 		t.Fatalf("record %d's body = %+v, %v; want pushover from %s", id+1, body, err, from)
 	}
-	for _, want := range []string{"from: " + from, "prior digest: none known", "pack pushover, digest " + pin, "state: done"} {
+	for _, want := range []string{"from: " + from, "prior digest: none known", "pushover, digest " + pin, "state: done"} {
 		if show := mustAs(t, st, "jo", "delegation", "show", strconv.FormatUint(id+1, 10)); !strings.Contains(show, want) {
 			t.Errorf("delegation show lacks %q:\n%s", want, show)
 		}

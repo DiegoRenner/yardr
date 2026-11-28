@@ -703,7 +703,7 @@ func TestUpgradeStalePackLine(t *testing.T) {
 	hand := scriptsHome(t, map[string]string{"pr-ci": scriptOld})
 	packsCopy(t, hand, "handmade", "pr-ci", scriptOld)
 	if got, want := upgradeStalePackLine(checkout, []string{hand}, []string{"pr-ci"}, packsOf),
-		"packs/handmade/scripts/pr-ci is stale; pack handmade has no recorded import, so re-apply it by hand"; got != want {
+		"packs/handmade/scripts/pr-ci is stale; handmade has no recorded import, so re-apply it by hand"; got != want {
 		t.Errorf("unrecorded pack: line = %q, want %q", got, want)
 	}
 
@@ -717,7 +717,7 @@ func TestUpgradeStalePackLine(t *testing.T) {
 	// import exists or invent a re-apply command.
 	if got, want := upgradeStalePackLine(checkout, []string{home}, []string{"pr-ci"}, func(string) ([]store.PackImport, string, bool) {
 		return nil, "yardr", false
-	}), "packs/contributors/scripts/pr-ci is stale; pack imports for yardr could not be read, so the re-apply command is unknown"; got != want {
+	}), "packs/contributors/scripts/pr-ci is stale; imports for yardr could not be read, so the re-apply command is unknown"; got != want {
 		t.Errorf("unreadable pack records: line = %q, want %q", got, want)
 	}
 
@@ -741,7 +741,7 @@ func TestUpgradeStalePackLine(t *testing.T) {
 	}
 	if got, want := upgradeStalePackLine(checkout, []string{unlistable}, []string{"pr-ci"}, func(string) ([]store.PackImport, string, bool) {
 		return nil, "yardr", true
-	}), "pack copies of pr-ci in yardr could not be listed, so staleness is unknown"; got != want {
+	}), "installed copies of pr-ci in yardr could not be listed, so staleness is unknown"; got != want {
 		t.Errorf("unlistable pack copies: line = %q, want %q", got, want)
 	}
 

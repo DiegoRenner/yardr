@@ -38,17 +38,17 @@ type packToolInstallResult struct {
 func (a *app) packInstallCmd() *cobra.Command {
 	var tool, depot, bead string
 	cmd := &cobra.Command{
-		Use:   "install <pack>",
-		Short: "Install the programs a pack declares it needs that this machine lacks",
-		Long: `Install the programs the pack's declarations name under needs that
+		Use:   "install <name>",
+		Short: "Install the programs a line or connector needs that this machine lacks",
+		Long: `Install the programs a connector's declarations name under needs that
 this machine lacks, as the declarations say to get them: each
 install is an argv run without a shell, with no credential in its
 environment, for at most ` + source.InstallTimeout.String() + `, and it counts as installed only
 where the program stands after. A program that is here, by the
-variable its declaration names or on PATH, is left alone, and a pack
+variable its declaration names or on PATH, is left alone, and a connector
 that needs nothing this machine lacks changes nothing.
 
-<pack> is read as pack apply reads it: a bare word is a pack this
+<name> is read as pack apply reads it: a bare word is one this
 yard has imported or one yardr carries, a path with a separator is
 its directory, and a URL is fetched when the command runs. The same
 command rides a run card (the pack install row yardr bead ask --run
@@ -257,7 +257,7 @@ func (a *app) packInstallRun(c *cobra.Command, arg string) error {
 	res := packInstallResult{Pack: p.Name, Installed: []string{}}
 	if len(jobs) == 0 {
 		return a.out(c.OutOrStdout(), res, func(w io.Writer) {
-			fmt.Fprintf(w, "pack %s: every program it declares it needs is on this machine\n", p.Name)
+			fmt.Fprintf(w, "%s %s: every program it declares it needs is on this machine\n", p.Noun(), p.Name)
 		})
 	}
 	for _, j := range jobs {
@@ -269,7 +269,7 @@ func (a *app) packInstallRun(c *cobra.Command, arg string) error {
 			}
 			data, err = p.ReadFile(rel)
 			if err != nil {
-				return fmt.Errorf("pack %s: the install file %s of %s: %w", p.Name, j.need.Install[0], j.need.Program, err)
+				return fmt.Errorf("%s %s: the install file %s of %s: %w", p.Noun(), p.Name, j.need.Install[0], j.need.Program, err)
 			}
 		}
 		argv, cleanup, err := source.InstallArgv(j.need, data)
@@ -277,18 +277,18 @@ func (a *app) packInstallRun(c *cobra.Command, arg string) error {
 			return err
 		}
 		if !a.json {
-			fmt.Fprintf(c.OutOrStdout(), "installing %s for pack %s (%s)...\n", j.need.Program, p.Name, strings.Join(j.need.Install, " "))
+			fmt.Fprintf(c.OutOrStdout(), "installing %s for %s %s (%s)...\n", j.need.Program, p.Noun(), p.Name, strings.Join(j.need.Install, " "))
 		}
 		err = source.InstallNeed(ctx, j.decl, j.need, argv)
 		cleanup()
 		if err != nil {
-			return fmt.Errorf("pack %s: %w", p.Name, err)
+			return fmt.Errorf("%s %s: %w", p.Noun(), p.Name, err)
 		}
 		res.Installed = append(res.Installed, j.need.Program)
 	}
 	return a.out(c.OutOrStdout(), res, func(w io.Writer) {
 		for _, program := range res.Installed {
-			fmt.Fprintf(w, "installed %s for pack %s: it is on this machine now\n", program, res.Pack)
+			fmt.Fprintf(w, "installed %s for %s %s: it is on this machine now\n", program, p.Noun(), res.Pack)
 		}
 	})
 }

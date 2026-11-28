@@ -54,35 +54,35 @@ func (a *app) checkAnswers(ctx context.Context, st store.API, plan *pack.Plan, h
 func (a *app) packCheckCmd(naming string) *cobra.Command {
 	var f checkFlags
 	check := &cobra.Command{
-		Use:   "check <pack> [--depot <depot>]",
-		Short: "Read a pack and show what importing it into a depot would change",
-		Long: `Reads the pack (pack.yaml, roles/, scripts/), checks it, and prints
-what importing it into the depot would do to this yard, object by object:
+		Use:   "check <name> [--depot <depot>]",
+		Short: "Read a line, connector or frame and show what importing it would change",
+		Long: `Reads the line, connector or frame (pack.yaml and its files), checks it, and prints
+what importing it into the yard or a depot would do, object by object:
 create, change (field: old -> new), unchanged, differs (the yard has its
 own version and an import leaves it alone; --replace <file> overwrites a
-file under <home>/packs/<pack>/), or no longer in the pack (for a source
-pack, an earlier import brought it, the pack has dropped it since, and
+file under <home>/packs/<name>/), or no longer in it (for a connector,
+an earlier import brought it, the connector has dropped it since, and
 pack apply --prune removes it). Then what an import would ask, which flow
 would govern the depot, what each source a crew member subscribes to still
-lacks, and which sources the pack asks that a crew member may open threads in
+lacks, and which sources the line asks that a crew member may open threads in
 (open_threads): an import asks the operator, and only about a source the
-yard has a hook and a credential for. For each crew member the pack asks to
+yard has a hook and a credential for. For each crew member the line asks to
 have exposed to the yard's peers (expose_to_peers), the plan shows which
 peers it is exposed to, which an import asks the operator about, and which
-an earlier import was told no for. For each source the pack carries a
+an earlier import was told no for. For each source the line carries a
 stage map for (sources.<source>: as, hears), the plan shows the map, the
 yard's crew member it would be acted on as, whether the yard has a hook of
 that source and whether that crew member may set a status there (set_state),
-with the command for whatever is missing. For each source the pack declares
+with the command for whatever is missing. For each source it declares
 (sources.<name>: declaration), the plan shows where its calls go, the calls,
 what a declaration the yard has under that name would change to, and what
 the yard must still be told: the file its credential is read from, and for a
 source that can tell a user, which user names it (an apply answers both with
---source-env and --notify); and, where the pack's file
+--source-env and --notify); and, where the file
 replaces the yard's and adds or changes a read call, who gets that call
 through a grant of read they hold; and a warning for each answer.select name
 that no path walks, one with an empty segment, a star or a bracket, which is
-read as that exact key and may be a typo. For each group and crew member the pack
+read as that exact key and may be a typo. For each group and crew member the line
 asks calls of a declared source for (calls), the plan shows which it has,
 which an import asks the operator about, which an earlier import was told
 no for, and which lack something, with the command. Nothing is written.
@@ -95,47 +95,47 @@ so what a plan still asks can be read before applying or asking. Nothing
 is asked in a terminal, and nothing is written or granted: a value pack
 apply would refuse is refused here the same way.
 
-New groups use the pack's role, also where the depot has its own
+New groups use the line's role, also where the depot has its own
 .yardr/roles/<name>.md: the plan names that file as shadowed. New crew members
-use the pack's copied role too. --depot-roles chooses the depot's role for
+use the line's copied role too. --depot-roles chooses the depot's role for
 new groups instead.
 Existing groups and crew members keep their current prompts.
 
---group <pack's group>=<yard's group> has a group the yard has take a group
-of the pack, instead of a <depot>-<group> of the depot's own: the plan says
-"takes", the pack's routes lead to it, and nothing of it is changed. Where
-its role or limit is not the pack's, the plan says so in a line.
+--group <line's group>=<yard's group> has a group the yard has take a group
+of the line, instead of a <depot>-<group> of the depot's own: the plan says
+"takes", the line's routes lead to it, and nothing of it is changed. Where
+its role or limit is not the line's, the plan says so in a line.
 
 A script group's env (groups.<group>.env) is the options of its script, set
 before the script in the cmd of a group the import creates; the plan says
 which ("cmd sets YARDR_LAND=squash before the script"). A group the yard has
-keeps its own cmd, also when the pack's env has changed since the group was
-made, and the plan says in a line what of the pack's env that cmd lacks.
+keeps its own cmd, also when the line's env has changed since the group was
+made, and the plan says in a line what of the line's env that cmd lacks.
 
 A role or stage file is installed with {{operator}} filled with the yard's
 operator and {{<crew member>}} with the yard's crew member that takes that
-crew member of the pack; any other {{...}} in one makes the pack invalid.
+crew member of the line; any other {{...}} in one makes it invalid.
 
-A pack of kind source (kind: source) is imported into the yard itself, and
+A connector (kind: source) is imported into the yard itself, and
 into no depot: check takes it without --depot, and refuses --depot for it.
 It declares a source yardr has no Go for, with the commands for it; the
 plan names each command, its file and the file's sha256. The yard runs
 them all but the git credential helper, which a depot's git runs. What a
-stage means in such a source is a pack for a depot's to say
+stage means in such a source is a line's to say
 (sources.<name>: hears): until the yard has the source, an import of that
-pack skips the lines and says so, and the next apply sets them. A pack with
+line skips the lines and says so, and the next apply sets them. A line with
 no flows, groups or crew (sources lines alone) is checked without --depot
 too: the plan says what the lines would set on the yard's hooks, and each
 line waits for the depot, whose flow it is held to once one is named.
 
-It exits 1 on a pack that is not valid, naming every mistake by file, line
+It exits 1 on a file that is not valid, naming every mistake by file, line
 and key, and on a plan an import would refuse (open beads in a stage the
-pack's flow lacks). A pack given as a directory is read and checked before
+line's flow lacks). A directory is read and checked before
 the yard is asked anything, so its mistakes are named on a home with no yard
 too; a valid one stops there for the yard its plan is made against. After the plan
-come the pack's setup notes (pack.yaml's setup), when it has any: its author's words
-about what a setup takes, marked as the pack's, not checked by yardr. --diff
-prints, for each differing object, the yard's version, the pack's original
+come setup notes (pack.yaml's setup), when it has any: the author's words
+about what a setup takes, marked as its own, not checked by yardr. --diff
+prints, for each differing object, the yard's version, the original
 and their unified diff. --json prints the plan as data, carrying yard_text,
 original_text and diff on each differing object. See docs/packs.md.
 ` + naming,
@@ -194,6 +194,6 @@ original_text and diff on each differing object. See docs/packs.md.
 	}
 	f.packFlags.register(check, "would be")
 	f.answerFlags.register(check)
-	check.Flags().BoolVar(&f.diff, "diff", false, "for each differing object, print the yard's version, the pack's original and their unified diff")
+	check.Flags().BoolVar(&f.diff, "diff", false, "for each differing object, print the yard's version, the original and their unified diff")
 	return check
 }

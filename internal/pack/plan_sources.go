@@ -129,7 +129,7 @@ func (b *planner) declared() error {
 			var was *source.Declaration
 			if have.Text != d.Text {
 				was, _ = have.Declaration()
-				changes = declarationDiff(was, decl)
+				changes = declarationDiff(was, decl, b.p.Noun())
 				// A grant of read covers the read calls a later file adds:
 				// who gets one that way is shown, since nobody is asked.
 				grants, err := b.st.SourceGrants(b.ctx, d.Name)
@@ -149,11 +149,11 @@ func (b *planner) declared() error {
 			if have.Text != d.Text && len(changes) == 0 {
 				// Another text that declares the same: comments, an
 				// about, order.
-				changes = []Diff{{Field: "declaration", Old: "another text", New: "the pack's, which declares the same calls"}}
+				changes = []Diff{{Field: "declaration", Old: "another text", New: "the " + b.p.Noun() + "'s, which declares the same calls"}}
 			}
 		}
 		dp.Action = action(exists, changes)
-		if n, has := credentialNeed(decl, envFile, decl.MintArgv(b.o.Home, mintCommand)); has {
+		if n, has := credentialNeed(decl, envFile, decl.MintArgv(b.o.Home, mintCommand), b.p.Noun()); has {
 			// A file nobody needs is not a need: with no grant or
 			// notification the server makes no call of the source,
 			// and a crew member holds the key its commands run with.
@@ -234,7 +234,7 @@ func (b *planner) sourceCommands(d Declared) ([]CommandPlan, error) {
 	var out []CommandPlan
 	for _, c := range d.Declaration.Commands() {
 		if !c.Relative() {
-			return nil, fmt.Errorf("declaration %s: %s: the program %q is absolute: a command a declaration in a pack brings is a file beside the declaration's file that the yard copies and hashes", d.File, c.Key, c.Argv[0])
+			return nil, fmt.Errorf("declaration %s: %s: the program %q is absolute: a command a declaration in a %s brings is a file beside the declaration's file that the yard copies and hashes", d.File, c.Key, c.Argv[0], b.p.Noun())
 		}
 		data, err := b.p.read(path.Join(declDir(d.File), c.Argv[0]))
 		if err != nil {
@@ -326,7 +326,7 @@ func KeyHolder(ctx context.Context, st store.API, decl *source.Declaration) (str
 // command mints it: mint is the one that will (Declaration.MintArgv), the
 // operator's setting or the one decl brings. has is false for a
 // declaration that names no credential.
-func credentialNeed(decl *source.Declaration, envFile string, mint []string) (n Need, has bool) {
+func credentialNeed(decl *source.Declaration, envFile string, mint []string, noun string) (n Need, has bool) {
 	if decl.Credential == nil {
 		return n, false
 	}
@@ -339,11 +339,11 @@ func credentialNeed(decl *source.Declaration, envFile string, mint []string) (n 
 		// hand; the file the operator keeps themselves is named instead.
 		// An agent reads this from pack check, where source key is refused
 		// from a pane, so its way on is named too: this names no caller.
-		return Need{store.SourceEnvFile, "missing", fmt.Sprintf("no env_file is set for it, and a pack neither carries nor names one: yardr source key %s gives %s, or yardr source set %s env_file=<file> names a file the operator keeps themselves; an agent asks from its pane: yardr bead ask <bead> - --secret %s, with the question and where to get it on stdin", decl.Name, decl.Credential.Names(), decl.Name, decl.Name)}, true
+		return Need{store.SourceEnvFile, "missing", fmt.Sprintf("no env_file is set for it, and a %s neither carries nor names one: yardr source key %s gives %s, or yardr source set %s env_file=<file> names a file the operator keeps themselves; an agent asks from its pane: yardr bead ask <bead> - --secret %s, with the question and where to get it on stdin", noun, decl.Name, decl.Credential.Names(), decl.Name, decl.Name)}, true
 	}
 	var noCommand *source.NoMintCommand
 	if errors.As(err, &noCommand) {
-		return Need{store.SourceMintCommand, "missing", state + ", and the pack's declaration brings none (credential.mint_command): " + err.Error()}, true
+		return Need{store.SourceMintCommand, "missing", state + ", and the " + noun + "'s declaration brings none (credential.mint_command): " + err.Error()}, true
 	}
 	return Need{store.SourceEnvFile, "missing", err.Error()}, true
 }
@@ -400,13 +400,13 @@ func (b *planner) calls() error {
 			// unready is why nothing of the source is asked about yet.
 			unready := true
 			if decl == nil {
-				detail := fmt.Sprintf("the yard has no source %s, and the pack declares none (sources.%s: declaration): yardr source add <its file>, then apply the pack again", asked.Source, asked.Source)
+				detail := fmt.Sprintf("the yard has no source %s, and the %s declares none (sources.%s: declaration): yardr source add <its file>, then apply the %s again", asked.Source, b.p.Noun(), asked.Source, b.p.Noun())
 				if packs.Carries(asked.Source) {
-					detail = fmt.Sprintf("the yard has no source %s, and the pack declares none: yardr pack apply %s brings it, then apply the pack again", asked.Source, asked.Source)
+					detail = fmt.Sprintf("the yard has no source %s, and the %s declares none: yardr pack apply %s brings it, then apply the %s again", asked.Source, b.p.Noun(), asked.Source, b.p.Noun())
 				}
 				c.Missing = append(c.Missing, Need{"source", "missing", detail})
-			} else if n, named := credentialNeed(decl, envFile, decl.MintArgv(b.o.Home, mintCommand)); named && n.Status != "ok" {
-				c.Missing = append(c.Missing, Need{n.What, n.Status, n.Detail + ", then apply the pack again"})
+			} else if n, named := credentialNeed(decl, envFile, decl.MintArgv(b.o.Home, mintCommand), b.p.Noun()); named && n.Status != "ok" {
+				c.Missing = append(c.Missing, Need{n.What, n.Status, n.Detail + ", then apply the " + b.p.Noun() + " again"})
 			} else {
 				unready = false
 			}
@@ -484,10 +484,10 @@ func (b *planner) sourceAfter(name string) (decl *source.Declaration, envFile, m
 // nothing reads it when a call is made. was is nil for one this build does
 // not read. Empty when the two declare the same of all that: the caller says
 // what that means.
-func declarationDiff(was, now *source.Declaration) []Diff {
+func declarationDiff(was, now *source.Declaration, noun string) []Diff {
 	var out []Diff
 	if was == nil {
-		return []Diff{{"declaration", "one this yardr does not read", "the pack's"}}
+		return []Diff{{"declaration", "one this yardr does not read", "the " + noun + "'s"}}
 	}
 	credential := func(d *source.Declaration) string {
 		if d.Credential == nil {

@@ -115,6 +115,7 @@ type Plan struct {
 	// true only where the scope has no active frame yet or this pack is
 	// already the scope's choice.
 	frameActive bool
+	frameOnly   bool
 	// Kind is the kind of depot the pack says it is for, "" when it says
 	// none.
 	Kind  string `json:"kind,omitempty"`
@@ -711,7 +712,7 @@ func Build(ctx context.Context, st store.API, p *Pack, o Options) (*Plan, error)
 		return nil, err
 	}
 	b := &planner{ctx: ctx, st: st, p: p, o: o, depot: depot, plan: &Plan{
-		Pack: p.Name, Dir: p.Dir, Auth: p.Auth, Kind: p.Kind, src: p.fsys, Depot: o.Depot, Home: o.Home, Install: config.At(o.Home).Pack(p.Name), StageFiles: store.FlowsDir(o.Home), Setup: p.SetupText, SetupFile: p.Setup, Frame: p.Frame,
+		Pack: p.Name, Dir: p.Dir, Auth: p.Auth, Kind: p.Kind, frameOnly: p.FrameOnly(), src: p.fsys, Depot: o.Depot, Home: o.Home, Install: config.At(o.Home).Pack(p.Name), StageFiles: store.FlowsDir(o.Home), Setup: p.SetupText, SetupFile: p.Setup, Frame: p.Frame,
 		Groups: map[string]string{}, Crew: map[string]string{}, Fill: map[string]string{},
 		Objects: []Object{}, Questions: []Question{}, Governs: []Governs{}, Sources: []SourceNeeds{}, OpenThreads: []OpenThreads{}, Maps: []MapPlan{}, Optional: []OptionalSource{}, Declared: []DeclaredPlan{}, Calls: []Calls{}, Expose: []Expose{}, Notes: []string{}, Refused: []string{},
 	}}
@@ -728,12 +729,12 @@ func Build(ctx context.Context, st store.API, p *Pack, o Options) (*Plan, error)
 	b.plan.DepotRoles = o.DepotRoles || (!o.PackRoles && b.rec != nil && b.rec.DepotRoles)
 	for name := range o.Crew {
 		if !slices.ContainsFunc(p.Crew, func(r CrewMember) bool { return r.Name == name }) {
-			return nil, fmt.Errorf("--crew %s=%s: the pack has no crew member %s", name, o.Crew[name], name)
+			return nil, fmt.Errorf("--crew %s=%s: the %s has no crew member %s", name, o.Crew[name], p.Noun(), name)
 		}
 	}
 	for name := range o.Groups {
 		if !slices.ContainsFunc(p.Groups, func(g Group) bool { return g.Name == name }) {
-			return nil, fmt.Errorf("--group %s=%s: the pack has no group %s", name, o.Groups[name], name)
+			return nil, fmt.Errorf("--group %s=%s: the %s has no group %s", name, o.Groups[name], p.Noun(), name)
 		}
 	}
 	flows, err := b.chosen()
@@ -773,10 +774,10 @@ func Build(ctx context.Context, st store.API, p *Pack, o Options) (*Plan, error)
 // for it.
 func buildSource(ctx context.Context, st store.API, p *Pack, o Options) (*Plan, error) {
 	if o.Depot != "" {
-		return nil, fmt.Errorf("pack %s is of kind source: it is imported into the yard, not into depot %s", p.Name, o.Depot)
+		return nil, fmt.Errorf("connector %s: it is imported into the yard, not into depot %s", p.Name, o.Depot)
 	}
 	if o.Flow != "" {
-		return nil, fmt.Errorf("pack %s is of kind source: it has no flow (--flow %s)", p.Name, o.Flow)
+		return nil, fmt.Errorf("connector %s: it has no flow (--flow %s)", p.Name, o.Flow)
 	}
 	b := &planner{ctx: ctx, st: st, p: p, o: o, plan: &Plan{
 		Pack: p.Name, Dir: p.Dir, Auth: p.Auth, Kind: p.Kind, src: p.fsys, Home: o.Home, Install: config.At(o.Home).Pack(p.Name), StageFiles: store.FlowsDir(o.Home), Setup: p.SetupText, SetupFile: p.Setup,
@@ -791,10 +792,10 @@ func buildSource(ctx context.Context, st store.API, p *Pack, o Options) (*Plan, 
 		b.rec = &b.all[i]
 	}
 	for name := range o.Crew {
-		return nil, fmt.Errorf("--crew %s=%s: the pack has no crew member %s", name, o.Crew[name], name)
+		return nil, fmt.Errorf("--crew %s=%s: the connector has no crew member %s", name, o.Crew[name], name)
 	}
 	for name := range o.Groups {
-		return nil, fmt.Errorf("--group %s=%s: the pack has no group %s", name, o.Groups[name], name)
+		return nil, fmt.Errorf("--group %s=%s: the connector has no group %s", name, o.Groups[name], name)
 	}
 	if err := b.declared(); err != nil {
 		return nil, err
@@ -815,13 +816,13 @@ func buildSource(ctx context.Context, st store.API, p *Pack, o Options) (*Plan, 
 // depot it goes into.
 func buildWithoutDepot(ctx context.Context, st store.API, p *Pack, o Options) (*Plan, error) {
 	if !p.YardWide() {
-		return nil, fmt.Errorf("pack %s names a depot's own (flows, groups, crew): plan it with --depot <depot>", p.Name)
+		return nil, fmt.Errorf("%s %s names a depot's own (flows, groups, crew): plan it with --depot <depot>", p.Noun(), p.Name)
 	}
 	if o.Flow != "" {
-		return nil, fmt.Errorf("pack %s has no flow (--flow %s)", p.Name, o.Flow)
+		return nil, fmt.Errorf("%s %s has no flow (--flow %s)", p.Noun(), p.Name, o.Flow)
 	}
 	b := &planner{ctx: ctx, st: st, p: p, o: o, plan: &Plan{
-		Pack: p.Name, Dir: p.Dir, Kind: p.Kind, src: p.fsys, Home: o.Home, Install: config.At(o.Home).Pack(p.Name), StageFiles: store.FlowsDir(o.Home), Setup: p.SetupText, SetupFile: p.Setup, Frame: p.Frame,
+		Pack: p.Name, Dir: p.Dir, Kind: p.Kind, frameOnly: p.FrameOnly(), src: p.fsys, Home: o.Home, Install: config.At(o.Home).Pack(p.Name), StageFiles: store.FlowsDir(o.Home), Setup: p.SetupText, SetupFile: p.Setup, Frame: p.Frame,
 		Groups: map[string]string{}, Crew: map[string]string{}, Fill: map[string]string{},
 		Objects: []Object{}, Questions: []Question{}, Governs: []Governs{}, Sources: []SourceNeeds{}, OpenThreads: []OpenThreads{}, Maps: []MapPlan{}, Optional: []OptionalSource{}, Declared: []DeclaredPlan{}, Calls: []Calls{}, Expose: []Expose{}, Notes: []string{}, Refused: []string{},
 	}}
@@ -833,10 +834,10 @@ func buildWithoutDepot(ctx context.Context, st store.API, p *Pack, o Options) (*
 		b.rec = &b.all[i]
 	}
 	for name := range o.Crew {
-		return nil, fmt.Errorf("--crew %s=%s: the pack has no crew member %s", name, o.Crew[name], name)
+		return nil, fmt.Errorf("--crew %s=%s: the %s has no crew member %s", name, o.Crew[name], p.Noun(), name)
 	}
 	for name := range o.Groups {
-		return nil, fmt.Errorf("--group %s=%s: the pack has no group %s", name, o.Groups[name], name)
+		return nil, fmt.Errorf("--group %s=%s: the %s has no group %s", name, o.Groups[name], p.Noun(), name)
 	}
 	for _, step := range []func() error{
 		b.frameObject,
@@ -948,7 +949,7 @@ func (b *planner) chosen() ([]Flow, error) {
 			for i, f := range own {
 				names[i] = f.Name
 			}
-			return nil, fmt.Errorf("--flow %s: the pack has no such flow for a depot (it has: %s)", b.o.Flow, strings.Join(names, ", "))
+			return nil, fmt.Errorf("--flow %s: the %s has no such flow for a depot (it has: %s)", b.o.Flow, b.p.Noun(), strings.Join(names, ", "))
 		}
 		own[0], own[i] = own[i], own[0]
 	} else if i := slices.IndexFunc(own, func(f Flow) bool { return b.rec != nil && f.Name == b.rec.Flow }); i >= 0 {
@@ -970,15 +971,15 @@ func (b *planner) chosen() ([]Flow, error) {
 			for i, f := range own {
 				names[i] = f.Name
 			}
-			b.plan.Questions = append(b.plan.Questions, Question{ID: FlowQuestion, Object: "pack " + b.p.Name, Field: "flow",
-				Ask: fmt.Sprintf("which of the pack's flows does depot %s follow (--flow <name>)? It has: %s.", b.o.Depot, strings.Join(names, ", ")), Default: own[0].Name})
+			b.plan.Questions = append(b.plan.Questions, Question{ID: FlowQuestion, Object: b.p.Noun() + " " + b.p.Name, Field: "flow",
+				Ask: fmt.Sprintf("which of the %s's flows does depot %s follow (--flow <name>)? It has: %s.", b.p.Noun(), b.o.Depot, strings.Join(names, ", ")), Default: own[0].Name})
 		}
 	}
 	if len(own) > 0 {
 		b.plan.Flow = own[0].Name
 		out = append(out, own[0])
 		for _, f := range own[1:] {
-			b.plan.Notes = append(b.plan.Notes, fmt.Sprintf("flow %s of the pack is not imported: depot %s would follow %s (--flow %s picks this one)", f.Name, b.o.Depot, own[0].Name, f.Name))
+			b.plan.Notes = append(b.plan.Notes, fmt.Sprintf("flow %s of the %s is not imported: depot %s would follow %s (--flow %s picks this one)", f.Name, b.p.Noun(), b.o.Depot, own[0].Name, f.Name))
 		}
 	}
 	for _, f := range b.p.Flows {

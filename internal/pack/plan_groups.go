@@ -38,7 +38,7 @@ func (b *planner) groupName(g Group, have []store.Group) (name string, takes boo
 		case h == nil:
 			return "", false, fmt.Errorf("--group %s=%s: the yard has no group %s (it has, to take %s: %s)", g.Name, to, to, groupKind(g.runner()), or(strings.Join(fitting(g, have), ", "), "none"))
 		case !Fits(g, *h):
-			return "", false, fmt.Errorf("--group %s=%s: the pack's %s is %s, and %s is %s", g.Name, to, g.Name, groupKind(g.runner()), to, groupKind(h.Runner))
+			return "", false, fmt.Errorf("--group %s=%s: the line's %s is %s, and %s is %s", g.Name, to, g.Name, groupKind(g.runner()), to, groupKind(h.Runner))
 		}
 		return to, true, nil
 	}
@@ -84,7 +84,7 @@ func or(s, otherwise string) string {
 // for g and does not set on it.
 func (b *planner) taken(g Group, old store.Group) Object {
 	o := Object{Kind: "group", Name: old.Name, Action: Takes, Group: &old}
-	const why = ": the group is the yard's, and the pack's %s is not set on it"
+	const why = ": the group is the yard's, and the line's %s is not set on it"
 	switch {
 	case g.Agent != "":
 		if prompt, _ := old.Config["prompt"].(string); prompt != b.installed(g.Agent) {
@@ -214,7 +214,7 @@ func (b *planner) groups() error {
 		binds := g.BindsAs != "" && !slices.Contains(b.o.Bound, g.Name)
 		if _, told := b.o.Groups[g.Name]; !told && g.Run == "" && !binds {
 			if fit := fitting(g, have); len(fit) > 0 {
-				b.ask(&o, "group", fmt.Sprintf("which group of the yard takes the pack's %s (--group %s=<name>)? The yard has: %s.", g.Name, g.Name, strings.Join(fit, ", ")), "a new group "+name)
+				b.ask(&o, "group", fmt.Sprintf("which group of the yard takes the line's %s (--group %s=<name>)? The yard has: %s.", g.Name, g.Name, strings.Join(fit, ", ")), "a new group "+name)
 			}
 		}
 		switch {
@@ -316,7 +316,7 @@ func keptEnv(g Group, cmd string) []string {
 	if len(missing) == 0 {
 		return nil
 	}
-	return []string{fmt.Sprintf("cmd %s: the pack's env %s is set on a new group only", or(cmd, "(none)"), strings.Join(missing, " "))}
+	return []string{fmt.Sprintf("cmd %s: the line's env %s is set on a new group only", or(cmd, "(none)"), strings.Join(missing, " "))}
 }
 
 // shellLiteral reads a shell word only when it has a fixed literal value.

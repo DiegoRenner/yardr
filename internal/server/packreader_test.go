@@ -115,13 +115,13 @@ func TestPresetReaderFor(t *testing.T) {
 		t.Fatalf("google-slides append = %+v, %v", pr, err)
 	}
 	if _, err := read("google-mail", "nosuch"); err == nil ||
-		!strings.Contains(err.Error(), "pack google-mail has no preset nosuch") ||
+		!strings.Contains(err.Error(), "connector google-mail has no preset nosuch") ||
 		!strings.Contains(err.Error(), "yardr pack show google-mail") ||
 		!strings.Contains(err.Error(), "in a terminal") {
 		t.Fatalf("an unknown preset = %v", err)
 	}
 	if _, err := read("crm", "read"); err == nil ||
-		!strings.Contains(err.Error(), "source crm: no embedded pack declares it") ||
+		!strings.Contains(err.Error(), "source crm: no embedded connector declares it") ||
 		!strings.Contains(err.Error(), "in a terminal") {
 		t.Fatalf("a source no embedded pack declares = %v", err)
 	}

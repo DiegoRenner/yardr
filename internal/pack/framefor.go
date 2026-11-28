@@ -43,6 +43,15 @@ type ResolvedFrame struct {
 	// the depot's own active frame, "yard" for the yard's, "default" for the
 	// embedded one.
 	Chosen string `json:"chosen"`
+	// Noun names what the frame's pack is ("frame" or "line") for messages.
+	Noun string `json:"-"`
+}
+
+func (f ResolvedFrame) noun() string {
+	if f.Noun != "" {
+		return f.Noun
+	}
+	return "frame"
 }
 
 // FrameFor is frameFor for a depot ("" for a bead with no depot, and for
@@ -85,16 +94,16 @@ func frameFor(ctx context.Context, st store.API, home, depot string) (ResolvedFr
 	}
 	p, err := Load(sub, packs.Embedded)
 	if err != nil {
-		return ResolvedFrame{}, fmt.Errorf("the embedded default frame does not read as a pack, which is a mistake of yardr, not of the yard: %w", err)
+		return ResolvedFrame{}, fmt.Errorf("the embedded default frame does not read as a frame, which is a mistake of yardr, not of the yard: %w", err)
 	}
 	if p.Frame == nil {
-		return ResolvedFrame{}, fmt.Errorf("the embedded pack %s carries no frame, which is a mistake of yardr, not of the yard", packs.PageFrame)
+		return ResolvedFrame{}, fmt.Errorf("the embedded frame %s carries no frame, which is a mistake of yardr, not of the yard", packs.PageFrame)
 	}
 	text, err := fs.ReadFile(sub, p.Frame.File)
 	if err != nil {
 		return ResolvedFrame{}, err
 	}
-	return ResolvedFrame{Pack: p.Name, File: p.Frame.File, SHA256: sum(text), Bytes: text, Chosen: "default"}, nil
+	return ResolvedFrame{Pack: p.Name, File: p.Frame.File, SHA256: sum(text), Bytes: text, Chosen: "default", Noun: "frame"}, nil
 }
 
 // activeFrame is the record of scope (a depot, or "" for the yard) whose
@@ -121,21 +130,22 @@ func activeFrame(recs []store.PackImport, scope string) (store.PackImport, bool)
 // refuses a .. or a symlink leading out of it: a record naming another file
 // (a key, the yard's config) is refused, never read.
 func readInstalled(home string, rec store.PackImport) (ResolvedFrame, error) {
+	noun := RecordNoun(rec)
 	dir := config.At(home).Pack(rec.Pack)
 	rel, err := filepath.Rel(dir, rec.Frame)
 	if err != nil || filepath.Base(rec.Pack) != rec.Pack || !filepath.IsLocal(rec.Pack) || !filepath.IsLocal(rel) {
-		return ResolvedFrame{}, fmt.Errorf("the frame of pack %s, %s: not a file of the pack's installed directory %s", rec.Pack, rec.Frame, dir)
+		return ResolvedFrame{}, fmt.Errorf("the frame of %s %s, %s: not a file of its installed directory %s", noun, rec.Pack, rec.Frame, dir)
 	}
 	root, err := os.OpenRoot(dir)
 	if err != nil {
-		return ResolvedFrame{}, fmt.Errorf("the frame of pack %s, %s: %w", rec.Pack, rec.Frame, err)
+		return ResolvedFrame{}, fmt.Errorf("the frame of %s %s, %s: %w", noun, rec.Pack, rec.Frame, err)
 	}
 	defer root.Close()
 	text, err := root.ReadFile(rel)
 	if err != nil {
-		return ResolvedFrame{}, fmt.Errorf("the frame of pack %s, %s: %w", rec.Pack, rec.Frame, err)
+		return ResolvedFrame{}, fmt.Errorf("the frame of %s %s, %s: %w", noun, rec.Pack, rec.Frame, err)
 	}
-	return ResolvedFrame{Pack: rec.Pack, File: filepath.ToSlash(rel), Path: rec.Frame, SHA256: sum(text), Bytes: text}, nil
+	return ResolvedFrame{Pack: rec.Pack, File: filepath.ToSlash(rel), Path: rec.Frame, SHA256: sum(text), Bytes: text, Noun: noun}, nil
 }
 
 // FrameOnly reports whether the pack is a page frame and nothing beside

@@ -254,11 +254,12 @@ func Apply(ctx context.Context, st store.API, p *Plan, o ApplyOptions) (res *Res
 			// the operator approves, which the server carries out as the
 			// operator. Matched as text, since over the socket the
 			// refusal arrives as words alone.
-			run, ask := "pack apply "+p.Pack, "Apply pack "+p.Pack+"?"
+			noun := p.Noun()
+			run, ask := "pack apply "+p.Pack, "Apply "+noun+" "+p.Pack+"?"
 			if p.Depot != "" {
-				run, ask = run+" --depot "+p.Depot, "Apply pack "+p.Pack+" to depot "+p.Depot+"?"
+				run, ask = run+" --depot "+p.Depot, "Apply "+noun+" "+p.Pack+" to depot "+p.Depot+"?"
 			}
-			return res, fmt.Errorf("recording the import: %w (the import itself is done; only the operator records it, so applying again records nothing. Propose it as a run card for the operator to approve: yardr bead ask --new - with Q: %s, C: %s and R: %s on stdin, with the mappings that answer its plan)", err, ask, "the operator must approve the pack's import", run)
+			return res, fmt.Errorf("recording the import: %w (the import itself is done; only the operator records it, so applying again records nothing. Propose it as a run card for the operator to approve: yardr bead ask --new - with Q: %s, C: %s and R: %s on stdin, with the mappings that answer its plan)", err, ask, "the operator must approve the "+noun+"'s import", run)
 		}
 		return res, fmt.Errorf("recording the import: %w (the import itself is done; applying again records it)", err)
 	}
@@ -480,7 +481,7 @@ func check(p *Plan, o ApplyOptions) (*checked, error) {
 		problems = append(problems, fmt.Sprintf("the plan is for flow %s, not %s: make it again with that flow", p.Flow, v))
 	}
 	if len(o.Replace) > 0 && p.Kind == KindSource {
-		problems = append(problems, fmt.Sprintf("pack %s is of kind source: --replace sets the original's version of a differing file under a line's directory, and a pack of kind source has none", p.Pack))
+		problems = append(problems, fmt.Sprintf("connector %s: --replace sets the original's version of a differing file under a line's directory, and a connector has none", p.Pack))
 	} else {
 		problems = append(problems, p.replaceProblems(o.Replace)...)
 	}
@@ -520,7 +521,7 @@ func check(p *Plan, o ApplyOptions) (*checked, error) {
 			obj = replaced
 		}
 		if v := o.Answers["crew."+obj.Name+".crew"]; obj.Kind == "crew" && v != "" && v != obj.Name {
-			problems = append(problems, fmt.Sprintf("the plan gives the pack's %s to crew member %s, not %s: make it again with that crew member", obj.CrewMember.Pack, obj.Name, v))
+			problems = append(problems, fmt.Sprintf("the plan gives the %s's %s to crew member %s, not %s: make it again with that crew member", p.Noun(), obj.CrewMember.Pack, obj.Name, v))
 		}
 		if v := o.Answers["group."+obj.Name+".group"]; obj.Kind == "group" && v != "" && v != obj.Name {
 			problems = append(problems, fmt.Sprintf("the plan makes the new group %s, and %s does not take it: make it again with that group", obj.Name, v))
@@ -542,7 +543,7 @@ func check(p *Plan, o ApplyOptions) (*checked, error) {
 			ck.files[obj.File.To] = text
 		case obj.Kind == "source" && obj.Source != nil && len(obj.Source.Commands) > 0:
 			if p.src == nil {
-				problems = append(problems, "the plan no longer has its pack: make it again")
+				problems = append(problems, "the plan no longer has its "+p.Noun()+": make it again")
 				break
 			}
 			// A program once, whichever commands name it: the bytes that
@@ -598,7 +599,7 @@ func (p *Plan) read(op *FileOp) ([]byte, error) {
 	if IsURL(p.Dir) {
 		var ok bool
 		if rel, ok = strings.CutPrefix(op.From, strings.TrimSuffix(p.Dir, "/")+"/"); !ok {
-			return nil, fmt.Errorf("%s: it is not under the pack's URL %s: make the plan again", op.From, p.Dir)
+			return nil, fmt.Errorf("%s: it is not under the %s's URL %s: make the plan again", op.From, p.Noun(), p.Dir)
 		}
 	} else {
 		var err error
@@ -608,7 +609,7 @@ func (p *Plan) read(op *FileOp) ([]byte, error) {
 		rel = filepath.ToSlash(rel)
 	}
 	if p.src == nil {
-		return nil, fmt.Errorf("%s: the plan no longer has its pack: make it again", op.From)
+		return nil, fmt.Errorf("%s: the plan no longer has its %s: make it again", op.From, p.Noun())
 	}
 	return fs.ReadFile(p.src, rel)
 }

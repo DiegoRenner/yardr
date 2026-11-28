@@ -558,33 +558,33 @@ func TestStrictness(t *testing.T) {
 		{name: "missing role", files: map[string]string{"roles/builder.md": ""}, key: "groups.builders.agent", msg: "role roles/builder.md is missing", line: 10},
 		{name: "missing crew member role", old: "  yardmaster:\n", new: "  yardmaster:\n    role: roles/yardmaster.md\n", files: map[string]string{"roles/yardmaster.md": ""}, key: "crew.yardmaster.role", msg: "role roles/yardmaster.md is missing", line: 15},
 		{name: "missing section", old: "  yardmaster:\n", new: "  yardmaster:\n    section: sections/yardmaster.md\n", key: "crew.yardmaster.section", msg: "section sections/yardmaster.md is missing", line: 15},
-		{name: "section is absolute", old: "  yardmaster:\n", new: "  yardmaster:\n    section: /etc/passwd\n", key: "crew.yardmaster.section", msg: "relative to its directory, not absolute", line: 15},
-		{name: "section leaves the pack", old: "  yardmaster:\n", new: "  yardmaster:\n    section: ../yardmaster.md\n", key: "crew.yardmaster.section", msg: "leaves the pack's directory", line: 15},
+		{name: "section is absolute", old: "  yardmaster:\n", new: "  yardmaster:\n    section: /etc/passwd\n", key: "crew.yardmaster.section", msg: "paths are relative to the directory, not absolute", line: 15},
+		{name: "section leaves the pack", old: "  yardmaster:\n", new: "  yardmaster:\n    section: ../yardmaster.md\n", key: "crew.yardmaster.section", msg: "leaves the directory", line: 15},
 		{name: "missing script", files: map[string]string{"scripts/land": ""}, key: "groups.assembly.run", msg: "script scripts/land is missing", line: 11},
-		{name: "absolute path", old: "agent: roles/builder.md", new: "agent: /etc/passwd", key: "groups.builders.agent", msg: "relative to its directory, not absolute", line: 10},
-		{name: "path leaving the pack", old: "agent: roles/builder.md", new: "agent: roles/../../builder.md", key: "groups.builders.agent", msg: "leaves the pack's directory", line: 10},
+		{name: "absolute path", old: "agent: roles/builder.md", new: "agent: /etc/passwd", key: "groups.builders.agent", msg: "paths are relative to the directory, not absolute", line: 10},
+		{name: "path leaving the pack", old: "agent: roles/builder.md", new: "agent: roles/../../builder.md", key: "groups.builders.agent", msg: "leaves the directory", line: 10},
 		{name: "missing stage file", old: "review: { group: assembly,", new: "review: { group: assembly, file: flows/review.md,", key: "flows.default.stages.review.file", msg: "stage file flows/review.md is missing", line: 6},
 		{name: "empty stage file", old: "review: { group: assembly,", new: "review: { group: assembly, file: flows/review.md,", files: map[string]string{"flows/review.md": " \n"}, key: "flows.default.stages.review.file", msg: "stage file flows/review.md is empty", line: 6},
-		{name: "stage file outside the pack", old: "review: { group: assembly,", new: "review: { group: assembly, file: ../review.md,", key: "flows.default.stages.review.file", msg: "leaves the pack's directory", line: 6},
+		{name: "stage file outside the pack", old: "review: { group: assembly,", new: "review: { group: assembly, file: ../review.md,", key: "flows.default.stages.review.file", msg: "leaves the directory", line: 6},
 		{name: "stage file of an end stage", old: "merged: { end: true }", new: "merged: { end: true, file: roles/yardmaster.md }", key: "flows.default.stages.merged", msg: "so it has no file", line: 8},
-		{name: "stage no flow has", old: "stages: [decide]", new: "stages: [triage]", key: "crew.yardmaster.hears.stages", msg: "no flow of this pack has a stage triage", line: 18},
+		{name: "stage no flow has", old: "stages: [decide]", new: "stages: [triage]", key: "crew.yardmaster.hears.stages", msg: "no flow of this line has a stage triage", line: 18},
 		{name: "unknown scope", old: "linear: involved", new: "linear: everything", key: "crew.yardmaster.subscribe.linear", msg: "one of involved, mentions, all", line: 21},
 		{name: "a source no thread can be opened in", old: "  yardmaster:\n", new: "  yardmaster:\n    open_threads: [github, token]\n", key: "crew.yardmaster.open_threads", msg: "yardr cannot open threads in token (it can in none of the yard's sources)", line: 15},
 		{name: "open_threads is a list", old: "  yardmaster:\n", new: "  yardmaster:\n    open_threads: linear\n", key: "crew.yardmaster.open_threads", msg: "want a list", line: 15},
 		{name: "key given twice", old: "groups:\n", new: "groups:\n  people: { people: true }\n", key: "groups.people", msg: "given twice", line: 13},
-		{name: "no name", old: "name: small\n", new: "", key: "name", msg: "missing", line: 1},
-		{name: "kind of no depot", old: "name: small\n", new: "name: small\nkind: svn\n", key: "kind", msg: `kind "svn": a pack is for a depot of kind git or dir`, line: 2},
+		{name: "no name", old: "name: small\n", new: "", key: "name", msg: "missing: name this entry", line: 1},
+		{name: "kind of no depot", old: "name: small\n", new: "name: small\nkind: svn\n", key: "kind", msg: `kind "svn": a line is for a depot of kind git or dir`, line: 2},
 		{name: "kind is a string", old: "name: small\n", new: "name: small\nkind: [git, dir]\n", key: "kind", msg: "want a string", line: 2},
 		// api names the pack API the pack is written for. One above what
 		// this yardr reads is the pack's one mistake, wherever the key
 		// stands and whatever else is wrong with the pack: the rest would
 		// be this yardr's mistakes, not the pack's.
-		{name: "api above what this yardr reads", old: "name: small\n", new: "name: small\napi: 10\n", key: "api", msg: "this pack is written for pack API 10, and this yardr reads up to 9: upgrade yardr (yardr upgrade)", line: 2},
-		{name: "api far above", old: "name: small\n", new: "name: small\napi: 1000\n", key: "api", msg: "this pack is written for pack API 1000, and this yardr reads up to 9", line: 2},
+		{name: "api above what this yardr reads", old: "name: small\n", new: "name: small\napi: 10\n", key: "api", msg: "this file is written for pack API 10, and this yardr reads up to 9: upgrade yardr (yardr upgrade)", line: 2},
+		{name: "api far above", old: "name: small\n", new: "name: small\napi: 1000\n", key: "api", msg: "this file is written for pack API 1000, and this yardr reads up to 9", line: 2},
 		{name: "api above, beside a key this yardr lacks", old: "name: small\n", new: "name: small\napi: 10\nmodel: opus\n", key: "api", msg: "upgrade yardr", line: 2},
 		{name: "api above, beside a file that is missing", old: "name: small\n", new: "name: small\napi: 10\n", files: map[string]string{"roles/builder.md": ""}, key: "api", msg: "upgrade yardr", line: 2},
-		{name: "api above, last in the file and beside a scope that is wrong", old: "      linear: involved\n", new: "      linear: everything\napi: 10\n", key: "api", msg: "this pack is written for pack API 10", line: 22},
-		{name: "api of none", old: "name: small\n", new: "name: small\napi: 0\n", key: "api", msg: "want a whole number, 1 or more (the pack API this pack is written for, docs/pack-api.md), got int 0", line: 2},
+		{name: "api above, last in the file and beside a scope that is wrong", old: "      linear: involved\n", new: "      linear: everything\napi: 10\n", key: "api", msg: "this file is written for pack API 10", line: 22},
+		{name: "api of none", old: "name: small\n", new: "name: small\napi: 0\n", key: "api", msg: "want a whole number, 1 or more (the pack API this file is written for, docs/pack-api.md), got int 0", line: 2},
 		{name: "api below zero", old: "name: small\n", new: "name: small\napi: -1\n", key: "api", msg: "got int -1", line: 2},
 		{name: "api is a string", old: "name: small\n", new: "name: small\napi: \"1\"\n", key: "api", msg: `got "1"`, line: 2},
 		{name: "api is a fraction", old: "name: small\n", new: "name: small\napi: 1.5\n", key: "api", msg: "got float 1.5", line: 2},
@@ -595,8 +595,8 @@ func TestStrictness(t *testing.T) {
 		// only a frame has to meet. Every way it can break the title contract
 		// is a row of TestFrameRefusalsNameFileLineAndKey.
 		{name: "frame is missing", old: "name: small\n", new: framed("frames/page.html"), key: "frame", msg: "frame frames/page.html is missing (looked for", line: 3},
-		{name: "frame is absolute", old: "name: small\n", new: framed("/etc/passwd"), key: "frame", msg: "frame /etc/passwd: a pack's paths are relative to its directory, not absolute", line: 3},
-		{name: "frame leaves the pack", old: "name: small\n", new: framed("../page.html"), key: "frame", msg: "frame ../page.html leaves the pack's directory", line: 3},
+		{name: "frame is absolute", old: "name: small\n", new: framed("/etc/passwd"), key: "frame", msg: "frame /etc/passwd: paths are relative to the directory, not absolute", line: 3},
+		{name: "frame leaves the pack", old: "name: small\n", new: framed("../page.html"), key: "frame", msg: "frame ../page.html leaves the directory", line: 3},
 		{name: "frame is no regular file", old: "name: small\n", new: framed("frames/page.html"), files: map[string]string{"frames/page.html/inner": "x"}, key: "frame", msg: "frame frames/page.html is not a regular file", line: 3},
 		{name: "frame is empty", old: "name: small\n", new: framed("frames/page.html"), files: map[string]string{"frames/page.html": " \n"}, key: "frame", msg: "frame frames/page.html is empty", line: 3},
 		{name: "frame is over 256 KiB", old: "name: small\n", new: framed("frames/page.html"), files: map[string]string{"frames/page.html": strings.Repeat("x", 256<<10+1)}, key: "frame", msg: "frame frames/page.html holds 262145 bytes: at most 262144", line: 3},
@@ -607,8 +607,8 @@ func TestStrictness(t *testing.T) {
 		{name: "frame is the setup notes", old: "name: small\n", new: "name: small\napi: 4\nsetup: frames/page.html\nframe: frames/page.html\n", files: map[string]string{"frames/page.html": pageFrame}, key: "frame", msg: "frame frames/page.html is also the setup notes", line: 4},
 		// author and id (API 5): the pack's own words, held to their form
 		// alone, each mistake named at its key.
-		{name: "author is empty", old: "name: small\n", new: "name: small\napi: 5\nauthor: \"\"\n", key: "author", msg: "empty: name who published the pack", line: 3},
-		{name: "author is only spaces", old: "name: small\n", new: "name: small\napi: 5\nauthor: \"   \"\n", key: "author", msg: "empty: name who published the pack", line: 3},
+		{name: "author is empty", old: "name: small\n", new: "name: small\napi: 5\nauthor: \"\"\n", key: "author", msg: "empty: name who published it", line: 3},
+		{name: "author is only spaces", old: "name: small\n", new: "name: small\napi: 5\nauthor: \"   \"\n", key: "author", msg: "empty: name who published it", line: 3},
 		{name: "author is nothing", old: "name: small\n", new: "name: small\napi: 5\nauthor:\n", key: "author", msg: "want a string, got nothing", line: 3},
 		{name: "author is a list", old: "name: small\n", new: "name: small\napi: 5\nauthor: [ada, hal]\n", key: "author", msg: "want a string, got a list", line: 3},
 		{name: "author holds a line break", old: "name: small\n", new: "name: small\napi: 5\nauthor: \"Ada\\nLovelace\"\n", key: "author", msg: "the author holds U+000A, which is not printable", line: 3},
@@ -895,7 +895,7 @@ func TestRoleMustBeARegularFile(t *testing.T) {
 }
 
 func TestNoPackFile(t *testing.T) {
-	if _, err := pack.LoadDir(t.TempDir()); err == nil || !strings.Contains(err.Error(), "a pack is a directory with a pack.yaml") {
+	if _, err := pack.LoadDir(t.TempDir()); err == nil || !strings.Contains(err.Error(), "a directory must contain pack.yaml") {
 		t.Fatalf("Load = %v", err)
 	}
 }
@@ -1117,9 +1117,9 @@ func TestUnknownPlaceholderIsRefused(t *testing.T) {
 		t.Fatalf("Load = %v, want three errors", err)
 	}
 	for i, want := range []pack.Error{
-		{File: filepath.Join(dir, "roles", "builder.md"), Line: 2, Msg: "placeholder {{lead}}: an import fills {{operator}}, {{yardmaster}} (the operator and the pack's crew) and nothing else"},
-		{File: filepath.Join(dir, "roles", "builder.md"), Line: 2, Msg: "placeholder {{ operator }}: an import fills {{operator}}, {{yardmaster}} (the operator and the pack's crew) and nothing else"},
-		{File: filepath.Join(dir, "flows", "new.md"), Line: 3, Msg: "placeholder {{boss}}: an import fills {{operator}}, {{yardmaster}} (the operator and the pack's crew) and nothing else"},
+		{File: filepath.Join(dir, "roles", "builder.md"), Line: 2, Msg: "placeholder {{lead}}: an import fills {{operator}}, {{yardmaster}} (the operator and the line's crew) and nothing else"},
+		{File: filepath.Join(dir, "roles", "builder.md"), Line: 2, Msg: "placeholder {{ operator }}: an import fills {{operator}}, {{yardmaster}} (the operator and the line's crew) and nothing else"},
+		{File: filepath.Join(dir, "flows", "new.md"), Line: 3, Msg: "placeholder {{boss}}: an import fills {{operator}}, {{yardmaster}} (the operator and the line's crew) and nothing else"},
 	} {
 		if errs[i] != want {
 			t.Errorf("error %d = %+v\nwant      %+v", i, errs[i], want)

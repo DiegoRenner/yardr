@@ -182,7 +182,7 @@ func (p *Plan) delegatedBefore(ctx context.Context, st store.API, obj *Object, c
 		}
 		text := ck.files[obj.File.To]
 		if had && !utf8.Valid(old) || !utf8.Valid(text) {
-			return "", "", false, fmt.Errorf("pack %s: file %s is not text, so a delegated record cannot hold what stood: this pack is the operator's to type in a terminal", p.Pack, obj.Name)
+			return "", "", false, fmt.Errorf("%s %s: file %s is not text, so a delegated record cannot hold what stood: this %s is the operator's to type in a terminal", p.Noun(), p.Pack, obj.Name, p.Noun())
 		}
 		return store.Unified(string(old), string(text)), string(old), had, nil
 	case "group":

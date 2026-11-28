@@ -46,7 +46,7 @@ func printPlanNeeds(w io.Writer, p *pack.Plan) {
 // printPackNeeds prints the needs declared in pack.yaml for pack show,
 // without running any check commands.
 func printPackNeeds(w io.Writer, p *pack.Pack) {
-	fmt.Fprintf(w, "needs of pack %s:\n", p.Name)
+	fmt.Fprintf(w, "needs of %s %s:\n", p.Noun(), p.Name)
 	for _, n := range p.Needs {
 		if n.Kind() == pack.LineNeedConnector {
 			fmt.Fprintf(w, "  connector: %s\n", n.Connector)

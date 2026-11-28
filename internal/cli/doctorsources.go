@@ -209,7 +209,7 @@ func missingProgramNotes(ctx context.Context, st store.API, srcs []store.Source,
 	if err != nil {
 		return nil
 	}
-	bySource := map[string]string{}
+	bySource := map[string]struct{ name, noun string }{}
 	for _, rec := range recs {
 		var p *pack.Pack
 		switch {
@@ -231,7 +231,7 @@ func missingProgramNotes(ctx context.Context, st store.API, srcs []store.Source,
 			continue
 		}
 		for _, d := range p.Declared {
-			bySource[d.Name] = rec.Pack
+			bySource[d.Name] = struct{ name, noun string }{rec.Pack, p.Noun()}
 		}
 	}
 	var notes []string
@@ -242,13 +242,13 @@ func missingProgramNotes(ctx context.Context, st store.API, srcs []store.Source,
 			continue
 		}
 		for _, n := range d.MissingNeeds() {
-			if packName := bySource[d.Name]; packName != "" {
-				key := packName + "\x00" + n.Program
+			if info := bySource[d.Name]; info.name != "" {
+				key := info.name + "\x00" + n.Program
 				if seenPack[key] {
 					continue
 				}
 				seenPack[key] = true
-				notes = append(notes, fmt.Sprintf("pack %s: %s is not on this machine: %s pack install %s installs it", packName, n.Program, yardr, packName))
+				notes = append(notes, fmt.Sprintf("%s %s: %s is not on this machine: %s pack install %s installs it", info.noun, info.name, n.Program, yardr, info.name))
 			} else {
 				notes = append(notes, fmt.Sprintf("source %s: %s is not on this machine", d.Name, n.Program))
 			}

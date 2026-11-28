@@ -45,7 +45,7 @@ func TestPackExport(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"pack team, kind git, written to " + dir + " from depot web\n",
+		"line team, kind git, written to " + dir + " from depot web\n",
 		"flows\n  default          8 stages, from starter.default\n  train            type train, 10 stages, from starter.train\n",
 		"  builders         agent   roles/builders.md  (the yard's web-builders)\n",
 		"  assembly         script  scripts/assembly  (the yard's web-assembly)\n",
@@ -54,10 +54,10 @@ func TestPackExport(t *testing.T) {
 		"  pack.yaml\n",
 		"{{operator}} stands where the yard's files said " + defaultOperator() + ";",
 		"left out\n",
-		"  group web-builders: args, kind, model: not in the pack; an import asks for the agent, its model and its arguments",
-		": names crew member boss: the name stands in the file as plain text, and the pack brings no crew member of that name\n",
+		"  group web-builders: args, kind, model: not in the line; an import asks for the agent, its model and its arguments",
+		": names crew member boss: the name stands in the file as plain text, and the line brings no crew member of that name\n",
 		"never written: beads, notes, mail, settings,",
-		"checked: " + dir + " reads back as a pack",
+		"checked: " + dir + " reads back as a line",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the output lacks %q", want)
@@ -71,7 +71,7 @@ func TestPackExport(t *testing.T) {
 		t.Fatalf("the exported pack = %+v, %v", p, err)
 	}
 	// What was written is a pack the yard can check as any other.
-	if out, err := run(t, a.packCmd(), "check", dir, "--depot", "web"); err != nil || !strings.Contains(out, "pack team (") {
+	if out, err := run(t, a.packCmd(), "check", dir, "--depot", "web"); err != nil || !strings.Contains(out, "line team (") {
 		t.Fatalf("pack check of the export: %v\n%s", err, out)
 	}
 

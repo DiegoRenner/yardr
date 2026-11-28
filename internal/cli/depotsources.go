@@ -67,7 +67,7 @@ type depotSource struct {
 func (a *app) depotSourcesCmd() *cobra.Command {
 	return &cobra.Command{
 		Use:   "sources <depot>",
-		Short: "Show where each flow, stage file, role and rules of a depot comes from: its repository, a pack or the yard",
+		Short: "Show where each flow, stage file, role and rules of a depot comes from: its repository, a line or the yard",
 		Long: `Show, one line per object, where each flow, stage file, role and rules of a
 depot comes from, and which file of the depot's repository it shadows:
 
@@ -75,14 +75,14 @@ depot comes from, and which file of the depot's repository it shadows:
          then one per type (type/<type>), as yardr flow show <depot> resolves them
   stage  each non-terminal stage of those flows: its stage file
   role   the prompt of each agent group a route of the depot leads to, and of
-         each crew member a pack imported into the depot names
+         each crew member a line imported into the depot names
   rules  the depot's own standing working rules, appended to every agent brief
          after the role, or none where the depot keeps no file
 
 The source is one of: depot (` + store.RepoFlowDir + `, .yardr/roles, .yardr/depot.md on the base
-branch, with the commit read), pack <name> (the pack's flow in the store, a
-stage file of that flow or the pack's installed role, under the yard's home),
-store (a named flow no pack of the depot brought), home (a file under the
+branch, with the commit read), pack <name> (the line's flow in the store, a
+stage file of that flow or the line's installed role, under the yard's home),
+store (a named flow no line of the depot brought), home (a file under the
 yard's home), file (any other path) and none.
 
 "shadows <file>" names a file of the depot's repository that nothing reads
@@ -96,7 +96,7 @@ now. The yard keeps no record of what a copy was made from, so it does not say
 whether the copy was edited or the repository changed since.
 
 This view changes nothing. yardr depot source switches one flow or role
-between the depot's and the pack's; yardr depot flow points the depot at any flow,
+between the depot's and the line's; yardr depot flow points the depot at any flow,
 and yardr pack apply --depot-roles or --pack-roles chooses the default role for
 new groups.
 Rules are not switched: writing the file adopts it, deleting it removes it.`,
@@ -303,7 +303,7 @@ func (b *sourcer) packFlows() []string {
 			continue
 		}
 		if _, err := b.st.GetFlow(b.ctx, pack.FlowName(p.Pack, p.Flow)); err == nil {
-			out = append(out, fmt.Sprintf("pack %s has flow %s", p.Pack, pack.FlowName(p.Pack, p.Flow)))
+			out = append(out, fmt.Sprintf("%s %s has flow %s", pack.RecordNoun(p), p.Pack, pack.FlowName(p.Pack, p.Flow)))
 		}
 	}
 	return out
@@ -540,7 +540,7 @@ func (b *sourcer) role(l *depotSource, src runner.PromptSource) {
 		l.Source = sourceDepot
 		for _, p := range b.packs {
 			if _, err := os.Stat(filepath.Join(config.At(b.home).PackRoles(p.Pack), name)); err == nil {
-				l.Available = append(l.Available, fmt.Sprintf("pack %s has a copy", p.Pack))
+				l.Available = append(l.Available, fmt.Sprintf("%s %s has a copy", pack.RecordNoun(p), p.Pack))
 			}
 		}
 	}

@@ -75,14 +75,14 @@ func TestDepotInitPack(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	const guess = "go vet ./... && go test ./..."
-	for _, want := range []string{"pack starter (", "  create           web-builders\n", "\napplied pack starter to depot web: 39 created, 0 changed, 0 unchanged\n",
+	for _, want := range []string{"line starter (", "  create           web-builders\n", "\napplied line starter to depot web: 39 created, 0 changed, 0 unchanged\n",
 		"\ntest: depot web is tested with " + guess + " (a guess from " + repo + ": check it with yardr depot show web)\n",
 		"To change it:\n  yardr depot add web " + repo + " --base main --test '<command>'\n"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q:\n%s", want, out)
 		}
 	}
-	if strings.Index(out, "\ntest: ") < strings.Index(out, "\napplied pack") {
+	if strings.Index(out, "\ntest: ") < strings.Index(out, "\napplied line") {
 		t.Errorf("the test command is reported before the import:\n%s", out)
 	}
 	// The checkout holds nothing of yardr's, and the depot is as it was but
@@ -137,7 +137,7 @@ func TestDepotInitPack(t *testing.T) {
 	}
 	yard := yardOf(t, a)
 	out, err = run(t, a.depotCmd(), "init", "web", "--pack", "starter")
-	if err != nil || !strings.Contains(out, "pack starter is already applied to depot web: nothing changed\n") ||
+	if err != nil || !strings.Contains(out, "line starter is already applied to depot web: nothing changed\n") ||
 		!strings.Contains(out, "\ntest: depot web already has a test command, kept: make test\n") || strings.Contains(out, "To change it") {
 		t.Fatalf("second run: %v\n%s", err, out)
 	}
@@ -320,9 +320,9 @@ func TestDepotInitPackRefusals(t *testing.T) {
 		{[]string{"init", "web", "--bind", "builders=claude"}, "check failed"},
 		{[]string{"init", "web", "--yes", "--operator", "Jo"}, "unknown flag: --operator"},
 		{[]string{"init", "notes"}, "check failed"},
-		{[]string{"init", "web", "--pack", "nosuch", "--yes"}, `no pack named "nosuch"`},
+		{[]string{"init", "web", "--pack", "nosuch", "--yes"}, `no entry named "nosuch"`},
 		// --sha256, as pack apply takes it: before anything is asked.
-		{[]string{"init", "web", "--pack", "starter", "--yes", "--sha256", strings.Repeat("0", 64)}, "pack starter is not the one pinned"},
+		{[]string{"init", "web", "--pack", "starter", "--yes", "--sha256", strings.Repeat("0", 64)}, "line starter is not the one pinned"},
 		{[]string{"init", "web", "--pack", "starter", "--yes", "--sha256", "sha256:abc"}, `for "--sha256" flag: not a digest`},
 	} {
 		out, err := run(t, a.depotCmd(), tc.args...)
@@ -372,7 +372,7 @@ func TestDepotInitSaysUnusedSourcesOnceAsOptional(t *testing.T) {
 	for _, source := range []string{"linear", "github"} {
 		var lines []string
 		for _, line := range strings.Split(out, "\n") {
-			if strings.Contains(line, source) && !strings.Contains(line, "the pack asks for") {
+			if strings.Contains(line, source) && !strings.Contains(line, "the line asks for") {
 				lines = append(lines, line)
 			}
 		}
@@ -380,7 +380,7 @@ func TestDepotInitSaysUnusedSourcesOnceAsOptional(t *testing.T) {
 			t.Errorf("%s is said in %d lines, want one optional line: %q\n%s", source, len(lines), lines, out)
 		}
 	}
-	if !strings.Contains(out, "  the pack asks for linear\n") {
+	if !strings.Contains(out, "  the line asks for linear\n") {
 		t.Errorf("the pack's ask is gone:\n%s", out)
 	}
 }

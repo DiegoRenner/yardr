@@ -34,7 +34,7 @@ func addPresets(t *testing.T, dir string) {
 	}
 }
 
-const presetShowText = `presets of pack acme-pack (the pack's suggested grants, granted by the operator):
+const presetShowText = `presets of connector acme-pack (the connector's suggested grants, granted by the operator):
   1. read: Read-only words
      acme: read
   2. everything
@@ -94,7 +94,7 @@ func TestPackShowPresetsWithoutNotes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	if want := "pack acme-pack carries no setup notes\n\n" + presetShowText; out != want {
+	if want := "connector acme-pack carries no setup notes\n\n" + presetShowText; out != want {
 		t.Fatalf("show prints:\n%s", out)
 	}
 }
@@ -118,7 +118,7 @@ func TestPackCheckReportsPresetMistakes(t *testing.T) {
 		t.Fatalf("err = %v (exit %d), want exit 1", err, exitCode(err))
 	}
 	for _, want := range []string{
-		file + ":9: presets.read.grants.other: the pack declares no source other (it declares: acme)",
+		file + ":9: presets.read.grants.other: the connector declares no source other (it declares: acme)",
 		file + ":10: presets.read.grants.acme: acme.yaml declares no call missing (it has: ping)",
 	} {
 		if !strings.Contains(err.Error(), want) {

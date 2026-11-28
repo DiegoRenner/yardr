@@ -42,19 +42,19 @@ func TestRepositoryPackNamesOnlyItsOrigin(t *testing.T) {
 	}{
 		{"with its slash", origin + "webdesign/", ""},
 		{"without its slash", origin + "webdesign", ""},
-		{"another host", "https://evil.example.com/yardr-packs/main/webdesign/", "is not in the packs repository"},
-		{"a host it is a prefix of", "https://repo.example.com.evil.example/yardr-packs/main/webdesign/", "is not in the packs repository"},
-		{"user information", "https://repo.example.com@evil.example/yardr-packs/main/webdesign/", "is not in the packs repository"},
-		{"plain http", "http://repo.example.com/yardr-packs/main/webdesign/", "is not in the packs repository"},
-		{"another ref", "https://repo.example.com/yardr-packs/0123456789abcdef0123456789abcdef01234567/webdesign/", "is not in the packs repository"},
-		{"a sub-path", origin + "webdesign/roles/", "want one pack's name"},
-		{"the repository itself", origin, "want one pack's name"},
-		{"a dot-dot", origin + "../webdesign/", "want one pack's name"},
-		{"an escaped slash", origin + "web%2Fdesign/", "want one pack's name"},
-		{"a query", origin + "webdesign/?ref=other", "want one pack's name"},
-		{"a fragment", origin + "webdesign/#roles", "want one pack's name"},
-		{"a bare name", "webdesign", "is not in the packs repository"},
-		{"a directory", "./webdesign", "is not in the packs repository"},
+		{"another host", "https://evil.example.com/yardr-packs/main/webdesign/", "is not in the yardr-packs repository"},
+		{"a host it is a prefix of", "https://repo.example.com.evil.example/yardr-packs/main/webdesign/", "is not in the yardr-packs repository"},
+		{"user information", "https://repo.example.com@evil.example/yardr-packs/main/webdesign/", "is not in the yardr-packs repository"},
+		{"plain http", "http://repo.example.com/yardr-packs/main/webdesign/", "is not in the yardr-packs repository"},
+		{"another ref", "https://repo.example.com/yardr-packs/0123456789abcdef0123456789abcdef01234567/webdesign/", "is not in the yardr-packs repository"},
+		{"a sub-path", origin + "webdesign/roles/", "want one name and a slash"},
+		{"the repository itself", origin, "want one name and a slash"},
+		{"a dot-dot", origin + "../webdesign/", "want one name and a slash"},
+		{"an escaped slash", origin + "web%2Fdesign/", "want one name and a slash"},
+		{"a query", origin + "webdesign/?ref=other", "want one name and a slash"},
+		{"a fragment", origin + "webdesign/#roles", "want one name and a slash"},
+		{"a bare name", "webdesign", "is not in the yardr-packs repository"},
+		{"a directory", "./webdesign", "is not in the yardr-packs repository"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			name, url, err := pack.RepositoryPack(origin, tc.from)
@@ -88,7 +88,7 @@ func TestLoadRepositoryHoldsThePin(t *testing.T) {
 		t.Fatalf("LoadRepository = %+v, %v; want starter read from %s", p, err, from)
 	}
 	for _, tc := range []struct{ name, digest, want string }{
-		{"no pin", "", "applied pinned"},
+		{"no pin", "", "entry from the repository is applied only with a digest pin"},
 		{"another digest", strings.Repeat("a", 64), "is not the one pinned"},
 		{"no digest at all", "xyz", "not a digest"},
 	} {

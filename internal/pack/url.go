@@ -53,9 +53,9 @@ func packRedirect(req *http.Request, via []*http.Request) error {
 	case len(via) >= maxRedirects:
 		return fmt.Errorf("stopped after %d redirects", maxRedirects)
 	case !strings.EqualFold(req.URL.Host, via[0].URL.Host):
-		return fmt.Errorf("redirected to %s, which is not the host the pack is served from: give the URL the pack is at", req.URL.Host)
+		return fmt.Errorf("redirected to %s, which is not the host it is served from: give the URL it is at", req.URL.Host)
 	case via[len(via)-1].URL.Scheme == "https" && req.URL.Scheme != "https":
-		return fmt.Errorf("redirected from https to plain %s: a pack is fetched over https", req.URL.Scheme)
+		return fmt.Errorf("redirected from https to plain %s: it is fetched over https", req.URL.Scheme)
 	}
 	return nil
 }
@@ -69,9 +69,9 @@ func checkFetch(u *url.URL) error {
 	case u.Scheme == "https" || (u.Scheme == "http" && source.LoopbackHost(u.Hostname())):
 		return nil
 	case u.Scheme == "http":
-		return fmt.Errorf("plain http to %s, which is not this machine: a pack is fetched over https, and plain http is for a stand-in on this machine alone", u.Hostname())
+		return fmt.Errorf("plain http to %s, which is not this machine: it is fetched over https, and plain http is for a stand-in on this machine alone", u.Hostname())
 	}
-	return fmt.Errorf("%q is not a scheme a pack is fetched by: want https://", u.Scheme)
+	return fmt.Errorf("%q is not a scheme it is fetched by: want https://", u.Scheme)
 }
 
 // Header is the line of a pack auth file, split into its field and value:
@@ -177,7 +177,7 @@ func (f *urlFS) Open(name string) (fs.File, error) {
 			return nil, fmt.Errorf("GET %s: %w", u, err)
 		}
 		if len(data) > MaxURLFile {
-			return nil, fmt.Errorf("GET %s: more than %d bytes: a file of a pack is not that big", u, MaxURLFile)
+			return nil, fmt.Errorf("GET %s: more than %d bytes: a file here is not that big", u, MaxURLFile)
 		}
 		return &urlFile{info: urlFileInfo{name: path.Base(name), size: int64(len(data))}, data: data}, nil
 	case http.StatusNotFound:

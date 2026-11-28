@@ -1418,7 +1418,7 @@ func (a *app) primeCrew(w io.Writer, ctx context.Context, st store.API, name, us
 	}
 	notes := ""
 	for _, packName := range setup {
-		notes += fmt.Sprintf("- A setup starts with the pack's notes, its author's words on what it takes: yardr pack show %s\n", packName)
+		notes += fmt.Sprintf("- A setup starts with its notes, its author's words on what it takes: yardr pack show %s\n", packName)
 	}
 	return a.out(w, v, func(w io.Writer) {
 		fmt.Fprintf(w, "# yardr crew member: %s\n\n", name)

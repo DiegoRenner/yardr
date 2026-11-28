@@ -49,7 +49,7 @@ Every page ends in a command that exists, and shows its command line before
 it runs:
 
   a depot                 the repository and its base branch: yardr depot add
-  the depot's way of    yardr depot init, with the yard's default pack (the
+  the depot's way of    yardr depot init, with the yard's default line (the
   working               default_pack setting, else the one yardr carries
                         for the depot's kind: starter, or dir for a dir
                         depot): one import for the flow, the groups that
@@ -525,7 +525,7 @@ func (g *guide) packPage(ctx context.Context, step setupStep) (bool, error) {
 	if set {
 		whose = "the yard's " + defaultPackSetting + " setting"
 	}
-	fmt.Fprintf(g.w, "This sets depot %s up from the pack %s, %s: its groups, the routes that send each\n"+
+	fmt.Fprintf(g.w, "This sets depot %s up from the line %s, %s: its groups, the routes that send each\n"+
 		"stage to its group, and the flow with its stage files, in one import. The plan below names each.\n"+
 		"It asks for the agent, model and permissions of each group of agents and for who is in each group\n"+
 		"of people, and writes nothing before a yes at its last question.\n", depot.Name, pack, whose)
@@ -533,7 +533,7 @@ func (g *guide) packPage(ctx context.Context, step setupStep) (bool, error) {
 		// The pack's assembly lands on local branches only, and holds every
 		// bead of a depot whose base is a remote's.
 		if _, err := store.ResolveRef(ctx, depot.Path, "refs/heads/"+depot.Base); err != nil {
-			fmt.Fprintf(g.w, "\nThe base of %s, %s, is not a local branch: the pack's assembly lands on local branches only,\n"+
+			fmt.Fprintf(g.w, "\nThe base of %s, %s, is not a local branch: the line's assembly lands on local branches only,\n"+
 				"and would hold every approved bead (docs/line.md, section 4). Read that before the yes.\n", depot.Name, depot.Base)
 		}
 	}

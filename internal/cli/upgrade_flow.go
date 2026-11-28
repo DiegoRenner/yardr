@@ -347,7 +347,7 @@ func (a *app) upgradeRun(w, warn io.Writer, ctx context.Context, cfg *config.Con
 			}
 			yardName := herdr.YardName(home, yardSettings)
 			if err != nil {
-				fmt.Fprintf(warn, "warn: the pack imports for %s could not be read, so stale copies there cannot be matched to re-apply commands\n", yardName)
+				fmt.Fprintf(warn, "warn: the imports for %s could not be read, so stale copies there cannot be matched to re-apply commands\n", yardName)
 				return nil, yardName, false
 			}
 			return recs, yardName, true

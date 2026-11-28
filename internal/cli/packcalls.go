@@ -24,6 +24,7 @@ type callAnswers struct {
 	Notes []string `json:"notes"`
 	// open are the requests still to ask about, in a terminal.
 	open []pack.Calls
+	noun string
 }
 
 // callsFlag is the name a request has in --calls: the pack's name for the
@@ -44,7 +45,7 @@ func callsFlag(c pack.Calls) string {
 // store refuses the grant itself (store.GrantSource), and said here it does
 // not stop the import halfway.
 func (a *app) packCalls(ctx context.Context, st store.API, p *pack.Plan, flags []string, mayAsk bool) (*callAnswers, error) {
-	out := &callAnswers{Answers: map[string]map[string]bool{}, Notes: []string{}}
+	out := &callAnswers{Answers: map[string]map[string]bool{}, Notes: []string{}, noun: p.Noun()}
 	named := map[int][]string{} // by the request's place in the plan
 	for _, kv := range flags {
 		name, v, ok := strings.Cut(kv, "=")
@@ -60,11 +61,11 @@ func (a *app) packCalls(ctx context.Context, st store.API, p *pack.Plan, flags [
 			member = name
 		}
 		if _, ok := names[member]; !ok {
-			return nil, fmt.Errorf("--calls %q: the pack has no %s %s (it has: %s)", kv, what, member, strings.Join(sortedKeys(names), ", "))
+			return nil, fmt.Errorf("--calls %q: the %s has no %s %s (it has: %s)", kv, p.Noun(), what, member, strings.Join(sortedKeys(names), ", "))
 		}
 		i := slices.IndexFunc(p.Calls, func(c pack.Calls) bool { return callsFlag(c) == name && c.Source == src })
 		if i < 0 {
-			return nil, fmt.Errorf("--calls %q: the pack asks for no call of the source %s for its %s %s (calls)", kv, src, what, member)
+			return nil, fmt.Errorf("--calls %q: the %s asks for no call of the source %s for its %s %s (calls)", kv, p.Noun(), src, what, member)
 		}
 		if _, twice := named[i]; twice {
 			return nil, fmt.Errorf("--calls %q: %s is answered twice for the source %s", kv, name, src)
@@ -75,7 +76,7 @@ func (a *app) packCalls(ctx context.Context, st store.API, p *pack.Plan, flags [
 		}
 		for _, w := range strings.Split(words, ",") {
 			if w = strings.TrimSpace(w); !slices.Contains(p.Calls[i].Wants, w) {
-				return nil, fmt.Errorf("--calls %q: the pack does not ask that %s may call %q of %s (it asks for: %s)", kv, name, w, src, strings.Join(p.Calls[i].Wants, ", "))
+				return nil, fmt.Errorf("--calls %q: the %s does not ask that %s may call %q of %s (it asks for: %s)", kv, p.Noun(), name, w, src, strings.Join(p.Calls[i].Wants, ", "))
 			}
 			named[i] = append(named[i], w)
 		}
@@ -116,8 +117,8 @@ func (a *app) packCalls(ctx context.Context, st store.API, p *pack.Plan, flags [
 		}
 		switch {
 		case !is:
-			out.Notes = append(out.Notes, fmt.Sprintf("%s was not let call %s of the source %s: only %s may grant that, and this is %s. The rest of the import does not depend on it; %s applies the pack again to be asked",
-				who, c.Words(about), c.Source, store.OperatorWords(strings.Split(operator, ", ")), a.who(), operator))
+			out.Notes = append(out.Notes, fmt.Sprintf("%s was not let call %s of the source %s: only %s may grant that, and this is %s. The rest of the import does not depend on it; %s applies the %s again to be asked",
+				who, c.Words(about), c.Source, store.OperatorWords(strings.Split(operator, ", ")), a.who(), operator, p.Noun()))
 		case flagged:
 			for k, v := range answers {
 				if out.Answers[who] == nil {
@@ -149,10 +150,11 @@ func missing(c pack.Calls) string {
 // them. No is the default: leaving the form at its first key grants
 // nothing.
 func (o *callAnswers) ask() error {
+	noun := or(o.noun, "line")
 	for _, c := range o.open {
 		yes := false
 		who := c.Grantee().String()
-		desc := "The pack asks for it. Yes lets " + who + " make these calls with yardr call, with the yard's credential; no grants nothing. Either answer is recorded and not asked again."
+		desc := "The " + noun + " asks for it. Yes lets " + who + " make these calls with yardr call, with the yard's credential; no grants nothing. Either answer is recorded and not asked again."
 		if slices.Contains(c.Asks, store.GrantRead) {
 			desc += " read is every read call of the source, one a later file adds included."
 		}
@@ -195,7 +197,7 @@ func planAsksCalls(p *pack.Plan, said map[string]map[string]bool) []string {
 func printPlanCalls(w io.Writer, p *pack.Plan, said map[string]map[string]bool) {
 	for _, c := range p.Calls {
 		fmt.Fprintf(w, "\ncalls of source %s, for %s\n", c.Source, c.Grantee())
-		fmt.Fprintf(w, "  the pack asks for %s\n", c.Words(c.Wants))
+		fmt.Fprintf(w, "  the %s asks for %s\n", p.Noun(), c.Words(c.Wants))
 		row := func(what string, calls []string, detail string) {
 			if len(calls) > 0 {
 				fmt.Fprintf(w, "  %-9s %s%s\n", what, c.Words(calls), detail)

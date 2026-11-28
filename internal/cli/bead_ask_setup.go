@@ -44,7 +44,7 @@ func (a *app) approveSetup(c *cobra.Command, st store.API, id string, seq uint64
 	// account is typed against from the carried texts the yard stored.
 	var d *source.Declaration
 	for _, carried := range setup.Carried {
-		parsed, err := source.Parse("pack source "+carried.Name, []byte(carried.Text))
+		parsed, err := source.Parse("connector source "+carried.Name, []byte(carried.Text))
 		if err != nil {
 			return fmt.Errorf("%s", store.OneLine(err.Error()))
 		}
@@ -54,7 +54,7 @@ func (a *app) approveSetup(c *cobra.Command, st store.API, id string, seq uint64
 		}
 	}
 	if d == nil || d.Credential == nil {
-		return fmt.Errorf("ask %d sets up a pack with no credentialed source: nothing typed settles it", seq)
+		return fmt.Errorf("ask %d sets up a connector with no credentialed source: nothing typed settles it", seq)
 	}
 	names := setup.Account
 	if len(setup.Missing) > 0 {
@@ -75,7 +75,7 @@ func (a *app) approveSetup(c *cobra.Command, st store.API, id string, seq uint64
 		return secretErr(err)
 	}
 	return a.out(c.OutOrStdout(), done, func(w io.Writer) {
-		fmt.Fprintf(w, "ask %d, asked by %s: setup of pack %s, preset %s to %s\n", done.Ask, done.Asker, done.Pack, done.Preset, setup.Grantees())
+		fmt.Fprintf(w, "ask %d, asked by %s: setup of connector %s, preset %s to %s\n", done.Ask, done.Asker, done.Pack, done.Preset, setup.Grantees())
 		fmt.Fprintf(w, "%s gave %s\n", a.who(), strings.Join(done.Given, " and "))
 		printHostGiven(w, a.who(), done.Host)
 		printSiteGiven(w, a.who(), done.Site)
@@ -119,7 +119,7 @@ func (a *app) approveSetupAccount(c *cobra.Command, st store.API, id string, seq
 		return secretErr(err)
 	}
 	return a.out(c.OutOrStdout(), done, func(w io.Writer) {
-		fmt.Fprintf(w, "ask %d, asked by %s: setup of pack %s, preset %s to %s\n", done.Ask, done.Asker, done.Pack, done.Preset, setup.Grantees())
+		fmt.Fprintf(w, "ask %d, asked by %s: setup of connector %s, preset %s to %s\n", done.Ask, done.Asker, done.Pack, done.Preset, setup.Grantees())
 		fmt.Fprintf(w, "%s took %s\n", a.who(), done.Account)
 		printHostGiven(w, a.who(), done.Host)
 		printSiteGiven(w, a.who(), done.Site)
@@ -165,7 +165,7 @@ func (a *app) approveSetupKeep(c *cobra.Command, st store.API, id string, seq ui
 	case !found:
 		return fmt.Errorf("bead %s has no ask %d", id, seq)
 	case setup == nil:
-		return fmt.Errorf("ask %d sets up no pack", seq)
+		return fmt.Errorf("ask %d sets up no connector", seq)
 	}
 	weighed, err := a.gate(c, st, id, seq, "approve", strconv.Itoa(n)+hostFlag(host)+siteFlag(site))
 	if err != nil {
@@ -176,7 +176,7 @@ func (a *app) approveSetupKeep(c *cobra.Command, st store.API, id string, seq ui
 		return secretErr(err)
 	}
 	return a.out(c.OutOrStdout(), done, func(w io.Writer) {
-		fmt.Fprintf(w, "ask %d, asked by %s: setup of pack %s, preset %s to %s\n", done.Ask, done.Asker, done.Pack, done.Preset, setup.Grantees())
+		fmt.Fprintf(w, "ask %d, asked by %s: setup of connector %s, preset %s to %s\n", done.Ask, done.Asker, done.Pack, done.Preset, setup.Grantees())
 		fmt.Fprintf(w, "%s kept the standing account\n", a.who())
 		printHostGiven(w, a.who(), done.Host)
 		printSiteGiven(w, a.who(), done.Site)

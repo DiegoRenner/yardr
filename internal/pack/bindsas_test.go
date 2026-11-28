@@ -200,7 +200,7 @@ func TestBindsAsIsHeldToTheGroupsOfThePack(t *testing.T) {
 	for name, c := range map[string]struct{ groups, want string }{
 		"no such group": {`
   security:  { agent: roles/security.md, binds_as: nobody }
-`, "the pack has no group nobody (it has: security)"},
+`, "the line has no group nobody (it has: security)"},
 		"itself": {`
   security:  { agent: roles/security.md, binds_as: security }
 `, "group security is not declared before security"},

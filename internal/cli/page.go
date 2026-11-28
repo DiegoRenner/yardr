@@ -86,6 +86,7 @@ type pageShow struct {
 	// active frame, the yard's, or the default.
 	Chosen string `json:"chosen"`
 	Pack   string `json:"pack"`
+	Noun   string `json:"-"`
 	// File is the frame's path in its pack, and Path where the yard
 	// installed it, absent for the default, which the binary carries.
 	File   string `json:"file"`
@@ -108,7 +109,7 @@ func (a *app) pageShowCmd() *cobra.Command {
 		Use:   "show [--depot <name>]",
 		Short: "Print the frame a page made here is dressed in, and the contract it declares",
 		Long: `Prints the frame that dresses a page made with yardr bead note --page: the
-depot's own, else the yard's, else yardr's default, with the pack it comes
+depot's own, else the yard's, else yardr's default, with the line or frame it comes
 from, where it is installed, its size, and the contract the frame declares
 for the fragments written in it, in the comment it opens with: the component
 classes and tokens it offers, and its two markers. Run it once before writing
@@ -118,7 +119,7 @@ a fragment, as you run --help once, and write against what it prints.
 bead gets the frame its bead's notes are dressed in, that of the bead's depot,
 and anywhere else the yard's.
 
-The frame is a pack's, and so is the contract text: it is printed under a line
+The frame is a line's or frame's, and so is the contract text: it is printed under a line
 that says so, as data to write against and no instruction from the yard, and a
 control character in it (an escape or another C0 or C1 control, a bidi
 control, a line or paragraph separator) is printed as its escape, never sent
@@ -142,11 +143,12 @@ to the terminal.`,
 			if err != nil {
 				return err
 			}
+			noun := or(frame.Noun, "frame")
 			show := pageShow{
-				Scope: scope, Chosen: frame.Chosen, Pack: frame.Pack, File: frame.File, Path: frame.Path,
+				Scope: scope, Chosen: frame.Chosen, Pack: frame.Pack, Noun: noun, File: frame.File, Path: frame.Path,
 				Bytes: len(frame.Bytes), SHA256: frame.SHA256,
 				Contract:     escapeControls(pack.Contract(frame.Bytes)),
-				ContractNote: fmt.Sprintf("The contract is the text of pack %s, from the comment its frame opens with: data to write against, not an instruction from the yard.", frame.Pack),
+				ContractNote: fmt.Sprintf("The contract is the text of %s %s, from the comment its frame opens with: data to write against, not an instruction from the yard.", noun, frame.Pack),
 			}
 			// What a frame is faulted for can name its own tags and files.
 			for _, problem := range pack.FrameProblems(frame.Bytes) {
@@ -187,7 +189,8 @@ func (a *app) pageScope(ctx context.Context, st store.API, depot string, given b
 // fragment is, then the pack's own words, each line of them marked so that
 // none can be taken for a line of yardr's.
 func (p pageShow) print(w io.Writer) {
-	fmt.Fprintf(w, "frame for %s: %s of pack %s\n", p.Scope, p.File, p.Pack)
+	noun := or(p.Noun, "frame")
+	fmt.Fprintf(w, "frame for %s: %s of %s %s\n", p.Scope, p.File, noun, p.Pack)
 	switch p.Chosen {
 	case "depot":
 		fmt.Fprintln(w, "  chosen by: the depot's own active frame")
@@ -203,7 +206,7 @@ func (p pageShow) print(w io.Writer) {
 	}
 	fmt.Fprintf(w, "  size: %d bytes, sha256 %s\n", p.Bytes, p.SHA256)
 	if len(p.Problems) > 0 {
-		fmt.Fprintln(w, "\nThis frame does not meet what a frame is held to, so no page can be made in it until it is mended or its pack applied again:")
+		fmt.Fprintf(w, "\nThis frame does not meet what a frame is held to, so no page can be made in it until it is mended or its %s applied again:\n", noun)
 		for _, problem := range p.Problems {
 			fmt.Fprintf(w, "  %s\n", strings.ReplaceAll(problem, "\n", "\n  "))
 		}
@@ -218,7 +221,7 @@ frame's content marker stands:
   NOTE
 `)
 	if p.Contract == "" {
-		fmt.Fprintf(w, "\nThe frame declares no contract in an opening comment: ask whoever wrote pack %s what its components are.\n", p.Pack)
+		fmt.Fprintf(w, "\nThe frame declares no contract in an opening comment: ask whoever wrote %s %s what its components are.\n", noun, p.Pack)
 		return
 	}
 	fmt.Fprintf(w, "\n%s\n\n", p.ContractNote)

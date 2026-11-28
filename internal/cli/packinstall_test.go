@@ -42,7 +42,7 @@ func TestPackInstall(t *testing.T) {
 	if err != nil {
 		t.Fatalf("install: %v\n%s", err, out)
 	}
-	if !strings.Contains(out, "installed fake-tool for pack needful") {
+	if !strings.Contains(out, "installed fake-tool for connector needful") {
 		t.Fatalf("the install said:\n%s", out)
 	}
 	if _, err := os.Stat(filepath.Join(bin, "fake-tool")); err != nil {

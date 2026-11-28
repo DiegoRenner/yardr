@@ -70,7 +70,7 @@ func (p *Plan) replaceProblems(replace []string) []string {
 // it shows or asks anything.
 func (p *Plan) CheckReplace(replace []string) error {
 	if len(replace) > 0 && p.Kind == KindSource {
-		return fmt.Errorf("nothing was changed: pack %s is of kind source: --replace sets the original's version of a differing file under a line's directory, and a pack of kind source has none", p.Pack)
+		return fmt.Errorf("nothing was changed: connector %s: --replace sets the original's version of a differing file under a line's directory, and a connector has none", p.Pack)
 	}
 	if problems := p.replaceProblems(replace); len(problems) > 0 {
 		return fmt.Errorf("nothing was changed: %s", strings.Join(problems, "; "))

@@ -76,7 +76,7 @@ func TestPackCheckPrintsThePlan(t *testing.T) {
 		// What runs as the user who runs the yard, after the digest that
 		// pins it: one program here.
 		"\ndigest sha256:",
-		"\nruns 1 program of the pack as you: scripts/merge-local\n",
+		"\nruns 1 program of the line as you: scripts/merge-local\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the plan lacks %q", want)
@@ -100,7 +100,7 @@ func TestPackCheckPrintsThePlan(t *testing.T) {
 		t.Fatalf("json plan: %v\n%s", err, out)
 	}
 	// The digest is followed by the programs line, the plan's last line.
-	if len(plan.Digest) != 64 || !strings.Contains(text, "\ndigest sha256:"+plan.Digest+"\n\nruns 1 program of the pack as you: scripts/merge-local") || !strings.HasSuffix(strings.TrimSpace(text), "runs 1 program of the pack as you: scripts/merge-local") {
+	if len(plan.Digest) != 64 || !strings.Contains(text, "\ndigest sha256:"+plan.Digest+"\n\nruns 1 program of the line as you: scripts/merge-local") || !strings.HasSuffix(strings.TrimSpace(text), "runs 1 program of the line as you: scripts/merge-local") {
 		t.Errorf("the plan does not end with its programs after the digest %q:\n%s", plan.Digest, text)
 	}
 	if !slices.Equal(plan.Programs, []string{"scripts/merge-local"}) {
@@ -135,9 +135,9 @@ func TestPackCheckPrintsThePlan(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	line := fmt.Sprintf("\nframe frames/page.html (%d,%03d bytes): copied into each new page made under this pack; its script runs in a reader's browser only when the reader chooses run\n", len(frame)/1000, len(frame)%1000)
+	line := fmt.Sprintf("\nframe frames/page.html (%d,%03d bytes): copied into each new page made under this frame; its script runs in a reader's browser only when the reader chooses run\n", len(frame)/1000, len(frame)%1000)
 	out, err = run(t, a.packCmd(), "check", withFrame, "--depot", "web")
-	if err != nil || !strings.Contains(out, line) || strings.Contains(out, "of the pack as you") || strings.Index(out, "\ndigest sha256:") > strings.Index(out, line) {
+	if err != nil || !strings.Contains(out, line) || strings.Contains(out, "of the frame as you") || strings.Index(out, "\ndigest sha256:") > strings.Index(out, line) {
 		t.Errorf("a pack with a frame: %v\nwant the digest, then %q, and no program line:\n%s", err, line, out)
 	}
 	a.json = true
@@ -253,7 +253,7 @@ func TestPackApplyFrameOnlyPackToTheYard(t *testing.T) {
 		}
 	}
 	out, err := run(t, a.packCmd(), "apply", dir, "--yes")
-	if err != nil || !strings.Contains(out, "frame: the yard would use brand's frame (was pageframe's)") || !strings.Contains(out, "applied pack brand to the yard: 1 created") {
+	if err != nil || !strings.Contains(out, "frame: the yard would use brand's frame (was pageframe's)") || !strings.Contains(out, "applied frame brand to the yard: 1 created") {
 		t.Fatalf("applying a frame-only pack with no depot: %v\n%s", err, out)
 	}
 	installed := filepath.Join(config.At(a.cfg.Home).Pack("brand"), "frames", "page.html")
@@ -269,7 +269,7 @@ func TestPackApplyFrameOnlyPackToTheYard(t *testing.T) {
 	}
 	// Again unchanged: the choice already stands, and nothing is written.
 	head, _ := a.st.Head(ctx)
-	if out, err = run(t, a.packCmd(), "apply", dir, "--yes"); err != nil || !strings.Contains(out, "pack brand is already applied to the yard: nothing changed\n") {
+	if out, err = run(t, a.packCmd(), "apply", dir, "--yes"); err != nil || !strings.Contains(out, "frame brand is already applied to the yard: nothing changed\n") {
 		t.Fatalf("applying the yard's frame again: %v\n%s", err, out)
 	}
 	if evs, _ := a.st.EventsSince(ctx, head, 0); len(evs) != 1 || evs[0].Kind != "pack_unchanged" {
@@ -357,7 +357,7 @@ func TestPackCheckInvalidPackFails(t *testing.T) {
 		file + ":4: flows.default.stages: flow default has no end",
 		file + ":5: flows.default.stages.new.group: no group nobody is declared",
 		file + ":5: flows.default.stages.new.on: YAML reads the bare key on as a boolean",
-		file + `:6: kind: kind "svn": a pack is for a depot of kind git or dir`,
+		file + `:6: kind: kind "svn": a line is for a depot of kind git or dir`,
 	} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("error lacks %q:\n%v", want, err)
@@ -477,7 +477,7 @@ func TestPackCheckRefusedPlanFails(t *testing.T) {
 	}
 	out, err = run(t, a.packCmd(), "check", dir, "--depot", "web")
 	if !errors.Is(err, errCheckFailed) || !strings.Contains(out, "an import would be refused") || !strings.Contains(out, "section sections/yardmaster.md holds") ||
-		!strings.Contains(out, "roles/yardmaster.md is no longer read: packs no longer set the yardmaster prompt — move these words to a section (pack.yaml crew section:, at most 2048 bytes, first line saying when it applies)") {
+		!strings.Contains(out, "roles/yardmaster.md is no longer read: lines no longer set the yardmaster prompt — move these words to a section (pack.yaml crew section:, at most 2048 bytes, first line saying when it applies)") {
 		t.Fatalf("a yardmaster role and an oversized section: err = %v\nout:\n%s", err, out)
 	}
 }
@@ -540,7 +540,7 @@ func TestPackApplyWithoutATerminalNeedsEveryAnswer(t *testing.T) {
 	unchanged()
 
 	_, err = run(t, a.packCmd(), "apply", "../../packs/starter", "--depot", "web", "--yes", "--crew", "yardmaster=boss", "--bind", "coders=claude")
-	if err == nil || !strings.Contains(err.Error(), "the pack has no group coders") {
+	if err == nil || !strings.Contains(err.Error(), "the line has no group coders") {
 		t.Fatalf("--bind for a group the pack lacks: %v", err)
 	}
 	unchanged()
@@ -601,7 +601,7 @@ func TestPackApplyWithFlags(t *testing.T) {
 	digest := m[1]
 	wrong := strings.Repeat("0", 64)
 	for _, c := range []struct{ pin, want string }{
-		{wrong, "pack starter is not the one pinned: the pin is sha256:" + wrong + ", the pack read has sha256:" + digest + "; nothing was changed"},
+		{wrong, "line starter is not the one pinned: the pin is sha256:" + wrong + ", the line read has sha256:" + digest + "; nothing was changed"},
 		{"SHA256:" + wrong, "the pin is sha256:" + wrong},
 		// A pin that is no digest is a flag error, the empty one too: a
 		// script whose $DIGEST is unset applies nothing.
@@ -630,7 +630,7 @@ func TestPackApplyWithFlags(t *testing.T) {
 	}
 	// The plan says what each new agent gets, arguments included: nobody
 	// is given them silently.
-	for _, want := range []string{"pack starter (", "39 to create", "\napplied pack starter to depot web: 39 created, 0 changed, 0 unchanged\n",
+	for _, want := range []string{"line starter (", "39 to create", "\napplied line starter to depot web: 39 created, 0 changed, 0 unchanged\n",
 		"  create           web-builders\n                     agent: claude\n                     model: opus\n                     arguments: --permission-mode auto\n",
 		"  create           web-reviewers\n                     agent: codex\n                     model: the agent's own default\n                     arguments: --dangerously-bypass-approvals-and-sandbox\n",
 		"  create           backlog\n                     members: anyone\n",
@@ -670,7 +670,7 @@ func TestPackApplyWithFlags(t *testing.T) {
 
 	head, _ := a.st.Head(ctx)
 	out, err = run(t, a.packCmd(), slices.Concat(args, []string{"--sha256", "sha256:" + digest})...)
-	if err != nil || !strings.Contains(out, "pack starter is already applied to depot web: nothing changed\n") {
+	if err != nil || !strings.Contains(out, "line starter is already applied to depot web: nothing changed\n") {
 		t.Fatalf("second apply: %v\n%s", err, out)
 	}
 	if evs, _ := a.st.EventsSince(ctx, head, 0); len(evs) != 1 || evs[0].Kind != "pack_unchanged" || evs[0].Actor != "me" {
@@ -686,7 +686,7 @@ func TestPackApplyWithFlags(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"starter in depot web  ", " by me\n", "  source     ", "  flow       default (stored as starter.default)\n",
+	for _, want := range []string{"line starter in depot web  ", " by me\n", "  source     ", "  flow       default (stored as starter.default)\n",
 		"builders -> web-builders", "  crew       yardmaster -> boss\n", "  objects    13 files, 6 groups, 2 flows, 2 flow pointers, 11 routes, 4 subscriptions\n"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("pack list lacks %q:\n%s", want, out)
@@ -706,6 +706,20 @@ func TestPackApplyWithFlags(t *testing.T) {
 	var recs []store.PackImport
 	if err != nil || json.Unmarshal([]byte(out), &recs) != nil || len(recs) != 1 || recs[0].Crew["yardmaster"] != "boss" {
 		t.Fatalf("json list: %v\n%s", err, out)
+	}
+	// Applying a connector beside the line: pack list opens each record with its own noun.
+	a.json = false
+	if out, err = run(t, a.packCmd(), "apply", "pushover", "--yes"); err != nil {
+		t.Fatalf("apply pushover: %v\n%s", err, out)
+	}
+	out, err = run(t, a.packCmd(), "list")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, head := range []string{"line starter in depot web  ", "connector pushover in the yard  "} {
+		if !strings.HasPrefix(out, head) && !strings.Contains(out, "\n"+head) {
+			t.Errorf("pack list lacks a record beginning %q:\n%s", head, out)
+		}
 	}
 }
 
@@ -742,7 +756,7 @@ func TestPackApplyAsksInATerminal(t *testing.T) {
 	}
 
 	decline = false
-	if out, err = run(t, a.packCmd(), args...); err != nil || !strings.Contains(out, "applied pack starter to depot web: 39 created") {
+	if out, err = run(t, a.packCmd(), args...); err != nil || !strings.Contains(out, "applied line starter to depot web: 39 created") {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	// The select's default is a new crew member under the pack's name, and
@@ -1113,7 +1127,7 @@ func TestPackApplyRolesChoice(t *testing.T) {
 	if out, err = run(t, a.packCmd(), append(args, "--pack-roles")...); err != nil || prompt() != "roles/builder.md" {
 		t.Fatalf("--pack-roles: %v, prompt %v\n%s", err, prompt(), out)
 	}
-	if out, err = run(t, a.packCmd(), "list"); err != nil || !strings.Contains(out, "  roles      the pack's\n") {
+	if out, err = run(t, a.packCmd(), "list"); err != nil || !strings.Contains(out, "  roles      the line's\n") {
 		t.Fatalf("pack list after --pack-roles: %v\n%s", err, out)
 	}
 	// Deleting web-builders and applying again without flags creates it with
@@ -1138,7 +1152,7 @@ func TestPackApplyRolesChoice(t *testing.T) {
 func TestPackRolesWarnsOnItsErrorStream(t *testing.T) {
 	t.Parallel()
 	a := packApp(t)
-	want := "--pack-roles: the pack's roles are the default for new groups; new crew members always use them. The flag is only needed to undo an earlier --depot-roles default\n"
+	want := "--pack-roles: the line's roles are the default for new groups; new crew members always use them. The flag is only needed to undo an earlier --depot-roles default\n"
 	for _, asJSON := range []bool{false, true} {
 		a.json = asJSON
 		var errs bytes.Buffer
@@ -1189,16 +1203,16 @@ func importedStarter(t *testing.T) (a *app, args []string) {
 // and frame movement.
 func TestAppliedLineSaysWhatDiffered(t *testing.T) {
 	t.Parallel()
-	plan := &pack.Plan{FrameUse: "pages in depot web would use the frame of pack p"}
+	plan := &pack.Plan{FrameUse: "pages in depot web would use the frame of line p"}
 	for _, tc := range []struct {
 		res  pack.Result
 		want string
 	}{
-		{pack.Result{}, "pack p is already applied to depot web: nothing changed"},
-		{pack.Result{FrameMoved: true}, "pack p is already applied to depot web: no file changed; pages in depot web would use the frame of pack p"},
-		{pack.Result{Differs: 1}, "pack p is applied to depot web: nothing written; the yard's own version of 1 object stands"},
-		{pack.Result{Differs: 2}, "pack p is applied to depot web: nothing written; the yard's own version of 2 objects stands"},
-		{pack.Result{FrameMoved: true, Differs: 1}, "pack p is applied to depot web: nothing written; the yard's own version of 1 object stands; pages in depot web would use the frame of pack p"},
+		{pack.Result{}, "line p is already applied to depot web: nothing changed"},
+		{pack.Result{FrameMoved: true}, "line p is already applied to depot web: no file changed; pages in depot web would use the frame of line p"},
+		{pack.Result{Differs: 1}, "line p is applied to depot web: nothing written; the yard's own version of 1 object stands"},
+		{pack.Result{Differs: 2}, "line p is applied to depot web: nothing written; the yard's own version of 2 objects stands"},
+		{pack.Result{FrameMoved: true, Differs: 1}, "line p is applied to depot web: nothing written; the yard's own version of 1 object stands; pages in depot web would use the frame of line p"},
 	} {
 		tc.res.Pack, tc.res.Depot = "p", "web"
 		if got := appliedLine(plan, &tc.res); got != tc.want {
@@ -1262,7 +1276,7 @@ func TestPackApplyDiffersAndReplaces(t *testing.T) {
 	for _, with := range [][]string{nil, {"--yes"}} {
 		setInteractive(t, false)
 		out, err = run(t, a.packCmd(), append(slices.Clone(args), with...)...)
-		if err != nil || !strings.Contains(out, "pack starter is applied to depot web: nothing written; the yard's own version of 3 objects stands\n") {
+		if err != nil || !strings.Contains(out, "line starter is applied to depot web: nothing written; the yard's own version of 3 objects stands\n") {
 			t.Fatalf("apply (%v): %v\n%s", with, err, out)
 		}
 		if text, _ := os.ReadFile(script); string(text) != "#!/bin/sh\n# edited in the yard\n" {

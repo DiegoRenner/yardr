@@ -69,10 +69,10 @@ func planNotify(ctx context.Context, st store.API, p *pack.Pack, depot string, e
 	decl := func(flag, kv, name string) (*source.Declaration, error) {
 		d, ok := decls[name]
 		if !ok {
-			return nil, fmt.Errorf("%s %q: the pack declares no source %s", flag, kv, name)
+			return nil, fmt.Errorf("%s %q: the %s declares no source %s", flag, kv, p.Noun(), name)
 		}
 		if d == nil {
-			return nil, fmt.Errorf("%s %q: the pack has no declaration for the source %s: read it again", flag, kv, name)
+			return nil, fmt.Errorf("%s %q: the %s has no declaration for the source %s: read it again", flag, kv, p.Noun(), name)
 		}
 		return d, nil
 	}

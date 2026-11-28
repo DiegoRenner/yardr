@@ -41,8 +41,21 @@ func TestPackCheckByNameIsTheEmbeddedPack(t *testing.T) {
 		t.Fatal(err)
 	}
 	abs, _ := filepath.Abs("../../packs/starter")
-	if got, want := afterFirstLine(t, byName, "pack starter (embedded in yardr "), afterFirstLine(t, byDir, "pack starter ("+abs+")"); got != want {
+	if got, want := afterFirstLine(t, byName, "line starter (embedded in yardr "), afterFirstLine(t, byDir, "line starter ("+abs+")"); got != want {
 		t.Errorf("by name:\n%s\nby directory:\n%s", got, want)
+	}
+	// Each shape opens its plan with its own noun: line, connector or frame.
+	for _, tc := range []struct {
+		args []string
+		head string
+	}{
+		{[]string{"check", "linear"}, "connector linear ("},
+		{[]string{"check", "pageframe"}, "frame pageframe ("},
+	} {
+		out, err := run(t, a.packCmd(), tc.args...)
+		if err != nil || !strings.HasPrefix(out, tc.head) {
+			t.Errorf("pack %s = %v, head:\n%s\nwant prefix %q", strings.Join(tc.args, " "), err, out, tc.head)
+		}
 	}
 }
 
@@ -77,16 +90,16 @@ func TestPackNameIsNeverADirectory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(byName, "pack starter (embedded in yardr ") {
+	if !strings.HasPrefix(byName, "line starter (embedded in yardr ") {
 		t.Errorf("starter, beside a directory of that name, is not the embedded pack:\n%s", byName)
 	}
-	if !strings.HasPrefix(byDir, "pack local (") {
+	if !strings.HasPrefix(byDir, "line local (") {
 		t.Errorf("./starter is not the directory:\n%s", byDir)
 	}
 	// A word that names no pack is not tried as a directory either; the
 	// error says how the directory is written.
 	_, err = run(t, a.packCmd(), "check", "mine", "--depot", "web")
-	if err == nil || !strings.Contains(err.Error(), `no pack named "mine": this yard has imported none, yardr embeds ci-red, cloudflare, contributors, design, dir, github, google-calendar, google-docs, google-drive, google-mail, linear, pageframe, posthog, pushover, routine, slack, starter, telegram, webhook, website; for the directory mine here, write ./mine`) {
+	if err == nil || !strings.Contains(err.Error(), `no entry named "mine":`) || !strings.Contains(err.Error(), `for the directory mine here, write ./mine`) {
 		t.Fatalf("check mine: %v", err)
 	}
 }
@@ -109,6 +122,12 @@ func TestPackHelpNamesEveryEmbeddedPack(t *testing.T) {
 			if !strings.Contains(sub.Long, e.Name()) {
 				t.Errorf("yardr pack %s --help does not name the embedded pack %s", name, e.Name())
 			}
+		}
+		if name == "check" && (!strings.Contains(sub.Short, "frame") || !strings.Contains(sub.Long, "frame")) {
+			t.Errorf("yardr pack check --help does not describe frames: %s\n%s", sub.Short, sub.Long)
+		}
+		if name == "show" && (!strings.Contains(sub.Short, "frame") || !strings.Contains(sub.Long, "frame")) {
+			t.Errorf("yardr pack show --help does not describe frames: %s\n%s", sub.Short, sub.Long)
 		}
 	}
 }
@@ -258,7 +277,7 @@ func TestPackByNameOfAnImport(t *testing.T) {
 	// From anywhere: the name leads to the recorded directory.
 	t.Chdir(t.TempDir())
 	out, err := run(t, a.packCmd(), "check", "starter", "--depot", "web")
-	if err != nil || !strings.HasPrefix(out, "pack starter ("+dir+"), kind git, into depot web\n") || !strings.Contains(out, "0 to create, 0 to change, ") {
+	if err != nil || !strings.HasPrefix(out, "line starter ("+dir+"), kind git, into depot web\n") || !strings.Contains(out, "0 to create, 0 to change, ") {
 		t.Fatalf("check starter after importing %s: %v\n%s", dir, err, out)
 	}
 	// Another depot has no import of its own: the name is still the yard's
@@ -266,18 +285,18 @@ func TestPackByNameOfAnImport(t *testing.T) {
 	if err := a.st.PutDepot(context.Background(), store.Depot{Name: "api", Base: "main"}, "me"); err != nil {
 		t.Fatal(err)
 	}
-	if out, err := run(t, a.packCmd(), "check", "starter", "--depot", "api"); err != nil || !strings.HasPrefix(out, "pack starter ("+dir+"), kind git, into depot api\n") {
+	if out, err := run(t, a.packCmd(), "check", "starter", "--depot", "api"); err != nil || !strings.HasPrefix(out, "line starter ("+dir+"), kind git, into depot api\n") {
 		t.Fatalf("check starter --depot api: %v\n%s", err, out)
 	}
 	if err := os.RemoveAll(dir); err != nil {
 		t.Fatal(err)
 	}
 	_, err = run(t, a.packCmd(), "check", "starter", "--depot", "web")
-	if err == nil || !strings.Contains(err.Error(), "pack starter was imported into depot web from "+dir+", which is gone") {
+	if err == nil || !strings.Contains(err.Error(), "line starter was imported into depot web from "+dir+", which is gone") {
 		t.Fatalf("check starter with its source gone: %v", err)
 	}
 	// The directory, given as one, is still read.
-	if _, err := run(t, a.packCmd(), "check", dir, "--depot", "web"); err == nil || !strings.Contains(err.Error(), "not found: a pack is a directory with a pack.yaml") {
+	if _, err := run(t, a.packCmd(), "check", dir, "--depot", "web"); err == nil || !strings.Contains(err.Error(), "not found: a directory must contain pack.yaml") {
 		t.Fatalf("check %s: %v", dir, err)
 	}
 }

@@ -327,7 +327,7 @@ Refused when the file is added: a command that is no list of strings, one
 with no {provider} among its arguments where the file names kinds, or with
 it in the program; a {provider} where the file names no kinds; a kind herdr
 starts no agent of; a kind another source of the yard already answers for.
-No pack brings a limits key: it is a command the yard runs, so it is the
+No line or connector brings a limits key: it is a command the yard runs, so it is the
 operator's. What runs the command: yardr limits, yardr source check and
 yardr doctor --try, each when a person asks, and the daemon when a harness
 stopped on a usage limit, for the window and its reset in the
@@ -375,8 +375,8 @@ the credential's value: the caller's own. Refused: a command that is no
 list of strings or has no program, a thread.open without thread.place, a
 thread.state without thread.states, a state that is none of started,
 review, done, a link.issue that does not compile, a template naming a group
-the expression has not. A pack for a depot brings no thread or link key;
-a pack of kind source may, with the commands' files.
+the expression has not. A line brings no thread or link key;
+a connector may, with the commands' files.
 What runs the commands: yardr reply, yardr thread show, yardr thread open,
 yardr thread state and yardr link, each with the calling process's
 credential, and the daemon for a hook's stage map, with the crew member's.
@@ -392,7 +392,7 @@ runs it: the depot's git is pointed at the copy, which answers git's own
 protocol from the source's env file at the moment git asks. Refused: a
 command that is no list of strings or has no program, and a helper beside
 no credential, or beside a credential that is the address every call goes
-to. A pack for a depot brings no git key; a pack of kind source may, with
+to. A line brings no git key; a connector may, with
 the helper's file.
 
 A file can also say what the service sends in: a hook key makes the source
@@ -458,7 +458,7 @@ timestamp in the body and in a header, or in neither, a unit that is not
 ms or s, a window that is no positive duration, bodies that are none of
 unique, unique-per-hook and repeat, a command that is no list of strings
 or has no program, a key that is not lowercase letters, digits and _. A
-pack for a depot brings no hook key; a pack of kind source may, with the
+line brings no hook key; a connector may, with the
 normalize file.
 
 A source that tells people and receives can hear only its addresses
@@ -479,8 +479,8 @@ answered 200, recorded nowhere and counted beside refusals, so a
 stranger's burst is one bounded entry; a delivery that matches is recorded
 and routed as today. Refused: a hear without a hook key or a notify key; a
 field that is no key of hook.keys; an address that is not the one notify
-reads; a from that is not operator. A pack of kind source may bring the
-key; a pack for a depot brings no hear key, as it brings no hook key.
+reads; a from that is not operator. A connector may bring the
+key; a line brings no hear key, as it brings no hook key.
 
 A parameter marked log: true has its value kept in the record of each call
 (the source_call event), which otherwise has the parameter's name alone: for
@@ -506,8 +506,8 @@ definition, which yardr group add replaces whole. read is every read call of
 the source, one a later file adds included: yardr source add says who gets a
 call that is new or changed. An update call is granted by its name and no
 other way: there is no word for every update. --preset <name> grants one
-preset's calls of the source instead, from the embedded pack that declares
-it (yardr pack show <pack> prints a pack's). Granting plainly is the
+preset's calls of the source instead, from the embedded connector that declares
+it (yardr pack show <name> prints a connector's). Granting plainly is the
 operator's, and is refused from the pane of an agent whatever --actor says;
 a grant --as <user> is that user's to give alone, and the operator is
 refused it. Anyone may revoke, by the same words. Removing a source removes
@@ -1097,7 +1097,7 @@ YARDR_SOURCE_BASE, and nothing else of the yard's. The store keeps the line
 to be shown, as a crew member's env_command is, so it holds no secret. A
 program that is not there is refused here, as is a declaration that names no
 mint. A declaration may bring a command of its own (credential.mint_command),
-which mints while this is unset: this setting wins over it, and a pack
+which mints while this is unset: this setting wins over it, and a connector
 applied again keeps it. mint_command= with nothing after it takes the
 setting away, and the declaration's own mints again.
 
@@ -1256,7 +1256,7 @@ pane of an agent, as yardr source set is.
 
 The credential is given for the host the source's calls go to now, and the
 yard remembers it: while the source's declaration sends to another host, as
-a replacement by a pack applied again can, its own calls, yardr source check
+a replacement by a connector applied again can, its own calls, yardr source check
 and whatever else would send it there are held back, naming both hosts, and
 nothing is sent. Restoring the declaration it was given for ends that;
 giving the credential again here pairs it with where the calls go then.
@@ -1365,9 +1365,9 @@ repeat. A plain grant is the operator's to give, and is refused from the
 pane of an agent whatever --actor says.
 
 With --preset <name> the source alone is named, and the preset's calls
-of it are granted, each as if by name: the preset of the embedded pack
-that declares the source (yardr pack show <pack> prints a pack's). An
-unknown preset, a source no embedded pack declares, and two packs
+of it are granted, each as if by name: the preset of the embedded connector
+that declares the source (yardr pack show <name> prints a connector's). An
+unknown preset, a source no embedded connector declares, and two connectors
 declaring one source are refused, to grant by name instead. A grantee
 who comes later gets the same preset on one card, as a run ask.
 
@@ -1416,7 +1416,7 @@ group is granted.`,
 					for _, call := range calls {
 						s, err = st.GrantSource(c.Context(), args[0], call, g, grantAs, a.who())
 						if err != nil {
-							return fmt.Errorf("preset %s of pack %s: %w", grantPreset, packName, err)
+							return fmt.Errorf("preset %s of connector %s: %w", grantPreset, packName, err)
 						}
 					}
 					saved = append(saved, s)
@@ -1483,7 +1483,7 @@ may revoke.`,
 		cmd.Flags().StringArrayVar(&crew, "crew", nil, "a crew member (repeatable)")
 		cmd.Flags().StringVar(&grantAs, "as", "", "make the call with this user's credential, from their env_file; a grant of it is theirs alone to give")
 	}
-	grant.Flags().StringVar(&grantPreset, "preset", "", "grant the preset's calls of the source, from the embedded pack that declares it (yardr pack show <pack> prints a pack's)")
+	grant.Flags().StringVar(&grantPreset, "preset", "", "grant the preset's calls of the source, from the embedded connector that declares it (yardr pack show <name> prints a connector's)")
 
 	var checkUser, checkAs string
 	check := &cobra.Command{

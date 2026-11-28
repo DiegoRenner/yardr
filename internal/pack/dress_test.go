@@ -107,7 +107,7 @@ func TestDressRefuses(t *testing.T) {
 		// A frame's own fault names the frame and where its installed copy is,
 		// since the operator mends that one.
 		if strings.Contains(err.Error(), "the frame that dresses pages here") &&
-			(!strings.Contains(err.Error(), "frames/page.html of pack brand") || !strings.Contains(err.Error(), "/home/packs/brand/frames/page.html")) {
+			(!strings.Contains(err.Error(), "frames/page.html of frame brand") || !strings.Contains(err.Error(), "/home/packs/brand/frames/page.html")) {
 			t.Errorf("%s: the refusal does not name the frame: %v", c.name, err)
 		}
 	}

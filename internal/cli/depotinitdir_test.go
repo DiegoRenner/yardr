@@ -51,7 +51,7 @@ func TestDepotInitSetsADirDepotUpFromTheDirPack(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	for _, want := range []string{"pack dir (", "  create           invoices-builders\n", "  create           decisions\n", "\napplied pack dir to depot invoices: ",
+	for _, want := range []string{"line dir (", "  create           invoices-builders\n", "  create           decisions\n", "\napplied line dir to depot invoices: ",
 		"\ntest: none set. Depot invoices is a directory depot, and nothing in a directory says how it is tested. To set one:\n  yardr depot add invoices " + invoices.Path + " --kind dir --test '<command>'\n"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q:\n%s", want, out)
@@ -176,7 +176,7 @@ func TestDepotInitSetsADirDepotUpFromTheDirPack(t *testing.T) {
 	// Again: nothing changes, and there is still no test command to speak of.
 	yard := yardOf(t, a)
 	out, err = run(t, a.depotCmd(), "init", "invoices", "--pack", "dir")
-	if err != nil || !strings.Contains(out, "pack dir is already applied to depot invoices: nothing changed\n") || yardOf(t, a) != yard {
+	if err != nil || !strings.Contains(out, "line dir is already applied to depot invoices: nothing changed\n") || yardOf(t, a) != yard {
 		t.Fatalf("second run: %v\n%s", err, out)
 	}
 	// A directory that looks like a project is still not guessed at, and a
@@ -350,12 +350,12 @@ func TestDepotInitPackIsForTheDepotsKind(t *testing.T) {
 		want []string
 	}{
 		{append([]string{"init", "notes", "--pack", "starter", "--yes"}, starterFlags...),
-			[]string{"depot notes is a directory depot, and pack starter is for a git depot", "yardr depot init notes --pack dir"}},
+			[]string{"depot notes is a directory depot, and line starter is for a git depot", "yardr depot init notes --pack dir"}},
 		// By what the pack is, not by how it was named.
 		{append([]string{"init", "notes", "--pack", filepath.FromSlash("../../packs/starter"), "--yes"}, starterFlags...),
-			[]string{"pack starter is for a git depot", "--pack dir"}},
+			[]string{"line starter is for a git depot", "--pack dir"}},
 		{append([]string{"init", "web", "--pack", "dir", "--yes"}, dirFlags...),
-			[]string{"depot web is a git depot, and pack dir is for a directory depot", "yardr depot init web --pack starter"}},
+			[]string{"depot web is a git depot, and line dir is for a directory depot", "yardr depot init web --pack starter"}},
 	} {
 		out, err := run(t, a.depotCmd(), tc.args...)
 		for _, want := range tc.want {
@@ -388,7 +388,7 @@ func TestDepotInitPackIsForTheDepotsKind(t *testing.T) {
 	manifest := filepath.Join(own, "pack.yaml")
 	writeFile(t, manifest, strings.Replace(string(mustRead(t, manifest)), "name: dir\n", "name: ledgers\n", 1))
 	if out, err := run(t, a.depotCmd(), append([]string{"init", "notes", "--pack", own, "--yes"}, dirFlags...)...); err != nil ||
-		!strings.Contains(out, "applied pack ledgers to depot notes") {
+		!strings.Contains(out, "applied line ledgers to depot notes") {
 		t.Fatalf("a pack of the operator's own: %v\n%s", err, out)
 	}
 }
@@ -434,9 +434,9 @@ func TestDepotInitGoesByThePacksDeclaredKind(t *testing.T) {
 		depot, pack string
 		want        []string
 	}{
-		{"web", own("ledgers", "kind: dir\n"), []string{"depot web is a git depot, and pack ledgers declares kind: dir in its pack.yaml", "nothing built on a branch would land"}},
-		{"notes", own("ships", "kind: git\n"), []string{"depot notes is a directory depot, and pack ships declares kind: git in its pack.yaml", "nothing merges in a directory"}},
-		{"web", kindPack(t), []string{"depot web is set up from a pack for a depot, and pack acme-pack is of kind source", "imported into the yard, not into a depot (yardr pack apply acme-pack)"}},
+		{"web", own("ledgers", "kind: dir\n"), []string{"depot web is a git depot, and line ledgers declares kind: dir in its pack.yaml", "nothing built on a branch would land"}},
+		{"notes", own("ships", "kind: git\n"), []string{"depot notes is a directory depot, and line ships declares kind: git in its pack.yaml", "nothing merges in a directory"}},
+		{"web", kindPack(t), []string{"depot web is set up from a line, and connector acme-pack is imported into the yard, not into a depot (yardr pack apply acme-pack)"}},
 	} {
 		out, err := run(t, a.depotCmd(), append([]string{"init", tc.depot, "--pack", tc.pack, "--yes"}, dirFlags...)...)
 		for _, want := range tc.want {
@@ -462,10 +462,10 @@ func TestDepotInitGoesByThePacksDeclaredKind(t *testing.T) {
 	}
 	for _, tc := range []struct{ depot, name string }{{"web", "anyweb"}, {"notes", "anynotes"}} {
 		out, err := run(t, a.depotCmd(), append([]string{"init", tc.depot, "--pack", own(tc.name, ""), "--yes"}, dirFlags...)...)
-		if err != nil || !strings.Contains(out, "applied pack "+tc.name+" to depot "+tc.depot) {
+		if err != nil || !strings.Contains(out, "applied line "+tc.name+" to depot "+tc.depot) {
 			t.Fatalf("a pack of no kind into depot %s: %v\n%s", tc.depot, err, out)
 		}
-		if !strings.Contains(out, "pack "+tc.name+" (") || !strings.Contains(out, "), of no kind, into depot "+tc.depot+"\n") {
+		if !strings.Contains(out, "line "+tc.name+" (") || !strings.Contains(out, "), of no kind, into depot "+tc.depot+"\n") {
 			t.Errorf("the plan's first line does not say the pack has no kind:\n%s", out)
 		}
 	}

@@ -211,7 +211,7 @@ func upgradeStalePackLine(checkout string, homes, names []string, packsOf func(h
 		for _, home := range homes {
 			copies, listed := upgradeStalePackCopies(home, name, fresh, imports[home])
 			if !listed {
-				out = append(out, "pack copies of "+name+" in "+yardNames[home]+" could not be listed, so staleness is unknown")
+				out = append(out, "installed copies of "+name+" in "+yardNames[home]+" could not be listed, so staleness is unknown")
 				continue
 			}
 			for _, stale := range copies {
@@ -224,11 +224,11 @@ func upgradeStalePackLine(checkout string, homes, names []string, packsOf func(h
 					continue
 				}
 				if !readable[home] {
-					out = append(out, where+" is stale; pack imports for "+yardNames[home]+" could not be read, so the re-apply command is unknown")
+					out = append(out, where+" is stale; imports for "+yardNames[home]+" could not be read, so the re-apply command is unknown")
 					continue
 				}
 				if !stale.recorded {
-					out = append(out, where+" is stale; pack "+stale.pack+" has no recorded import, so re-apply it by hand")
+					out = append(out, where+" is stale; "+stale.pack+" has no recorded import, so re-apply it by hand")
 					continue
 				}
 				cmd := "yardr pack apply " + stale.pack

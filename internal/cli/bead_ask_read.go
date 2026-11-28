@@ -48,7 +48,7 @@ func askedSetup(ctx context.Context, st store.API, id string, seq uint64) (*stor
 			return nil, r.AskErr
 		}
 		if r.Ask.Setup == nil {
-			return nil, fmt.Errorf("ask %d sets up no pack", seq)
+			return nil, fmt.Errorf("ask %d sets up no connector", seq)
 		}
 		return r.Ask.Setup, nil
 	}

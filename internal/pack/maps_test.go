@@ -155,7 +155,7 @@ func TestStageMapRefusals(t *testing.T) {
 		{name: "source yardr cannot set a status in", pairs: []string{"  linear:\n    as", "  token:\n    as"}, key: "sources.token", msg: "yardr cannot set a status in token (it can in none of the yard's sources)", line: 23},
 		{name: "a source with nothing said of it", pairs: []string{"  linear:\n    as: yardmaster\n    hears:\n      task: { new: started, review: review, merged: done }\n", "  linear: {}\n"}, key: "sources.linear", msg: "empty: say what the source hears", line: 23},
 		{name: "as naming no crew member of the pack", pairs: []string{"as: yardmaster", "as: boss"}, key: "sources.linear.as", msg: "no crew member boss is declared under crew", line: 24},
-		{name: "type no flow of the pack is for", pairs: []string{"  default:\n", "  default:\n    type: train\n"}, key: "sources.linear.hears.task", msg: "no flow of this pack is for beads of type task", line: 27},
+		{name: "type no flow of the pack is for", pairs: []string{"  default:\n", "  default:\n    type: train\n"}, key: "sources.linear.hears.task", msg: "no flow of this line is for beads of type task", line: 27},
 		{name: "stage the flow lacks", pairs: []string{"merged: done }\n", "merged: done, approved: done }\n"}, key: "sources.linear.hears.task.approved", msg: "flow default has no stage approved (stages: new, review, decide, merged)", line: 26},
 		{name: "stage the type's own flow lacks", pairs: []string{"groups:\n", trains, "      task: { new: started, review: review, merged: done }\n", "      train: { new: started }\n"},
 			key: "sources.linear.hears.train.new", msg: "flow trains has no stage new (stages: open, done)", line: 31},
@@ -182,8 +182,8 @@ func TestStageMapRefusals(t *testing.T) {
 		{name: "a make filtered on the bead's type", pairs: []string{"merged: done }\n", "merged: done }\n  token:\n    makes:\n      - { where: \"event=issue type=task\", bead: { type: task, stage: new } }\n"}, key: "sources.token.makes[0]", msg: "redundant with the bead the line makes", line: 29},
 		{name: "a make in a stage the flow lacks", pairs: []string{"merged: done }\n", "merged: done }\n  github:\n    makes:\n      - { where: \"event=issues\", bead: { type: task, stage: triage } }\n"}, key: "sources.github.makes[0].bead.stage", msg: "flow default: no stage triage a bead can be made in (stages: decide, new, review)", line: 29},
 		{name: "a make in a stage that ends the flow", pairs: []string{"merged: done }\n", "merged: done }\n  github:\n    makes:\n      - { where: \"event=issues\", bead: { type: task, stage: merged } }\n"}, key: "sources.github.makes[0].bead.stage", msg: "no stage merged a bead can be made in", line: 29},
-		{name: "a make of a type no flow is for", pairs: []string{"  default:\n", "  default:\n    type: train\n", "      task: { new", "      train: { new", "merged: done }\n", "merged: done }\n  github:\n    makes:\n      - { where: \"event=issues\", bead: { type: issue, stage: new } }\n"}, key: "sources.github.makes[0].bead.type", msg: "no flow of this pack is for beads of type issue", line: 30},
-		{name: "a says line of a type no flow is for", pairs: []string{"  default:\n", "  default:\n    type: train\n", "      task: { new", "      train: { new", "merged: done }\n", "merged: done }\n  github:\n    says:\n      - { where: \"event=issues type=issue\", outcome: done }\n"}, key: "sources.github.says[0].outcome", msg: "no flow of this pack is for beads of type issue", line: 30},
+		{name: "a make of a type no flow is for", pairs: []string{"  default:\n", "  default:\n    type: train\n", "      task: { new", "      train: { new", "merged: done }\n", "merged: done }\n  github:\n    makes:\n      - { where: \"event=issues\", bead: { type: issue, stage: new } }\n"}, key: "sources.github.makes[0].bead.type", msg: "no flow of this line is for beads of type issue", line: 30},
+		{name: "a says line of a type no flow is for", pairs: []string{"  default:\n", "  default:\n    type: train\n", "      task: { new", "      train: { new", "merged: done }\n", "merged: done }\n  github:\n    says:\n      - { where: \"event=issues type=issue\", outcome: done }\n"}, key: "sources.github.says[0].outcome", msg: "no flow of this line is for beads of type issue", line: 30},
 		{name: "type given twice", pairs: []string{"merged: done }\n", "merged: done }\n      task: { new: done }\n"}, key: "sources.linear.hears.task", msg: "given twice", line: 27},
 	}
 	for _, c := range cases {
@@ -713,7 +713,7 @@ func TestStageMapGoesOnOneHookOfTheSource(t *testing.T) {
 		t.Fatalf("hook = %s", m.Hook)
 	}
 	if !slices.ContainsFunc(plan.Notes, func(n string) bool {
-		return strings.Contains(n, "several hooks of source linear (a-linear, b-linear): the pack's stage map goes on a-linear alone")
+		return strings.Contains(n, "several hooks of source linear (a-linear, b-linear): the line's stage map goes on a-linear alone")
 	}) {
 		t.Fatalf("notes = %v", plan.Notes)
 	}
@@ -889,7 +889,7 @@ func TestSaysIsCheckedAgainstEveryFlow(t *testing.T) {
 	}
 
 	for line, want := range map[string][]string{
-		`{ where: "event=issues stage=triage", outcome: landed }`: {"no bead of this pack could take it",
+		`{ where: "event=issues stage=triage", outcome: landed }`: {"no bead of this line could take it",
 			"flow default: no stage triage", "flow issues: stage triage has no outcome landed (it has: accepted, dropped)"},
 		`{ where: "event=issues", outcome: landed }`: {"flow default: no stage has an outcome landed", "flow issues: no stage has an outcome landed"},
 		// Each stage a line names must be some flow's with the outcome.

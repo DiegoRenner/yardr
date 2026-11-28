@@ -48,9 +48,9 @@ func TestSetupRefusals(t *testing.T) {
 		key, msg string
 	}{
 		{name: "missing notes file", setup: "SETUP.md", key: "setup", msg: "setup notes SETUP.md is missing"},
-		{name: "notes outside the pack", setup: "../SETUP.md", key: "setup", msg: "leaves the pack's directory"},
-		{name: "absolute notes path", setup: "/SETUP.md", key: "setup", msg: "relative to its directory, not absolute"},
-		{name: "empty notes file", setup: "SETUP.md", files: map[string]string{"SETUP.md": " \n"}, key: "setup", msg: "setup notes SETUP.md are empty: leave setup out for a pack without any"},
+		{name: "notes outside the pack", setup: "../SETUP.md", key: "setup", msg: "leaves the directory"},
+		{name: "absolute notes path", setup: "/SETUP.md", key: "setup", msg: "paths are relative to the directory, not absolute"},
+		{name: "empty notes file", setup: "SETUP.md", files: map[string]string{"SETUP.md": " \n"}, key: "setup", msg: "setup notes SETUP.md are empty: leave setup out when there are none"},
 		{name: "notes over the limit", setup: "SETUP.md", files: map[string]string{"SETUP.md": strings.Repeat("n", pack.MaxSetup+1)}, key: "setup", msg: "at most 65536"},
 		{name: "notes are a file, not a list", setup: "[SETUP.md]", key: "setup", msg: "want a string"},
 	}

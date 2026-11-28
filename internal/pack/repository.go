@@ -27,11 +27,11 @@ const Repository = "https://raw.githubusercontent.com/yardr-dev/yardr-packs/main
 func RepositoryPack(origin, from string) (name, url string, err error) {
 	rest, ok := strings.CutPrefix(from, origin)
 	if !ok {
-		return "", "", fmt.Errorf("%s is not in the packs repository (%s): a delegated run applies a pack of that repository alone, written as %s<name>/", from, origin, origin)
+		return "", "", fmt.Errorf("%s is not in the yardr-packs repository (%s): a delegated run applies one from that repository alone, written as %s<name>/", from, origin, origin)
 	}
 	name = strings.TrimSuffix(rest, "/")
 	if !validName.MatchString(name) {
-		return "", "", fmt.Errorf("%s: after %s want one pack's name and a slash (%s<name>/), not %q", from, origin, origin, rest)
+		return "", "", fmt.Errorf("%s: after %s want one name and a slash (%s<name>/), not %q", from, origin, origin, rest)
 	}
 	return name, origin + name + "/", nil
 }
@@ -50,14 +50,14 @@ func LoadRepository(origin, from, digest string) (*Pack, error) {
 		return nil, err
 	}
 	if digest == "" {
-		return nil, errors.New("a pack of the packs repository is applied pinned: name its digest (--sha256, as yardr pack check prints it)")
+		return nil, errors.New("an entry from the repository is applied only with a digest pin: name it with --sha256, as yardr pack check prints it")
 	}
 	p, err := Load(URLFS(url), url)
 	if err != nil {
 		return nil, err
 	}
 	if p.Name != name {
-		return nil, fmt.Errorf("%s holds the pack %s, not %s: a pack of the repository is called what its directory is", url, p.Name, name)
+		return nil, fmt.Errorf("%s holds %s %s, not %s: each entry of the repository is called what its directory is", url, p.Noun(), p.Name, name)
 	}
 	if err := p.CheckDigest(digest); err != nil {
 		return nil, err

@@ -153,7 +153,7 @@ func TestExportRoundTrip(t *testing.T) {
 	if p := load(t, defaultDir); p.Frame != nil {
 		t.Fatalf("the export of the default frame carries a file: %+v", p.Frame)
 	}
-	if !leftHas(ex, "frame: pageframe: not in the pack", "default page frame", "falls back to it") {
+	if !leftHas(ex, "frame: pageframe: not in the line", "default page frame", "falls back to it") {
 		t.Errorf("left out lacks the default frame:\n%s", strings.Join(ex.Left, "\n"))
 	}
 	if _, err := os.Stat(filepath.Join(defaultDir, "frames")); !errors.Is(err, fs.ErrNotExist) {
@@ -164,7 +164,7 @@ func TestExportRoundTrip(t *testing.T) {
 	if p := load(t, yardDir); p.Frame == nil || p.Frame.File != "frames/page.html" || string(mustRead(t, filepath.Join(yardDir, "frames", "page.html"))) != frameVariant("brand-yard") {
 		t.Fatalf("the exported pack's frame = %+v, want the yard's brand-yard frame written", p.Frame)
 	}
-	if leftHas(ex, "frame: pageframe: not in the pack") {
+	if leftHas(ex, "frame: pageframe: not in the line") {
 		t.Errorf("left out names the default the depot no longer uses:\n%s", strings.Join(ex.Left, "\n"))
 	}
 
@@ -494,7 +494,7 @@ func TestExportCarriesNothingOfTheWork(t *testing.T) {
 		t.Errorf("flows/default/decide.md = %q", files["flows/default/decide.md"])
 	}
 	// The rules file is the depot's: said, and not copied.
-	if !leftHas(ex, ".yardr/depot.md", "not in the pack") {
+	if !leftHas(ex, ".yardr/depot.md", "not in the line") {
 		t.Errorf("left out lacks the depot's rules:\n%s", strings.Join(ex.Left, "\n"))
 	}
 }
@@ -583,14 +583,14 @@ func TestExportFollowsTheRouteThatWorksTheStage(t *testing.T) {
 		t.Errorf("groups = %+v, want the two a followed route leads to", p.Groups)
 	}
 	for _, want := range [][]string{
-		{"stage d of flow hand: no group in the pack", "web-one else other"},
+		{"stage d of flow hand: no group in the line", "web-one else other"},
 		{"route depot web stage d -> web-one else other", "further groups"},
-		{"stage e of flow hand: no group in the pack", "only some of its beads"},
+		{"stage e of flow hand: no group in the line", "only some of its beads"},
 		{"route depot web stage e label hard -> web-two", "label"},
 		{"route depot web stage e -> web-one", "another route of the stage"},
 		{"route yard default stage f type train -> web-two", "type train"},
-		{"group other: not in the pack"},
-		{"group web-two: not in the pack"},
+		{"group other: not in the line"},
+		{"group web-two: not in the line"},
 	} {
 		if !leftHas(ex, want...) {
 			t.Errorf("left out lacks %q", want)
@@ -782,7 +782,7 @@ func TestExportRefuses(t *testing.T) {
 			route(t, st, store.Route{Stage: "a", Depot: &depot, Group: "web-one"})
 			route(t, st, store.Route{Stage: "b", Depot: &depot, Group: "one"})
 			return st
-		}, want: []string{"groups web-one and one would both be one in the pack"}},
+		}, want: []string{"groups web-one and one would both be one in the line"}},
 		{name: "a command that names no file", set: func(t *testing.T, st store.API, home string) store.API {
 			// The file a later word names is not the script: only the
 			// command's own word is looked at.
@@ -810,7 +810,7 @@ func TestExportRefuses(t *testing.T) {
 			return st
 		}, want: []string{"role.md:3: holds {{boss}}", "no import fills"}},
 		{name: "a pack name the rule refuses", set: func(t *testing.T, st store.API, home string) store.API { return st },
-			opts: pack.ExportOptions{Name: "my pack"}, want: []string{`pack name "my pack"`}},
+			opts: pack.ExportOptions{Name: "my pack"}, want: []string{`line name "my pack"`}},
 		{name: "no such depot", set: func(t *testing.T, st store.API, home string) store.API { return st },
 			opts: pack.ExportOptions{Depot: "nope"}, want: []string{"depot nope"}},
 	} {

@@ -17,13 +17,13 @@ import (
 func (a *app) packShowCmd(naming string) *cobra.Command {
 	var sf packFlags
 	return &cobra.Command{
-		Use: "show <pack>", Short: "Print who published a pack, its setup notes, yardmaster section, presets and script options (and, for starter, the yardmaster base)",
-		Long: `Prints the pack's setup notes (pack.yaml's setup): its author's words
+		Use: "show <name>", Short: "Print who published a line, connector or frame, its setup notes, yardmaster section, presets and script options (and, for starter, the yardmaster base)",
+		Long: `Prints setup notes (pack.yaml's setup): the author's words
 about what a setup takes — where in the service a webhook is made and which
-events it needs, what an identity wants, how to test. They are the pack's,
-not checked by yardr, and are marked so, as an answer from a source is
-marked as data. A pack without any says so. Then its yardmaster section
-(crew's section), whole, under the same marking. Then the pack's presets
+events it needs, what an identity wants, how to test. They are the line's,
+connector's or frame's, not checked by yardr, and are marked so, as an answer from a source is
+marked as data. One without any says so. Then its yardmaster section
+(crew's section), whole, under the same marking. Then its presets
 (pack.yaml's presets), if it has any: its suggested grants, numbered in
 file order, each with the calls it grants of each source. Then the env of
 its script groups (groups.<group>.env), if it has any: the options an
@@ -35,8 +35,8 @@ text a new yard's <home>/roles/yardmaster.md is seeded from (with
 seeded keeps its own file: comparing it with this is how an operator
 sees that the base has moved, and takes it by hand if they want it.
 
-When the pack says who published it (pack.yaml's author and id: a name, and
-the address it is published at), that comes first, marked as the pack's own
+When it says who published it (pack.yaml's author and id: a name, and
+the address it is published at), that comes first, marked as its own
 words, which yardr does not check.
 ` + naming,
 		Example: `  yardr pack show linear`,
@@ -58,7 +58,7 @@ words, which yardr does not check.
 			if secFile != "" {
 				b, err := readPackSection(p, a.mailHome(), secFile)
 				if err != nil {
-					return fmt.Errorf("pack %s yardmaster section: %w", p.Name, err)
+					return fmt.Errorf("%s %s yardmaster section: %w", p.Noun(), p.Name, err)
 				}
 				secText = string(b)
 			}
@@ -80,7 +80,7 @@ words, which yardr does not check.
 			if p.Setup == "" && secFile == "" && len(p.Presets) == 0 && len(env) == 0 && len(p.Needs) == 0 && base == "" {
 				return a.out(c.OutOrStdout(), v, func(w io.Writer) {
 					printPublisher(w, p)
-					fmt.Fprintf(w, "pack %s carries no setup notes\n", p.Name)
+					fmt.Fprintf(w, "%s %s carries no setup notes\n", p.Noun(), p.Name)
 				})
 			}
 			if p.Setup != "" {
@@ -101,13 +101,13 @@ words, which yardr does not check.
 			return a.out(c.OutOrStdout(), v, func(w io.Writer) {
 				printPublisher(w, p)
 				if p.Setup == "" {
-					fmt.Fprintf(w, "pack %s carries no setup notes\n", p.Name)
+					fmt.Fprintf(w, "%s %s carries no setup notes\n", p.Noun(), p.Name)
 				} else {
-					printSetup(w, p.Name, p.Setup, p.SetupText)
+					printSetup(w, p.Noun(), p.Name, p.Setup, p.SetupText)
 				}
 				if secFile != "" {
 					fmt.Fprintln(w)
-					printSection(w, p.Name, secFile, secText)
+					printSection(w, p.Noun(), p.Name, secFile, secText)
 				}
 				if len(p.Presets) > 0 {
 					fmt.Fprintln(w)
@@ -143,6 +143,6 @@ func printPublisher(w io.Writer, p *pack.Pack) {
 		said = append(said, "published at "+p.ID)
 	}
 	if len(said) > 0 {
-		fmt.Fprintf(w, "pack %s, %s (from the pack, not checked by yardr)\n\n", p.Name, strings.Join(said, ", "))
+		fmt.Fprintf(w, "%s %s, %s (from the %s, not checked by yardr)\n\n", p.Noun(), p.Name, strings.Join(said, ", "), p.Noun())
 	}
 }

@@ -37,7 +37,7 @@ they are changed in the yard only. The commands that point each pointer back
 at the repository are printed, the depot's first, and leave the copy in the
 store, unused: copying again replaces it, with its stage files. A store flow
 of a copy's name that a depot, a type or an open bead's pin follows, or that a
-pack manages, is never written over: the whole copy is refused, naming what
+line manages, is never written over: the whole copy is refused, naming what
 follows it, and nothing is written.
 
 Only the operator copies; a crew member or a user proposes it as a card,

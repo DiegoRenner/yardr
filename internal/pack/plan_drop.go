@@ -162,7 +162,7 @@ func (b *planner) gone(po store.PackObject) (*Object, error) {
 		// told through it would be told nowhere without a word.
 		for _, r := range b.all {
 			if (r.Pack != b.p.Name || r.Depot != b.o.Depot) && slices.ContainsFunc(r.Objects, func(x store.PackObject) bool { return x.Kind == "source" && x.Name == po.Name }) {
-				o.Held = fmt.Sprintf("pack %s in %s names it too", r.Pack, inDepot(r.Depot))
+				o.Held = fmt.Sprintf("%s %s in %s names it too", RecordNoun(r), r.Pack, inDepot(r.Depot))
 			}
 		}
 		users, err := b.st.Users(b.ctx)

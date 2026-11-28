@@ -45,7 +45,7 @@ func TestPackAtURL(t *testing.T) {
 		t.Fatalf("pack check %s: %v\n%s", base, err, out)
 	}
 	for _, want := range []string{
-		"pack starter (" + base + "), kind git, into depot web\n",
+		"line starter (" + base + "), kind git, into depot web\n",
 		"  create           web-builders\n",
 	} {
 		if !strings.Contains(out, want) {
@@ -118,7 +118,7 @@ func TestPackApplyPinsAURLPack(t *testing.T) {
 		t.Fatalf("the changed role leaves the pack's digest as it was: %s", got)
 	}
 	out, err := run(t, a.packCmd(), slices.Concat(args, []string{"--sha256", digest})...)
-	if err == nil || !strings.Contains(err.Error(), "is not the one pinned: the pin is sha256:"+digest+", the pack read has sha256:") {
+	if err == nil || !strings.Contains(err.Error(), "is not the one pinned: the pin is sha256:"+digest+", the line read has sha256:") {
 		t.Fatalf("a changed pack under the old pin: %v\n%s", err, out)
 	}
 	if groups, _ := a.st.Groups(ctx); len(groups) != 0 {
@@ -132,7 +132,7 @@ func TestPackApplyPinsAURLPack(t *testing.T) {
 	}
 
 	changed.Store(false)
-	if out, err := run(t, a.packCmd(), slices.Concat(args, []string{"--sha256", digest})...); err != nil || !strings.Contains(out, "\napplied pack starter to depot web: 39 created") {
+	if out, err := run(t, a.packCmd(), slices.Concat(args, []string{"--sha256", digest})...); err != nil || !strings.Contains(out, "\napplied line starter to depot web: 39 created") {
 		t.Fatalf("the pack that was read, under its pin: %v\n%s", err, out)
 	}
 }
@@ -173,7 +173,7 @@ func TestPackAtURLWithAuth(t *testing.T) {
 		t.Fatalf("pack check without --auth: %v\n%s", err, out)
 	}
 	out, err := run(t, a.packCmd(), "check", base, "--depot", "web", "--auth", "ci-red", "--crew", "yardmaster=boss")
-	if err != nil || !strings.Contains(out, "pack starter ("+base+"), kind git, into depot web\n") {
+	if err != nil || !strings.Contains(out, "line starter ("+base+"), kind git, into depot web\n") {
 		t.Fatalf("pack check --auth ci-red: %v\n%s", err, out)
 	}
 	if p, err := resolvePack(ctx, a.st, base, "web", "ci-red", a.cfg.Home); err != nil || p.Auth != "ci-red" {
@@ -181,7 +181,7 @@ func TestPackAtURLWithAuth(t *testing.T) {
 	}
 
 	args := slices.Concat([]string{"apply", base, "--depot", "web", "--yes", "--auth", "ci-red"}, starterFlags)
-	if out, err := run(t, a.packCmd(), args...); err != nil || !strings.Contains(out, "applied pack starter to depot web") {
+	if out, err := run(t, a.packCmd(), args...); err != nil || !strings.Contains(out, "applied line starter to depot web") {
 		t.Fatalf("pack apply --auth ci-red: %v\n%s", err, out)
 	}
 	recs, err := a.st.Packs(ctx)
@@ -231,7 +231,7 @@ func TestPackAtURLWithAuth(t *testing.T) {
 	}
 
 	if out, err := run(t, a.packCmd(), "check", "../../packs/starter", "--depot", "web", "--auth", "ci-red"); err == nil ||
-		!strings.Contains(err.Error(), `--auth "ci-red" is for a pack at a URL`) {
+		!strings.Contains(err.Error(), `--auth "ci-red" is for a URL`) {
 		t.Errorf("pack check of a directory with --auth: %v\n%s", err, out)
 	}
 	if out, err := run(t, a.packCmd(), "check", "dir", "--depot", "web", "--auth", "ci-red"); err == nil ||

@@ -104,7 +104,7 @@ func (r *reader) needs(p *Pack, e *entry) []LineNeed {
 		return nil
 	}
 	if p.API < 9 {
-		r.errf(e.k, e.path, "needs requires api: 9 or higher (this pack says api: %d; docs/pack-api.md)", p.API)
+		r.errf(e.k, e.path, "needs requires api: 9 or higher (this line says api: %d; docs/pack-api.md)", p.API)
 	}
 	if e.v.Kind != yaml.SequenceNode {
 		r.errf(e.v, e.path, "want a list of tools and connectors, got %s", describe(e.v))

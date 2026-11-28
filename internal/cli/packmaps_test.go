@@ -63,7 +63,7 @@ func TestPackApplySetsTheStageMapOnTheYardsHook(t *testing.T) {
 	}
 	for _, want := range []string{
 		"\nstage maps\n  create           hook linear as boss\n",
-		"\nstage map of source linear, as crew member boss\n  the pack says " + starterMapLines + "\n  would set as boss on hook linear\n  would set map on hook linear\n",
+		"\nstage map of source linear, as crew member boss\n  the line says " + starterMapLines + "\n  would set as boss on hook linear\n  would set map on hook linear\n",
 		"  ok       hook         hook linear\n",
 		"  ok       identity     crew member boss has an identity in linear\n",
 		"  missing  set state    " + grant,
@@ -132,7 +132,7 @@ func TestPackApplySetsTheMakesLineOnTheYardsHook(t *testing.T) {
 	}
 	const line = "conclusion=failure event=workflow_run head_branch=main -> task:new"
 	for _, want := range []string{
-		"\nwhat the events of source github say of a bead, and make\n  the pack makes " + line + "\n",
+		"\nwhat the events of source github say of a bead, and make\n  the line makes " + line + "\n",
 		"  would add the makes line \"" + line + "\" to hook github\n",
 	} {
 		if !strings.Contains(out, want) {
@@ -148,7 +148,7 @@ func TestPackApplySetsTheMakesLineOnTheYardsHook(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	for _, want := range []string{
-		"\napplied pack ci-red to depot web: ",
+		"\napplied line ci-red to depot web: ",
 		"\nhook github's events now make a bead for a thread none tracks:\n  " + line + "\n",
 	} {
 		if !strings.Contains(out, want) {
@@ -203,10 +203,10 @@ func TestPackApplyWithoutTheHookSaysWhatToAdd(t *testing.T) {
 	ctx := context.Background()
 	out := applyStarter(t, a)
 	for _, want := range []string{
-		"\nstage map of source linear, as crew member boss\n  the pack says " + starterMapLines + "\n  nothing would be set: the import goes through without it",
-		"  missing  hook         no hook receives linear, and the import makes none: yardr hook add linear --source linear --secret-file <file>, then apply the pack again\n",
-		"\napplied pack starter to depot web: ",
-		"\nthe stage map of linear was not set: no hook receives linear, and the import makes none: yardr hook add linear --source linear --secret-file <file>, then apply the pack again\n",
+		"\nstage map of source linear, as crew member boss\n  the line says " + starterMapLines + "\n  nothing would be set: the import goes through without it",
+		"  missing  hook         no hook receives linear, and the import makes none: yardr hook add linear --source linear --secret-file <file>, then apply the line again\n",
+		"\napplied line starter to depot web: ",
+		"\nthe stage map of linear was not set: no hook receives linear, and the import makes none: yardr hook add linear --source linear --secret-file <file>, then apply the line again\n",
 		"\nnote: crew member boss may not set a status in linear",
 	} {
 		if !strings.Contains(out, want) {
@@ -263,8 +263,8 @@ func TestPackApplyByAnotherSessionSetsNoStageMap(t *testing.T) {
 		t.Fatalf("as another session: %v\n%s", err, out)
 	}
 	for _, want := range []string{
-		"\nstage map of source linear, as crew member boss\n  the pack says " + starterMapLines + "\n  not set on hook linear: ",
-		"\napplied pack starter to depot web: ",
+		"\nstage map of source linear, as crew member boss\n  the line says " + starterMapLines + "\n  not set on hook linear: ",
+		"\napplied line starter to depot web: ",
 		"\nthe stage map of linear was not set on hook linear: pack apply: the stage map of linear --crew boss: " + refusal + ". The rest of the import does not depend on it\n",
 	} {
 		if !strings.Contains(out, want) {

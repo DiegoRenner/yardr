@@ -805,7 +805,7 @@ func yardmasterRole(ctx context.Context, st store.API, home, yardmaster string, 
 		return err
 	}
 	ofDefault := func(err error) error {
-		return fmt.Errorf("the yard's default pack, %s (yardr settings get %s): %w", arg, defaultPackSetting, err)
+		return fmt.Errorf("the yard's default line, %s (yardr settings get %s): %w", arg, defaultPackSetting, err)
 	}
 	p, err := resolvePack(ctx, st, arg, "", "", home)
 	if err != nil {
@@ -933,7 +933,7 @@ func (r *initResult) printYard(w io.Writer) {
 	}
 	fmt.Fprintf(w, "  harness    %s (the yard's default_kind: groups and crew members get it when --set kind is omitted)\n", r.Harness)
 	if r.Permissions != "" {
-		fmt.Fprintf(w, "  permissions %s (permissions_preset: agents a pack makes get its flags for their kind)\n", r.Permissions)
+		fmt.Fprintf(w, "  permissions %s (permissions_preset: agents a line makes get its flags for their kind)\n", r.Permissions)
 	}
 	if len(r.SettingsKept) > 0 {
 		fmt.Fprintf(w, "  kept       %s, as set before: --harness, --operator, --yardmaster, --style, --about and --permissions change them\n", strings.Join(r.SettingsKept, ", "))
@@ -944,7 +944,7 @@ func (r *initResult) printYard(w io.Writer) {
 	if r.YardmasterKept {
 		fmt.Fprintf(w, "  yardmaster %s, already a crew member: kept as it was\n", r.Yardmaster)
 	} else if r.NoYardmaster {
-		fmt.Fprintf(w, "  yardmaster none: the yard's default pack, %s, has no crew member called %s. One is added with\n"+
+		fmt.Fprintf(w, "  yardmaster none: the yard's default line, %s, has no crew member called %s. One is added with\n"+
 			"             %s crew add %s\n", r.Pack, packYardmaster, yardr, r.Yardmaster)
 	} else {
 		fmt.Fprintf(w, "  yardmaster %s, working in %s, rotating every 24h\n", r.Yardmaster, r.Dir)
@@ -959,8 +959,8 @@ func (r *initResult) printYard(w io.Writer) {
 		fmt.Fprintf(w, "  roles      %s (the yard's own)\n"+
 			"             the yardmaster's prompt is %s there, naming %s, seeded from the base\n"+
 			"             yardr carries (%s pack show starter prints it) and frozen as written:\n"+
-			"             yours to edit, and no pack overwrites it. A depot's builders and reviewers\n"+
-			"             get their roles from the pack when the depot is set up (%s depot init <depot>).\n",
+			"             yours to edit, and no line overwrites it. A depot's builders and reviewers\n"+
+			"             get their roles from the line when the depot is set up (%s depot init <depot>).\n",
 			r.Roles, filepath.Base(r.Prompt), r.Operator, yardr, yardr)
 	}
 	if r.OldRoles != "" && r.Prompt == "" {
@@ -1063,7 +1063,7 @@ func onboardForm(ctx context.Context, w io.Writer, home string, part *partYard, 
 	}
 	style, _ := styleOf(o.Style)
 	create := true
-	summary := fmt.Sprintf("harness %s\nyardmaster %s in %s\nmodel %s\noperator %s, with whom agents work in the style %s (%q)\nroles under %s, from the yard's default pack (a depot's own go in its repo's .yardr/roles/)",
+	summary := fmt.Sprintf("harness %s\nyardmaster %s in %s\nmodel %s\noperator %s, with whom agents work in the style %s (%q)\nroles under %s, from the yard's default line (a depot's own go in its repo's .yardr/roles/)",
 		o.Harness, o.Yardmaster, o.Dir, or(o.Model, "the harness's default"), o.Operator, style.key, style.label, config.At(home).Packs())
 	if err := ask(huh.NewConfirm().Title("Create this yard?").Description(summary).Value(&create)); err != nil {
 		return o, err
@@ -1144,8 +1144,8 @@ rotating every 24h. The daemon starts the yardmaster.
 (yardr harness show <kind> lists them: for claude, auto, accept edits,
 bypass and read only) and makes the yard with that preset instead: it is
 stored as the permissions_preset setting, the yardmaster gets the preset's
-flags, and agents a pack later makes get the preset's flags for their kind
-where a pack would give them the unattended flags. An agent's own flags (a
+flags, and agents a line later makes get the preset's flags for their kind
+where a line would give them the unattended flags. An agent's own flags (a
 --bind preset, a crew or group set) still win for that agent, and a kind
 with no preset of that name keeps its unattended flags. An unknown label
 is refused before anything is written, naming what the harness offers.
@@ -1157,24 +1157,24 @@ accept screen once, in their first pane.
 
 The yardmaster's role is the yard's own file: init seeds
 <home>/roles/yardmaster.md from the base role yardr carries (the starter
-pack's text, which yardr pack show starter prints), naming --operator as
+line's text, which yardr pack show starter prints), naming --operator as
 the person the yardmaster brings decisions to, and makes it the
 yardmaster's prompt. It is seeded once, only where there is none, and is
 never overwritten: a change to the base reaches new yards only, and no
-pack replaces the file — a yardmaster still prompted from a pack's role
+line replaces the file — a yardmaster still prompted from a line's role
 under <home>/packs/ is moved to it, seeded from that role, by the next
-pack apply that names the yardmaster. The yard's default pack (the
+pack apply that names the yardmaster. The yard's default line (the
 default_pack setting, else starter) is read for whether it names a crew
 member called yardmaster: one with none gets the yard no yardmaster.
-Init again on a yard that has its yardmaster reads no pack and writes no
-role. A script that sets the yard up from a default pack at a URL gives
---sha256 <digest>, as yardr pack check prints it for that pack, and init
-then refuses any other pack, naming both digests, before it writes
-anything. A depot's builders and reviewers get their roles from the pack
+Init again on a yard that has its yardmaster reads no line and writes no
+role. A script that sets the yard up from a default line at a URL gives
+--sha256 <digest>, as yardr pack check prints it for that line, and init
+then refuses any other line, naming both digests, before it writes
+anything. A depot's builders and reviewers get their roles from the line
 when the depot is set up (yardr depot init).
 
 <home>/roles/ also holds the role prompts init wrote before a yard had a
-default pack and those a group is pointed at by hand: a group whose
+default line and those a group is pointed at by hand: a group whose
 prompt is roles/<name>.md reads them as before (docs/configuration.md,
 "Role prompts"), and init leaves every file there but a seeded
 yardmaster's as it is.
@@ -1250,7 +1250,7 @@ a terminal, as forms. For scripts, the same by hand:
   yardr depot init webapp --yes --bind builders=claude --bind reviewers=claude \
     --members backlog= --members decisions=jo
 
-depot init sets the depot up from the yard's default pack: its groups, their
+depot init sets the depot up from the yard's default line: its groups, their
 roles, the flow and the routes go into the yard, and nothing into the
 repository. It sets the depot's test command when the repository says how
 it is tested (yardr depot init --help).
@@ -1308,7 +1308,7 @@ Unattended flags per harness:
 		" (default: none; a set-up yard keeps its operator_style setting)")
 	cmd.Flags().StringVar(&o.About, "about", "", "one line agents should know about you (a set-up yard keeps its operator_note setting)")
 	cmd.Flags().StringVar(&o.Permissions, "permissions", "", "the harness permission preset new agents run with, as yardr harness show <kind> lists them (for claude: auto, accept edits, bypass, read only); stored as permissions_preset (default: the harness's unattended flags; a set-up yard keeps its permissions_preset setting)")
-	cmd.Flags().Var(&o.Pin, "sha256", "install the yardmaster's role only from the default pack whose digest this is, the last line of pack check's plan (digest sha256:<hex>); another pack, or the same one changed since it was read, is refused before anything is written. A yard that has its yardmaster reads no pack and checks nothing")
+	cmd.Flags().Var(&o.Pin, "sha256", "install the yardmaster's role only from the default line whose digest this is, the last line of pack check's plan (digest sha256:<hex>); another line, or the same one changed since it was read, is refused before anything is written. A yard that has its yardmaster reads no line and checks nothing")
 	return cmd
 }
 
@@ -1443,10 +1443,10 @@ nothing. The styles:
 
 ` + styleHelp() + `
 
-default_pack is the pack yardr depot init sets a depot up from when it is
-given no --pack: a name (of a pack the yard has imported, or of one yardr
-carries), a pack's directory as an absolute path, or a pack's URL. Unset, a git depot gets
-starter and a directory depot dir, the two packs yardr carries. yardr init
+default_pack is the line yardr depot init sets a depot up from when it is
+given no --pack: a name (of a line the yard has imported, or of one yardr
+carries), a directory as an absolute path, or a URL. Unset, a git depot gets
+starter and a directory depot dir, the two lines yardr carries. yardr init
 takes the yardmaster's role from it. Changing it moves nothing: it is read
 when a depot is set up (docs/packs.md).
 

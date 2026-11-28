@@ -106,7 +106,7 @@ func TestKeptEnv(t *testing.T) {
 		got := keptEnv(Group{Env: c.env}, c.cmd)
 		var want []string
 		if c.want != "" {
-			want = []string{"cmd " + or(c.cmd, "(none)") + ": the pack's env " + c.want + " is set on a new group only"}
+			want = []string{"cmd " + or(c.cmd, "(none)") + ": the line's env " + c.want + " is set on a new group only"}
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("keptEnv(%v, %q) = %q, want %q", c.env, c.cmd, got, want)

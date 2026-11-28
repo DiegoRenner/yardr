@@ -91,7 +91,7 @@ func (b *planner) maps() error {
 			continue
 		}
 		if len(of) == 0 {
-			mp.Needs = append(mp.Needs, Need{"hook", missing, fmt.Sprintf("no hook receives %s, and the import makes none: yardr hook add %s --source %s --secret-file <file>, then apply the pack again", sm.Source, sm.Source, sm.Source)})
+			mp.Needs = append(mp.Needs, Need{"hook", missing, fmt.Sprintf("no hook receives %s, and the import makes none: yardr hook add %s --source %s --secret-file <file>, then apply the %s again", sm.Source, sm.Source, sm.Source, b.p.Noun())})
 		} else {
 			mp.Needs = append(mp.Needs, Need{"hook", ok, "hook " + mp.Hook})
 			if len(of) > 1 {
@@ -100,7 +100,7 @@ func (b *planner) maps() error {
 				for i, h := range of {
 					names[i] = h.Name
 				}
-				b.plan.Notes = append(b.plan.Notes, fmt.Sprintf("the yard has several hooks of source %s (%s): the pack's stage map goes on %s alone", sm.Source, strings.Join(names, ", "), mp.Hook))
+				b.plan.Notes = append(b.plan.Notes, fmt.Sprintf("the yard has several hooks of source %s (%s): the %s's stage map goes on %s alone", sm.Source, strings.Join(names, ", "), b.p.Noun(), mp.Hook))
 			}
 		}
 		var r store.CrewMember
@@ -118,7 +118,7 @@ func (b *planner) maps() error {
 			identified = true
 			mp.Needs = append(mp.Needs, Need{"identity", ok, "crew member " + as + " has an identity in " + sm.Source})
 		} else {
-			mp.Needs = append(mp.Needs, Need{"identity", missing, fmt.Sprintf("crew member %s has no identity in %s, and a hook acts only as one that has: yardr crew identity %s --source %s --id <its id there>, then apply the pack again", as, sm.Source, as, sm.Source)})
+			mp.Needs = append(mp.Needs, Need{"identity", missing, fmt.Sprintf("crew member %s has no identity in %s, and a hook acts only as one that has: yardr crew identity %s --source %s --id <its id there>, then apply the %s again", as, sm.Source, as, sm.Source, b.p.Noun())})
 		}
 		if sm.As == "" || len(sm.Map) == 0 {
 			// The tables alone, or acts-as for the reads: no issue is

@@ -59,7 +59,7 @@ func TestDepotInitUsesTheDefaultPack(t *testing.T) {
 	ctx := context.Background()
 	before := snapshot(t, repo)
 	out, err := runInit(append([]string{"init", "web", "--yes"}, starterFlags...)...)
-	if err != nil || !strings.Contains(out, "\napplied pack starter to depot web: ") {
+	if err != nil || !strings.Contains(out, "\napplied line starter to depot web: ") {
 		t.Fatalf("depot init web: %v\n%s", err, out)
 	}
 	if after := snapshot(t, repo); !maps.Equal(before, after) {
@@ -75,7 +75,7 @@ func TestDepotInitUsesTheDefaultPack(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, err = runInit(append([]string{"init", "notes", "--yes"}, dirFlags...)...)
-	if err != nil || !strings.Contains(out, "\napplied pack dir to depot notes: ") {
+	if err != nil || !strings.Contains(out, "\napplied line dir to depot notes: ") {
 		t.Fatalf("depot init notes: %v\n%s", err, out)
 	}
 	if files := snapshot(t, notes); len(files) != 0 {
@@ -103,13 +103,13 @@ func TestDepotInitUsesTheDefaultPack(t *testing.T) {
 		return out
 	}
 	out = second("api")
-	if !strings.Contains(out, "\napplied pack research to depot api: ") {
+	if !strings.Contains(out, "\napplied line research to depot api: ") {
 		t.Fatalf("with default_pack set, depot init api did not apply it:\n%s", out)
 	}
 	if strings.Contains(out, "the yard's default_pack setting") {
 		t.Errorf("depot init says the pack is the setting's on stdout:\n%s", out)
 	}
-	if got := errs.String(); got != "pack "+own+": the yard's default_pack setting\n" {
+	if got := errs.String(); got != own+": the yard's default_pack setting\n" {
 		t.Errorf("depot init does not say the pack is the setting's: %q", got)
 	}
 	if g, err := a.st.GetGroup(ctx, "api-builders"); err != nil || g.Config["prompt"] != filepath.Join(config.At(a.cfg.Home).PackRoles("research"), "builder.md") {
@@ -121,7 +121,7 @@ func TestDepotInitUsesTheDefaultPack(t *testing.T) {
 	// TestSecondPackMigratesTheYardmastersPromptToTheLocalRole.)
 	errs.Reset()
 	if out, err := runInit("init", "web", "--pack", "starter", "--yes"); err != nil ||
-		(!strings.Contains(out, "\napplied pack starter to depot web: ") && !strings.Contains(out, "pack starter is already applied to depot web: nothing changed")) || errs.Len() != 0 {
+		(!strings.Contains(out, "\napplied line starter to depot web: ") && !strings.Contains(out, "line starter is already applied to depot web: nothing changed")) || errs.Len() != 0 {
 		t.Fatalf("--pack beside the setting: %v\n%s%s", err, out, errs.String())
 	}
 
@@ -129,7 +129,7 @@ func TestDepotInitUsesTheDefaultPack(t *testing.T) {
 	if _, err := run(t, a.settingsCmd(), "set", "default_pack", ""); err != nil {
 		t.Fatal(err)
 	}
-	if out := second("site"); !strings.Contains(out, "\napplied pack starter to depot site: ") {
+	if out := second("site"); !strings.Contains(out, "\napplied line starter to depot site: ") {
 		t.Fatalf("with default_pack unset again, depot init site did not apply starter:\n%s", out)
 	}
 	if _, err := run(t, a.depotCmd(), "init", "nope"); exitCode(err) != 3 {
@@ -179,10 +179,10 @@ func TestDepotInitDefaultPackThatDoesNotFit(t *testing.T) {
 	}
 	yard := yardOf(t, a)
 	for _, tc := range []struct{ value, depot, want string }{
-		{"nosuch", "web", `no pack named "nosuch"`},
+		{"nosuch", "web", `no entry named "nosuch"`},
 		// The setting is the yard's, and one pack of yardr's is for one kind.
-		{"starter", "notes", "depot notes is a directory depot, and pack starter is for a git depot"},
-		{"dir", "web", "depot web is a git depot, and pack dir is for a directory depot"},
+		{"starter", "notes", "depot notes is a directory depot, and line starter is for a git depot"},
+		{"dir", "web", "depot web is a git depot, and line dir is for a directory depot"},
 	} {
 		if err := a.st.SetSetting(ctx, defaultPackSetting, tc.value, "me"); err != nil {
 			t.Fatal(err)
@@ -194,7 +194,7 @@ func TestDepotInitDefaultPackThatDoesNotFit(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("default_pack %s on %s: err = %v, want %q\n%s", tc.value, tc.depot, err, tc.want, out)
 		}
-		if got := errs.String(); got != "pack "+tc.value+": the yard's default_pack setting\n" {
+		if got := errs.String(); got != tc.value+": the yard's default_pack setting\n" {
 			t.Errorf("default_pack %s: stderr = %q", tc.value, got)
 		}
 		if strings.Contains(out, "the yard's default_pack setting") {
@@ -449,7 +449,7 @@ func TestInitPinsTheDefaultPack(t *testing.T) {
 	// pack is and both digests, before the role is written.
 	wrong := strings.Repeat("0", 64)
 	home, st, err := initWith(base, "--sha256", wrong)
-	for _, want := range []string{"the yard's default pack, " + base + " (yardr settings get default_pack)", "the pin is sha256:" + wrong + ", the pack read has sha256:" + digest, "nothing was changed"} {
+	for _, want := range []string{"the yard's default line, " + base + " (yardr settings get default_pack)", "the pin is sha256:" + wrong + ", the line read has sha256:" + digest, "nothing was changed"} {
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("init under a wrong pin: %v, want it to say %q", err, want)
 		}
@@ -465,7 +465,7 @@ func TestInitPinsTheDefaultPack(t *testing.T) {
 		t.Fatal("the changed file leaves the pack's digest as it was")
 	}
 	home, st, err = initWith(base, "--sha256", digest)
-	if want := "the pin is sha256:" + digest + ", the pack read has sha256:" + now; err == nil || !strings.Contains(err.Error(), want) {
+	if want := "the pin is sha256:" + digest + ", the line read has sha256:" + now; err == nil || !strings.Contains(err.Error(), want) {
 		t.Errorf("init under the old pin of a changed pack: %v, want it to say %q", err, want)
 	}
 	untouched(home, st)
@@ -491,7 +491,7 @@ func TestInitPinsTheDefaultPack(t *testing.T) {
 	own := ownPack(t, packs.Starter, "research")
 	pin := digestOf(own)
 	home, st, err = initWith(own, "--sha256", wrong)
-	if err == nil || !strings.Contains(err.Error(), "the pin is sha256:"+wrong+", the pack read has sha256:"+pin) {
+	if err == nil || !strings.Contains(err.Error(), "the pin is sha256:"+wrong+", the line read has sha256:"+pin) {
 		t.Errorf("init of a pack in a directory under a wrong pin: %v", err)
 	}
 	untouched(home, st)
@@ -501,7 +501,7 @@ func TestInitPinsTheDefaultPack(t *testing.T) {
 	// The pin names the pack that was read, whether or not a role comes of
 	// it: a default pack with no yardmaster is refused under a wrong pin too.
 	home, st, err = initWith(ownPack(t, packs.Dir, "ledgers"), "--sha256", wrong)
-	if err == nil || !strings.Contains(err.Error(), "the pin is sha256:"+wrong+", the pack read has sha256:") {
+	if err == nil || !strings.Contains(err.Error(), "the pin is sha256:"+wrong+", the line read has sha256:") {
 		t.Errorf("init of a pack with no yardmaster under a wrong pin: %v", err)
 	}
 	untouched(home, st)
@@ -526,7 +526,7 @@ func TestInitWithADefaultPackWithoutAYardmaster(t *testing.T) {
 	if rs, _ := st.Crew(ctx); len(rs) != 0 {
 		t.Errorf("crew = %+v, want none", rs)
 	}
-	if !strings.Contains(out, "yardmaster none: the yard's default pack, ledgers, has no crew member called yardmaster") {
+	if !strings.Contains(out, "yardmaster none: the yard's default line, ledgers, has no crew member called yardmaster") {
 		t.Errorf("the summary does not say there is no yardmaster:\n%s", out)
 	}
 	// Installs nothing of the pack's: the record of the yardr binary is the
@@ -554,7 +554,7 @@ func TestInitWithADefaultPackWithoutAYardmaster(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := run(t, (&app{st: st2, actor: "me"}).rootCmd(), "init", "--harness", "claude"); err == nil ||
-		!strings.Contains(err.Error(), "the yard's default pack, nosuch (yardr settings get default_pack): no pack named") {
+		!strings.Contains(err.Error(), "the yard's default line, nosuch (yardr settings get default_pack): no entry named") {
 		t.Errorf("a default pack that is not there: %v", err)
 	}
 	if got, _ := st2.Settings(ctx); got["operator"] != "" || got["default_kind"] != "" {

@@ -320,7 +320,7 @@ func Load(fsys fs.FS, dir string) (*Pack, error) {
 	text, err := rd.file(File)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return nil, Errors{{File: file, Msg: "not found: a pack is a directory with a " + File}}
+			return nil, Errors{{File: file, Msg: "not found: a directory must contain " + File}}
 		}
 		return nil, Errors{{File: file, Msg: err.Error()}}
 	}
@@ -331,7 +331,7 @@ func Load(fsys fs.FS, dir string) (*Pack, error) {
 	}
 	p := &Pack{Dir: dir, API: 1, fsys: fsys, reads: rd}
 	if len(doc.Content) == 0 {
-		r.errs = append(r.errs, Error{File: file, Msg: "empty: a pack has at least a name"})
+		r.errs = append(r.errs, Error{File: file, Msg: "empty: a " + File + " has at least a name"})
 	} else {
 		// First of all, before a key, a file or a placeholder is read: what
 		// a pack written for a later API says may be what this yardr has no
@@ -476,7 +476,7 @@ func describe(n *yaml.Node) string {
 	case yaml.SequenceNode:
 		return "a list"
 	case yaml.AliasNode:
-		return "an alias (not read in a pack)"
+		return "an alias (not read in " + File + ")"
 	case yaml.ScalarNode:
 		if n.Tag == "!!null" {
 			return "nothing"
@@ -569,7 +569,7 @@ func (r *reader) later(root *yaml.Node) (Error, bool) {
 			continue
 		}
 		if n, ok := apiNumber(v); ok && n > API {
-			return Error{File: r.file, Line: v.Line, Key: "api", Msg: fmt.Sprintf("this pack is written for pack API %d, and this yardr reads up to %d: upgrade yardr (yardr upgrade)", n, API)}, true
+			return Error{File: r.file, Line: v.Line, Key: "api", Msg: fmt.Sprintf("this file is written for pack API %d, and this yardr reads up to %d: upgrade yardr (yardr upgrade)", n, API)}, true
 		}
 	}
 	return Error{}, false
@@ -585,7 +585,7 @@ func (r *reader) pack(p *Pack, root *yaml.Node) {
 			if n, ok := apiNumber(e.v); ok {
 				p.API = n
 			} else {
-				r.errf(e.v, e.path, "want a whole number, 1 or more (the pack API this pack is written for, docs/pack-api.md), got %s", describe(e.v))
+				r.errf(e.v, e.path, "want a whole number, 1 or more (the pack API this file is written for, docs/pack-api.md), got %s", describe(e.v))
 			}
 		case "setup":
 			p.Setup, p.SetupText = r.setupFile(e.v, e.path)
@@ -608,7 +608,7 @@ func (r *reader) pack(p *Pack, root *yaml.Node) {
 		case "kind":
 			if s, ok := r.str(e.v, e.path); ok {
 				if !slices.Contains(Kinds, s) && s != KindSource {
-					r.errf(e.v, e.path, "kind %q: a pack is for a depot of kind %s, for the yard itself (%s), or says none and fits either depot", s, strings.Join(Kinds, " or "), KindSource)
+					r.errf(e.v, e.path, "kind %q: a line is for a depot of kind %s or says none and fits either depot; a connector is kind %s", s, strings.Join(Kinds, " or "), KindSource)
 					break
 				}
 				p.Kind = s
@@ -626,7 +626,7 @@ func (r *reader) pack(p *Pack, root *yaml.Node) {
 		}
 	}
 	if !named && root.Kind == yaml.MappingNode {
-		r.errf(root, "name", "missing: a pack has a name")
+		r.errf(root, "name", "missing: name this entry")
 	}
 	// Groups first: stages name them. Flows before crew members: hears.stages
 	// names their stages.
@@ -660,16 +660,16 @@ func (r *reader) pack(p *Pack, root *yaml.Node) {
 			what string
 		}{{flows, "flows"}, {groups, "groups"}, {crew, "crew"}, {frame, "frame"}} {
 			if e.e != nil {
-				r.errf(e.e.k, e.e.path, "a pack of kind source carries sources alone, and no %s", e.what)
+				r.errf(e.e.k, e.e.path, "a connector carries sources alone, and no %s", e.what)
 			}
 		}
 		if needs != nil {
-			r.errf(needs.k, needs.path, "a pack of kind source carries sources alone, and no needs: a connector keeps its declaration's own needs")
+			r.errf(needs.k, needs.path, "a connector carries sources alone, and no needs: it keeps its declaration's own needs")
 		}
 		if sources == nil && root.Kind == yaml.MappingNode {
-			r.errf(root, "sources", "missing: a pack of kind source declares its sources (sources: <name>: declaration: <file>)")
+			r.errf(root, "sources", "missing: a connector declares its sources (sources: <name>: declaration: <file>)")
 		} else if sources != nil && sources.v.Kind == yaml.MappingNode && len(sources.v.Content) == 0 {
-			r.errf(sources.k, sources.path, "empty: a pack of kind source declares at least one source")
+			r.errf(sources.k, sources.path, "empty: a connector declares at least one source")
 		}
 	}
 	// Last: a source names a crew member, and its map the flows' stages.
@@ -699,7 +699,7 @@ func (r *reader) pack(p *Pack, root *yaml.Node) {
 			if p.Kind == "" {
 				whose = "without a kind"
 			}
-			r.errf(presets.k, presets.path, "a pack %s carries no presets: a preset suggests grants of the pack's declared sources, and only a pack of kind source is asked for those", whose)
+			r.errf(presets.k, presets.path, "a line %s carries no presets: a preset suggests grants of declared sources, and only a connector is asked for those", whose)
 		}
 		for _, e := range r.entries(presets.v, presets.path) {
 			if pr, ok := r.preset(e, p.Declared); ok {
@@ -781,15 +781,15 @@ func (r *reader) declared(e entry, kind string) (d Declared, ok bool) {
 	}
 	if file == nil {
 		if kind == KindSource {
-			r.errf(e.k, e.path, "a source of a pack of kind source is declared by a file of the pack (declaration: <file>)")
+			r.errf(e.k, e.path, "a source of a connector is declared by a file (declaration: <file>)")
 		} else {
-			r.errf(e.k, e.path, "this yardr has no adapter for source %s (it has %s): a source of another name is declared by a file of the pack (declaration: sources/%s.yaml)", e.key, hooks.NamesOrNone(hooks.Sources(), ", "), e.key)
+			r.errf(e.k, e.path, "this yardr has no adapter for source %s (it has %s): a source of another name is declared by a file (declaration: sources/%s.yaml)", e.key, hooks.NamesOrNone(hooks.Sources(), ", "), e.key)
 		}
 		return d, false
 	}
 	for _, k := range other {
 		if kind == KindSource {
-			r.errf(k.k, k.path, "a source of a pack of kind source has declaration: <file> and nothing else: hears, says and makes are the flow pack's to say of it")
+			r.errf(k.k, k.path, "a source of a connector has declaration: <file> and nothing else: hears, says and makes are a line's to say of it")
 		} else {
 			r.errf(k.k, k.path, "a declared source has declaration: <file> and nothing else: a stage map is for a source yardr can set a status in (%s)", hooks.NamesOrNone(hooks.Forwardable(), ", "))
 		}
@@ -806,10 +806,10 @@ func (r *reader) declared(e entry, kind string) (d Declared, ok bool) {
 	// The pack's own refusal first, and the reader's of the same key not
 	// after it: one mistake is one line.
 	keys := DeclarationKeys
-	refusal := fmt.Sprintf("a declaration in a pack has %s and no other key: hear, hook, thread, link, identity, events, git and needs are for a pack of kind source, and what else a source may have is set in the yard, by its operator", strings.Join(keys, ", "))
+	refusal := fmt.Sprintf("a declaration in a line has %s and no other key: hear, hook, thread, link, identity, events, git and needs are for a connector, and what else a source may have is set in the yard, by its operator", strings.Join(keys, ", "))
 	if kind == KindSource {
 		keys = SourceDeclarationKeys
-		refusal = fmt.Sprintf("a declaration in a pack of kind source has %s and no other key: what else a source may have is set in the yard, by its operator", strings.Join(keys, ", "))
+		refusal = fmt.Sprintf("a declaration in a connector has %s and no other key: what else a source may have is set in the yard, by its operator", strings.Join(keys, ", "))
 	}
 	refused := map[string]bool{}
 	var doc yaml.Node
@@ -839,7 +839,7 @@ func (r *reader) declared(e entry, kind string) (d Declared, ok bool) {
 	case len(refused) > 0:
 		return d, false
 	case decl.Name != e.key:
-		r.errf(file.v, file.path, "%s declares the source %s, and the pack names it %s: one name, since it is the yard's name for the source", d.File, decl.Name, e.key)
+		r.errf(file.v, file.path, "%s declares the source %s, and sources names it %s: one name, since it is the yard's name for the source", d.File, decl.Name, e.key)
 		return d, false
 	}
 	// The commands' files are the pack's to carry, beside the declaration.
@@ -868,7 +868,7 @@ func (r *reader) commandFiles(n *yaml.Node, key, rel string, decl *source.Declar
 		clean := path.Join(dir, prog)
 		switch {
 		case clean == ".." || strings.HasPrefix(clean, "../"):
-			r.errf(n, key, "declaration %s names the command file %s, which leaves the pack's directory", rel, prog)
+			r.errf(n, key, "declaration %s names the command file %s, which leaves the directory", rel, prog)
 			ok = false
 		default:
 			// Lstat, as for a role: a link could name a file outside
@@ -876,7 +876,7 @@ func (r *reader) commandFiles(n *yaml.Node, key, rel string, decl *source.Declar
 			info, err := fs.Lstat(r.fsys, clean)
 			switch {
 			case errors.Is(err, fs.ErrNotExist):
-				r.errf(n, key, "declaration %s names the command file %s, which is not in the pack (looked for %s)", rel, prog, joinName(r.dir, clean))
+				r.errf(n, key, "declaration %s names the command file %s, which is not in the directory (looked for %s)", rel, prog, joinName(r.dir, clean))
 				ok = false
 			case err != nil:
 				r.errf(n, key, "declaration %s names the command file %s: %v", rel, prog, err)
@@ -932,7 +932,7 @@ func (r *reader) source(e entry, p *Pack) (m StageMap, ok bool) {
 				continue
 			}
 			if !slices.ContainsFunc(p.Crew, func(have CrewMember) bool { return have.Name == name }) {
-				r.errf(k.v, k.path, "no crew member %s is declared under crew: the status is set as one of the pack's crew", name)
+				r.errf(k.v, k.path, "no crew member %s is declared under crew: the status is set as one of the line's crew", name)
 				continue
 			}
 			m.As = name
@@ -950,7 +950,7 @@ func (r *reader) source(e entry, p *Pack) (m StageMap, ok bool) {
 				// flows but none for the type is still refused.
 				held := len(p.Flows) == 0
 				if len(flows) == 0 && !held {
-					r.errf(t.k, t.path, "no flow of this pack is for beads of type %s: it has no flow with type: %s and none a depot follows", t.key, t.key)
+					r.errf(t.k, t.path, "no flow of this line is for beads of type %s: it has no flow with type: %s and none a depot follows", t.key, t.key)
 					continue
 				}
 				for _, s := range r.entries(t.v, t.path) {
@@ -986,7 +986,7 @@ func (r *reader) source(e entry, p *Pack) (m StageMap, ok bool) {
 	actsAlone := says && as && !hears
 	if e.v.Kind == yaml.MappingNode && (!builtin || can) && !tablesAlone && !actsAlone {
 		if !as {
-			r.errf(e.k, join(e.path, "as"), "missing: the crew member of the pack the status is set as")
+			r.errf(e.k, join(e.path, "as"), "missing: the crew member of the line the status is set as")
 		}
 		if !hears {
 			r.errf(e.k, join(e.path, "hears"), "missing: which stage of which bead type means which status")
@@ -1066,7 +1066,7 @@ func (r *reader) says(k entry, source string, p *Pack, builtin bool) []store.Say
 		// is made, and not refused here.
 		if len(p.Flows) > 0 {
 			if err := unrouted(say, p.Flows); err != nil {
-				r.errf(n, join(path, "outcome"), "no bead of this pack could take it: %v, so the flow would refuse it every time", err)
+				r.errf(n, join(path, "outcome"), "no bead of this line could take it: %v, so the flow would refuse it every time", err)
 				continue
 			}
 		}
@@ -1171,7 +1171,7 @@ func (r *reader) makes(k entry, source string, p *Pack, builtin bool) []store.Ma
 		// none for the type is still refused.
 		held := len(p.Flows) == 0
 		if len(flows) == 0 && !held {
-			r.errf(n, join(path, "bead.type"), "no flow of this pack is for beads of type %s: it has no flow with type: %s and none a depot follows", m.Type, m.Type)
+			r.errf(n, join(path, "bead.type"), "no flow of this line is for beads of type %s: it has no flow with type: %s and none a depot follows", m.Type, m.Type)
 			continue
 		}
 		if !held {
@@ -1235,7 +1235,7 @@ func unrouted(say store.Say, flows []Flow) error {
 			if typ != "" {
 				check = flowsFor(flows, typ)
 				if len(check) == 0 {
-					return fmt.Errorf("no flow of this pack is for beads of type %s", typ)
+					return fmt.Errorf("no flow of this line is for beads of type %s", typ)
 				}
 			}
 			var why []string
@@ -1327,10 +1327,10 @@ func (r *reader) rel(n *yaml.Node, key, what string) string {
 	clean := path.Clean(filepath.ToSlash(s))
 	switch {
 	case path.IsAbs(clean) || filepath.IsAbs(s) || strings.HasPrefix(s, "~"):
-		r.errf(n, key, "%s %s: a pack's paths are relative to its directory, not absolute", what, s)
+		r.errf(n, key, "%s %s: paths are relative to the directory, not absolute", what, s)
 		return ""
 	case clean == ".." || strings.HasPrefix(clean, "../"):
-		r.errf(n, key, "%s %s leaves the pack's directory", what, s)
+		r.errf(n, key, "%s %s leaves the directory", what, s)
 		return ""
 	}
 	full := joinName(r.dir, clean)
@@ -1363,7 +1363,7 @@ func (r *reader) setupFile(n *yaml.Node, key string) (file, text string) {
 	case err != nil:
 		r.errf(n, key, "setup notes %s: %v", clean, err)
 	case strings.TrimSpace(string(body)) == "":
-		r.errf(n, key, "setup notes %s are empty: leave setup out for a pack without any", clean)
+		r.errf(n, key, "setup notes %s are empty: leave setup out when there are none", clean)
 	case len(body) > MaxSetup:
 		r.errf(n, key, "setup notes %s hold %d bytes: at most %d", clean, len(body), MaxSetup)
 	default:
@@ -1561,7 +1561,7 @@ func (r *reader) member(e entry, flows []Flow) CrewMember {
 				case "stages":
 					for _, s := range r.strs(h.v, h.path) {
 						if !hasStage(flows, s) {
-							r.errf(h.v, h.path, "no flow of this pack has a stage %s", s)
+							r.errf(h.v, h.path, "no flow of this line has a stage %s", s)
 							continue
 						}
 						res.Stages = append(res.Stages, s)

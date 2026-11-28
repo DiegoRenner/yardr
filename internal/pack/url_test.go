@@ -196,7 +196,7 @@ func TestURLFSErrors(t *testing.T) {
 	for base, want := range map[string]string{
 		"http://192.0.2.1/starter/":                  "plain http to 192.0.2.1, which is not this machine",
 		"http://localhost.example.com:8080/starter/": "plain http to localhost.example.com, which is not this machine",
-		"ftp://packs.example/starter/":               `"ftp" is not a scheme a pack is fetched by`,
+		"ftp://packs.example/starter/":               `"ftp" is not a scheme it is fetched by`,
 	} {
 		if _, err := fs.ReadFile(pack.URLFS(base), "pack.yaml"); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v, want %q", base, err, want)
@@ -244,7 +244,7 @@ func TestURLFSErrors(t *testing.T) {
 		t.Errorf("a redirect within the host: %d bytes, %v", len(got), err)
 	}
 	if _, err := fs.ReadFile(pack.URLFS(site.URL+"/away/"), "pack.yaml"); err == nil ||
-		!strings.Contains(err.Error(), "redirected to "+strings.TrimPrefix(away.URL, "http://")+", which is not the host the pack is served from") {
+		!strings.Contains(err.Error(), "redirected to "+strings.TrimPrefix(away.URL, "http://")+", which is not the host it is served from") {
 		t.Errorf("a redirect to another host: %v", err)
 	}
 	if n := asked.Load(); n != 0 {
@@ -254,7 +254,7 @@ func TestURLFSErrors(t *testing.T) {
 	// sent there: the refusal comes before any follow.
 	authed := pack.URLFSAuth(site.URL+"/away/", pack.Header{Field: "Authorization", Value: "Bearer test-token"})
 	if _, err := fs.ReadFile(authed, "pack.yaml"); err == nil ||
-		!strings.Contains(err.Error(), "which is not the host the pack is served from") {
+		!strings.Contains(err.Error(), "which is not the host it is served from") {
 		t.Errorf("a redirect to another host, with a credential: %v", err)
 	}
 	if n := asked.Load(); n != 0 {

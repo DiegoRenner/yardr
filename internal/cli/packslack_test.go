@@ -45,7 +45,7 @@ func TestPackApplySlackCarriesDeclarationAndScripts(t *testing.T) {
 	for _, want := range []string{
 		"\nsource slack is declared: 2 calls under https://slack.com/api (yardr source show slack)\n",
 		"source slack: SLACK_BOT_TOKEN is set in " + srcEnv + "\n",
-		"setup notes of pack slack, from SETUP.md (from the pack, not checked by yardr):",
+		"setup notes of connector slack, from SETUP.md (from the connector, not checked by yardr):",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("pack apply lacks %q:\n%s", want, out)
@@ -113,7 +113,7 @@ func TestPackApplySlackCarriesDeclarationAndScripts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	if !strings.Contains(out, "pack slack is already applied to the yard: nothing changed\n") {
+	if !strings.Contains(out, "connector slack is already applied to the yard: nothing changed\n") {
 		t.Errorf("the second apply says it changed something:\n%s", out)
 	}
 }

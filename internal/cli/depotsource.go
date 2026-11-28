@@ -34,27 +34,27 @@ func (a *app) depotSourceCmd() *cobra.Command {
 	var flowType string
 	cmd := &cobra.Command{
 		Use:   "source <depot> (role <group|crew> | flow [--type <type>]) (depot | pack)",
-		Short: "Switch one role or flow of a depot between the depot's own and the pack's",
+		Short: "Switch one role or flow of a depot between the depot's own and the line's",
 		Long: `Switch one line of yardr depot sources between the depot's repository and the
-pack imported into the depot, and print the line as it is afterwards.
+line imported into the depot, and print the line as it is afterwards.
 
   role  sets the prompt of the group or crew member: to roles/<name>.md, which
         yardr resolves to the depot's .yardr/roles/<name>.md on the base
-        branch, or to the pack's installed copy under the yard's home. A
+        branch, or to the line's installed copy under the yard's home. A
         crew member is the yard's and reads a path as it is, so its depot's role
         is the file in the depot's checkout, by its absolute path.
-  flow  clears the depot's flow pointer (depot), or points it at the pack's flow
+  flow  clears the depot's flow pointer (depot), or points it at the line's flow
         in the store (pack); with --type, the pointer of that type's beads.
         A flow switches whole: its stage files come with it, the depot's
-        beside its flow file, the pack's from the yard's home.
+        beside its flow file, the line's from the yard's home.
 
 Refused, changing nothing, when the chosen source does not exist: the depot
-has no such file on its base, no pack is imported into the depot or none has
+has no such file on its base, no line is imported into the depot or none has
 the role or a flow. A flow change is refused as yardr depot flow is, naming
 the beads, while an open bead sits in a stage the new flow lacks.
 
-The pack's recorded role choice is the default for new groups only; new crew
-members use the pack's copied role. Later imports leave this prompt as set.`,
+The line's recorded role choice is the default for new groups only; new crew
+members use the line's copied role. Later imports leave this prompt as set.`,
 		Example: `  yardr depot source web role web-builders depot
   yardr depot source web role yardmaster pack
   yardr depot source web flow depot
@@ -155,7 +155,7 @@ func switchRole(ctx context.Context, st store.API, depotName, name, to, home, ac
 	}
 	cur := roleLine(lines, name)
 	if cur == nil {
-		return nil, fmt.Errorf("depot %s has no role %s: no route of the depot leads to an agent group of that name, and no pack imported into it names such a crew member (yardr depot sources %s)", depotName, name, depotName)
+		return nil, fmt.Errorf("depot %s has no role %s: no route of the depot leads to an agent group of that name, and no line imported into it names such a crew member (yardr depot sources %s)", depotName, name, depotName)
 	}
 	res := &sourceSwitch{Depot: depotName, Lines: []depotSource{*cur}}
 	if cur.Source == to && cur.Error == "" {
@@ -183,7 +183,7 @@ func switchRole(ctx context.Context, st store.API, depotName, name, to, home, ac
 	prompt, _ := conf["prompt"].(string)
 	file := roleFile(prompt)
 	if file == "" {
-		return nil, fmt.Errorf("%s has the prompt %q, which names no role (roles/<name>.md): nothing says which role of the depot or of a pack is its own; set its prompt to one first", name, prompt)
+		return nil, fmt.Errorf("%s has the prompt %q, which names no role (roles/<name>.md): nothing says which role of the depot or of a line is its own; set its prompt to one first", name, prompt)
 	}
 	packs, err := depotPacks(ctx, st, depotName)
 	if err != nil {
@@ -217,7 +217,7 @@ func switchRole(ctx context.Context, st store.API, depotName, name, to, home, ac
 		}
 	} else {
 		if len(packs) == 0 {
-			return nil, fmt.Errorf("no pack is imported into depot %s (yardr pack list): there is no pack's role to switch %s to", depotName, name)
+			return nil, fmt.Errorf("no line is imported into depot %s (yardr pack list): there is no line's role to switch %s to", depotName, name)
 		}
 		// Of several packs with a copy, the one whose import named the
 		// group or crew member.
@@ -226,12 +226,12 @@ func switchRole(ctx context.Context, st store.API, depotName, name, to, home, ac
 				return !mapsTo(p.Groups, name) && !mapsTo(p.Crew, name)
 			})
 			if len(named) != 1 {
-				return nil, fmt.Errorf("packs %s imported into depot %s each have a role %s, and nothing says which is %s's: set its prompt yourself", packNames(copies), depotName, file, name)
+				return nil, fmt.Errorf("lines %s imported into depot %s each have a role %s, and nothing says which is %s's: set its prompt yourself", packNames(copies), depotName, file, name)
 			}
 			copies = named
 		}
 		if len(copies) == 0 {
-			return nil, fmt.Errorf("no pack imported into depot %s (%s) installed a role %s: %s stays as it is", depotName, packNames(packs), file, name)
+			return nil, fmt.Errorf("no line imported into depot %s (%s) installed a role %s: %s stays as it is", depotName, packNames(packs), file, name)
 		}
 		next = filepath.Join(config.At(home).PackRoles(copies[0].Pack), file)
 	}
@@ -251,9 +251,9 @@ func switchRole(ctx context.Context, st store.API, depotName, name, to, home, ac
 	for _, p := range copies {
 		switch {
 		case to == sourceDepot && !p.DepotRoles:
-			res.Notes = append(res.Notes, fmt.Sprintf("pack %s uses its recorded role choice for new groups only; this prompt stays as set on later imports", p.Pack))
+			res.Notes = append(res.Notes, fmt.Sprintf("%s %s uses its recorded role choice for new groups only; this prompt stays as set on later imports", pack.RecordNoun(p), p.Pack))
 		case to == sourcePack && p.DepotRoles:
-			res.Notes = append(res.Notes, fmt.Sprintf("pack %s uses its recorded role choice for new groups only; this prompt stays as set on later imports", p.Pack))
+			res.Notes = append(res.Notes, fmt.Sprintf("%s %s uses its recorded role choice for new groups only; this prompt stays as set on later imports", pack.RecordNoun(p), p.Pack))
 		}
 	}
 	if lines, err = depotSources(ctx, st, depotName, home); err != nil {
@@ -344,7 +344,7 @@ func switchFlow(ctx context.Context, st store.API, depotName, typ, to, home, act
 			return nil, err
 		}
 		if len(packs) == 0 {
-			return nil, fmt.Errorf("no pack is imported into depot %s (yardr pack list): there is no pack's flow for %s to switch to", depotName, whose)
+			return nil, fmt.Errorf("no line is imported into depot %s (yardr pack list): there is no line's flow for %s to switch to", depotName, whose)
 		}
 		// The flows the imports pointed the depot, or the type, at.
 		var flows []string
@@ -364,14 +364,14 @@ func switchFlow(ctx context.Context, st store.API, depotName, typ, to, home, act
 		}
 		switch len(flows) {
 		case 0:
-			return nil, fmt.Errorf("no pack imported into depot %s (%s) has a flow for %s", depotName, packNames(packs), whose)
+			return nil, fmt.Errorf("no line imported into depot %s (%s) has a flow for %s", depotName, packNames(packs), whose)
 		case 1:
 			name = flows[0]
 		default:
-			return nil, fmt.Errorf("the packs imported into depot %s have several flows for %s (%s): point the depot at one yourself (yardr depot flow)", depotName, whose, strings.Join(flows, ", "))
+			return nil, fmt.Errorf("the lines imported into depot %s have several flows for %s (%s): point the depot at one yourself (yardr depot flow)", depotName, whose, strings.Join(flows, ", "))
 		}
 		if _, err := st.GetFlow(ctx, name); errors.Is(err, store.ErrNotFound) {
-			return nil, fmt.Errorf("the pack's flow %s is no longer in the store: apply the pack again (yardr pack apply)", name)
+			return nil, fmt.Errorf("the line's flow %s is no longer in the store: apply the line again (yardr pack apply)", name)
 		} else if err != nil {
 			return nil, err
 		}
@@ -389,7 +389,11 @@ func switchFlow(ctx context.Context, st store.API, depotName, typ, to, home, act
 	// The depot's flow switched; a type with a pointer of its own did not.
 	for _, l := range lines {
 		if typ == "" && l.Kind == "flow" && l.Type != "" && l.Source != to {
-			res.Notes = append(res.Notes, fmt.Sprintf("%s still comes from %s: yardr depot source %s flow --type %s %s", l.Name, strings.TrimSpace(l.Source+" "+l.Pack), depotName, l.Type, to))
+			from := l.Source
+			if from == sourcePack {
+				from = "line"
+			}
+			res.Notes = append(res.Notes, fmt.Sprintf("%s still comes from %s: yardr depot source %s flow --type %s %s", l.Name, strings.TrimSpace(from+" "+l.Pack), depotName, l.Type, to))
 		}
 	}
 	return res, nil

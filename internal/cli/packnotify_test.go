@@ -38,7 +38,7 @@ func TestPackApplyNotifySetsSourceAndUser(t *testing.T) {
 		"\nsource pushover is declared: 1 call under https://api.pushover.net/1 (yardr source show pushover)\n",
 		"source pushover: PUSHOVER_TOKEN is set in " + srcEnv + "\n",
 		"user me: told outside the yard: through pushover (PUSHOVER_USER is set in " + userEnv + ")\n",
-		"setup notes of pack pushover, from SETUP.md (from the pack, not checked by yardr):",
+		"setup notes of connector pushover, from SETUP.md (from the connector, not checked by yardr):",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("pack apply lacks %q:\n%s", want, out)
@@ -89,7 +89,7 @@ func TestPackApplyNotifySetsSourceAndUser(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	if !strings.Contains(out, "pack pushover is already applied to the yard: nothing changed\n") {
+	if !strings.Contains(out, "connector pushover is already applied to the yard: nothing changed\n") {
 		t.Errorf("the second apply says it changed something:\n%s", out)
 	}
 	if !strings.Contains(out, "user me: told outside the yard: through pushover (PUSHOVER_USER is set in ") {
@@ -225,8 +225,8 @@ func TestPackApplyNotifyTelegram(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	for _, want := range []string{
-		"pack telegram (embedded in yardr ",
-		", kind source, into the yard",
+		"connector telegram (embedded in yardr ",
+		"), into the yard",
 		"\ndeclared sources\n  create           telegram\n",
 		"its calls go to https://api.telegram.org: message (update)",
 		"missing  env file",
@@ -427,18 +427,18 @@ func TestPackApplyNotifyRefusesBeforeWriting(t *testing.T) {
 	}{
 		{"source-env without a file", "pushover", []string{"--source-env", "pushover"}, `--source-env "pushover": want <source>=<file>`},
 		{"source-env without a source", "pushover", []string{"--source-env", "=x"}, `--source-env "=x": want <source>=<file>`},
-		{"source-env for no declared source", "pushover", []string{"--source-env", "crm=x"}, `--source-env "crm=x": the pack declares no source crm`},
+		{"source-env for no declared source", "pushover", []string{"--source-env", "crm=x"}, `--source-env "crm=x": the connector declares no source crm`},
 		{"source-env for a missing file", "pushover", []string{"--source-env", "pushover=" + filepath.Join(t.TempDir(), "missing")}, "no such file"},
 		{"source-env for a file others can read", "pushover", []string{"--source-env", "pushover=" + envFile(t, "PUSHOVER_TOKEN=x\n", 0o644)}, "chmod 600"},
 		{"source-env for a file without the name", "pushover", []string{"--source-env", "pushover=" + envFile(t, "ELSE=x\n", 0o600)}, "does not set PUSHOVER_TOKEN"},
 		{"notify without a source", "pushover", []string{"--notify", "me"}, `--notify "me": want <user>=<source>[,<envfile>]`},
 		{"notify without a user", "pushover", []string{"--notify", "=pushover"}, `--notify "=pushover": want <user>=<source>[,<envfile>]`},
-		{"notify for no declared source", "pushover", []string{"--notify", "me=crm"}, `--notify "me=crm": the pack declares no source crm`},
+		{"notify for no declared source", "pushover", []string{"--notify", "me=crm"}, `--notify "me=crm": the connector declares no source crm`},
 		{"notify for no user", "pushover", []string{"--notify", "ada=pushover"}, "--notify ada=pushover: no user ada (yardr user add ada)"},
 		{"notify for a file without the address", "pushover", []string{"--notify", "me=pushover," + envFile(t, "ELSE=x\n", 0o600)}, "does not set PUSHOVER_USER"},
 		{"source-base without a name", "pushover", []string{"--source-base", "pushover"}, `--source-base "pushover": want <source>=<name>`},
 		{"source-base without a source", "pushover", []string{"--source-base", "=eu"}, `--source-base "=eu": want <source>=<name>`},
-		{"source-base for no declared source", "pushover", []string{"--source-base", "crm=eu"}, `--source-base "crm=eu": the pack declares no source crm`},
+		{"source-base for no declared source", "pushover", []string{"--source-base", "crm=eu"}, `--source-base "crm=eu": the connector declares no source crm`},
 		{"source-base for a source without bases", "pushover", []string{"--source-base", "pushover=eu"}, "--source-base pushover=eu: source pushover: base=\"eu\": the declaration names no bases"},
 		{"source-base for a name the file has not", "posthog", []string{"--source-base", "posthog=xx"}, "--source-base posthog=xx: source posthog: base=\"xx\": the declaration has no such base (it has: eu, us)"},
 	} {

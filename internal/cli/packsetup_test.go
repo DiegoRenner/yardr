@@ -38,7 +38,7 @@ func setupPack(t *testing.T) string {
 	return dir
 }
 
-const setupMark = "setup notes of pack acme-pack, from SETUP.md (from the pack, not checked by yardr):"
+const setupMark = "setup notes of connector acme-pack, from SETUP.md (from the connector, not checked by yardr):"
 
 // pack check prints a pack's setup notes after the plan, under the line
 // saying they are the pack's words.
@@ -65,7 +65,7 @@ func TestPackCheckWithoutSetupPrintsNothingMore(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	if strings.Contains(out, "setup notes of pack") || strings.Contains(out, "not checked by yardr") {
+	if strings.Contains(out, "setup notes of connector") || strings.Contains(out, "not checked by yardr") {
 		t.Fatalf("a pack without setup notes names them:\n%s", out)
 	}
 }
@@ -90,7 +90,7 @@ func TestPackApplyPrintsSetupNotesAndRecordsThem(t *testing.T) {
 	if n := strings.Count(out, "# Setup"); n != 1 {
 		t.Fatalf("the notes' first line is printed %d times, want once:\n%s", n, out)
 	}
-	if strings.Index(out, setupMark) < strings.Index(out, "applied pack acme-pack to the yard") {
+	if strings.Index(out, setupMark) < strings.Index(out, "applied connector acme-pack to the yard") {
 		t.Fatalf("the notes come before the result:\n%s", out)
 	}
 	recs, err := a.st.Packs(context.Background())
@@ -128,10 +128,10 @@ func TestPackApplyUnchangedNamesSetupNotesByCommand(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	if !strings.Contains(out, "pack acme-pack is already applied to the yard: nothing changed\n") {
+	if !strings.Contains(out, "connector acme-pack is already applied to the yard: nothing changed\n") {
 		t.Fatalf("the second apply changed something:\n%s", out)
 	}
-	if want := "pack acme-pack has setup notes: yardr pack show acme-pack prints them\n"; !strings.Contains(out, want) {
+	if want := "connector acme-pack has setup notes: yardr pack show acme-pack prints them\n"; !strings.Contains(out, want) {
 		t.Fatalf("the output lacks the pointer line %q:\n%s", want, out)
 	}
 	if strings.Contains(out, setupMark) || strings.Contains(out, "# Setup") {
@@ -151,7 +151,7 @@ func TestPackShowPrintsSetupNotes(t *testing.T) {
 	if out != setupMark+"\n"+setupNotes {
 		t.Fatalf("show prints:\n%s", out)
 	}
-	if out, err := run(t, a.packCmd(), "show", kindPack(t)); err != nil || out != "pack acme-pack carries no setup notes\n" {
+	if out, err := run(t, a.packCmd(), "show", kindPack(t)); err != nil || out != "connector acme-pack carries no setup notes\n" {
 		t.Fatalf("show of a pack without notes: %v\n%s", err, out)
 	}
 	// A pack of script options, with no notes, prints them under the
@@ -159,7 +159,7 @@ func TestPackShowPrintsSetupNotes(t *testing.T) {
 	// yardmaster base yardr carries, on a yard that never applied it: the
 	// text a new yard's own yardmaster file is seeded from.
 	out, err = run(t, a.packCmd(), "show", "starter")
-	if want := "pack starter carries no setup notes\n\nenv of the script groups of pack starter (set before the script in the cmd of a group an import creates; a group the yard has keeps its own cmd):\n  assembly: YARDR_LAND=squash\n\nthe yardmaster base, as yardr carries it now (a new yard's roles/yardmaster.md is seeded from it and frozen there):\n\n" + string(pack.YardmasterBase()); err != nil || out != want {
+	if want := "line starter carries no setup notes\n\nenv of the script groups of line starter (set before the script in the cmd of a group an import creates; a group the yard has keeps its own cmd):\n  assembly: YARDR_LAND=squash\n\nthe yardmaster base, as yardr carries it now (a new yard's roles/yardmaster.md is seeded from it and frozen there):\n\n" + string(pack.YardmasterBase()); err != nil || out != want {
 		t.Fatalf("show starter: %v\n%s\nwant\n%s", err, out, want)
 	}
 	a.json = true
@@ -182,7 +182,7 @@ func TestPackShowPrintsSetupNotes(t *testing.T) {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	for _, want := range []string{
-		"setup notes of pack linear, from SETUP.md (from the pack, not checked by yardr):\n",
+		"setup notes of connector linear, from SETUP.md (from the connector, not checked by yardr):\n",
 		"yardr hook add linear --source linear",
 		"yardr crew identity <name> --source linear --id <user id> --key <handle>",
 	} {
@@ -214,8 +214,8 @@ func TestPrimeNamesSetupNotesByTheCommandThatPrintsThem(t *testing.T) {
 	}
 	out := mustAs(t, st, "yardmaster", "prime", "--crew", "yardmaster")
 	for _, want := range []string{
-		"A setup starts with the pack's notes, its author's words on what it takes: yardr pack show linear\n",
-		"A setup starts with the pack's notes, its author's words on what it takes: yardr pack show starter\n",
+		"A setup starts with its notes, its author's words on what it takes: yardr pack show linear\n",
+		"A setup starts with its notes, its author's words on what it takes: yardr pack show starter\n",
 	} {
 		if strings.Count(out, want) != 1 {
 			t.Errorf("prime names it %d times, want once %q:\n%s", strings.Count(out, want), want, out)

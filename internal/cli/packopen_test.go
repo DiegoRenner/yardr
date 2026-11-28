@@ -290,7 +290,7 @@ func TestPackApplyAsksTheOperatorAboutOpeningThreads(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"\nopen threads, for crew member boss\n  the pack asks for linear, github\n  asks      linear: the operator is asked, and the answer without one is no\n",
+		"\nopen threads, for crew member boss\n  the line asks for linear, github\n  asks      linear: the operator is asked, and the answer without one is no\n",
 		"  optional github       the yard has no source github (yardr pack apply github brings it)\n",
 		"\nan import would ask\n",
 		"  the operator: let boss open threads in linear (--open-threads yardmaster=linear, or =none)? [no]\n",
@@ -327,7 +327,7 @@ func TestPackApplyAsksTheOperatorAboutOpeningThreads(t *testing.T) {
 	if out, err = run(t, a.packCmd(), args...); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	if n := len(*asked); n < 2 || (*asked)[n-1] != "Let boss open threads in linear?" || !strings.HasPrefix((*asked)[n-2], "Apply pack starter") {
+	if n := len(*asked); n < 2 || (*asked)[n-1] != "Let boss open threads in linear?" || !strings.HasPrefix((*asked)[n-2], "Apply line starter") {
 		t.Fatalf("asked %q, want the question about linear alone, once, after the confirmation", *asked)
 	}
 	if !strings.Contains(out, "\ncrew member boss may now open threads in linear\n") || bossMayOpen(t, a) != "linear" {
@@ -368,7 +368,7 @@ func TestPackApplyAsksTheOperatorAboutOpeningThreads(t *testing.T) {
 	// and is recorded, so it is not asked a second time.
 	yardHas(t, a, "github")
 	say = false
-	if out, err = run(t, a.packCmd(), args...); err != nil || !slices.Equal(*asked, []string{"Apply pack starter to depot web?", "Let boss open threads in github?"}) {
+	if out, err = run(t, a.packCmd(), args...); err != nil || !slices.Equal(*asked, []string{"Apply line starter to depot web?", "Let boss open threads in github?"}) {
 		t.Fatalf("with github set up: %v, asked %q\n%s", err, *asked, out)
 	}
 	if got := openRecord(t, a); bossMayOpen(t, a) != "linear" || got["boss"]["github"] || len(got["boss"]) != 2 {
@@ -405,7 +405,7 @@ func TestPackApplyOpenThreadsFlag(t *testing.T) {
 		a := openApp(t, "linear")
 		setInteractive(t, false)
 		out, err := run(t, a.packCmd(), args...)
-		if err != nil || !strings.Contains(out, "applied pack starter to depot web") || !strings.Contains(out, names) {
+		if err != nil || !strings.Contains(out, "applied line starter to depot web") || !strings.Contains(out, names) {
 			t.Fatalf("%v\n%s", err, out)
 		}
 		if bossMayOpen(t, a) != "" || openRecord(t, a) != nil {
@@ -450,7 +450,7 @@ func TestPackApplyOpenThreadsFlag(t *testing.T) {
 		for _, want := range []string{
 			"  grants    linear: --open-threads says so\n",
 			"\ncrew member boss may now open threads in linear\n",
-			"--open-threads yardmaster=github grants nothing: the pack wants github, this yard lacks source (yardr pack check says what to set up; the import asks once the yard has it)",
+			"--open-threads yardmaster=github grants nothing: the line wants github, this yard lacks source (yardr pack check says what to set up; the import asks once the yard has it)",
 		} {
 			if !strings.Contains(out, want) {
 				t.Errorf("output lacks %q:\n%s", want, out)
@@ -510,10 +510,10 @@ func TestPackApplyOpenThreadsFlag(t *testing.T) {
 		a := openApp(t, "linear")
 		setInteractive(t, false)
 		for flag, want := range map[string]string{
-			"scout=linear":       "the pack has no crew member scout (it has: yardmaster)",
-			"yardmaster=token":   `the pack does not ask that yardmaster may open threads in "token" (it asks for: linear, github)`,
-			"yardmaster":         "want <pack's crew member>=<source>[,<source>], or =none",
-			"yardmaster=":        "want <pack's crew member>=<source>[,<source>], or =none",
+			"scout=linear":       "the line has no crew member scout (it has: yardmaster)",
+			"yardmaster=token":   `the line does not ask that yardmaster may open threads in "token" (it asks for: linear, github)`,
+			"yardmaster":         "want <line's crew member>=<source>[,<source>], or =none",
+			"yardmaster=":        "want <line's crew member>=<source>[,<source>], or =none",
 			"yardmaster=linear,": `may open threads in ""`,
 		} {
 			_, err := run(t, a.packCmd(), append(args, "--open-threads", flag)...)
@@ -534,10 +534,10 @@ func TestPackApplyOpenThreadsFlag(t *testing.T) {
 		// A pack that asks for nothing takes no answer.
 		plain := openPack(t, "")
 		_, err := run(t, a.packCmd(), append([]string{"apply", plain, "--depot", "web", "--yes", "--open-threads", "yardmaster=linear"}, starterFlags...)...)
-		if err == nil || !strings.Contains(err.Error(), "the pack asks for no source its crew member yardmaster may open threads in") {
+		if err == nil || !strings.Contains(err.Error(), "the line asks for no source its crew member yardmaster may open threads in") {
 			t.Errorf("a pack without the key: %v", err)
 		}
-		if _, err := run(t, a.packCmd(), "check", plain, "--depot", "web", "--open-threads", "yardmaster=linear"); err == nil || !strings.Contains(err.Error(), "the pack asks for no source its crew member yardmaster may open threads in") {
+		if _, err := run(t, a.packCmd(), "check", plain, "--depot", "web", "--open-threads", "yardmaster=linear"); err == nil || !strings.Contains(err.Error(), "the line asks for no source its crew member yardmaster may open threads in") {
 			t.Errorf("check on a pack without the key: %v", err)
 		}
 		if groups, _ := a.st.Groups(ctx); len(groups) != 0 || bossMayOpen(t, a) != "" {
@@ -563,7 +563,7 @@ func TestPackApplyOnlyTheOperatorGrants(t *testing.T) {
 
 	setInteractive(t, false)
 	out, err := run(t, a.packCmd(), append(args, "--open-threads", "yardmaster=linear")...)
-	if err == nil || !strings.Contains(err.Error(), refused) || !strings.Contains(out, "applied pack starter to depot web: ") || !strings.Contains(out, says) || strings.Contains(out, "may now open") {
+	if err == nil || !strings.Contains(err.Error(), refused) || !strings.Contains(out, "applied line starter to depot web: ") || !strings.Contains(out, says) || strings.Contains(out, "may now open") {
 		t.Fatalf("%v\n%s", err, out)
 	}
 	if g, err := a.st.GetGroup(ctx, "web-builders"); err != nil || g.Config["kind"] != "claude" {

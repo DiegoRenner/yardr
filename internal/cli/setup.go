@@ -214,7 +214,7 @@ func (s setupState) packNext(depot string) string {
 		return "yardr depot init " + depot
 	}
 	return fmt.Sprintf("yardr bead ask --new - with Q: %s, C: %s and R: %s on stdin",
-		"Set up depot "+depot+" from "+name+"?", "the operator must approve the pack's import", "pack apply "+name+" --depot "+depot)
+		"Set up depot "+depot+" from "+name+"?", "the operator must approve the line's import", "pack apply "+name+" --depot "+depot)
 }
 
 // embeddedDepotPack reports whether name resolves to a depot pack the server
@@ -277,7 +277,7 @@ func (s setupState) filesStep() setupStep {
 		case s.flowErr[r.Name] != "":
 			lack = append(lack, s.flowErr[r.Name])
 		case s.flows[r.Name] == 0:
-			lack = append(lack, fmt.Sprintf("depot %s follows no flow of a pack, and has none under .yardr/flows/ %s", r.Name, where))
+			lack = append(lack, fmt.Sprintf("depot %s follows no flow of a line, and has none under .yardr/flows/ %s", r.Name, where))
 		default:
 			have = append(have, fmt.Sprintf("%s has its flow %s", r.Name, where))
 			continue

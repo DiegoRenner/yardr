@@ -139,10 +139,10 @@ func TestPackApplyAsksNothingAboutCallsOfASourceWithoutItsCredential(t *testing.
 		t.Fatalf("%v\n%s", err, out)
 	}
 	for _, want := range []string{
-		"\ncalls of source crm, for group web-builders\n  the pack asks for read\n  lacks     read: nothing is asked or granted\n" +
-			"    missing  env file     no env_file is set for it, and a pack neither carries nor names one: yardr source key crm gives CRM_TOKEN and CRM_UPDATE_TOKEN, or yardr source set crm env_file=<file> names a file the operator keeps themselves; an agent asks from its pane: yardr bead ask <bead> - --secret crm, with the question and where to get it on stdin, then apply the pack again\n",
-		"\ncalls of source crm, for group web-support\n  the pack asks for note (update)\n  lacks     note (update): nothing is asked or granted\n",
-		"\ncalls of source crm, for crew member boss\n  the pack asks for customer, note (update)\n",
+		"\ncalls of source crm, for group web-builders\n  the line asks for read\n  lacks     read: nothing is asked or granted\n" +
+			"    missing  env file     no env_file is set for it, and a line neither carries nor names one: yardr source key crm gives CRM_TOKEN and CRM_UPDATE_TOKEN, or yardr source set crm env_file=<file> names a file the operator keeps themselves; an agent asks from its pane: yardr bead ask <bead> - --secret crm, with the question and where to get it on stdin, then apply the line again\n",
+		"\ncalls of source crm, for group web-support\n  the line asks for note (update)\n  lacks     note (update): nothing is asked or granted\n",
+		"\ncalls of source crm, for crew member boss\n  the line asks for customer, note (update)\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("pack check lacks %q:\n%s", want, out)
@@ -159,7 +159,7 @@ func TestPackApplyAsksNothingAboutCallsOfASourceWithoutItsCredential(t *testing.
 	for _, want := range []string{
 		"\nsource crm is declared: 5 calls under ",
 		"--calls builders=crm:read grants nothing: no env_file is set for it",
-		"nothing was asked about group web-builders calling read of the source crm: no env_file is set for it, and a pack neither carries nor names one: yardr source key crm gives CRM_TOKEN and CRM_UPDATE_TOKEN",
+		"nothing was asked about group web-builders calling read of the source crm: no env_file is set for it, and a line neither carries nor names one: yardr source key crm gives CRM_TOKEN and CRM_UPDATE_TOKEN",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("pack apply lacks %q:\n%s", want, out)
@@ -207,7 +207,7 @@ func TestPackApplyAsksTheOperatorAboutCalls(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, want := range []string{
-		"\ncalls of source crm, for group web-builders\n  the pack asks for read\n  asks      read: the operator is asked, and the answer without one is no\n",
+		"\ncalls of source crm, for group web-builders\n  the line asks for read\n  asks      read: the operator is asked, and the answer without one is no\n",
 		"\nan import would ask\n",
 		"  the operator: let group web-builders call read of the source crm (--calls builders=crm:read, or :none)? [no]\n",
 		"  the operator: let group web-support call note (update) of the source crm (--calls support=crm:note, or :none)? [no]\n",
@@ -286,7 +286,7 @@ func TestPackApplyAsksTheOperatorAboutCalls(t *testing.T) {
 	// The second apply: nothing asked, nothing changed.
 	asked, head = nil, 0
 	head, _ = a.st.Head(ctx)
-	if out, err = run(t, a.packCmd(), args...); err != nil || len(asked) != 0 || !strings.Contains(out, "pack desk is already applied to depot web: nothing changed") {
+	if out, err = run(t, a.packCmd(), args...); err != nil || len(asked) != 0 || !strings.Contains(out, "line desk is already applied to depot web: nothing changed") {
 		t.Fatalf("the second apply: %v, asked %q\n%s", err, asked, out)
 	}
 	for _, want := range []string{
@@ -365,12 +365,12 @@ func TestPackApplyCallsFlag(t *testing.T) {
 		for flag, want := range map[string]string{
 			"builders":                         "want <group>=<source>:<call>[,<call>]",
 			"builders=crm":                     "want <group>=<source>:<call>[,<call>]",
-			"nobody=crm:read":                  "the pack has no group nobody (it has: builders, support)",
-			"crew:nobody=crm:read":             "the pack has no crew member nobody (it has: yardmaster)",
-			"builders=erp:read":                "the pack asks for no call of the source erp for its group builders",
-			"builders=crm:note":                `the pack does not ask that builders may call "note" of crm (it asks for: read)`,
-			"yardmaster=crm:customer":          "the pack has no group yardmaster",
-			"crew:yardmaster=crm:customer,big": `the pack does not ask that crew:yardmaster may call "big" of crm`,
+			"nobody=crm:read":                  "the line has no group nobody (it has: builders, support)",
+			"crew:nobody=crm:read":             "the line has no crew member nobody (it has: yardmaster)",
+			"builders=erp:read":                "the line asks for no call of the source erp for its group builders",
+			"builders=crm:note":                `the line does not ask that builders may call "note" of crm (it asks for: read)`,
+			"yardmaster=crm:customer":          "the line has no group yardmaster",
+			"crew:yardmaster=crm:customer,big": `the line does not ask that crew:yardmaster may call "big" of crm`,
 		} {
 			if _, err := run(t, a.packCmd(), append(args, "--calls", flag)...); err == nil || !strings.Contains(err.Error(), want) {
 				t.Errorf("--calls %s: %v, want %q", flag, err, want)

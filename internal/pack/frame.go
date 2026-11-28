@@ -71,7 +71,7 @@ func (r *reader) frame(p *Pack, e *entry) *FrameFile {
 		return nil
 	}
 	if uses := p.pathUses(clean); len(uses) > 0 {
-		r.errf(e.v, e.path, "frame %s is also %s: a path is one thing in a pack, and the frame is copied as it stands where that would have it filled in or run", clean, strings.Join(uses, " and "))
+		r.errf(e.v, e.path, "frame %s is also %s: a path is one thing, and the frame is copied as it stands where that would have it filled in or run", clean, strings.Join(uses, " and "))
 	}
 	text, err := r.reads.file(clean)
 	switch {
@@ -172,7 +172,7 @@ func (e *exporter) frames() error {
 			e.files[rel] = exportFile{text: eff.Bytes, mode: 0o644, from: eff.Path}
 		}
 	} else {
-		e.left("frame: %s: not in the pack: depot %s uses the default page frame of pack %s, which is read from the binary and stands in no pack file: an import of this pack falls back to it", packs.PageFrame, e.depot.Name, packs.PageFrame)
+		e.left("frame: %s: not in the line: depot %s uses the default page frame of frame %s, which is read from the binary and stands in no line file: an import of this line falls back to it", packs.PageFrame, e.depot.Name, packs.PageFrame)
 	}
 	all, err := e.st.Packs(e.ctx)
 	if err != nil {
@@ -189,7 +189,7 @@ func (e *exporter) frames() error {
 				continue
 			}
 			if text, err := os.ReadFile(po.Name); err == nil && (bytes.Contains(text, []byte(titleMarker)) || bytes.Contains(text, []byte(contentMarker))) {
-				e.left("frame: %s: not in the pack: pack %s brought the page frame %s, which an export does not carry: it is not the frame depot %s uses, and an export carries only that one", rec.Pack, rec.Pack, filepath.ToSlash(rel), e.depot.Name)
+				e.left("frame: %s: not in the line: %s %s brought the page frame %s, which an export does not carry: it is not the frame depot %s uses, and an export carries only that one", rec.Pack, RecordNoun(rec), rec.Pack, filepath.ToSlash(rel), e.depot.Name)
 			}
 		}
 	}

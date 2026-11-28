@@ -17,7 +17,7 @@ import (
 func printResult(w io.Writer, plan *pack.Plan, res *pack.Result, pruning bool, answers pack.Answers, open *openAnswers, calls *callAnswers, expose *exposeAnswers, refused map[string]string, sets *notifySets) {
 	fmt.Fprintln(w)
 	if res.Wrote() {
-		fmt.Fprintf(w, "applied pack %s to %s: %d created, %d changed, %d unchanged", res.Pack, inDepot(res.Depot), res.Created, res.Changed, res.Unchanged)
+		fmt.Fprintf(w, "applied %s %s to %s: %d created, %d changed, %d unchanged", plan.Noun(), res.Pack, inDepot(res.Depot), res.Created, res.Changed, res.Unchanged)
 		if len(res.Pruned) > 0 {
 			fmt.Fprintf(w, ", %d pruned", len(res.Pruned))
 		}
@@ -36,7 +36,7 @@ func printResult(w io.Writer, plan *pack.Plan, res *pack.Result, pruning bool, a
 		if pruning {
 			hint = "held, or their removal failed"
 		}
-		fmt.Fprintf(w, "no longer in the pack and left in the yard (%s):\n", hint)
+		fmt.Fprintf(w, "no longer in the %s and left in the yard (%s):\n", plan.Noun(), hint)
 		for _, s := range res.Left {
 			fmt.Fprintln(w, "  "+s)
 		}
@@ -172,11 +172,11 @@ func printResult(w io.Writer, plan *pack.Plan, res *pack.Result, pruning bool, a
 	case plan.SetupFile == "":
 	case res.Wrote():
 		fmt.Fprintln(w)
-		printSetup(w, plan.Pack, plan.SetupFile, plan.Setup)
+		printSetup(w, plan.Noun(), plan.Pack, plan.SetupFile, plan.Setup)
 	default:
 		// Nothing changed: name the command that prints the notes,
 		// not the text.
 		fmt.Fprintln(w)
-		fmt.Fprintf(w, "pack %s has setup notes: yardr pack show %s prints them\n", plan.Pack, plan.Pack)
+		fmt.Fprintf(w, "%s %s has setup notes: yardr pack show %s prints them\n", plan.Noun(), plan.Pack, plan.Pack)
 	}
 }

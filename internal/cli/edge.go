@@ -583,12 +583,12 @@ edge, and only a source whose declared scopes the connection was granted
 gets mint_command="yardr edge mint-google <edge-url> <source>". That
 line is read by the yard's server as the hosted mint, which it mints
 in-process for a source call; running the command itself mints nothing,
-for any caller. A source the probe refuses keeps the pack's mint, and
+for any caller. A source the probe refuses keeps the connector's mint, and
 its token is discarded. A source that declares no scope is not probed
-and is left as it is; where its pack declares scopes the copy this yard
-holds was applied without, the source is named with the pack to apply
+and is left as it is; where its connector declares scopes the copy this yard
+holds was applied without, the source is named with the connector to apply
 again. Clearing a source's mint_command (yardr source set <source>
-mint_command=) is the way back to the pack's mint. Only the operator
+mint_command=) is the way back to the connector's mint. Only the operator
 sets a mint, as only the operator sets any source's.
 
 The same setup records what you read of your model provider's terms.
@@ -738,7 +738,7 @@ func (a *app) edgeSetupGoogle(c *cobra.Command, address string, termsRead bool, 
 			case "set":
 				fmt.Fprintf(w, "source %s: mint set to %s\n", s.Source, s.Mint)
 			case "kept":
-				fmt.Fprintf(w, "source %s: kept the pack's mint (%s)\n", s.Source, s.Reason)
+				fmt.Fprintf(w, "source %s: kept the connector's mint (%s)\n", s.Source, s.Reason)
 			default:
 				fmt.Fprintf(w, "source %s: skipped (%s)\n", s.Source, s.Reason)
 			}

@@ -24,5 +24,5 @@ func appliedLine(plan *pack.Plan, res *pack.Result) string {
 			what += "; " + plan.FrameUse
 		}
 	}
-	return fmt.Sprintf("pack %s %s %s: %s", res.Pack, head, inDepot(res.Depot), what)
+	return fmt.Sprintf("%s %s %s %s: %s", plan.Noun(), res.Pack, head, inDepot(res.Depot), what)
 }

@@ -114,7 +114,7 @@ func (r *reader) checkBindsAs(groups []Group) {
 			for k, g := range groups {
 				names[k] = g.Name
 			}
-			r.errf(b.n, b.key, "the pack has no group %s (it has: %s)", b.as, strings.Join(names, ", "))
+			r.errf(b.n, b.key, "the line has no group %s (it has: %s)", b.as, strings.Join(names, ", "))
 		case j >= i:
 			r.errf(b.n, b.key, "group %s is not declared before %s: declare it first, so it is bound when the import comes to this group", b.as, b.group)
 		case groups[j].Agent == "":

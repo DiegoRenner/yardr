@@ -82,7 +82,7 @@ func TestDepotSourceRoleOfAGroup(t *testing.T) {
 	t.Parallel()
 	a, home, sha := packedYard(t)
 	copied := filepath.Join(config.At(home).PackRoles("starter"), "builder.md")
-	depots := "role web-builders depot (.yardr/roles/builder.md@" + sha + ") pack starter has a copy"
+	depots := "role web-builders depot (.yardr/roles/builder.md@" + sha + ") line starter has a copy"
 	packs := "role web-builders pack starter (" + copied + ") shadows .yardr/roles/builder.md"
 
 	out, err := run(t, a.depotSourceCmd(), "web", "role", "web-builders", "depot")
@@ -90,7 +90,7 @@ func TestDepotSourceRoleOfAGroup(t *testing.T) {
 		t.Fatal(err)
 	}
 	if got := sourceLines(t, out); got[0] != depots || len(got) != 2 ||
-		got[1] != "note: pack starter uses its recorded role choice for new groups only; this prompt stays as set on later imports" {
+		got[1] != "note: line starter uses its recorded role choice for new groups only; this prompt stays as set on later imports" {
 		t.Errorf("to the depot's:\n%s", out)
 	}
 	if got := sourcesLine(t, a, "role web-builders"); got != depots {
@@ -185,7 +185,7 @@ func TestDepotSourceRoleRefusals(t *testing.T) {
 	t.Parallel()
 	a, home, _ := sourcesYard(t)
 	ctx := context.Background()
-	before := refused(t, a, []string{"web", "role", "web-builders", "pack"}, "no pack is imported into depot web")
+	before := refused(t, a, []string{"web", "role", "web-builders", "pack"}, "no line is imported into depot web")
 	before = refusedSince(t, a, before, []string{"web", "role", "nobody", "depot"}, "depot web has no role nobody")
 	before = refusedSince(t, a, before, []string{"web", "role", "web-builders", "home"}, "depot or pack")
 	refusedSince(t, a, before, []string{"web", "role", "web-builders"}, "give role")
@@ -211,7 +211,7 @@ func TestDepotSourceRoleRefusals(t *testing.T) {
 	if out, err := run(t, a.packCmd(), append([]string{"apply", "../../packs/starter", "--depot", "web", "--yes"}, starterFlags...)...); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	refused(t, a, []string{"web", "role", "web-planners", "pack"}, "no pack imported into depot web (starter) installed a role planner.md")
+	refused(t, a, []string{"web", "role", "web-planners", "pack"}, "no line imported into depot web (starter) installed a role planner.md")
 }
 
 // The depot's flow switches to the repository's and back to the pack's, whole:
@@ -224,11 +224,11 @@ func TestDepotSourceFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantLines(t, out,
-		"flow default depot (.yardr/flows/default.flow@"+sha+") pack starter has flow starter.default",
+		"flow default depot (.yardr/flows/default.flow@"+sha+") line starter has flow starter.default",
 		"stage new depot (.yardr/flows/default/new.md@"+sha+")",
 		"stage review depot (.yardr/flows/default/review.md@"+sha+")",
 		"the flow switched whole: its stage files are the ones above now",
-		"note: type/train still comes from pack starter: yardr depot source web flow --type train depot",
+		"note: type/train still comes from line starter: yardr depot source web flow --type train depot",
 	)
 	if got := sourcesLine(t, a, "flow default"); !strings.HasPrefix(got, "flow default depot ") {
 		t.Errorf("depot sources after: %s", got)
@@ -279,7 +279,7 @@ func TestDepotSourceFlowOfAType(t *testing.T) {
 	// Under the depot's pointer no type file governs.
 	refused(t, a, []string{"web", "flow", "--type", "decision", "depot"}, "switch the depot's flow first")
 	if out, err = run(t, a.depotSourceCmd(), "web", "flow", "depot"); err != nil ||
-		!strings.Contains(out, "note: type/decision still comes from pack ask: yardr depot source web flow --type decision depot") {
+		!strings.Contains(out, "note: type/decision still comes from line ask: yardr depot source web flow --type decision depot") {
 		t.Errorf("the depot's flow, a type left behind: %v\n%s", err, out)
 	}
 	if out, err = run(t, a.depotSourceCmd(), "web", "flow", "--type", "decision", "depot"); err != nil {
@@ -300,7 +300,7 @@ func TestDepotSourceFlowRefusals(t *testing.T) {
 	t.Parallel()
 	a, _, _ := sourcesYard(t)
 	ctx := context.Background()
-	before := refused(t, a, []string{"web", "flow", "pack"}, "no pack is imported into depot web")
+	before := refused(t, a, []string{"web", "flow", "pack"}, "no line is imported into depot web")
 	before = refusedSince(t, a, before, []string{"web", "flow", "--type", "bug", "depot"}, "depot web has no .yardr/flows/type/bug.flow on its base main")
 	refusedSince(t, a, before, []string{"web", "flow", "builders", "depot"}, "give role")
 	// api is a dir depot pointed at a store flow, with no flow file of its own.
@@ -312,7 +312,7 @@ func TestDepotSourceFlowRefusals(t *testing.T) {
 	if out, err := run(t, a.packCmd(), append([]string{"apply", "../../packs/starter", "--depot", "web", "--yes"}, starterFlags...)...); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	refused(t, a, []string{"web", "flow", "--type", "decision", "pack"}, "no pack imported into depot web (starter) has a flow for beads of type decision")
+	refused(t, a, []string{"web", "flow", "--type", "decision", "pack"}, "no line imported into depot web (starter) has a flow for beads of type decision")
 
 	// approved is a stage of the pack's flow the repository's lacks.
 	b, err := a.st.CreateBead(ctx, store.NewBead{Title: "x", Depot: "web", Stage: "approved"}, "ann")

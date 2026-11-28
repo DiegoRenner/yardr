@@ -52,8 +52,8 @@ const askRunList = `  peer add <name> <invite>
       a group's sessions or a crew member may make the source's read
       calls, or one call by its name; both flags repeat, and it is one
       command and one change; with --preset <name> the preset's calls
-      of the pack that declares the source, named on the card with the
-      pack; with --as <user> the call is made as that user, and that
+      of the connector that declares the source, named on the card with the
+      connector; with --as <user> the call is made as that user, and that
       user alone approves it
   source add <file>
       a source the file declares, new or replacing the one of its name:
@@ -75,12 +75,12 @@ const askRunList = `  peer add <name> <invite>
       no approval and is run directly
   call <source> <call> [param=value ...] [--as <user>]
       one call of a declared source, made when approved; a file is shown by its digest and a secret-file by its file alone
-  pack apply <name> [--replace <file>] [--sha256 <digest>] [--depot <depot> [--flow <flow>] [--crew <pack>=<yard>] [--group <pack>=<yard>] [--bind <spec>] [--members <group>=<a,b>] [--open-threads <crew>=<sources>] [--calls <who>=<source>:<calls>]]
-      a pack yardr embeds, a directory inside a depot's main
-      checkout, or the packs repository's URL pinned with --sha256,
-      read at the ask and pinned by its digest: of kind
-      source with no flag, a depot kind re-applied to the one depot
-      that holds it, or a depot pack's first install to a named depot
+  pack apply <name> [--replace <file>] [--sha256 <digest>] [--depot <depot> [--flow <flow>] [--crew <name>=<yard>] [--group <name>=<yard>] [--bind <spec>] [--members <group>=<a,b>] [--open-threads <crew>=<sources>] [--calls <who>=<source>:<calls>]]
+      a line, connector or frame yardr embeds, a directory inside a depot's main
+      checkout, or a yardr-packs repository URL pinned with --sha256,
+      read at the ask and pinned by its digest: a connector with no flag,
+      a line re-applied to the one depot
+      that holds it, or a line's first install to a named depot
       with the mappings that answer its plan; a relative directory is
       sent absolute, against where the ask is typed, and --sha256
       names the digest pack check printed, refusing where it names
@@ -89,18 +89,18 @@ const askRunList = `  peer add <name> <invite>
       directory past the whole-card bounds is refused, never
       summarized; the server carries it out; with --replace over a
       file under the line's directory (roles/<name>, scripts/<name>,
-      frame.html) that differs from the pack, which the card shows
+      frame.html) that differs from the line, which the card shows
       whole (diff and new text, weighty, code, never summarized) and
-      approval overwrites with the pack's bytes, keeping no other
+      approval overwrites with the line's bytes, keeping no other
       copy, and a --replace that cannot be carried out is refused;
-      any other URL, an imported pack, a directory outside every
+      any other URL, an imported directory, a directory outside every
       checkout, any other flag and a plan that asks stay in a
-      terminal; --setup installs a pack of kind source, embedded or
+      terminal; --setup installs a connector, embedded or
       applied from a directory in a terminal
-  pack install <pack>
-      the programs the pack's declarations name under needs that this
+  pack install <name>
+      the programs the connector's declarations name under needs that this
       machine lacks, installed when approved: the card shows each
-      missing program, its pack, and its install file whole with its
+      missing program, its connector, and its install file whole with its
       sha256, and approving runs exactly those bytes (strong, code);
       a program that is here stays silent, and an install that names
       an absolute program stays in a terminal
@@ -275,7 +275,7 @@ const askRunList = `  peer add <name> <invite>
       first: the card shows what stands and what would stand whole, the
       stages added, removed and reordered, and the flow that stands as
       its take-back (weighty, code, a reorder alone included); a flow a
-      pack brought is carried the same way, its card saying that yardr
+      line brought is carried the same way, its card saying that yardr
       pack apply never overwrites an existing flow; a removal naming
       the beads it would strand is refused at the ask and again at
       approval; the yardmaster files it from the operator's own mail
@@ -289,7 +289,7 @@ const askRunList = `  peer add <name> <invite>
       mode of the file it replaces, and only where the file is as the card
       saw it (--digest names the file's SHA-256, or none where none
       stands, and a file that moved since is refused at the ask and again
-      at approval); a flow a pack brought is carried the same way, its
+      at approval); a flow a line brought is carried the same way, its
       card saying that yardr pack apply never overwrites an existing
       stage file; a flow of a depot's repository is refused, naming the
       file to change on its branch (weighty, code)
@@ -305,6 +305,6 @@ const askRunList = `  peer add <name> <invite>
       commands that point each pointer back, the depot's first; the
       approval is held to the repository as the card read it, and a store
       flow of a copy's name that a pointer or an open bead's pin follows,
-      or that a pack manages, is refused at the ask and again at approval
+      or that a line manages, is refused at the ask and again at approval
       (weighty, code)
 `

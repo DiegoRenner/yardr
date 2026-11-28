@@ -21,13 +21,13 @@ func printPlanConsent(w io.Writer, p *pack.Plan) {
 		fmt.Fprintf(w, "\ndigest sha256:%s\n", p.Digest)
 	}
 	if len(p.Programs) > 0 {
-		fmt.Fprintf(w, "\nruns %s of the pack as you: %s\n", plural(len(p.Programs), "program"), strings.Join(p.Programs, ", "))
+		fmt.Fprintf(w, "\nruns %s of the %s as you: %s\n", plural(len(p.Programs), "program"), p.Noun(), strings.Join(p.Programs, ", "))
 	}
 	// A frame is no program: yardr never runs it, so it is not counted among
 	// them, but its script is the pack author's and an operator who applies
 	// the pack lets it into every page made under it.
 	if p.Frame != nil {
-		fmt.Fprintf(w, "\nframe %s (%s bytes): copied into each new page made under this pack; its script runs in a reader's browser only when the reader chooses run\n", p.Frame.File, grouped(p.Frame.Bytes))
+		fmt.Fprintf(w, "\nframe %s (%s bytes): copied into each new page made under this %s; its script runs in a reader's browser only when the reader chooses run\n", p.Frame.File, grouped(p.Frame.Bytes), p.Noun())
 	}
 	// Whose frame the scope would use is the choice an apply makes, settled
 	// from its active record: said here, before anything is written, and an

@@ -384,7 +384,7 @@ func writeDelegation(w io.Writer, rec *store.Delegation) {
 		fmt.Fprintf(w, "state: %s\n", state)
 	}
 	if rec.Pack != "" {
-		fmt.Fprintf(w, "pack %s, digest sha256:%s\n", rec.Pack, rec.Digest)
+		fmt.Fprintf(w, "%s, digest sha256:%s\n", rec.Pack, rec.Digest)
 		if rec.From != "" {
 			prior := "none known"
 			if rec.Prior != "" {

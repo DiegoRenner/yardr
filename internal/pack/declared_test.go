@@ -106,7 +106,7 @@ func TestDeclaredSourceRefusals(t *testing.T) {
 		msg         string
 	}{
 		{name: "a limits key", declaration: strings.Replace(pushover, "calls:\n", "limits:\n  hour: 60\ncalls:\n", 1),
-			file: "sources/pushover.yaml", key: "limits", line: 6, msg: "a declaration in a pack has name, about, base, bases, base_template, path_template, credential, check, idempotency, calls, notify and no other key"},
+			file: "sources/pushover.yaml", key: "limits", line: 6, msg: "a declaration in a line has name, about, base, bases, base_template, path_template, credential, check, idempotency, calls, notify and no other key"},
 		// limits stays refused in every pack: it is the yard's to ask.
 		{name: "a limits command", declaration: pushover + "limits:\n  command: [/opt/q, \"{provider}\"]\n  kinds: { kimi: kimi }\n",
 			file: "sources/pushover.yaml", key: "limits", line: 25, msg: "what else a source may have is set in the yard, by its operator"},
@@ -116,21 +116,21 @@ func TestDeclaredSourceRefusals(t *testing.T) {
 		// the source's issues as a bead's link: for a pack of kind source,
 		// refused in a pack for a depot.
 		{name: "a thread key in a git pack", yaml: strings.Replace(smallDeclared, "name: small", "name: small\nkind: git", 1), declaration: pushover + "thread:\n  reply: [linear/thread, reply]\n  place: team\n",
-			file: "sources/pushover.yaml", key: "thread", line: 25, msg: "hear, hook, thread, link, identity, events, git and needs are for a pack of kind source"},
+			file: "sources/pushover.yaml", key: "thread", line: 25, msg: "hear, hook, thread, link, identity, events, git and needs are for a connector"},
 		{name: "a link key", declaration: pushover + "link:\n  host: linear.app\n  issue: '^/x'\n  fixed: y\n  thread: z\n",
-			file: "sources/pushover.yaml", key: "link", line: 25, msg: "hear, hook, thread, link, identity, events, git and needs are for a pack of kind source"},
+			file: "sources/pushover.yaml", key: "link", line: 25, msg: "hear, hook, thread, link, identity, events, git and needs are for a connector"},
 		// What a source sends in: the command that turns a verified body
 		// into the envelope. For a pack of kind source, as thread and link.
 		{name: "a hook key", declaration: pushover + "hook:\n  bodies: unique\n  normalize: [pushover/normalize]\n",
-			file: "sources/pushover.yaml", key: "hook", line: 25, msg: "hear, hook, thread, link, identity, events, git and needs are for a pack of kind source"},
+			file: "sources/pushover.yaml", key: "hook", line: 25, msg: "hear, hook, thread, link, identity, events, git and needs are for a connector"},
 		{name: "an identity key", declaration: pushover + "identity:\n  fold: lower\n",
-			file: "sources/pushover.yaml", key: "identity", line: 25, msg: "hear, hook, thread, link, identity, events, git and needs are for a pack of kind source"},
+			file: "sources/pushover.yaml", key: "identity", line: 25, msg: "hear, hook, thread, link, identity, events, git and needs are for a connector"},
 		{name: "an events key", declaration: pushover + "events:\n  runs: [workflow_run]\n",
-			file: "sources/pushover.yaml", key: "events", line: 25, msg: "hear, hook, thread, link, identity, events, git and needs are for a pack of kind source"},
+			file: "sources/pushover.yaml", key: "events", line: 25, msg: "hear, hook, thread, link, identity, events, git and needs are for a connector"},
 		{name: "a git key", declaration: pushover + "git:\n  credential: [pushover/git-credential]\n",
-			file: "sources/pushover.yaml", key: "git", line: 25, msg: "hear, hook, thread, link, identity, events, git and needs are for a pack of kind source"},
+			file: "sources/pushover.yaml", key: "git", line: 25, msg: "hear, hook, thread, link, identity, events, git and needs are for a connector"},
 		{name: "a needs key", declaration: pushover + "needs:\n  - { program: gws, install: [install-gws] }\n",
-			file: "sources/pushover.yaml", key: "needs", line: 25, msg: "hear, hook, thread, link, identity, events, git and needs are for a pack of kind source"},
+			file: "sources/pushover.yaml", key: "needs", line: 25, msg: "hear, hook, thread, link, identity, events, git and needs are for a connector"},
 		{name: "a key nobody knows", declaration: pushover + "retries: 3\n",
 			file: "sources/pushover.yaml", key: "retries", line: 25, msg: "and no other key"},
 		{name: "what yardr source add refuses", declaration: strings.Replace(pushover, "https://api.pushover.net/1", "http://api.pushover.net/1", 1),
@@ -142,11 +142,11 @@ func TestDeclaredSourceRefusals(t *testing.T) {
 		{name: "a key over the credential's header", declaration: strings.Replace(pushover, "  env: PUSHOVER_TOKEN\n", "  env: PUSHOVER_TOKEN\n  header: \"X-Token: {credential}\"\nidempotency: x-token\n", 1),
 			file: "sources/pushover.yaml", key: "idempotency", line: 7, msg: "is the header the credential is sent in"},
 		{name: "another name in the file", declaration: strings.Replace(pushover, "name: pushover", "name: push", 1),
-			file: "pack.yaml", key: "sources.pushover.declaration", line: 24, msg: "sources/pushover.yaml declares the source push, and the pack names it pushover"},
+			file: "pack.yaml", key: "sources.pushover.declaration", line: 24, msg: "sources/pushover.yaml declares the source push, and sources names it pushover"},
 		{name: "no file", declaration: "-",
 			file: "pack.yaml", key: "sources.pushover.declaration", line: 24, msg: "declaration sources/pushover.yaml is missing"},
 		{name: "a file outside the pack", yaml: strings.Replace(smallDeclared, "sources/pushover.yaml", "../pushover.yaml", 1),
-			file: "pack.yaml", key: "sources.pushover.declaration", line: 24, msg: "leaves the pack's directory"},
+			file: "pack.yaml", key: "sources.pushover.declaration", line: 24, msg: "leaves the directory"},
 		{name: "a stage map beside it", yaml: smallDeclared + "    as: yardmaster\n",
 			file: "pack.yaml", key: "sources.pushover.as", line: 25, msg: "a declared source has declaration: <file> and nothing else"},
 		{name: "as without hears for a name no adapter has", yaml: small + "sources:\n  pushover:\n    as: yardmaster\n",
@@ -250,7 +250,7 @@ func TestSubscribeToADeclaredSourceWithoutAHookIsSkipped(t *testing.T) {
 	needs := subscribed(t, plan, "pushover").Needs
 	if len(needs) != 1 || needs[0].What != "hook" || needs[0].Status != "missing" ||
 		!strings.Contains(needs[0].Detail, "receives no webhooks") ||
-		!strings.Contains(needs[0].Detail, "the pack's declaration") {
+		!strings.Contains(needs[0].Detail, "the line's declaration") {
 		t.Fatalf("needs = %+v", needs)
 	}
 }
@@ -649,7 +649,7 @@ func TestADeclarationThatOnlyReadsDifferentlyIsSaidSo(t *testing.T) {
 	}
 	plan := build(t, st, load(t, writePack(t, declaredFiles(smallDeclared, pushover))), o)
 	got := find(t, plan, "source", "pushover")
-	want := []pack.Diff{{Field: "declaration", Old: "another text", New: "the pack's, which declares the same calls"}}
+	want := []pack.Diff{{Field: "declaration", Old: "another text", New: "the line's, which declares the same calls"}}
 	if got.Action != pack.Change || !slices.Equal(got.Changes, want) {
 		t.Fatalf("source = %s %+v, want %+v", got.Action, got.Changes, want)
 	}
@@ -685,7 +685,7 @@ func TestAChangedHearThreadLinkOrHookKeyIsShown(t *testing.T) {
 		t.Fatal("threadText is not once in hearDecl")
 	}
 	withoutThread := strings.Replace(hearDecl, threadText, "", 1)
-	another := pack.Diff{Field: "declaration", Old: "another text", New: "the pack's, which declares the same calls"}
+	another := pack.Diff{Field: "declaration", Old: "another text", New: "the connector's, which declares the same calls"}
 	cases := []struct {
 		name     string
 		base     string
@@ -753,7 +753,7 @@ func TestDeclaredSourceRefusedLeavesTheRestOfTheImport(t *testing.T) {
 	seedGroups(t, st, plan, a)
 	res, err := pack.Apply(ctx, st, plan, pack.ApplyOptions{Answers: a, SourceRefused: map[string]string{"pushover": "not the operator"}, Actor: "yardmaster"})
 	if err == nil || !strings.Contains(err.Error(), "may record the import of pack small") ||
-		!strings.Contains(err.Error(), "applying again records nothing") || !strings.Contains(err.Error(), "yardr bead ask --new - with Q: Apply pack small to depot web?, C: the operator must approve the pack's import and R: pack apply small --depot web on stdin") {
+		!strings.Contains(err.Error(), "applying again records nothing") || !strings.Contains(err.Error(), "yardr bead ask --new - with Q: Apply line small to depot web?, C: the operator must approve the line's import and R: pack apply small --depot web on stdin") {
 		t.Fatalf("apply as yardmaster = %+v, %v; want the rest imported and the record refused with the run card", res, err)
 	}
 	if res == nil || res.Recorded {

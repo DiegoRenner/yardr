@@ -520,7 +520,7 @@ func TestPackCheckFileCallAPI8(t *testing.T) {
 	}
 	next := pack.API + 1
 	writePack(next)
-	want := fmt.Sprintf("this pack is written for pack API %d, and this yardr reads up to %d: upgrade yardr (yardr upgrade)", next, pack.API)
+	want := fmt.Sprintf("this file is written for pack API %d, and this yardr reads up to %d: upgrade yardr (yardr upgrade)", next, pack.API)
 	if _, err := run(t, a.packCmd(), "check", dir); err == nil || !strings.Contains(err.Error(), want) {
 		t.Fatalf("a pack at api %d = %v, want %q", next, err, want)
 	}

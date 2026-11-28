@@ -38,6 +38,7 @@ const (
 // bytes as read, before the trimming the printing does.
 type primeSection struct {
 	Pack    string `json:"pack"`
+	Noun    string `json:"-"`
 	File    string `json:"file"`
 	First   string `json:"first"`
 	Text    string `json:"text,omitempty"`
@@ -71,7 +72,7 @@ func primePacks(ctx context.Context, st store.API, home string, includeSections 
 	slices.SortFunc(picked, func(a, b store.PackImport) int { return strings.Compare(a.Pack, b.Pack) })
 	total, past := 0, false
 	for _, r := range picked {
-		s := primeSection{Pack: r.Pack, File: r.Section}
+		s := primeSection{Pack: r.Pack, Noun: pack.RecordNoun(r), File: r.Section}
 		fsys, closeFS, err := packFS(r, home)
 		if err != nil {
 			s.Invalid = true
@@ -192,7 +193,8 @@ func readPackSection(p *pack.Pack, home, rel string) ([]byte, error) {
 // of its bytes. Nothing where no pack carries a section.
 func printPrimeSections(w io.Writer, sections []primeSection) {
 	for _, s := range sections {
-		fmt.Fprintf(w, "yardmaster section of pack %s, from %s (from the pack, not checked by yardr):\n", s.Pack, sectionPathForPrint(s.File))
+		noun := or(s.Noun, "line")
+		fmt.Fprintf(w, "yardmaster section of %s %s, from %s (from the %s, not checked by yardr):\n", noun, s.Pack, sectionPathForPrint(s.File), noun)
 		switch {
 		case s.Invalid:
 			fmt.Fprintln(w, "(the section could not be read)")
@@ -208,8 +210,8 @@ func printPrimeSections(w io.Writer, sections []primeSection) {
 
 // printSection prints a pack's yardmaster section whole, under the
 // same line printSetup marks its setup notes with, for pack show.
-func printSection(w io.Writer, packName, file, text string) {
-	fmt.Fprintf(w, "yardmaster section of pack %s, from %s (from the pack, not checked by yardr):\n", packName, sectionPathForPrint(file))
+func printSection(w io.Writer, noun, packName, file, text string) {
+	fmt.Fprintf(w, "yardmaster section of %s %s, from %s (from the %s, not checked by yardr):\n", noun, packName, sectionPathForPrint(file), noun)
 	fmt.Fprintln(w, strings.TrimSpace(text))
 }
 

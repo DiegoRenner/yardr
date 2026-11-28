@@ -301,11 +301,11 @@ func TestSetupForms(t *testing.T) {
 		"Setup: a depot",
 		"$ " + yardr + " depot add web-app " + quoted + " --base main",
 		"Setup: the depot's .yardr files on its base",
-		"This sets depot web-app up from the pack starter",
+		"This sets depot web-app up from the line starter",
 		"$ " + yardr + " depot init web-app",
-		"pack starter (",
+		"line starter (",
 		"  create           web-app-builders\n",
-		"applied pack starter to depot web-app: ",
+		"applied line starter to depot web-app: ",
 		"test: none set. Nothing in " + repo + " says how depot web-app is tested",
 		"Setup: a first bead",
 		"$ " + yardr + " bead create 'Say hello' --depot web-app -b 'HELLO.md says hello. Done when it is committed.'",
@@ -471,7 +471,7 @@ func TestSetupDirDepot(t *testing.T) {
 	home, st, _ := setupYard(t, f)
 	depotlessWork(t, st)
 	out := setup(t, st)
-	wantText(t, out, "$ yardr --home "+home+" depot init notes", "applied pack dir to depot notes: ", "test: none set. Depot notes is a directory depot")
+	wantText(t, out, "$ yardr --home "+home+" depot init notes", "applied line dir to depot notes: ", "test: none set. Depot notes is a directory depot")
 	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
 		t.Errorf("the directory holds %v, %v", entries, err)
 	}
@@ -501,7 +501,7 @@ func TestSetupCancelled(t *testing.T) {
 		{stepDepot, key("base"), "Cancelled at: a depot."},
 		// The import's own confirmation, which is the command's and has no key.
 		{stepDepotFiles, func(fld huh.Field) bool { _, ok := fld.(*huh.Confirm); return ok },
-			"Still to do: the depot's .yardr files on its base: depot web follows no flow of a pack, and has none under .yardr/flows/ on its base main.\n  yardr --home " + home + ` bead ask --new - with Q: Set up depot web from starter?, C: the operator must approve the pack's import and R: pack apply starter --depot web on stdin`},
+			"Still to do: the depot's .yardr files on its base: depot web follows no flow of a line, and has none under .yardr/flows/ on its base main.\n  yardr --home " + home + ` bead ask --new - with Q: Set up depot web from starter?, C: the operator must approve the line's import and R: pack apply starter --depot web on stdin`},
 		{stepFirstBead, key("goal"), "Cancelled at: a first bead."},
 	} {
 		if got := todo(t, st); got != tc.step {
@@ -548,7 +548,7 @@ func TestSetupBaseThatIsNoLocalBranch(t *testing.T) {
 	gitIn(t, repo, "tag", "v1")
 	f.answers["base"] = "v1"
 	out := setup(t, st)
-	wantText(t, out, "The base of web, v1, is not a local branch: the pack's assembly lands on local branches only")
+	wantText(t, out, "The base of web, v1, is not a local branch: the line's assembly lands on local branches only")
 	if got := gitIn(t, repo, "log", "--format=%s"); got != "first" {
 		t.Fatalf("committed: %s", got)
 	}
@@ -812,10 +812,10 @@ func TestStepsGoByRoutes(t *testing.T) {
 		return m
 	}
 	steps := byKey()
-	for key, next := range map[string]string{stepBuilders: `yardr bead ask --new - with Q: Set up depot docs from dir?, C: the operator must approve the pack's import and R: pack apply dir --depot docs on stdin`,
-		stepReviewers: `yardr bead ask --new - with Q: Set up depot docs from dir?, C: the operator must approve the pack's import and R: pack apply dir --depot docs on stdin`,
-		stepLanding:   `yardr bead ask --new - with Q: Set up depot web from starter?, C: the operator must approve the pack's import and R: pack apply starter --depot web on stdin`,
-		stepRoutes:    `yardr bead ask --new - with Q: Set up depot docs from dir?, C: the operator must approve the pack's import and R: pack apply dir --depot docs on stdin`} {
+	for key, next := range map[string]string{stepBuilders: `yardr bead ask --new - with Q: Set up depot docs from dir?, C: the operator must approve the line's import and R: pack apply dir --depot docs on stdin`,
+		stepReviewers: `yardr bead ask --new - with Q: Set up depot docs from dir?, C: the operator must approve the line's import and R: pack apply dir --depot docs on stdin`,
+		stepLanding:   `yardr bead ask --new - with Q: Set up depot web from starter?, C: the operator must approve the line's import and R: pack apply starter --depot web on stdin`,
+		stepRoutes:    `yardr bead ask --new - with Q: Set up depot docs from dir?, C: the operator must approve the line's import and R: pack apply dir --depot docs on stdin`} {
 		if step := steps[key]; step.Done || step.Next != next {
 			t.Errorf("%s = %+v, want todo with %q", key, step, next)
 		}
@@ -835,7 +835,7 @@ func TestStepsGoByRoutes(t *testing.T) {
 		t.Errorf("routes = %+v", step)
 	}
 	s.defaultPack = "website"
-	if got := s.packNext("web"); got != `yardr bead ask --new - with Q: Set up depot web from website?, C: the operator must approve the pack's import and R: pack apply website --depot web on stdin` {
+	if got := s.packNext("web"); got != `yardr bead ask --new - with Q: Set up depot web from website?, C: the operator must approve the line's import and R: pack apply website --depot web on stdin` {
 		t.Errorf("next with a configured embedded pack = %q", got)
 	}
 	s.packImports = []store.PackImport{{Pack: "website", Depot: "web", Source: "private directory"}}
@@ -855,7 +855,7 @@ func TestStepsGoByRoutes(t *testing.T) {
 	// Work with no depot starts the depot steps: the steps name the import
 	// for the depot to come.
 	started := setupState{beads: []store.Bead{{Type: "task"}}}.steps()
-	if len(started) != 9 || started[1].Next != `yardr bead ask --new - with Q: Set up depot <depot> from starter?, C: the operator must approve the pack's import and R: pack apply starter --depot <depot> on stdin` || started[2].Next != started[1].Next {
+	if len(started) != 9 || started[1].Next != `yardr bead ask --new - with Q: Set up depot <depot> from starter?, C: the operator must approve the line's import and R: pack apply starter --depot <depot> on stdin` || started[2].Next != started[1].Next {
 		t.Errorf("work with no depot: %+v", started)
 	}
 	if none := noSetup(); len(none) != 1 || none[0].Key != stepLimits || nextStep(none) != nil {

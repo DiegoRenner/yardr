@@ -34,10 +34,10 @@ type packFlags struct {
 }
 
 func (f *packFlags) register(c *cobra.Command, verb string) {
-	c.Flags().StringVar(&f.opts.Depot, "depot", "", "the depot the pack "+verb+" imported into (not for a pack of kind source, which is imported into the yard)")
-	c.Flags().StringVar(&f.auth, "auth", "", "for a pack at a URL: send the header in <home>/packs/<name>.auth with every GET; the record keeps the name, never the value")
+	c.Flags().StringVar(&f.opts.Depot, "depot", "", "the depot to import a line or frame into (not for a connector, which is imported into the yard)")
+	c.Flags().StringVar(&f.auth, "auth", "", "for a line, connector or frame at a URL: send the header in <home>/packs/<name>.auth with every GET; the record keeps the name, never the value")
 	f.registerShape(c)
-	c.Flags().BoolVar(&f.opts.PackRoles, "pack-roles", false, "choose the pack's role for new groups, overriding an earlier --depot-roles default")
+	c.Flags().BoolVar(&f.opts.PackRoles, "pack-roles", false, "choose the line's role for new groups, overriding an earlier --depot-roles default")
 	c.MarkFlagsMutuallyExclusive("depot-roles", "pack-roles")
 	// No MarkFlagRequired: the pack is read first, and a pack of kind
 	// source refuses --depot, a pack that names a depot's own requires it,
@@ -52,7 +52,7 @@ func (f *packFlags) register(c *cobra.Command, verb string) {
 func checkDepot(p *pack.Pack, depot string) error {
 	if p.Kind == pack.KindSource {
 		if depot != "" {
-			return fmt.Errorf("pack %s is of kind source: it is imported into the yard, not into a depot (drop --depot)", p.Name)
+			return fmt.Errorf("connector %s: it is imported into the yard, not into a depot (drop --depot)", p.Name)
 		}
 		return nil
 	}
@@ -75,10 +75,10 @@ func inDepot(depot string) string {
 // comes from: depot init takes these and has the depot as its
 // argument.
 func (f *packFlags) registerShape(c *cobra.Command) {
-	c.Flags().StringVar(&f.opts.Flow, "flow", "", "the pack's flow the depot follows (default: the one it was given by the last import, else the pack's first flow without a type)")
-	c.Flags().StringArrayVar(&f.crew, "crew", nil, "<pack's name>=<yard's crew member>: which crew member takes a crew member of the pack (repeatable; default: as at the last import)")
-	c.Flags().StringArrayVar(&f.groups, "group", nil, "<pack's group>=<yard's group>: a group the yard has takes a group of the pack as it is, and no <depot>-<group> is made; an agent group for an agent group, people for people (repeatable; default: as at the last import)")
-	c.Flags().BoolVar(&f.opts.DepotRoles, "depot-roles", false, "choose the depot's .yardr/roles/<name>.md for new groups where it exists (default: as at the last import, else the pack's role)")
+	c.Flags().StringVar(&f.opts.Flow, "flow", "", "the line's flow the depot follows (default: the one it was given by the last import, else the line's first flow without a type)")
+	c.Flags().StringArrayVar(&f.crew, "crew", nil, "<line's name>=<yard's crew member>: which crew member takes a crew member of the line (repeatable; default: as at the last import)")
+	c.Flags().StringArrayVar(&f.groups, "group", nil, "<line's group>=<yard's group>: a group the yard has takes a group of the line as it is, and no <depot>-<group> is made; an agent group for an agent group, people for people (repeatable; default: as at the last import)")
+	c.Flags().BoolVar(&f.opts.DepotRoles, "depot-roles", false, "choose the depot's .yardr/roles/<name>.md for new groups where it exists (default: as at the last import, else the line's role)")
 }
 
 // answerFlags are the flags that answer what an import's plan asks: pack
@@ -93,10 +93,10 @@ type answerFlags struct {
 // register registers the flags that answer what a plan asks, with pack
 // apply's value shapes.
 func (f *answerFlags) register(c *cobra.Command) {
-	c.Flags().StringArrayVar(&f.binds, "bind", nil, "<group>=<kind>[:<model>][,<preset>]: the agent, model and permission preset of a group the yard lacks (one the pack says binds_as another takes that one's unless named here); crew:<name>=… for a crew member (repeatable)")
+	c.Flags().StringArrayVar(&f.binds, "bind", nil, "<group>=<kind>[:<model>][,<preset>]: the agent, model and permission preset of a group the yard lacks (one the line says binds_as another takes that one's unless named here); crew:<name>=… for a crew member (repeatable)")
 	c.Flags().StringArrayVar(&f.members, "members", nil, "<group>=a,b: the members of a people group the yard lacks; empty for anyone (repeatable)")
-	c.Flags().StringArrayVar(&f.opens, "open-threads", nil, "<pack's crew member>=linear,github: let the crew member that takes it open threads in these of the sources the pack asks for, and in no other; =none for no (repeatable)")
-	c.Flags().StringArrayVar(&f.calls, "calls", nil, "<group>=<source>:read,<call>: let the group's sessions make these of the calls the pack asks for of a declared source, and no other; crew:<pack's crew member>=… for a crew member; <source>:none for no (repeatable)")
+	c.Flags().StringArrayVar(&f.opens, "open-threads", nil, "<line's crew member>=linear,github: let the crew member that takes it open threads in these of the sources the line asks for, and in no other; =none for no (repeatable)")
+	c.Flags().StringArrayVar(&f.calls, "calls", nil, "<group>=<source>:read,<call>: let the group's sessions make these of the calls the line asks for of a declared source, and no other; crew:<line's crew member>=… for a crew member; <source>:none for no (repeatable)")
 }
 
 // importFlags are what an import takes: pack apply's flags, and depot
@@ -135,11 +135,11 @@ func (d *digestFlag) Type() string { return "digest" }
 // registerAnswers registers the flags that answer what an import asks.
 func (f *importFlags) registerAnswers(c *cobra.Command) {
 	f.answerFlags.register(c)
-	c.Flags().StringArrayVar(&f.sourceEnv, "source-env", nil, "<source>=<file>: set the file the source's credential is read from, as yardr source set <source> env_file=<file> does, for a source the pack declares (repeatable)")
-	c.Flags().StringArrayVar(&f.sourceBase, "source-base", nil, "<source>=<name>: call the declaration's region base <name> for a source the pack declares, as yardr source set <source> base=<name> does (repeatable; default: as at the last import)")
-	c.Flags().StringArrayVar(&f.notify, "notify", nil, "<user>=<source>[,<envfile>]: tell the user through the source, as yardr user set <user> notify=<source> env_file=<envfile> does, for a source the pack declares that can tell a user (repeatable)")
+	c.Flags().StringArrayVar(&f.sourceEnv, "source-env", nil, "<source>=<file>: set the file the source's credential is read from, as yardr source set <source> env_file=<file> does, for a declared source (repeatable)")
+	c.Flags().StringArrayVar(&f.sourceBase, "source-base", nil, "<source>=<name>: call the declaration's region base <name> for a declared source, as yardr source set <source> base=<name> does (repeatable; default: as at the last import)")
+	c.Flags().StringArrayVar(&f.notify, "notify", nil, "<user>=<source>[,<envfile>]: tell the user through the source, as yardr user set <user> notify=<source> env_file=<envfile> does, for a declared source that can tell a user (repeatable)")
 	c.Flags().BoolVar(&f.yes, "yes", false, "apply without asking for confirmation")
-	c.Flags().Var(&f.sha256, "sha256", "apply only the pack whose digest this is (digest sha256:<hex>); another pack, or the same one changed since it was read, is refused before anything is asked or written")
+	c.Flags().Var(&f.sha256, "sha256", "apply only when the digest matches (digest sha256:<hex>); anything else, or one changed since it was read, is refused before anything is asked or written")
 }
 
 // loadPack reads the pack arg names (resolvePack). With --json an invalid
@@ -151,7 +151,7 @@ func (a *app) loadPack(w io.Writer, ctx context.Context, st store.API, arg, depo
 	if a.json && errors.As(err, &errs) {
 		enc := json.NewEncoder(w)
 		enc.SetIndent("", "  ")
-		_ = enc.Encode(map[string]any{"error": "the pack is not valid", "errors": errs})
+		_ = enc.Encode(map[string]any{"error": "not valid", "errors": errs})
 		return nil, errCheckFailed
 	}
 	return p, err
@@ -175,7 +175,7 @@ func resolvePack(ctx context.Context, st store.API, arg, depot, auth, home strin
 	}
 	if store.IsPackDir(arg) {
 		if auth != "" {
-			return nil, fmt.Errorf("--auth %q is for a pack at a URL: %s is a directory", auth, arg)
+			return nil, fmt.Errorf("--auth %q is for a URL: %s is a directory", auth, arg)
 		}
 		return pack.LoadDir(arg)
 	}
@@ -200,7 +200,7 @@ func resolvePack(ctx context.Context, st store.API, arg, depot, auth, home strin
 				return nil, err
 			}
 			if _, err := fs.ReadFile(fsys, pack.File); err != nil {
-				return nil, fmt.Errorf("pack %s was imported into %s from %s, which is gone (%v)", arg, inDepot(rec.Depot), rec.Source, err)
+				return nil, fmt.Errorf("%s %s was imported into %s from %s, which is gone (%v)", pack.RecordNoun(*rec), arg, inDepot(rec.Depot), rec.Source, err)
 			}
 			p, err := pack.Load(fsys, rec.Source)
 			if err != nil {
@@ -208,25 +208,25 @@ func resolvePack(ctx context.Context, st store.API, arg, depot, auth, home strin
 			}
 			p.Auth = name
 			if p.Name != arg {
-				return nil, fmt.Errorf("pack %s was imported into %s from %s, which now holds pack %s", arg, inDepot(rec.Depot), rec.Source, p.Name)
+				return nil, fmt.Errorf("%s %s was imported into %s from %s, which now holds %s %s", pack.RecordNoun(*rec), arg, inDepot(rec.Depot), rec.Source, p.Noun(), p.Name)
 			}
 			return p, nil
 		}
 		if auth != "" {
-			return nil, fmt.Errorf("--auth %q is for a pack at a URL: pack %s was imported into %s from the directory %s", auth, arg, inDepot(rec.Depot), rec.Source)
+			return nil, fmt.Errorf("--auth %q is for a URL: %s %s was imported into %s from the directory %s", auth, pack.RecordNoun(*rec), arg, inDepot(rec.Depot), rec.Source)
 		}
 		if _, err := os.Stat(filepath.Join(rec.Source, pack.File)); err != nil {
-			return nil, fmt.Errorf("pack %s was imported into %s from %s, which is gone (%v): give the directory the pack is in now", arg, inDepot(rec.Depot), rec.Source, err)
+			return nil, fmt.Errorf("%s %s was imported into %s from %s, which is gone (%v): give the directory it is in now", pack.RecordNoun(*rec), arg, inDepot(rec.Depot), rec.Source, err)
 		}
 		p, err := pack.LoadDir(rec.Source)
 		if err == nil && p.Name != arg {
-			return nil, fmt.Errorf("pack %s was imported into %s from %s, which now holds pack %s: give the directory pack %s is in now", arg, inDepot(rec.Depot), rec.Source, p.Name, arg)
+			return nil, fmt.Errorf("%s %s was imported into %s from %s, which now holds %s %s: give the directory %s is in now", pack.RecordNoun(*rec), arg, inDepot(rec.Depot), rec.Source, p.Noun(), p.Name, arg)
 		}
 		return p, err
 	}
 	if _, err := fs.Stat(packs.FS, arg+"/"+pack.File); err == nil {
 		if auth != "" {
-			return nil, fmt.Errorf("--auth %q is for a pack at a URL: pack %s is one yardr embeds", auth, arg)
+			return nil, fmt.Errorf("--auth %q is for a URL: %s is one yardr embeds", auth, arg)
 		}
 		sub, err := fs.Sub(packs.FS, arg)
 		if err != nil {
@@ -242,11 +242,11 @@ func resolvePack(ctx context.Context, st store.API, arg, depot, auth, home strin
 	}
 	embedded := embeddedPacks()
 	slices.Sort(imported)
-	hint := "a pack's directory is written with a path separator"
+	hint := "a directory is written with a path separator"
 	if info, err := os.Stat(arg); err == nil && info.IsDir() {
 		hint = fmt.Sprintf("for the directory %s here, write ./%s", arg, arg)
 	}
-	return nil, fmt.Errorf("no pack named %q: this yard has imported %s, yardr embeds %s; %s", arg, or(strings.Join(imported, ", "), "none"), or(strings.Join(embedded, ", "), "none"), hint)
+	return nil, fmt.Errorf("no entry named %q: this yard has imported %s, yardr embeds %s; %s", arg, or(strings.Join(imported, ", "), "none"), or(strings.Join(embedded, ", "), "none"), hint)
 }
 
 // loadURLPack reads the pack at the URL arg, fetched with the credential auth
@@ -355,13 +355,13 @@ func fromEmbedded(source string) bool {
 func (a *app) packOptions(warn io.Writer, ctx context.Context, f *packFlags) (store.API, *config.Config, error) {
 	if f.opts.PackRoles {
 		// To the error stream: --json's output stays the plan alone.
-		fmt.Fprintln(warn, "--pack-roles: the pack's roles are the default for new groups; new crew members always use them. The flag is only needed to undo an earlier --depot-roles default")
+		fmt.Fprintln(warn, "--pack-roles: the line's roles are the default for new groups; new crew members always use them. The flag is only needed to undo an earlier --depot-roles default")
 	}
 	f.opts.Crew = map[string]string{}
 	for _, kv := range f.crew {
 		from, to, ok := strings.Cut(kv, "=")
 		if !ok || from == "" || to == "" {
-			return nil, nil, fmt.Errorf("--crew %q: want <pack's name>=<yard's crew member>", kv)
+			return nil, nil, fmt.Errorf("--crew %q: want <line's name>=<yard's crew member>", kv)
 		}
 		f.opts.Crew[from] = to
 	}
@@ -369,7 +369,7 @@ func (a *app) packOptions(warn io.Writer, ctx context.Context, f *packFlags) (st
 	for _, kv := range f.groups {
 		from, to, ok := strings.Cut(kv, "=")
 		if !ok || from == "" || to == "" {
-			return nil, nil, fmt.Errorf("--group %q: want <pack's group>=<yard's group>", kv)
+			return nil, nil, fmt.Errorf("--group %q: want <line's group>=<yard's group>", kv)
 		}
 		f.opts.Groups[from] = to
 	}
@@ -395,15 +395,15 @@ func (a *app) packCmd() *cobra.Command {
 	// service that tells a user (main_test.go), so the help cannot list
 	// them by hand.
 	naming := `
-<pack> is the pack's directory when it has a path separator in it
-(packs/starter, ./mine, ~/packs/team), or a URL: the pack's directory on a
+<name> is a directory when it has a path separator in it
+(packs/starter, ./mine, ~/lines/team), or a URL: the directory on a
 web server (https://yardr.dev/packs/starter/), fetched when the command
-runs; plain http is for a server on this machine only. A pack applied with
---yes is read by no one: pack check prints the pack's digest
+runs; plain http is for a server on this machine only. Applied with
+--yes it is read by no one: pack check prints the digest
 (digest sha256:<hex>, over pack.yaml and every file it names), and pack apply
---sha256 <hex> refuses a pack whose digest is another. A bare word is a name:
-of a pack this yard has imported (yardr pack list), read again from where it
-was imported from, else of a pack yardr carries in the binary (` + strings.Join(embeddedPacks(), ", ") + `). A name is never
+--sha256 <hex> refuses another digest. A bare word is a name:
+of one this yard has imported (yardr pack list), read again from where it
+was imported from, else of one yardr carries in the binary (` + strings.Join(embeddedPacks(), ", ") + `). A name is never
 tried as a directory: write ./starter for a directory of that name.
 `
 
@@ -411,60 +411,58 @@ tried as a directory: write ./starter for a directory of that name.
 
 	var af importFlags
 	apply := &cobra.Command{
-		Use:   "apply <pack> [--depot <depot>]",
-		Short: "Import a pack into a depot: set the yard to what the pack says",
+		Use:   "apply <name> [--depot <depot>]",
+		Short: "Import a line, connector or frame into the yard or a depot",
 		Long: `Does what pack check shows: prints the plan, with what the flags answer
-filled in, asks for what a pack cannot say, then sets the yard to the pack's
-state. Everything is matched by name,
-so an object the yard has is overwritten in what the pack carries, never
-added a second time, and keeps what the pack does not carry (a group's
-agent, model, arguments and members; a crew member's identity and directory).
-Applying the same pack again changes nothing and logs one pack_unchanged
-event.
+filled in, asks for what a line or connector cannot say, then sets the yard to
+its state. Everything is matched by name, so an object the yard has is overwritten
+in what is carried, never added a second time, and keeps what is not carried
+(a group's agent, model, arguments and members; a crew member's identity and
+directory). Applying the same one again changes nothing and logs one pack_unchanged event.
 
-New groups use the pack's role, unless --depot-roles selects the depot's
-.yardr/roles/<name>.md. New crew members use the pack's role; existing prompts
+New groups use the line's role, unless --depot-roles selects the depot's
+.yardr/roles/<name>.md. New crew members use the line's role; existing prompts
 stay. Applying a line writes only what the yard lacks of its flows, stage
 files, roles, scripts, frame and pointers: matches are unchanged, differences
-stay, and nothing is removed. --replace <file> sets the pack's version of a
-differing role, script or frame under <home>/packs/<pack>/; edit stage files
+stay, and nothing is removed. --replace <file> sets the line's version of a
+differing role, script or frame under <home>/packs/<name>/; edit stage files
 with yardr flow set-stage and flows with yardr flow set.
 
 What it asks, and the flag that answers instead:
-  whether a group the yard has takes a group of   --group <pack's>=<yard's>
-  the pack the yard lacks, as it is
+  whether a group the yard has takes a group of   --group <line's>=<yard's>
+  the line the yard lacks, as it is
   the agent and model of a group the yard lacks   --bind <group>=<kind>[:<model>][,<preset>]
   the members of a people group the yard lacks    --members <group>=a,b   (empty: anyone)
-  which crew member takes one of the pack         --crew <pack's>=<yard's>
-  the agent of a crew member the yard lacks       --bind crew:<pack's>=<kind>[:<model>][,<preset>]
-  which flow, when the pack has several           --flow <name>
-  whether a crew member may open threads in the   --open-threads <pack's>=linear,github
-  sources the pack asks for (open_threads)        (=none for no)
+  which crew member takes one of the line         --crew <line's>=<yard's>
+  the agent of a crew member the yard lacks       --bind crew:<line's>=<kind>[:<model>][,<preset>]
+  which flow, when the line has several           --flow <name>
+  whether a crew member may open threads in the   --open-threads <line's>=linear,github
+  sources the line asks for (open_threads)        (=none for no)
   whether a group's sessions or a crew member     --calls <group>=<source>:read,<call>
-  may make the calls of a declared source the     --calls crew:<pack's>=<source>:<call>
-  pack asks for (calls)                           (<source>:none for no)
-<group> is the pack's name for it (builders). Without a terminal nothing is
+  may make the calls of a declared source the     --calls crew:<line's>=<source>:<call>
+  line asks for (calls)                           (<source>:none for no)
+<group> is the line's name for it (builders). Without a terminal nothing is
 asked: a missing answer is an error, never a default, naming every missing
 flag at once before anything else (--json: under missing), and --yes is
 needed to apply. Either ends with exit status 2, and has written nothing:
 the same command with those flags goes through.
 The one exception is --group: nothing but the flag, or the last
-import, has a group of the yard take the pack's, and without either the
+import, has a group of the yard take the line's, and without either the
 group is the depot's own, <depot>-<group>.
 
-A group the pack says binds as another (binds_as: the starter's
+A group the line says binds as another (binds_as: the starter's
 security-reviewers bind as reviewers) is asked nothing: it gets the agent,
 model and arguments of that group, as the yard has them or as this import
 binds them. --bind names the group to give it an agent of its own.
 
 A group taken with --group stays the yard's: its agent, model, arguments,
 limit, members and role are not changed, the plan names in a line what of the
-pack's it does not get, and no --prune removes it. In a terminal the import
+line's it does not get, and no --prune removes it. In a terminal the import
 asks for a group it would make whether one of the yard's of its kind takes
 it instead (an agent group for an agent group, people for people), unless
 --yes is given or --bind or --members names that group.
 
-A pack may ask that its crew member may open threads in a source. That is the
+A line may ask that its crew member may open threads in a source. That is the
 operator's to grant, so the import asks, last and with no as the default,
 and only about a source this yard has a hook and a credential for; the plan
 says what any other source lacks. Without a terminal, with --json or with
@@ -472,10 +470,10 @@ says what any other source lacks. Without a terminal, with --json or with
 names the flag. Run by anyone but the operator the import does the rest and
 grants nothing. An answer is recorded, so it is asked once.
 
-A pack may ask that the yards this one is linked with see its crew member
+A line may ask that the yards this one is linked with see its crew member
 and may write to it (crew.<name>.expose_to_peers: true). That is the
 operator's to grant too, per link, so the import asks "Expose <name> to
-<peer>?" once per peer the yard has, last and with no as the default. A pack
+<peer>?" once per peer the yard has, last and with no as the default. A line
 names no peer and no person, and sets nothing itself. No flag answers:
 without a terminal, with --json or with --yes, nobody is exposed, and yardr
 peer allow <peer> --expose <name> is the command that does. Run by anyone
@@ -483,7 +481,7 @@ but the operator the import does the rest and exposes nobody. An answer is
 recorded by the peer, so it is asked once, and a peer linked later is asked
 about by the next import.
 
-A pack may ask that a group's sessions or a crew member may make calls of a
+A line may ask that a group's sessions or a crew member may make calls of a
 declared source (groups.<group>.calls, crew.<name>.calls: { crm: [read,
 note] }; read is every read call, an update is asked for by its name). That
 is the operator's to grant too (yardr source grant), and is asked the same
@@ -495,10 +493,10 @@ Without a terminal, with --json or with --yes, nothing is granted unless
 and grants nothing. An answer is recorded, so it is asked once; a grant is
 taken back with yardr source revoke.
 
-A pack may carry a stage map for a source (sources.<source>: as, hears):
+A line may carry a stage map for a source (sources.<source>: as, hears):
 which status an issue goes to when the bead tracking it enters a stage. The
 import sets it, and the crew member it is acted on as, on the yard's hook of
-that source; a hook that has another map gets the pack's, and the plan shows
+that source; a hook that has another map gets the line's, and the plan shows
 both. It never makes a hook: without one the import goes through, sets
 nothing for that source and names the command, and the next apply sets it.
 It never lets the crew member set a status either: until the operator has
@@ -507,17 +505,17 @@ the plan and the output say so. As with yardr hook add --as, only the
 operator or that crew member's own session may have a hook act as a crew member:
 run by anyone else the import does the rest and sets no map.
 
-A pack may also carry what a source's events say of a bead (sources.<source>:
+A line may also carry what a source's events say of a bead (sources.<source>:
 says): lines of a filter over the event and the outcome it reports for the
 train it is about, which the train's flow routes (yardr hook add --help). The
 import sets the table on the same hook, and needs the hook alone: no crew
-member acts, so nothing is asked and anyone who may apply the pack sets it.
+member acts, so nothing is asked and anyone who may apply the line sets it.
 
-A pack may declare a source (sources.<name>: declaration: <file>): a
+A connector or line may declare a source (sources.<name>: declaration: <file>): a
 service outside the yard that yardr has no Go for, as yardr source add
-takes it (yardr source --help). The import adds it under the pack's name
+takes it (yardr source --help). The import adds it under the declared name
 for it, and replaces a declaration the yard has under that name, with every
-changed call and a changed address in the plan. A pack carries no secret
+changed call and a changed address in the plan. It carries no secret
 and names no file of the yard. The file the source's credential is read
 from is the server's to make granted calls with, so where a call of the
 source is granted the plan says it is still to be set (yardr source set
@@ -532,11 +530,11 @@ and the last wins for one source or user. Setting a source's file is the
 operator's, and telling a user theirs or the operator's: run by anyone
 else the import does the rest and sets neither. Neither is asked for:
 nothing is set but what the flags give. A declaration
-in a pack has the keys ` + strings.Join(pack.DeclarationKeys, ", ") + `
+in a line has the keys ` + strings.Join(pack.DeclarationKeys, ", ") + `
 and no other. As with yardr source add, adding a source is the operator's:
 run by anyone else the import does the rest and adds none.
 
-A pack of kind source (kind: source) is imported into the yard itself, and
+A connector (kind: source) is imported into the yard itself, and
 into no depot: apply takes it without --depot, and refuses --depot for it.
 It declares a source yardr has no Go for, with the commands for it,
 which the import copies under <home>/sources/<name>/. The yard runs them
@@ -559,12 +557,12 @@ without being asked. The plan prints the arguments each new group and crew
 member gets. Those of a group or crew member the yard already has are
 never touched.
 
-Refused, changing nothing, while open beads sit in a stage the pack's flow
+Refused, changing nothing, while open beads sit in a stage the line's flow
 lacks; the message names them. For a connector (kind: source), a declared
-source the pack dropped is listed and removed only with --prune; applying a
+source it dropped is listed and removed only with --prune; applying a
 line never removes what the yard has. A running
 crew member whose role or subscriptions change is not restarted; the output
-says so. After what it did come the pack's setup notes, when it has any, as
+says so. After what it did come setup notes, when there are any, as
 after pack check. The import is recorded (yardr pack list). See docs/packs.md.
 ` + naming,
 		Example: `  yardr pack apply starter --depot web
@@ -576,11 +574,11 @@ after pack check. The import is recorded (yardr pack list). See docs/packs.md.
 	}
 	af.packFlags.register(apply, "is")
 	af.registerAnswers(apply)
-	apply.Flags().BoolVar(&af.prune, "prune", false, "for a connector (kind: source): remove a declared source an earlier import brought and the pack has dropped since")
-	apply.Flags().StringArrayVar(&af.replace, "replace", nil, "<file>: overwrite a differing file under <home>/packs/<pack>/ (roles, scripts or the frame) with the pack's bytes (repeatable)")
+	apply.Flags().BoolVar(&af.prune, "prune", false, "for a connector (kind: source): remove a declared source an earlier import brought and the connector has dropped since")
+	apply.Flags().StringArrayVar(&af.replace, "replace", nil, "<file>: overwrite a differing file under <home>/packs/<name>/ (roles, scripts or the frame) with the original's bytes (repeatable)")
 
 	list := &cobra.Command{
-		Use: "list", Short: "List the packs imported into this yard", Args: cobra.NoArgs,
+		Use: "list", Short: "List the lines, connectors and frames imported into this yard", Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
 			st, err := a.store(c.Context())
 			if err != nil {
@@ -592,7 +590,7 @@ after pack check. The import is recorded (yardr pack list). See docs/packs.md.
 			}
 			return a.out(c.OutOrStdout(), recs, func(w io.Writer) {
 				if len(recs) == 0 {
-					fmt.Fprintln(w, "no pack is imported (yardr pack apply <dir> --depot <depot>)")
+					fmt.Fprintln(w, "nothing is imported (yardr pack apply <dir> --depot <depot>)")
 				}
 				for i, r := range recs {
 					if i > 0 {
@@ -661,7 +659,7 @@ func (a *app) planImport(w, warn io.Writer, ctx context.Context, cmd, arg string
 		return nil, errors.New(`required flag(s) "depot" not set`)
 	}
 	if f.prune && p.Kind != pack.KindSource {
-		return nil, fmt.Errorf("pack %s: --prune is for a connector (kind: source) alone; applying a line never removes what the yard has", p.Name)
+		return nil, fmt.Errorf("%s %s: --prune is for a connector (kind: source) alone; applying a line never removes what the yard has", p.Noun(), p.Name)
 	}
 	if fits != nil {
 		if err := fits(p); err != nil {
@@ -822,7 +820,7 @@ func (a *app) planImport(w, warn io.Writer, ctx context.Context, cmd, arg string
 	}
 	if (todo > 0 || also != "") && !f.yes {
 		ok := true
-		title := fmt.Sprintf("Apply pack %s to %s?", plan.Pack, inDepot(plan.Depot))
+		title := fmt.Sprintf("Apply %s %s to %s?", plan.Noun(), plan.Pack, inDepot(plan.Depot))
 		desc := fmt.Sprintf("%d objects to write or remove.", todo)
 		if also != "" {
 			desc += " Also written: " + also + "."
@@ -1090,7 +1088,7 @@ func packAnswers(p *pack.Plan, binds, members []string, home string, unattended 
 		}
 		yard, ok := names[name]
 		if !ok {
-			return nil, fmt.Errorf("--bind %q: the pack has no %s %s (it has: %s)", kv, obj, name, strings.Join(sortedKeys(names), ", "))
+			return nil, fmt.Errorf("--bind %q: the %s has no %s %s (it has: %s)", kv, p.Noun(), obj, name, strings.Join(sortedKeys(names), ", "))
 		}
 		set(obj+"."+yard+".kind", kind)
 		set(obj+"."+yard+".model", model)
@@ -1109,7 +1107,7 @@ func packAnswers(p *pack.Plan, binds, members []string, home string, unattended 
 		}
 		yard, ok := p.Groups[name]
 		if !ok {
-			return nil, fmt.Errorf("--members %q: the pack has no group %s (it has: %s)", kv, name, strings.Join(sortedKeys(p.Groups), ", "))
+			return nil, fmt.Errorf("--members %q: the %s has no group %s (it has: %s)", kv, p.Noun(), name, strings.Join(sortedKeys(p.Groups), ", "))
 		}
 		set("group."+yard+".members", v)
 	}
@@ -1150,14 +1148,14 @@ func (a *app) openThreads(ctx context.Context, st store.API, p *pack.Plan, flags
 	for _, kv := range flags {
 		name, v, ok := strings.Cut(kv, "=")
 		if !ok || name == "" || v == "" {
-			return nil, fmt.Errorf("--open-threads %q: want <pack's crew member>=<source>[,<source>], or =none", kv)
+			return nil, fmt.Errorf("--open-threads %q: want <line's crew member>=<source>[,<source>], or =none", kv)
 		}
 		if _, ok := p.Crew[name]; !ok {
-			return nil, fmt.Errorf("--open-threads %q: the pack has no crew member %s (it has: %s)", kv, name, strings.Join(sortedKeys(p.Crew), ", "))
+			return nil, fmt.Errorf("--open-threads %q: the %s has no crew member %s (it has: %s)", kv, p.Noun(), name, strings.Join(sortedKeys(p.Crew), ", "))
 		}
 		i := slices.IndexFunc(p.OpenThreads, func(ot pack.OpenThreads) bool { return ot.Pack == name })
 		if i < 0 {
-			return nil, fmt.Errorf("--open-threads %q: the pack asks for no source its crew member %s may open threads in (open_threads)", kv, name)
+			return nil, fmt.Errorf("--open-threads %q: the %s asks for no source its crew member %s may open threads in (open_threads)", kv, p.Noun(), name)
 		}
 		if _, twice := named[name]; twice {
 			return nil, fmt.Errorf("--open-threads %q: %s is answered twice", kv, name)
@@ -1168,7 +1166,7 @@ func (a *app) openThreads(ctx context.Context, st store.API, p *pack.Plan, flags
 		}
 		for _, src := range strings.Split(v, ",") {
 			if src = strings.TrimSpace(src); !slices.Contains(p.OpenThreads[i].Wants, src) {
-				return nil, fmt.Errorf("--open-threads %q: the pack does not ask that %s may open threads in %q (it asks for: %s)", kv, name, src, strings.Join(p.OpenThreads[i].Wants, ", "))
+				return nil, fmt.Errorf("--open-threads %q: the %s does not ask that %s may open threads in %q (it asks for: %s)", kv, p.Noun(), name, src, strings.Join(p.OpenThreads[i].Wants, ", "))
 			}
 			named[name] = append(named[name], src)
 		}
@@ -1186,8 +1184,8 @@ func (a *app) openThreads(ctx context.Context, st store.API, p *pack.Plan, flags
 				answers[src] = true
 				about = append(about, src)
 			case flagged && slices.Contains(yes, src) && !slices.Contains(ot.Has, src):
-				out.Notes = append(out.Notes, fmt.Sprintf("--open-threads %s=%s grants nothing: the pack wants %s, this yard lacks %s (yardr pack check says what to set up; the import asks once the yard has it)",
-					ot.Pack, src, src, lacking(ot, src)))
+				out.Notes = append(out.Notes, fmt.Sprintf("--open-threads %s=%s grants nothing: the %s wants %s, this yard lacks %s (yardr pack check says what to set up; the import asks once the yard has it)",
+					ot.Pack, src, p.Noun(), src, lacking(ot, src)))
 			case slices.Contains(ot.Asks, src):
 				// A flag that leaves a source out says no to it.
 				if flagged {
@@ -1208,8 +1206,8 @@ func (a *app) openThreads(ctx context.Context, st store.API, p *pack.Plan, flags
 		}
 		switch {
 		case !is:
-			out.Notes = append(out.Notes, fmt.Sprintf("crew member %s was not let open threads in %s: only %s may grant that, and this is %s. The rest of the import does not depend on it; %s applies the pack again to be asked",
-				ot.CrewMember, strings.Join(about, ", "), store.OperatorWords(strings.Split(operator, ", ")), a.who(), operator))
+			out.Notes = append(out.Notes, fmt.Sprintf("crew member %s was not let open threads in %s: only %s may grant that, and this is %s. The rest of the import does not depend on it; %s applies the %s again to be asked",
+				ot.CrewMember, strings.Join(about, ", "), store.OperatorWords(strings.Split(operator, ", ")), a.who(), operator, p.Noun()))
 		case flagged:
 			out.Answers[ot.CrewMember] = answers
 		case mayAsk:
@@ -1242,7 +1240,7 @@ func (o *openAnswers) ask() error {
 	for _, ot := range o.open {
 		yes := false
 		if err := ask(huh.NewConfirm().Title(fmt.Sprintf("Let %s open threads in %s?", ot.CrewMember, strings.Join(ot.Asks, ", "))).
-			Description("The pack asks for it. Yes lets the crew member start a thread there unasked (yardr thread open); no leaves its setting as it is. Either answer is recorded and not asked again.").
+			Description("The line asks for it. Yes lets the crew member start a thread there unasked (yardr thread open); no leaves its setting as it is. Either answer is recorded and not asked again.").
 			Value(&yes)); err != nil {
 			return err
 		}
@@ -1311,7 +1309,7 @@ func (a *app) askShape(ctx context.Context, st store.API, p *pack.Pack, plan *pa
 				}
 			}
 			o.Flow = q.Default
-			if err := ask(huh.NewSelect[string]().Title(fmt.Sprintf("Which of the pack's flows does depot %s follow?", plan.Depot)).Options(opts...).Value(&o.Flow)); err != nil {
+			if err := ask(huh.NewSelect[string]().Title(fmt.Sprintf("Which of the %s's flows does depot %s follow?", plan.Noun(), plan.Depot)).Options(opts...).Value(&o.Flow)); err != nil {
 				return err
 			}
 			continue
@@ -1333,8 +1331,8 @@ func (a *app) askShape(ctx context.Context, st store.API, p *pack.Pack, plan *pa
 					opts = append(opts, huh.NewOption(h.Name+"  ("+groupAgent(h)+")", h.Name))
 				}
 			}
-			if err := ask(huh.NewSelect[string]().Title("Which group takes the pack's " + name + "?").
-				Description("A group the yard has takes it as it is: the pack's routes lead to it, and its agent, model, arguments, limit, members and role stay.").
+			if err := ask(huh.NewSelect[string]().Title("Which group takes the " + plan.Noun() + "'s " + name + "?").
+				Description("A group the yard has takes it as it is: the " + plan.Noun() + "'s routes lead to it, and its agent, model, arguments, limit, members and role stay.").
 				Options(opts...).Value(&pick)); err != nil {
 				return err
 			}
@@ -1351,8 +1349,8 @@ func (a *app) askShape(ctx context.Context, st store.API, p *pack.Pack, plan *pa
 		for _, r := range have {
 			opts = append(opts, huh.NewOption(r.Name+"  ("+crewAgent(r)+")", r.Name))
 		}
-		if err := ask(huh.NewSelect[string]().Title("Which crew member takes the pack's " + name + "?").
-			Description("It gets the pack's role and what the pack says it hears; its identity, directory, agent and model stay.").
+		if err := ask(huh.NewSelect[string]().Title("Which crew member takes the " + plan.Noun() + "'s " + name + "?").
+			Description("It gets the " + plan.Noun() + "'s role and what the " + plan.Noun() + " says it hears; its identity, directory, agent and model stay.").
 			Options(opts...).Value(&pick)); err != nil {
 			return err
 		}
@@ -1453,8 +1451,8 @@ var planKinds = [][2]string{{"file", "files"}, {"group", "groups"}, {"flow", "fl
 // printSetup prints a pack's setup notes: its author's words about what a
 // setup takes, under a line saying they are the pack's and yardr did not
 // check them, as an answer from a source is marked as data.
-func printSetup(w io.Writer, packName, file, text string) {
-	fmt.Fprintf(w, "setup notes of pack %s, from %s (from the pack, not checked by yardr):\n", packName, file)
+func printSetup(w io.Writer, noun, packName, file, text string) {
+	fmt.Fprintf(w, "setup notes of %s %s, from %s (from the %s, not checked by yardr):\n", noun, packName, file, noun)
 	fmt.Fprintln(w, strings.TrimSpace(text))
 }
 
@@ -1462,7 +1460,7 @@ func printSetup(w io.Writer, packName, file, text string) {
 // the words it grants of each source as the file has them. The numbers
 // are what a setup ask counts when it offers the presets.
 func printPresets(w io.Writer, p *pack.Pack) {
-	fmt.Fprintf(w, "presets of pack %s (the pack's suggested grants, granted by the operator):\n", p.Name)
+	fmt.Fprintf(w, "presets of %s %s (the %s's suggested grants, granted by the operator):\n", p.Noun(), p.Name, p.Noun())
 	for i, pr := range p.Presets {
 		line := fmt.Sprintf("  %d. %s", i+1, pr.Name)
 		if pr.About != "" {
@@ -1479,7 +1477,7 @@ func printPresets(w io.Writer, p *pack.Pack) {
 // file order, as the words the cmd of a group the import creates starts
 // with. A group the yard has keeps its own cmd, which the heading says.
 func printEnv(w io.Writer, p *pack.Pack) {
-	fmt.Fprintf(w, "env of the script groups of pack %s (set before the script in the cmd of a group an import creates; a group the yard has keeps its own cmd):\n", p.Name)
+	fmt.Fprintf(w, "env of the script groups of %s %s (set before the script in the cmd of a group an import creates; a group the yard has keeps its own cmd):\n", p.Noun(), p.Name)
 	for _, g := range p.Groups {
 		if len(g.Env) > 0 {
 			fmt.Fprintf(w, "  %s: %s\n", g.Name, strings.Join(g.EnvWords(), " "))
@@ -1497,15 +1495,16 @@ func printEnv(w io.Writer, p *pack.Pack) {
 // run. setup prints the pack's setup notes after the plan: check does, and
 // an import does not, whose result carries them.
 func printPlan(w io.Writer, p *pack.Plan, answers pack.Answers, open, calls map[string]map[string]bool, refused map[string]string, setup bool) {
-	kind := "of no kind"
-	if p.Kind != "" {
-		kind = "kind " + p.Kind
+	noun, kind, into := p.Noun(), "", inDepot(p.Depot)
+	if noun == "line" {
+		if kind = ", of no kind"; p.Kind != "" {
+			kind = ", kind " + p.Kind
+		}
+		if p.Depot == "" {
+			into = "no depot (--depot <depot> plans the import)"
+		}
 	}
-	into := inDepot(p.Depot)
-	if p.Kind != pack.KindSource && p.Depot == "" {
-		into = "no depot (--depot <depot> plans the import)"
-	}
-	fmt.Fprintf(w, "pack %s (%s), %s, into %s\n", p.Pack, p.Dir, kind, into)
+	fmt.Fprintf(w, "%s %s (%s)%s, into %s\n", noun, p.Pack, p.Dir, kind, into)
 	if p.Kind != pack.KindSource {
 		fmt.Fprintf(w, "its roles and scripts would be copied to %s\n", p.Install)
 	}
@@ -1534,7 +1533,7 @@ func printPlan(w io.Writer, p *pack.Plan, answers pack.Answers, open, calls map[
 			}
 			switch {
 			case o.Action == pack.Takes:
-				line += " (the yard's, for the pack's " + packName(p.Groups, o.Name) + ": nothing of it would be changed)"
+				line += " (the yard's, for the " + noun + "'s " + packName(p.Groups, o.Name) + ": nothing of it would be changed)"
 			case o.Action == pack.Dropped && o.Held != "":
 				line += " (an earlier import brought it; left even by --prune: " + o.Held + ")"
 			case o.Action == pack.Dropped:
@@ -1605,7 +1604,7 @@ func printPlan(w io.Writer, p *pack.Plan, answers pack.Answers, open, calls map[
 			}
 			line := fmt.Sprintf("  %s: %s (%s)", who, g.Flow, g.Source)
 			if !g.InPack {
-				line += ", not from the pack"
+				line += ", not from the " + noun
 			}
 			fmt.Fprintf(w, "%s; now: %s\n", line, or(g.Now, "none"))
 		}
@@ -1627,7 +1626,7 @@ func printPlan(w io.Writer, p *pack.Plan, answers pack.Answers, open, calls map[
 	}
 	for _, ot := range p.OpenThreads {
 		fmt.Fprintf(w, "\nopen threads, for crew member %s\n", ot.CrewMember)
-		fmt.Fprintf(w, "  the pack asks for %s\n", strings.Join(ot.Wants, ", "))
+		fmt.Fprintf(w, "  the %s asks for %s\n", noun, strings.Join(ot.Wants, ", "))
 		row := func(what string, sources []string, detail string) {
 			if len(sources) > 0 {
 				fmt.Fprintf(w, "  %-9s %s%s\n", what, strings.Join(sources, ", "), detail)
@@ -1654,7 +1653,7 @@ func printPlan(w io.Writer, p *pack.Plan, answers pack.Answers, open, calls map[
 			if optional[l.Source] {
 				continue
 			}
-			fmt.Fprintf(w, "  the pack wants %s, this yard lacks %s: nothing is asked or granted\n", l.Source, lacking(ot, l.Source))
+			fmt.Fprintf(w, "  the %s wants %s, this yard lacks %s: nothing is asked or granted\n", noun, l.Source, lacking(ot, l.Source))
 			for _, n := range l.Missing {
 				fmt.Fprintf(w, "    %-8s %-12s %s\n", n.Status, strings.ReplaceAll(n.What, "_", " "), n.Detail)
 			}
@@ -1698,7 +1697,7 @@ func printPlan(w io.Writer, p *pack.Plan, answers pack.Answers, open, calls map[
 	printPlanConsent(w, p)
 	if setup && p.SetupFile != "" {
 		fmt.Fprintln(w)
-		printSetup(w, p.Pack, p.SetupFile, p.Setup)
+		printSetup(w, noun, p.Pack, p.SetupFile, p.Setup)
 	}
 }
 

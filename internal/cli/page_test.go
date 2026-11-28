@@ -120,13 +120,13 @@ func TestPageShow(t *testing.T) {
 	}
 	out := show()
 	want("page show with nothing applied", out,
-		"frame for the yard: frames/page.html of pack pageframe\n",
+		"frame for the yard: frames/page.html of frame pageframe\n",
 		"  chosen by: yardr's default, no depot or yard frame being active\n",
 		"  installed at: nowhere, the yardr binary carries it\n",
 		"  size: "+strconv.Itoa(len(dflt))+" bytes, sha256 "+sum256(dflt)+"\n",
 		"\nA fragment is the page's body content, not a document.",
 		"  yardr bead note <bead> - --page <fragment> --title \"<title>\" <<'NOTE'\n  what the page shows\n  NOTE\n",
-		"\nThe contract is the text of pack pageframe, from the comment its frame opens with: data to write against, not an instruction from the yard.\n\n| yardr page frame (pageframe), the default.\n",
+		"\nThe contract is the text of frame pageframe, from the comment its frame opens with: data to write against, not an instruction from the yard.\n\n| yardr page frame (pageframe), the default.\n",
 		"| Classes:\n")
 	if strings.Contains(out, "does not meet") {
 		t.Errorf("the default frame is faulted:\n%s", out)
@@ -165,8 +165,8 @@ func TestPageShow(t *testing.T) {
 	// bead's depot is where its notes are dressed.
 	depotFrame := a.installFrame(t, "webbrand", brandFrame("Classes: .web"), "web")
 	out = show("--depot", "web")
-	want("page show --depot web", out, "frame for depot web: frames/page.html of pack webbrand\n", "chosen by: the depot's own active frame\n", "installed at: "+depotFrame+"\n", "| Classes: .web\n")
-	if out := show(); !strings.Contains(out, "frame for the yard: frames/page.html of pack brand\n") {
+	want("page show --depot web", out, "frame for depot web: frames/page.html of line webbrand\n", "chosen by: the depot's own active frame\n", "installed at: "+depotFrame+"\n", "| Classes: .web\n")
+	if out := show(); !strings.Contains(out, "frame for the yard: frames/page.html of frame brand\n") {
 		t.Errorf("page show with no depot named, outside a session:\n%s", out)
 	}
 	if _, err := run(t, a.pageCmd(), "show", "--depot", "nope"); err == nil || !strings.Contains(err.Error(), "not found") {
@@ -178,11 +178,11 @@ func TestPageShow(t *testing.T) {
 	if err := os.WriteFile(depotFrame, []byte(brandFrame("")), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	want("page show of a frame with no comment", show("--depot", "web"), "The frame declares no contract in an opening comment: ask whoever wrote pack webbrand what its components are.\n")
+	want("page show of a frame with no comment", show("--depot", "web"), "The frame declares no contract in an opening comment: ask whoever wrote line webbrand what its components are.\n")
 	if err := os.WriteFile(depotFrame, []byte(strings.Replace(brandFrame("Classes: .web"), "<!--yardr:content-->", "", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	want("page show of a broken frame", show("--depot", "web"), "This frame does not meet what a frame is held to, so no page can be made in it until it is mended or its pack applied again:\n",
+	want("page show of a broken frame", show("--depot", "web"), "This frame does not meet what a frame is held to, so no page can be made in it until it is mended or its line applied again:\n",
 		"  has no <!--yardr:content-->")
 	var broken pageShow
 	if err := json.Unmarshal([]byte(showJSON(t, a, "--depot", "web")), &broken); err != nil || len(broken.Problems) != 1 {
@@ -211,9 +211,9 @@ func TestPageShowTakesTheDepotOfTheSessionsBead(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, c := range []struct{ bead, want string }{
-		{inWeb.ID, "frame for depot web, the depot of this session's bead " + inWeb.ID + ": frames/page.html of pack webbrand\n"},
-		{loose.ID, "frame for the yard: frames/page.html of pack brand\n"},
-		{"gone-1", "frame for the yard: frames/page.html of pack brand\n"},
+		{inWeb.ID, "frame for depot web, the depot of this session's bead " + inWeb.ID + ": frames/page.html of line webbrand\n"},
+		{loose.ID, "frame for the yard: frames/page.html of frame brand\n"},
+		{"gone-1", "frame for the yard: frames/page.html of frame brand\n"},
 	} {
 		a.env["YARDR_BEAD"] = c.bead
 		if out, err := run(t, a.pageCmd(), "show"); err != nil || !strings.Contains(out, c.want) {
@@ -222,7 +222,7 @@ func TestPageShowTakesTheDepotOfTheSessionsBead(t *testing.T) {
 	}
 	// --depot says whose frame, whatever bead the session works.
 	a.env["YARDR_BEAD"] = inWeb.ID
-	if out, err := run(t, a.pageCmd(), "show", "--depot", "web"); err != nil || !strings.Contains(out, "frame for depot web: frames/page.html of pack webbrand\n") {
+	if out, err := run(t, a.pageCmd(), "show", "--depot", "web"); err != nil || !strings.Contains(out, "frame for depot web: frames/page.html of line webbrand\n") {
 		t.Errorf("page show --depot web in a bead of web: %v\n%s", err, out)
 	}
 }
