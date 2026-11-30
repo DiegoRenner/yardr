@@ -41,16 +41,17 @@ import (
 
 // baseCI is the depot's test script, a file of the base. It says where it ran
 // and on what (the commit, and the parents of that commit, which are the base
-// and the pull request's head when what ran is their merge), then does what
-// the files of $FAKE_GH tell it: ci-signals (end itself by SIGTERM that many
+// and the pull request's head when what ran is their merge) in one write, so
+// that a kill at the deadline leaves both lines or neither, then does what the
+// files of $FAKE_GH tell it: ci-signals (end itself by SIGTERM that many
 // times), ci-sleep (sleep, in a child whose pid it writes to sleep-pid), during
 // (the commit the pull request's head moves to while it runs) and ci-exit (exit
 // with that status), during-base (the target branch the pull request changes
 // to while the tests run). A tree with a file RED is red, and so is one that
 // lacks a file that needs lists: a stand-in for a rule of the base that a head
 // which predates it breaks.
-const baseCI = `echo "ci.sh of the base: in $(pwd), at $(git rev-parse HEAD), landing=${YARDR_LANDING-unset}, app=${GITHUB_APP_ID-unset}, base=${YARDR_BASE-unset}"
-echo "ci.sh of the base: parents $(git rev-list --parents -n 1 HEAD | cut -d' ' -f2-)"
+const baseCI = `here=$(pwd); at=$(git rev-parse HEAD); parents=$(git rev-list --parents -n 1 HEAD | cut -d' ' -f2-)
+printf 'ci.sh of the base: in %s, at %s, landing=%s, app=%s, base=%s\nci.sh of the base: parents %s\n' "$here" "$at" "${YARDR_LANDING-unset}" "${GITHUB_APP_ID-unset}" "${YARDR_BASE-unset}" "$parents"
 d=$FAKE_GH
 if [ -s "$d/ci-signals" ]; then
   left=$(cat "$d/ci-signals"); echo $((left - 1)) >"$d/ci-signals"
@@ -595,8 +596,17 @@ func TestPRCIJudgesTheHead(t *testing.T) {
 						t.Errorf("%s: the log lacks %q:\n%s", tc.what, want, c.log)
 					}
 				case "past the deadline":
-					// What the run started is killed with it.
+					// What the run started is killed with it. The deadline is 1 s,
+					// which the script's own commands can outlast on a loaded
+					// machine: killed before it started its sleep, it left nothing to
+					// outlive the kill and no pid to say so. Only a loaded machine
+					// excuses that (testload.Loaded); an idle one starts the sleep in
+					// time.
 					raw, err := os.ReadFile(filepath.Join(c.gh, "sleep-pid"))
+					if os.IsNotExist(err) && testload.Loaded() {
+						t.Logf("%s: the script was killed before it started its sleep: nothing outlived the kill", tc.what)
+						break
+					}
 					if err != nil {
 						t.Fatal(err)
 					}
