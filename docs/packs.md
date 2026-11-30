@@ -1605,7 +1605,7 @@ needs:
           "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]
     env: SHOT_CHROME
   - name: python3
-    check: [python3, -c, "import sys; print(sys.version.split()[0]); sys.exit(sys.version_info < (3, 9))"]
+    check: [python3, -c, "import sys; print(sys.version.split()[0]); sys.exit(None if sys.version_info >= (3, 9) else 'python3 is older than 3.9')"]
   - connector: github
 ```
 
@@ -1614,9 +1614,12 @@ A bare string is a tool name looked up on `PATH`. A mapping with `name` may add
 executable paths tried in order before `name`), and `check` (an argv list run
 without a shell, with no credential, a 30-second timeout and an 8 KiB output
 cap; exit 0 is `ok` with stdout's first line, any other exit is `missing` with
-stderr's first line). A mapping with `connector` names a declared source, met
-when the yard declares it and otherwise printed as `missing connector <name>:
-yardr pack apply <name>`.
+stderr's first line). A check that fails should write its reason on stderr,
+because that line is all a failure shows: on a python3 that is too old, the
+check above reads `python3: missing (python3 is older than 3.9)`. Stdout is
+printed only beside `ok`. A mapping with `connector` names a declared source,
+met when the yard declares it and otherwise printed as `missing connector
+<name>: yardr pack apply <name>`.
 
 Checks run only for a line the yard has applied: during `pack apply` after
 confirmation, in `yardr pack needs`, and in `yardr doctor`. `pack check`,

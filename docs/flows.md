@@ -947,9 +947,8 @@ that stands is taken back, in the write that puts an ask on the bead, authored
 not put back when the ask is answered. No other kind of template gives way to
 an ask. Which stages get a card is the stage file's to say, as for any
 template, so a people stage without the section behaves as it did: `backlog`
-and the sidings, where beads wait by design, ask nothing. Depot yardr's own
-`decide` stages, in its default and train flows, and the design pack's carry
-one; the starter pack's does not.
+and the sidings, where beads wait by design, ask nothing. Every `decide` stage
+that yardr ships, depot yardr's own and each pack's, carries one.
 
 A bead's agent that sends its bead to decide with a question of options says,
 with `yardr bead ask --move <name>` beside each `--option`, where picking that

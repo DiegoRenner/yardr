@@ -251,6 +251,22 @@ func testBeadAskStdin(t *testing.T) {
 		t.Errorf("the general ask on stdin stores %v, want the words in order with the last whole", got)
 	}
 
+	// The example docs/groups.md gives for a cmd of several words, which no
+	// card carries since its line is split at spaces: filed as a general ask,
+	// it is not read as the group set card, and its last word is the whole of
+	// the cmd.
+	out, err = ask("Q: May the assembly run its stage with --squash?\nC: Its command takes a flag, and no group set card carries two words.\nG: group\nG: set\nG: assembly\nG: cmd=scripts/assemble --squash\n", id, "-")
+	if err != nil {
+		t.Fatalf("a general ask for a cmd of several words: %v\n%s", err, out)
+	}
+	all = notes()
+	if stored, err = askedRun(ctx, st, id, all[len(all)-1].Seq); err != nil {
+		t.Fatal(err)
+	}
+	if got := stored.General; len(got) != 4 || got[3] != "cmd=scripts/assemble --squash" {
+		t.Errorf("the general ask for a cmd of several words stores %v, want its last word whole", got)
+	}
+
 	const unread = "a question\nand a line of context\n"
 	for _, flag := range [][]string{{"--secret", "-"}, {"--secret", "-", "--for-user", "-"}, {"--secret", "-", "--for-crew", "-"}, {"--secret", "-", "--as", "-"}, {"--secret-login", "-"}, {"--secret-hook", "-", "--source", "-"}} {
 		in := strings.NewReader(unread)

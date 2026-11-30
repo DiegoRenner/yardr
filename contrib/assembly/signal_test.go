@@ -151,7 +151,13 @@ func TestMergeLocalTestsDeadlineIsRed(t *testing.T) {
 		!strings.Contains(notes, "  started\n") || strings.Contains(notes, "ended by signal") {
 		t.Fatalf("the deadline is not reported as a red run:\n%s", notes)
 	}
+	// The deadline is 1 s: a loaded machine can kill the command before it starts its sleep, leaving
+	// no pid and nothing to outlive the kill. Only a loaded machine excuses that (testload.Loaded).
 	b, err := os.ReadFile(pids)
+	if os.IsNotExist(err) && testload.Loaded() {
+		t.Logf("the command was killed before it started its sleep: nothing outlived the kill")
+		return
+	}
 	if err != nil {
 		t.Fatal(err)
 	}

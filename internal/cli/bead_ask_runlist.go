@@ -191,18 +191,19 @@ const askRunList = `  peer add <name> <invite>
       says, is refused, since this adds and never replaces
   group add <name> --runner <runner> [--limit <n>] [--set k=v ...]
       a new group on the runner manual, herdr or exec, with its limit and
-      as --set cmd and args (one word each: the line is split at spaces),
-      dir and worktrees (a directory under the yard's home or a depot),
-      kind (one the yard knows) and prompt (an absolute path of a file
-      under the yard's home) whose text the ask carries, read from that
-      file; the card shows the command and the prompt text whole (weighty,
-      code), and approving is refused when the file holds other text by
-      then, and writes that text to a read-only file of the yard's own,
-      roles/<name>.<digest>.md, which is the group's prompt: a later change
-      to the file named reaches no session, and a file the yard wrote is
-      not one to name. env_file, log and a peer group stay out (yardr
-      group set <name> env_file=<file> in a terminal), and a name in use
-      is refused, since this adds and never replaces
+      as --set cmd and args (one word each: the line is split at spaces;
+      a longer one: a general card, G:), dir and worktrees (a directory
+      under the yard's home or a depot), kind (one the yard knows) and
+      prompt (an absolute path of a file under the yard's home) whose text
+      the ask carries, read from that file; the card shows the command and
+      the prompt text whole (weighty, code), and approving is refused when
+      the file holds other text by then, and writes that text to a
+      read-only file of the yard's own, roles/<name>.<digest>.md, which is
+      the group's prompt: a later change to the file named reaches no
+      session, and a file the yard wrote is not one to name. env_file, log
+      and a peer group stay out (yardr group set <name> env_file=<file> in
+      a terminal), and a name in use is refused, since this adds and never
+      replaces
   crew set <name> open_threads=<sources> | set_state=<sources> | peers=<peers>
       a crew member may open threads or set the status of threads in the
       sources, or mail crew members of the peers
@@ -227,19 +228,20 @@ const askRunList = `  peer add <name> <invite>
       run for the operator on their mail
   group set <name> prompt=<file> | cmd=<command> | preset=<preset> | effort=<level> | model=<model>
       the same for a group, and for an exec group's command (one word:
-      the line is split at spaces); approving a prompt writes its carried
-      text to a read-only file of the yard's own, roles/<name>.<digest>.md,
-      and sets it as the prompt, so a later change to the file named
-      reaches no session, and a file the yard wrote is not one to name; an
-      effort is a level of the group's kind (yardr harness show <kind>
-      lists them), which the card shows as the flags each session is given,
-      or the word default, which returns the group to its harness's own
-      effort, as a card takes no --unset: the card shows that no flag is
-      given, and a group that sets no effort refuses it; a model is the
-      name the group's kind starts its agents with, shown now and as it
-      will be; a kind, a directory and the rest of a group are not this
-      card's: the yardmaster sets those the operator has delegated on
-      their mail, and the rest are typed in a terminal
+      the line is split at spaces; a longer one: a general card, G:);
+      approving a prompt writes its carried text to a read-only file of
+      the yard's own, roles/<name>.<digest>.md, and sets it as the prompt,
+      so a later change to the file named reaches no session, and a file
+      the yard wrote is not one to name; an effort is a level of the
+      group's kind (yardr harness show <kind> lists them), which the card
+      shows as the flags each session is given, or the word default, which
+      returns the group to its harness's own effort, as a card takes
+      no --unset: the card shows that no flag is given, and a group that
+      sets no effort refuses it; a model is the name the group's kind
+      starts its agents with, shown now and as it will be; a kind, a
+      directory and the rest of a group are not this card's: the yardmaster
+      sets those the operator has delegated on their mail, and the rest are
+      typed in a terminal
   user identity <user> --source <source> [--id <id>] [--key <key>]
       who the user is in the source: threads opened there for them are
       then assigned to the id or key, and where the source hears by

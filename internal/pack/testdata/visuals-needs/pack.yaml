@@ -15,7 +15,7 @@ needs:
     check:
       - python3
       - -c
-      - "import sys; print(sys.version.split()[0]); sys.exit(sys.version_info < (3, 9))"
+      - "import sys; print(sys.version.split()[0]); sys.exit(None if sys.version_info >= (3, 9) else 'python3 is older than 3.9')"
 
 flows:
   visual:

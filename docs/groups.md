@@ -96,8 +96,9 @@ runner and limit, the command of an `exec` group or the agent kind and
 arguments of a `herdr` one, and the whole text of its prompt; approving adds
 the group as `group add` does. The `--set` words carry `cmd`, `args`, `dir`,
 `kind`, `prompt` and `worktrees`: `cmd` and `args` are one word each, since a
-`--run` line is split at spaces and quotes nothing; `dir` and `worktrees` are
-a directory under the yard's home or a depot; `kind` is one the yard knows;
+`--run` line is split at spaces and quotes nothing (a longer `cmd` is filed as
+a general card, described below with `group set`); `dir` and `worktrees` are a
+directory under the yard's home or a depot; `kind` is one the yard knows;
 and `prompt` is the absolute path of a file under the yard's home, whose text
 `yardr bead ask` reads from the file and carries beside the command, and the
 approval is refused if that file holds other text by then. Approving writes
@@ -142,6 +143,28 @@ group's kind. Where the prompt now is a file the yard wrote and it was
 rewritten in place since, so that it no longer holds the text its name says,
 the card says so above the text it shows as the prompt now; it is no
 refusal. Nothing else rides in with them.
+
+A `cmd` of several words is filed as a general card, since no card of its own
+carries one. The yardmaster files it as it files a [rename](#renaming-a-group):
+`yardr bead ask <id> -` with `Q:`, `C:` and a `G:` line for each word of the
+command, each word whole ([chat.md](chat.md#questions-for-you)). Typed in a
+terminal, `group set assembly 'cmd=scripts/assemble --squash'` has four words,
+and the last is `cmd=scripts/assemble --squash`:
+
+```
+Q: May the assembly run its stage with --squash?
+C: Its command takes a flag, and no group set card carries two words.
+G: group
+G: set
+G: assembly
+G: cmd=scripts/assemble --squash
+```
+
+The card shows the command whole and unchecked, without the `group set` card's
+view of the group as it stands and as it would be, and weighs `code`, as that
+card does. The operator approves or declines it. A `group add` with a longer
+`cmd` is filed the same way, with `--set` and `cmd=<command>` each a word of
+its own.
 
 A group's `effort` ([Models](#models)) has a card too, which is `effort=<level>`
 in the same command: `yardr bead ask <id> -` with an `R: group set
