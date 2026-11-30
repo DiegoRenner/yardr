@@ -4,11 +4,28 @@ version: 1
 label: Copilot
 provider: GitHub
 
-# Copilot CLI's input and message marks were read from its live pane; the
-# working mark is the footer Copilot draws while a turn is active.
+# Copilot CLI draws its input two ways (read live, Copilot CLI 1.0.117 in
+# herdr 0.9.5, 30 Nov 2026), by whether the pane's terminal answers its query
+# for the background colour. A herdr server answers it with the colours of
+# the last client that was attached to it, and not before one was. Where it
+# answers, the input is a rail whose bar begins every row of it, empty or
+# wrapped:
+#
+#   ╻▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+#   ┃ half a thought that is long
+#   ┃ enough to wrap
+#   ╹▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+#
+# Where it does not (a herdr server no client was ever attached to) it is
+# the plain prompt between two rules, "❯ half a thought" under "─────". So
+# the input is marked by either rune, "┃" or "❯". A message it took is
+# echoed with "❯ " in both, in a band of "▄▄▄" and "▀▀▀" in the first; its
+# bullet "●" is the mark of its status lines ("● Response was
+# interrupted"), no message's. The working mark is the footer Copilot draws
+# while a turn is active.
 marks:
-  input: ">"
-  message: "●"
+  input: "┃❯"
+  message: "❯"
   working: "◎ Working"
   error: "⏺⎿●■•▌│┃✗✘⚠!"
 

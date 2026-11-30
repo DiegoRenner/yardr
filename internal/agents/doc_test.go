@@ -37,7 +37,12 @@ func marksTable() []string {
 		if m.Input == "" {
 			continue
 		}
-		input := code(m.Input)
+		// A rune of the input mark for each way the harness draws its input.
+		var marks []string
+		for _, r := range m.Input {
+			marks = append(marks, code(string(r)))
+		}
+		input := strings.Join(marks, " or ")
 		if m.Edge != "" {
 			input += " after " + code(m.Edge) + ", the edge of the box its input is drawn in; the edges are no part of the text"
 		}

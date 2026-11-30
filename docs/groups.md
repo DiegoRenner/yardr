@@ -2413,16 +2413,20 @@ response gives usage for a known model.
   | `grok` | `❯` after `│`, the edge of the box its input is drawn in; the edges are no part of the text | `❯` |
   | `kimi` | `>` after `│`, the edge of the box its input is drawn in; the edges are no part of the text | `✨` |
   | `agy` | `>` | `>` |
-  | `copilot` | `>` | `●` |
+  | `copilot` | `┃` or `❯` | `❯` |
   | `kiro` | `›` | no mark: the prompt anywhere above the input |
   | `muse` | `❯` | `❯` |
   | any other, or none | `❯` or `›` | no mark known: the prompt anywhere above the input, and anywhere at all in a pane with neither mark, as before |
   <!-- /harness marks -->
 
-  The input is what the pane holds from its last line that begins with the
-  input mark. A harness that is still starting has drawn no input yet, and
-  the pane's terminal echoes keys that come then. So in the pane of a
-  `claude`, `codex`, `kimi`, `grok`, `muse`, `kiro` or `agy` session only that kind's marks
+  The input is what the pane holds from its last line that begins with an
+  input mark. Copilot draws its input two ways: a rail whose bar `┃` begins
+  every row, where its terminal tells it the background colour (herdr's does
+  once a client has been attached to its server), and its plain prompt `❯`
+  where the terminal does not. Its file names both marks, and its input
+  begins on the first row of the rail. A harness that is still starting has
+  drawn no input yet, and the pane's terminal echoes keys that come then.
+  So in the pane of a `claude`, `codex`, `kimi`, `grok`, `copilot`, `muse`, `kiro` or `agy` session only that kind's marks
   tell: without its input mark the text proves nothing, and the look ends
   as `no input`, the prompt pending; and above the input the prompt shows
   only where it begins a line with the message mark, as a message the agent
@@ -2463,7 +2467,7 @@ response gives usage for a known model.
   typed) and a nudge whose Enter was lost. A nudge herdr saw stall does not
   wait for that pass: it gets its Enter on the one that typed it (see
   "Text in the input" in [crew.md](crew.md)). Only a `claude`, `codex`,
-  `kimi`, `muse`, `kiro` or `agy` pane is read for it: in any other, and in the pane of a session whose handle
+  `kimi`, `copilot`, `muse`, `kiro` or `agy` pane is read for it: in any other, and in the pane of a session whose handle
   has no `kind`, yardr cannot tell the input and sends no key. A crew
   member's first prompt is known from `first_prompt` on its handle, so one
   started before yardr wrote that is covered from its next start.
@@ -2472,7 +2476,7 @@ response gives usage for a known model.
   itself before it starts (`brew upgrade --cask codex` on a Mac, its
   installer's upgrade elsewhere), a slow start. Keys
   typed then go to whatever runs there. So for a `claude`, `codex`, `kimi`,
-  `muse`, `kiro` or `agy` session, a pane that shows no line beginning with the kind's input mark is
+  `copilot`, `muse`, `kiro` or `agy` session, a pane that shows no line beginning with the kind's input mark is
   typed no first prompt, by `yardr` at the start (`prompt_look` is `no
   screen, not typed`) or by the daemon later: the prompt stays pending, no
   delivery is counted and none is lost, and one `session_harness_starting`

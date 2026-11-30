@@ -711,6 +711,17 @@ func TestStartAgentTellsTypedFromTaken(t *testing.T) {
 		{"typed, kimi", "kimi", "╭────╮\n│ > " + prompt + " │\n╰────╯", "idle", true, false, "typed, herdr stalled"},
 		{"echoed, kimi", "kimi", "✨ " + prompt + "\n╭────╮\n│ >  │\n╰────╯", "idle", false, false, "shown, herdr stalled"},
 		{"no screen, kimi", "kimi", "$ kimi", "idle", true, false, "no screen, not typed"},
+		// Copilot's input is drawn as a rail or as a plain prompt (harnesses/copilot.yaml):
+		// either is a screen the first prompt is typed on, and ends as the others' do.
+		{"typed, copilot's rail", "copilot", copilotRail(prompt), "idle", true, false, "typed, herdr stalled"},
+		{"echoed, copilot's rail", "copilot", copilotEcho(true, prompt) + copilotRail(""), "idle", false, false, "shown, herdr stalled"},
+		{"typed, copilot's prompt", "copilot", copilotPlain(prompt), "idle", true, false, "typed, herdr stalled"},
+		{"echoed, copilot's prompt", "copilot", copilotEcho(false, prompt) + copilotPlain(""), "idle", false, false, "shown, herdr stalled"},
+		// The pane of the builder that was never prompted, its screen up and
+		// its input an empty rail, is one the prompt is typed on and taken at.
+		{"echoed, copilot's pane that was never prompted", "copilot", copilotEcho(true, prompt) + copilotObserved(), "idle", false, false, "shown, herdr stalled"},
+		{"no screen, copilot", "copilot", "$ copilot --allow-all", "idle", true, false, "no screen, not typed"},
+		{"no screen, copilot's trust dialog", "copilot", copilotTrust, "idle", true, false, "no screen, not typed"},
 		{"no input drawn, a kind with no known mark", "acme", "$ acme\n" + prompt, "idle", false, false, "shown, herdr stalled"},
 		{"no input drawn, a handle with no kind", "", "$ claude\n" + prompt, "idle", false, false, "shown, herdr stalled"},
 	} {
@@ -1028,6 +1039,43 @@ func TestPromptPlace(t *testing.T) {
 		{"Kiro, come up with the keys in its input", "kiro", "$ kiro-cli chat\n" + prompt + "\n────────\n›  " + prompt + "\n", true, false, false},
 		{"Kiro, come up with the keys dropped", "kiro", "$ kiro-cli chat\n" + prompt + "\n────────\n›  ask a question or describe a task ↵\n", true, false, false},
 		{"Kiro, a message that only holds the prompt", "kiro", "  what does \"" + prompt + "\" mean?\n────────\n›  ask a question or describe a task ↵\n", false, false, false},
+		// Copilot's input is a rail where its terminal reports its colours
+		// and a plain prompt where it does not, and a message it took is
+		// echoed with ❯ in both: its bullet ● is its status lines' mark
+		// (Copilot CLI 1.0.117 in herdr 0.9.5, 30 Nov 2026).
+		{"Copilot, in the rail's input", "copilot", copilotRail(prompt), false, true, false},
+		{"Copilot, in the rail's input and wrapped", "copilot",
+			copilotRail("Read /Users/x/repo/.git/worktrees/b1", "/yardr/brief-1x7.md and", "follow it."), false, true, false},
+		{"Copilot, echoed above the rail", "copilot", copilotEcho(true, prompt) + " ● Response was interrupted. Retrying...\n" + copilotRail(""), true, false, false},
+		{"Copilot, echoed above the rail and wrapped", "copilot",
+			copilotEcho(true, "Read /Users/x/repo/.git/worktrees/b1", "/yardr/brief-1x7.md and follow it.") + copilotRail(""), true, false, false},
+		{"Copilot, echoed above the rail and typed again", "copilot", copilotEcho(true, prompt) + copilotRail(prompt), true, false, false},
+		{"Copilot, echoed after an earlier message", "copilot",
+			copilotEcho(true, "hello") + " ● Hello.\n" + copilotEcho(true, prompt) + copilotRail(""), true, false, false},
+		{"Copilot, an empty rail", "copilot", copilotRail(""), false, false, false},
+		{"Copilot, in the plain prompt", "copilot", copilotPlain(prompt), false, true, false},
+		{"Copilot, in the plain prompt and wrapped", "copilot",
+			copilotPlain("Read /Users/x/repo/.git/worktrees/b1", "/yardr/brief-1x7.md and", "follow it."), false, true, false},
+		{"Copilot, echoed above the plain prompt", "copilot", copilotEcho(false, prompt) + " ● Response was interrupted. Retrying...\n" + copilotPlain(""), true, false, false},
+		{"Copilot, echoed above the plain prompt and wrapped", "copilot",
+			copilotEcho(false, "Read /Users/x/repo/.git/worktrees/b1", "/yardr/brief-1x7.md and follow it.") + copilotPlain(""), true, false, false},
+		{"Copilot, an empty plain prompt", "copilot", copilotPlain(""), false, false, false},
+		// The pane of a builder that was never prompted, whole.
+		{"Copilot, the pane that was never prompted", "copilot", copilotObserved(), false, false, false},
+		// What a pane shows before the screen is up proves nothing, as it
+		// does not for the others.
+		{"Copilot, still coming up", "copilot", "$ copilot --allow-all\n" + prompt + "\n", false, false, true},
+		{"Copilot, at its folder trust dialog", "copilot", copilotTrust + prompt + "\n", false, false, true},
+		{"Copilot, come up with the keys in its rail", "copilot", "$ copilot --allow-all\n" + prompt + "\n" + copilotRail(prompt), false, true, false},
+		{"Copilot, come up with the keys dropped", "copilot", "$ copilot --allow-all\n" + prompt + "\n" + copilotRail(""), false, false, false},
+		{"Copilot, a message that only holds the prompt", "copilot", copilotEcho(true, "what does \""+prompt+"\" mean?") + copilotRail(""), false, false, false},
+		// Its bullet marks a status line: the prompt after one is no message it took.
+		{"Copilot, a status line that holds the prompt", "copilot", " ● " + prompt + "\n" + copilotRail(""), false, false, false},
+		// The bar of a scrollbar ends the rows of a long transcript: a
+		// row of it is the bar alone, once its blanks are taken off, and
+		// the input's first row is the one under the rail's top.
+		{"Copilot, a scrollbar above the rail", "copilot", strings.Repeat(strings.Repeat(" ", 40)+"┃\n", 3) + copilotRail(prompt), false, true, false},
+		{"Copilot, a scrollbar above an empty rail", "copilot", strings.Repeat(strings.Repeat(" ", 40)+"┃\n", 3) + copilotRail(""), false, false, false},
 	} {
 		if taken, typed, bare := promptPlace(c.text, prompt, c.kind); taken != c.taken || typed != c.typed || bare != c.bare {
 			t.Errorf("%s: taken %v, typed %v, bare %v; want %v, %v, %v", c.name, taken, typed, bare, c.taken, c.typed, c.bare)
@@ -1049,6 +1097,82 @@ func kimiBox(lines ...string) string {
 		s += " │ " + l + " │\n"
 	}
 	return s + " ╰──────────────────────────────────────╯\n Never Ask  K3 thinking: high  ~   ctrl+o expand\n"
+}
+
+// Copilot CLI draws its input two ways (harnesses/copilot.yaml), as `herdr
+// pane read` gave them on 30 Nov 2026 (Copilot CLI 1.0.117, herdr 0.9.5),
+// narrowed. Where its terminal reports its colours, which a herdr client
+// attached to the server does, it is a rail: a bar on every row of the
+// input, between a top and a bottom of block elements, the footer under it.
+// Where the terminal does not, it is the plain prompt between two rules, a
+// wrapped row indented under the first. copilotRail and copilotPlain are
+// each with rows typed in it (one empty row for none).
+func copilotRail(rows ...string) string {
+	s := copilotWhere + "╻" + strings.Repeat("▄", 40) + "\n"
+	for _, r := range rows {
+		s += strings.TrimRight("┃ "+r, " ") + "\n"
+	}
+	return s + "╹" + strings.Repeat("▀", 40) + "\n" + copilotFooter
+}
+
+func copilotPlain(rows ...string) string {
+	rule := strings.Repeat("─", 40) + "\n"
+	s := copilotWhere + rule
+	for i, r := range rows {
+		s += strings.TrimRight(map[bool]string{true: "❯ ", false: "  "}[i == 0]+r, " ") + "\n"
+	}
+	return s + rule + copilotFooter
+}
+
+// copilotEcho is a message Copilot took, as it echoes it above its input,
+// with its time after the first row: in a band of block elements where it
+// draws the rail, a plain line where it draws the prompt.
+func copilotEcho(rail bool, rows ...string) string {
+	indent := "   "
+	if rail {
+		indent = "    "
+	}
+	rest := ""
+	for _, r := range rows[1:] {
+		rest += indent + r + "\n"
+	}
+	if rail {
+		return " " + strings.Repeat("▄", 40) + "\n  ❯ " + rows[0] + "  17:14\n" + rest + " " + strings.Repeat("▀", 40) + "\n"
+	}
+	return " ❯ " + rows[0] + "  17:26\n" + rest
+}
+
+const (
+	copilotWhere  = " ~/work [⎇ main]       Run on: This computer ctrl+e change environment\n"
+	copilotFooter = " Interactive · Allow All · / commands · ? help · tab next tab      fusion\n"
+	// The dialog Copilot asks first in a folder it does not know.
+	copilotTrust = "╭──────────────────────────────────────╮\n│ Confirm folder trust                 │\n" +
+		"│ Do you trust the files in this folder? │\n│ ❯ 1. Yes                             │\n" +
+		"│   2. Yes, and remember this folder   │\n│   3. No (Esc)                        │\n" +
+		"╰──────────────────────────────────────╯\n"
+)
+
+// copilotObserved is the end of the pane of the Copilot builder that was
+// never given its first prompt (the tail of the session_harness_starting
+// the daemon logged for it, 30 Nov 2026), 310 columns wide: the bottom of
+// a box above a notice, its location line and its rail, empty, and the
+// footer with the model at the far end. The harness's screen was up; the
+// mark the file named for its input, ">", was on no line of it.
+func copilotObserved() string {
+	const wide = 310
+	pad := func(left, right string) string {
+		return left + strings.Repeat(" ", wide-len([]rune(left))-len([]rune(right))) + right
+	}
+	return strings.Join([]string{
+		"│" + strings.Repeat(" ", wide-2) + "│",
+		"╰" + strings.Repeat("─", wide-2) + "╯",
+		" ! Run /login again to use Connectors. Your saved GitHub authorization is missing the write:plugin_gateway_connections permission.",
+		pad(" ~/work/example [⎇ main]", "Run on: This computer ctrl+e change environment"),
+		"╻" + strings.Repeat("▄", wide+1),
+		"┃",
+		"╹" + strings.Repeat("▀", wide+1),
+		pad(" ← open sidebar · Interactive · Allow All · / commands · ? help · tab next tab", "Copilot Fusion"),
+	}, "\n")
 }
 
 // Found live (yardr-xk55): Claude Code offered to set auto mode up in the
@@ -1332,6 +1456,14 @@ func TestHarnessScreen(t *testing.T) {
 		{"claude", "claude", "✻ Welcome\n────\n❯ \n────", true, true},
 		{"claude's mark is not codex's", "codex", "❯ ", false, true},
 		{"kimi's box", "kimi", "╭────╮\n│ >  │\n╰────╯", true, true},
+		// Copilot's two inputs: the pane of the builder that was never
+		// prompted, whose input is a rail, and the plain prompt.
+		{"copilot's rail, as a builder's pane showed it", "copilot", copilotObserved(), true, true},
+		{"copilot's rail with text in it", "copilot", copilotRail("half a thought"), true, true},
+		{"copilot's plain prompt", "copilot", copilotPlain(""), true, true},
+		{"copilot at its folder trust dialog", "copilot", copilotTrust, false, true},
+		{"copilot's status line is no input", "copilot", " ● No Copilot instructions found for this repository.", false, true},
+		{"copilot's prompt mark is not claude's own", "claude", "┃ half a thought", false, true},
 		{"a kind with no known mark", "acme", "$ acme", false, false},
 		{"a handle with no kind", "", "❯ ", false, false},
 		{"unreadable", "codex", "", false, false},

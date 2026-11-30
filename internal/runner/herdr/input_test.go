@@ -11,6 +11,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
+	"yardr.dev/yardr/internal/agents"
 	"yardr.dev/yardr/internal/dispatch"
 	"yardr.dev/yardr/internal/store"
 	"yardr.dev/yardr/internal/storetest"
@@ -54,6 +55,16 @@ import (
 // line begun with > between two rules, an empty one showing the mode's
 // hint in gray (SGR 90, not faint), a message it took above with the same
 // mark, and the footer naming the mode, the model and the effort.
+//
+// Copilot CLI 1.0.117's are `herdr pane read --source recent-unwrapped
+// --format ansi` of 30 Nov 2026 (herdr 0.9.5), narrowed, in the two ways it
+// draws its input. Where its terminal reports its colours (a herdr client is
+// attached) a bar begins every row of the input, between a top and a bottom
+// of block elements, a row's text on a fill and no faint style anywhere; a
+// message it took is above in a band of the same blocks, begun with ❯ and
+// ended with its time. Where it does not (a server nobody was ever
+// attached to) the input is a bare line begun with ❯ between two faint
+// rules, a message it took above as a line begun with ❯ too.
 const (
 	rule         = "\x1b[0m\x1b[38;5;7m────────────────\x1b[0m\r\n"
 	claudeFooter = "  \x1b[0m\x1b[38;5;11m⏵⏵ auto mode on\x1b[0m\x1b[38;5;7m (shift+tab to cycle)\x1b[0m\r\n"
@@ -155,6 +166,19 @@ const (
 	agyEmpty  = agyRule + "\x1b[94m>\x1b[0m \x1b[90m" + agyHint + "\x1b[0m\r\n" + agyRule + agyFooter
 	agyDraft  = agyRule + "> half a thought\r\n" + agyRule + agyFooter
 	agyTaken  = "> reply with exactly: ok\r\n\r\n  ok\r\n\r\n"
+
+	copilotGrey        = "\x1b[0m\x1b[38;2;145;152;161m"
+	copilotBar         = "\x1b[0m\x1b[38;2;129;139;152m"
+	copilotFill        = "\x1b[0m\x1b[48;2;20;27;34m"
+	copilotStyledWhere = " " + copilotGrey + "~/work\x1b[0m " + copilotGrey + "[⎇ main]\x1b[0m      " + copilotGrey + "Run on: \x1b[0m\x1b[38;2;240;246;252mThis computer\x1b[0m\r\n"
+	copilotStyledFoot  = " Interactive · Allow All " + copilotGrey + "· \x1b[0m\x1b[1m\x1b[38;2;145;152;161m/\x1b[0m" + copilotGrey + " commands\x1b[0m      " + copilotGrey + "fusion\x1b[0m\r\n"
+	// A message it took, in the rail's band and as the plain prompt's line.
+	copilotBand = " " + copilotGrey + "▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄\x1b[0m\r\n" +
+		" " + copilotFill + " \x1b[0m\x1b[38;2;240;246;252m\x1b[48;2;20;27;34m❯ earlier message, sent\x1b[0m\x1b[48;2;20;27;34m      \x1b[0m" + copilotGrey + "\x1b[48;2;20;27;34m17:14\x1b[0m\r\n" +
+		" " + copilotGrey + "▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀\x1b[0m\r\n" +
+		" \x1b[0m\x1b[38;2;129;162;190m●\x1b[0m \x1b[0m\x1b[38;2;183;191;220mAn answer.\x1b[0m\r\n"
+	copilotLine = " ❯ earlier message, sent                                  17:26\r\n" +
+		" \x1b[0m\x1b[38;5;4m●\x1b[0m An answer.\r\n"
 )
 
 var (
@@ -167,6 +191,26 @@ var (
 func grokRow(text string) string {
 	return "\x1b[0m" + grokBg + "  " + grokEdge + "\x1b[0m\x1b[38;2;225;225;225m" + grokBg + " \x1b[0m\x1b[38;2;200;200;200m" + grokBg + "❯ " +
 		"\x1b[0m\x1b[38;2;225;225;225m" + grokBg + text + strings.Repeat(" ", 37-len(text)) + grokEdge + "\x1b[0m" + grokBg + "  \x1b[0m\r\n"
+}
+
+// copilotStyledRail is the input of Copilot CLI drawn as a rail, with rows typed
+// in it as the harness fills them (one empty row for none); copilotStyledPrompt is
+// its plain prompt, a wrapped row indented under the first.
+func copilotStyledRail(rows ...string) string {
+	s := copilotStyledWhere + copilotBar + "╻\x1b[0m\x1b[38;2;20;27;34m" + strings.Repeat("▄", 40) + "\x1b[0m\r\n"
+	for _, r := range rows {
+		s += copilotBar + "┃" + copilotFill + " " + r + strings.Repeat(" ", 39-len(r)) + "\x1b[0m\r\n"
+	}
+	return s + copilotBar + "╹\x1b[0m\x1b[38;2;20;27;34m" + strings.Repeat("▀", 40) + "\x1b[0m\r\n" + copilotStyledFoot
+}
+
+func copilotStyledPrompt(rows ...string) string {
+	rule := "\x1b[0m\x1b[2m" + strings.Repeat("─", 40) + "\x1b[0m\r\n"
+	s := copilotStyledWhere + rule
+	for i, r := range rows {
+		s += strings.TrimRight(map[bool]string{true: "❯ ", false: "  "}[i == 0]+r, " ") + "\r\n"
+	}
+	return s + rule + copilotStyledFoot
 }
 
 // inputScreen is the input of a harness of kind as its pane shows it, with
@@ -292,6 +336,24 @@ func TestInputText(t *testing.T) {
 		// box in the read an unboxed mark line is a message taken, never
 		// input being typed.
 		"grok, echo and no box": {"grok", grokTaken, "", false},
+		// Copilot's input is a rail where its terminal reports its colours:
+		// a bar on every row, no text of the input's, the bottom of the
+		// rail the end of it. Where it does not it is a plain prompt
+		// between two rules, as Claude Code's is, and a message it took is
+		// begun with ❯ in both.
+		"copilot rail, empty":                        {"copilot", copilotStyledRail(""), "", true},
+		"copilot rail, draft":                        {"copilot", copilotStyledRail("half a thought"), "half a thought", true},
+		"copilot rail, draft of two rows":            {"copilot", copilotStyledRail("half a thought that is", "long enough to wrap"), "half a thought that is\nlong enough to wrap", true},
+		"copilot rail, sent message above empty":     {"copilot", copilotBand + copilotStyledRail(""), "", true},
+		"copilot rail, sent message above a draft":   {"copilot", copilotBand + copilotStyledRail("half a thought"), "half a thought", true},
+		"copilot rail, sent message above two rows":  {"copilot", copilotBand + copilotStyledRail("half a thought that is", "long enough to wrap"), "half a thought that is\nlong enough to wrap", true},
+		"copilot rail, a draft that holds a bar":     {"copilot", copilotStyledRail("a ┃ b"), "a ┃ b", true},
+		"copilot prompt, empty":                      {"copilot", copilotStyledPrompt(""), "", true},
+		"copilot prompt, draft":                      {"copilot", copilotStyledPrompt("half a thought"), "half a thought", true},
+		"copilot prompt, draft of two rows":          {"copilot", copilotStyledPrompt("half a thought that is", "long enough to wrap"), "half a thought that is\nlong enough to wrap", true},
+		"copilot prompt, sent message above empty":   {"copilot", copilotLine + copilotStyledPrompt(""), "", true},
+		"copilot prompt, sent message above a draft": {"copilot", copilotLine + copilotStyledPrompt("half a thought"), "half a thought", true},
+		"copilot, no input drawn":                    {"copilot", copilotStyledWhere + copilotStyledFoot, "", false},
 		// Without its own mark a pane is read by the others': enough to
 		// type nothing after it.
 		"kimi, a line with Claude Code's mark": {"kimi", claudeDraft, "some creative..", true},
@@ -303,6 +365,25 @@ func TestInputText(t *testing.T) {
 		text, known := inputText(c.pane, c.kind)
 		if text != c.text || known != c.known {
 			t.Errorf("%s: inputText = %q, %v; want %q, %v", name, text, known, c.text, c.known)
+		}
+	}
+}
+
+// Only Copilot's bar is a rail, a mark that begins every row of an input: the
+// rule that reads the first row of one (see firstRow) is for no other mark,
+// not Copilot's own "❯", which begins its prompt and a message it took, nor
+// a box's, whose rows are told by its edge.
+func TestRailMarks(t *testing.T) {
+	t.Parallel()
+	for _, h := range agents.Harnesses {
+		m, known := marksOf(h.Kind)
+		if !known {
+			continue
+		}
+		for _, mark := range m.input {
+			if got, want := m.rail(mark), h.Kind == "copilot" && mark == '┃'; got != want {
+				t.Errorf("%s: rail(%q) = %v, want %v", h.Kind, mark, got, want)
+			}
 		}
 	}
 }

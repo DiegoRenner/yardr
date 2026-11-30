@@ -480,6 +480,7 @@ func TestHarnessErrorLines(t *testing.T) {
 		}
 	}
 	const museStop = "◆ Usage limit reached\n│ This turn stopped because your usage limit was reached."
+	const copilotNoLogin = "No authentication information found."
 	for _, tc := range []struct{ name, kind, pane, want string }{
 		{"muse took a continuation", "muse", museStop + "\n❯ continue\n◆ Work completed\n❯ ", ""},
 		{"muse stopped again", "muse", museStop + "\n❯ continue\n◆ Work completed\n│ Usage limit reached\n❯ ", "│ Usage limit reached"},
@@ -490,6 +491,16 @@ func TestHarnessErrorLines(t *testing.T) {
 		{"codex took a continuation", "codex", "■ You've hit your usage limit.\n› continue\n• Work completed\n› ", ""},
 		{"kimi took a continuation", "kimi", "Error: [provider.rate_limit] 429 Too many requests\n✨ continue\n● Work completed\n> ", ""},
 		{"pi has no message mark", "pi", "Error: Retry failed after 3 attempts: 529:\n❯ continue\nWork completed\n❯ ", "Error: Retry failed after 3 attempts: 529:"},
+		// Copilot draws its input as a rail (a bar on every row) or as a
+		// plain prompt, and a message it took begins with ❯ in both: the
+		// last line that begins with either mark is the input, a draft
+		// in it leaves the error above it the pane's end, and a message
+		// it took ends the scan.
+		{"copilot's prompt holds a draft", "copilot", copilotNoLogin + "\n❯ half a thought", copilotNoLogin},
+		{"copilot's rail holds a draft", "copilot", copilotNoLogin + "\n╻▄▄▄\n┃ half a thought\n┃ over two rows\n╹▀▀▀", copilotNoLogin},
+		{"copilot's rail holds none", "copilot", copilotNoLogin + "\n╻▄▄▄\n┃\n╹▀▀▀", copilotNoLogin},
+		{"copilot's prompt took a continuation", "copilot", copilotNoLogin + "\n ❯ continue  17:26\n ● Work completed\n❯ ", ""},
+		{"copilot's rail took a continuation", "copilot", copilotNoLogin + "\n ▄▄▄\n  ❯ continue  17:14\n ▀▀▀\n ● Work completed\n╻▄▄▄\n┃\n╹▀▀▀", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			reason, line, ok := dispatch.HarnessError(tc.kind, tc.pane)
@@ -498,6 +509,8 @@ func TestHarnessErrorLines(t *testing.T) {
 				wantReason = ""
 			} else if tc.kind == "pi" {
 				wantReason = dispatch.ReasonOther
+			} else if tc.kind == "copilot" {
+				wantReason = dispatch.ReasonNotLoggedIn
 			}
 			if reason != wantReason || line != tc.want || ok != (tc.want != "") {
 				t.Errorf("reason %q line %q found %t, want %q %q %t", reason, line, ok, wantReason, tc.want, tc.want != "")

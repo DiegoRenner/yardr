@@ -121,7 +121,7 @@ type Harness struct {
 // harness whose hint's words are not fixed: text drawn in any of them reads
 // as no text, as faint text does. Error is every mark the harness's TUI may draw
 // before a message of its own, taken off a line before it is read for an
-// error.
+// error. Input holds a rune for each way the harness draws its input.
 type Marks struct {
 	Input          string   `yaml:"input" json:"input,omitempty"`
 	Message        string   `yaml:"message" json:"message,omitempty"`

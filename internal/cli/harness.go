@@ -244,7 +244,7 @@ func printHarness(w io.Writer, h store.Harness, has bool) {
 	if m := h.Marks; m.Input == "" {
 		fmt.Fprintln(w, "  none known: its input is not told from what it printed")
 	} else {
-		fmt.Fprintf(w, "  input begins with:    %s\n", m.Input)
+		fmt.Fprintf(w, "  input begins with:    %s\n", strings.Join(strings.Split(m.Input, ""), " or "))
 		if m.Edge != "" {
 			fmt.Fprintf(w, "  after the box's edge: %s\n", m.Edge)
 		}

@@ -183,6 +183,8 @@ func TestHarnessListAndShow(t *testing.T) {
 		"index: ~/.gemini/antigravity-cli/cache/last_conversations.json, exact directory key, id at .; pinned on a live pass of a crew session, never after the end, when the transcript's first created_at is at or after the session's start and its first prompt is that launch's, inside "+
 			`"<USER_REQUEST>\n"…"\n</USER_REQUEST>" in the content of the first line of type USER_INPUT`,
 		"rate_limited  ^Individual quota reached")
+	// Copilot draws its input two ways, so its file names two marks.
+	wantText(t, ask(0, "harness", "show", "copilot"), "input begins with:    ┃ or ❯", "a message it took:    ❯")
 	wantText(t, ask(0, "harness", "show", "claude"), "claude  Claude Code, by Anthropic  (harnesses/claude.yaml, version 1)")
 	wantText(t, ask(0, "harness", "show", "pi"), "effort:     none: a group of this kind takes no effort=", "Models it offers", "none named: --model takes any id",
 		"pi  pi  (harnesses/pi.yaml, version 1)", `other   ^Error: Retry failed after \d+ attempts`)

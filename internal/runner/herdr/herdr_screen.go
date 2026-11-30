@@ -47,9 +47,10 @@ func (h *Herdr) HarnessScreen(ctx context.Context, handle map[string]any) (up, k
 var inputMarks = []string{"❯", "›"}
 
 // paneMarks are the marks the pane of a harness kind is read by: input
-// begins the first line of its input, and message a message it took, which
-// it echoes above the input. edge, for a kind that draws its input in a
-// box, is the side of the box: it comes before the input mark, and before
+// is a rune for each way the harness draws its input, each beginning the
+// first line of it (see agents.InputMark), and message a message it took,
+// which it echoes above the input. edge, for a kind that draws its input in
+// a box, is the side of the box: it comes before the input mark, and before
 // and after each line of the input's text, of which it is no part.
 // placeholder is the input's hint when it holds nothing, for a harness
 // that draws one in no faint style; placeholderSGR is the colours such a
@@ -63,19 +64,57 @@ type paneMarks struct {
 // its file (harnesses/<kind>.yaml, `marks`) names the mark of its input.
 // Claude Code and Codex begin a message they took with the mark of their
 // input; Kimi Code, whose input is a box, does not, and Kiro names no mark
-// for one, whose echo is a plain paragraph.
+// for one, whose echo is a plain paragraph. Copilot CLI draws its input two
+// ways, so its file names two marks.
 func marksOf(kind string) (paneMarks, bool) {
 	h, _ := agents.Lookup(kind)
 	m := h.Marks
 	return paneMarks{input: m.Input, message: m.Message, edge: m.Edge, placeholder: m.Placeholder, placeholderSGR: m.PlaceholderSGR}, m.Input != ""
 }
 
+// markOf is the mark of the input that begins line, and whether one does.
+func (m paneMarks) markOf(line string) (rune, bool) {
+	if m.edge != "" && !strings.HasPrefix(strings.TrimSpace(line), m.edge) {
+		return 0, false
+	}
+	mark, _, ok := agents.InputMark(m.input, m.unboxed(line))
+	return mark, ok
+}
+
 // begins reports whether line is the first of the input.
 func (m paneMarks) begins(line string) bool {
-	if m.edge != "" && !strings.HasPrefix(strings.TrimSpace(line), m.edge) {
-		return false
+	_, ok := m.markOf(line)
+	return ok
+}
+
+// rail reports whether mark, one that begins a line of the input, is
+// repeated on every row of it: Copilot CLI's bar "┃" is, wrapped text or
+// not. A mark that begins a message the harness took too (Claude Code's
+// "❯", Codex's "›") is a prompt and comes once: with it a row above the
+// input is a message, never part of it. A kind that names no message mark
+// has no way to tell the two, and its input is one line; one whose input is
+// in a box tells its rows by the edge, and its mark is on the first row only.
+func (m paneMarks) rail(mark rune) bool {
+	return m.edge == "" && m.message != "" && !strings.ContainsRune(m.message, mark)
+}
+
+// firstRow is where the input that line i of lines is a row of begins: the
+// first of the lines up to i that begin with the same mark, where the mark
+// is a rail (see rail), else i. The input is the last line that begins with
+// a mark, which for a rail is its last row, and what was typed of a prompt
+// that wraps starts on the first.
+func (m paneMarks) firstRow(lines []string, i int) int {
+	mark, ok := m.markOf(lines[i])
+	if !ok || !m.rail(mark) {
+		return i
 	}
-	return strings.HasPrefix(m.unboxed(line), m.input)
+	for i > 0 {
+		if above, ok := m.markOf(lines[i-1]); !ok || above != mark {
+			break
+		}
+		i--
+	}
+	return i
 }
 
 // unboxed is line without the white space around it and, for a kind that
@@ -208,9 +247,10 @@ func rowCuts(line []rune, edge rune, width int) (cuts [][2]int) {
 // promptPlace finds prompt in the text of a pane whose harness is of kind:
 // taken when it shows above the agent's input (the harness echoed it as a
 // sent message), typed when it shows only in the input. The input is what
-// the pane holds from its last line that begins with an input mark: a
-// harness draws its input below everything it has printed, so a prompt it
-// took has an input, empty or not, after it.
+// the pane holds from its last line that begins with an input mark (the
+// first row of it, for a rail: see firstRow): a harness draws its input
+// below everything it has printed, so a prompt it took has an input, empty
+// or not, after it.
 //
 // For a kind whose marks yardr knows, only they tell. A pane without the
 // input mark is of a harness that has not drawn its input yet, and a prompt
@@ -239,6 +279,9 @@ func promptPlace(text, prompt, kind string) (taken, typed, bare bool) {
 				input = i
 			}
 		}
+	}
+	if known && input >= 0 {
+		input = m.firstRow(lines, input)
 	}
 	switch {
 	case input < 0 && known:
@@ -302,7 +345,9 @@ func (h *Herdr) InputText(ctx context.Context, handle map[string]any) (text stri
 // to the first empty line or rule, which is where Codex's and Claude Code's
 // input ends and their footer begins, as the bottom of its box is for
 // Kimi's and Grok's, whose rows are read one to a line however the read
-// joined them (see rowsOf). ok is false for a pane with no such line.
+// joined them (see rowsOf), and the bottom of its rail is for Copilot's,
+// whose rows each begin with the mark again. ok is false for a pane with no
+// such line.
 //
 // The mark is the kind's own. Where the pane shows none of it, or the kind
 // is one yardr knows no marks for, any of inputMarks is taken for one: what
@@ -337,13 +382,15 @@ func inputText(styled, kind string) (text string, ok bool) {
 		return "", true
 	}
 	var lines []string
+	first, _ := m.markOf(plain[input])
 	for i := input; i < len(plain); i++ {
 		if i > input && (strings.TrimSpace(plain[i]) == "" || isRule(plain[i]) || m.edge != "" && isBottom(plain[i])) {
 			break
 		}
 		l := m.unboxed(typed[i])
-		if i == input {
-			l = strings.TrimPrefix(l, m.input)
+		// The rows of a rail each begin with its mark, which is no text.
+		if mark, rest, ok := agents.InputMark(m.input, l); ok && (i == input || mark == first && m.rail(first)) {
+			l = rest
 		}
 		if l = strings.TrimSpace(l); l != "" {
 			lines = append(lines, l)
@@ -389,6 +436,9 @@ func inputLine(plain []string, kind string) (input int, m paneMarks) {
 			if m.begins(l) {
 				input = i
 			}
+		}
+		if input >= 0 {
+			input = m.firstRow(plain, input)
 		}
 	}
 	if input < 0 {
@@ -573,12 +623,14 @@ func isBottom(line string) bool {
 	return strings.HasPrefix(line, "╰") && strings.HasSuffix(line, "╯")
 }
 
-// isRule reports whether line is drawn of box-drawing characters alone, as
-// the rules above and below Claude Code's input are.
+// isRule reports whether line is drawn of box-drawing characters and block
+// elements alone (U+2500 to U+259F), as the rules above and below Claude
+// Code's input are, and the top and bottom of Copilot CLI's rail, "╻▄▄▄" and
+// "╹▀▀▀".
 func isRule(line string) bool {
 	line = strings.TrimSpace(line)
 	for _, r := range line {
-		if r < 0x2500 || r > 0x257f {
+		if r < 0x2500 || r > 0x259f {
 			return false
 		}
 	}

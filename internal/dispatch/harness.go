@@ -178,7 +178,7 @@ func HarnessError(kind, tail string) (reason, line string, ok bool) {
 			continue
 		}
 		seen++
-		if h.Marks.Input != "" && !input && strings.HasPrefix(l, h.Marks.Input) {
+		if _, _, begins := agents.InputMark(h.Marks.Input, l); begins && !input {
 			input = true
 		} else if h.Marks.Message != "" && strings.HasPrefix(l, h.Marks.Message) &&
 			strings.TrimSpace(strings.TrimPrefix(l, h.Marks.Message)) != "" {
