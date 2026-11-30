@@ -39,8 +39,8 @@ const Env = "TEST_LOAD"
 // in .yardr/test), so that what a test finds does not depend on what else the
 // machine is running.
 const (
-	loadavgEnv = "TEST_LOADAVG"
-	coresEnv   = "TEST_CORES"
+	LoadavgEnv = "TEST_LOADAVG"
+	CoresEnv   = "TEST_CORES"
 )
 
 // maxFactor is the most the machine's own load widens a wait: the cap the gate
@@ -121,7 +121,7 @@ func Scale(d time.Duration) time.Duration {
 // with one set and not the other the reading is unknown, as there.
 func readMachine() (avg float64, cores uint64, ok bool) {
 	text, count := "", strconv.Itoa(runtime.NumCPU())
-	if a, c := config.Getenv(loadavgEnv), config.Getenv(coresEnv); a != "" || c != "" {
+	if a, c := config.Getenv(LoadavgEnv), config.Getenv(CoresEnv); a != "" || c != "" {
 		text, count = a, c
 	} else if b, err := os.ReadFile("/proc/loadavg"); err == nil {
 		text = string(b)

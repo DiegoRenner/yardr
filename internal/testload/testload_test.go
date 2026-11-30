@@ -166,15 +166,15 @@ func TestScale(t *testing.T) {
 	// wait, and a quiet one is a quiet one whatever the real machine is doing.
 	t.Run("a pinned machine", func(t *testing.T) {
 		t.Setenv(config.Key(Env), "")
-		t.Setenv(config.Key(loadavgEnv), "25")
-		t.Setenv(config.Key(coresEnv), "10")
+		t.Setenv(config.Key(LoadavgEnv), "25")
+		t.Setenv(config.Key(CoresEnv), "10")
 		if got := Scale(wait); got != 25*time.Second {
 			t.Errorf("Scale(%s) with the machine pinned at load 25 on 10 cores = %s, want %s", wait, got, 25*time.Second)
 		}
 		if !Loaded() {
 			t.Error("Loaded() with the machine pinned at load 25 on 10 cores is false")
 		}
-		t.Setenv(config.Key(loadavgEnv), "1.5")
+		t.Setenv(config.Key(LoadavgEnv), "1.5")
 		if got := Scale(wait); got != wait {
 			t.Errorf("Scale(%s) with the machine pinned at load 1.5 on 10 cores = %s, want %s", wait, got, wait)
 		}
@@ -213,8 +213,8 @@ func TestReadMachineWithPins(t *testing.T) {
 		{"cores in words", "72.4", "ten", reading{}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			t.Setenv(config.Key(loadavgEnv), c.avg)
-			t.Setenv(config.Key(coresEnv), c.cores)
+			t.Setenv(config.Key(LoadavgEnv), c.avg)
+			t.Setenv(config.Key(CoresEnv), c.cores)
 			avg, cores, ok := readMachine()
 			if ok != c.want.ok || ok && (avg != c.want.avg || cores != c.want.cores) {
 				t.Errorf("readMachine() at load %q on %q cores = %v, %v, %v, want %+v", c.avg, c.cores, avg, cores, ok, c.want)
@@ -236,8 +236,8 @@ func TestSystemLoadIsRead(t *testing.T) {
 	default:
 		t.Skip("the yard runs on linux and darwin")
 	}
-	t.Setenv(config.Key(loadavgEnv), "")
-	t.Setenv(config.Key(coresEnv), "")
+	t.Setenv(config.Key(LoadavgEnv), "")
+	t.Setenv(config.Key(CoresEnv), "")
 	avg, cores, ok := readMachine()
 	if !ok || avg < 0 || cores != uint64(runtime.NumCPU()) {
 		t.Errorf("the system's load reading is %v on %v cores, ok=%v", avg, cores, ok)

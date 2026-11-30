@@ -96,9 +96,12 @@ func TestMain(m *testing.M) {
 	// the disk either. And the factor the gate gives a race leg, which sizes
 	// every fuse here (testload.Scale): stripped with the rest it never
 	// reached one, and a landing on a loaded machine ran out of the idle
-	// box's 60 s (yardr-qx42).
+	// box's 60 s (yardr-qx42). The gate's own tests and a builder's proof
+	// also pin the machine with the load-average and core pins below.
 	noSync := os.Getenv(store.NoSyncEnv)
 	testLoad := config.Getenv(testload.Env)
+	loadavg, loadavgSet := os.LookupEnv(config.Key(testload.LoadavgEnv))
+	cores, coresSet := os.LookupEnv(config.Key(testload.CoresEnv))
 	for _, kv := range os.Environ() {
 		k, _, _ := strings.Cut(kv, "=")
 		if strings.HasPrefix(k, "YARDR_") || strings.HasPrefix(k, "GIT_") {
@@ -107,6 +110,12 @@ func TestMain(m *testing.M) {
 	}
 	os.Setenv(store.NoSyncEnv, noSync)
 	os.Setenv("YARDR_"+testload.Env, testLoad)
+	if loadavgSet {
+		os.Setenv(config.Key(testload.LoadavgEnv), loadavg)
+	}
+	if coresSet {
+		os.Setenv(config.Key(testload.CoresEnv), cores)
+	}
 	// This suite makes thousands of git calls, and on macOS each is two execs,
 	// the system's shim and the git it runs: the real git first on PATH, for
 	// these tests and the scripts they start (testload.PreferRealGit).
@@ -184,11 +193,12 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-// The factor the gate gives a race leg is a variable of the environment this
-// binary is started in, which TestMain strips of every YARDR_ variable. A
-// plain run has none, so only a child started with one shows that it reaches
-// testload.Scale (yardr-qx42).
-func TestMainKeepsTheGatesLoadFactor(t *testing.T) {
+// The factor the gate gives a race leg and the pins for a machine verdict are
+// variables of the environment this binary is started in, which TestMain
+// strips of every YARDR_ variable. A plain run has none, so only a child
+// started with them shows that they reach testload.Scale and Loaded
+// (yardr-qx42).
+func TestMainKeepsTheGatesLoadFactorAndPins(t *testing.T) {
 	const modeEnv = "ASSEMBLY_TEST_LOAD_FACTOR"
 	if os.Getenv(modeEnv) != "" {
 		// At least, not exactly: Scale also reads the machine's own load
@@ -199,11 +209,25 @@ func TestMainKeepsTheGatesLoadFactor(t *testing.T) {
 		}
 		return
 	}
+	const pinsModeEnv = "ASSEMBLY_TEST_PINS"
+	if os.Getenv(pinsModeEnv) != "" {
+		if testload.Loaded() {
+			t.Fatal("Loaded() = true with YARDR_TEST_LOAD=1 and YARDR_TEST_LOADAVG=0.1 YARDR_TEST_CORES=10, want false")
+		}
+		return
+	}
 	t.Parallel()
-	cmd := exec.Command(os.Args[0], "-test.run=^TestMainKeepsTheGatesLoadFactor$")
+	cmd := exec.Command(os.Args[0], "-test.run=^TestMainKeepsTheGatesLoadFactorAndPins$")
 	cmd.Env = append(os.Environ(), modeEnv+"=1", "YARDR_"+testload.Env+"=3.0", "ASSEMBLY_TEST_BIN="+yardrBin)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("the gate's factor did not reach the child's fuses: %v\n%s", err, out)
+	}
+	cmd = exec.Command(os.Args[0], "-test.run=^TestMainKeepsTheGatesLoadFactorAndPins$")
+	cmd.Env = append(os.Environ(), pinsModeEnv+"=1", "YARDR_"+testload.Env+"=1",
+		"YARDR_"+testload.LoadavgEnv+"=0.1", "YARDR_"+testload.CoresEnv+"=10",
+		"ASSEMBLY_TEST_BIN="+yardrBin)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("the machine pins did not reach the child's Loaded verdict: %v\n%s", err, out)
 	}
 }
 
