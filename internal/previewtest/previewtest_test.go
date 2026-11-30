@@ -163,6 +163,26 @@ func TestFreePortIsPickedBelowTheKernelsOwnRange(t *testing.T) {
 	}
 }
 
+// A port is named for a preview but held by no one until its app binds it, so a
+// second test of the process that was handed the same port would find the first
+// one's app on it, and its supervisor would refuse the start as "port already in
+// use". FreePort hands each port out once, which a random draw alone does not do:
+// 500 draws from the ten thousand ports repeat one all but every time. Each repeat
+// is a port FreePort must refuse and draw another for, so the test drives that
+// path as well. The ports stay marked after this test because a later test in the
+// process may name one for an app.
+func TestFreePortHandsEachPortOutOnce(t *testing.T) {
+	const calls = 500
+	handedAt := make(map[int]int, calls) // the call each port was handed out in
+	for call := range calls {
+		port := FreePort(t, "127.0.0.1")
+		if first, again := handedAt[port]; again {
+			t.Fatalf("FreePort handed out port %d in call %d and again in call %d, want each port once", port, first, call)
+		}
+		handedAt[port] = call
+	}
+}
+
 // A port that a listener on every address holds is no free port, though a bind of
 // loopback beside it succeeds where Go sets SO_REUSEADDR (macOS). The supervisor
 // refuses a start on it, as a dial of loopback is answered, so a test that names

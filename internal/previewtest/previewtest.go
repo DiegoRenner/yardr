@@ -69,18 +69,42 @@ func App(host string, port int) string {
 	return command("serve", net.JoinHostPort(host, strconv.Itoa(port)))
 }
 
+// handedOut is the ports FreePort has returned in this process, and handedOutMu
+// guards it: the tests that call FreePort run in parallel.
+var (
+	handedOutMu sync.Mutex
+	handedOut   = map[int]bool{}
+)
+
 // FreePort picks a port that nothing holds on host and nothing answers on
 // loopback, frees it, and returns it for a test to name for a preview whose app is
-// App(host, port). It fails the test when host cannot be bound at all, so a test
-// that would rather skip where host is unavailable (IPv6, say) tries the host
-// itself first.
+// App(host, port). It hands a port out at most once per test process: a port is
+// named but held by no one until its app binds it, so a parallel test that drew
+// the same port would find the other test's app on it, and its supervisor would
+// refuse the start as "port already in use". It fails the test when host cannot be
+// bound at all, so a test that would rather skip where host is unavailable (IPv6,
+// say) tries the host itself first.
 func FreePort(t testing.TB, host string) int {
 	t.Helper()
-	port, err := pickPort(host, quietPortsFrom, quietPortsCount)
-	if err != nil {
-		t.Fatal(err)
+	for range 100 {
+		port, err := pickPort(host, quietPortsFrom, quietPortsCount)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The lock covers the check and the record alone, not the draw's binds and
+		// dials: two callers that draw the same port at once still get it once, and
+		// the second draws again.
+		handedOutMu.Lock()
+		fresh := !handedOut[port]
+		handedOut[port] = true
+		handedOutMu.Unlock()
+		if fresh {
+			return port
+		}
 	}
-	return port
+	t.Fatalf("%v from %d up to %d on %s: every port it drew was handed out already",
+		errNoFreePort, quietPortsFrom, quietPortsFrom+quietPortsCount, host)
+	return 0
 }
 
 // errNoFreePort is pickPort's error when every port it drew was held. A test that
