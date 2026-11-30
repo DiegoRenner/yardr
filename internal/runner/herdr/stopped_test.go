@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -59,7 +60,8 @@ const agyStopped = "> yardr: your bead is still in new: write your note and hand
 // hooks or its screen, whose pane ends in an error of its harness and has
 // stood still for stopStill, is idle. One whose pane still moves, and one
 // with no error at its pane's end, are working as herdr says. Copilot's
-// working footer does the inverse: herdr says idle while the pane shows work.
+// working footer does the inverse: herdr says idle while the pane shows work,
+// in every frame of the footer's animation.
 func TestStatusUsesHerdrAndHarnessPane(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -167,11 +169,40 @@ esac`)}
 		t.Fatalf("remembered of the pane: %v, want nothing", h.stops)
 	}
 
-	// Copilot draws a working footer while herdr says idle.
+	// Copilot draws a working footer while herdr says idle: a glyph that
+	// pulses through four, the words of what the turn is at, and a hint, with
+	// the model's name at the far end (read live, Copilot CLI 1.0.117, 30 Nov
+	// 2026). The hint is the mark, so every frame reads as working, and no
+	// screen without it does.
 	const copilot = `{"result":{"agent":{"agent":"copilot","agent_status":"idle"}}}`
 	handle = map[string]any{"agent": "copilot-new", "pane": "w1:p5", "kind": "copilot"}
-	show("◎ Working · 4.3 KiB ctrl+c interrupt\n", copilot)
-	status("working", "Copilot's working footer")
-	show("  Copilot Fusion → MAI Code 2 Flash\n", copilot)
-	status("idle", "Copilot's footer without the working mark")
+	// footer is a last line as Copilot draws it in a pane 120 columns wide:
+	// what it says at the left, the model's name at the far end.
+	footer := func(left string) string {
+		const model = "Copilot Fusion → MAI Code 2 Flash"
+		return left + strings.Repeat(" ", 120-len([]rune(left))-len([]rune(model))) + model + "\n"
+	}
+	const idleFooter = " ← open sidebar · Interactive · Allow All · / commands · ? help · tab next tab"
+	for _, c := range []struct{ name, pane, want string }{
+		{"the glyph ○", footer(" ○ Working · 150 B ctrl+c interrupt"), "working"},
+		{"the glyph ◎", footer(" ◎ Working · 4.3 KiB ctrl+c interrupt"), "working"},
+		{"the glyph ◉", footer(" ◉ Working · 50 B ctrl+c interrupt"), "working"},
+		{"the glyph ●", footer(" ● Working · 300 B ctrl+c interrupt"), "working"},
+		{"before the first byte", footer(" ○ Working ctrl+c interrupt"), "working"},
+		{"a tool running", footer(" ○ Running bash · 15s · 818 B ctrl+c interrupt"), "working"},
+		{"waiting for background shells", footer(" ● Waiting for background shells · 33s · 2.5 KiB ctrl+c interrupt"), "working"},
+		{"a retry", footer(" ◉ Retrying model request · 5s ctrl+c interrupt"), "working"},
+		// A pane too narrow for the model's name draws none.
+		{"a narrow pane", " ◎ Working · 1.0 KiB ctrl+c interrupt\n", "working"},
+		{"the footer without the working mark", "  Copilot Fusion → MAI Code 2 Flash\n", "idle"},
+		{"the idle footer", footer(idleFooter), "idle"},
+		// Its first words are the hint's, but it is not the hint.
+		{"after one ctrl+c", footer(" ctrl+c again to exit"), "idle"},
+		{"a question Copilot asks", " ❯ red\n   blue\n ↑/↓ select · enter accept · ctrl+d decline · esc cancel\n" + strings.Repeat("─", 120) + "\n", "idle"},
+		// The mark is looked for in the last line only.
+		{"a working footer above the idle one", footer(" ◎ Working · 4.3 KiB ctrl+c interrupt") + footer(idleFooter), "idle"},
+	} {
+		show(c.pane, copilot)
+		status(c.want, "Copilot's pane: "+c.name)
+	}
 }

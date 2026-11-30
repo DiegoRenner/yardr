@@ -21,12 +21,31 @@ provider: GitHub
 # the input is marked by either rune, "┃" or "❯". A message it took is
 # echoed with "❯ " in both, in a band of "▄▄▄" and "▀▀▀" in the first; its
 # bullet "●" is the mark of its status lines ("● Response was
-# interrupted"), no message's. The working mark is the footer Copilot draws
-# while a turn is active.
+# interrupted"), no message's.
+#
+# While a turn is active the last line of the screen, in both, is a footer
+# that moves. Read live the same way (30 Nov 2026, against a stand-in model
+# provider) and in the pane tails of real turns, it is a glyph that pulses
+# through "○ ◎ ◉ ●" about twice a second, the words of what the turn is at,
+# a hint, and the model's name at the far end where there is room:
+#
+#   ○ Working ctrl+c interrupt
+#   ◎ Working · 4.3 KiB ctrl+c interrupt
+#   ○ Running bash · 15s · 818 B ctrl+c interrupt
+#   ● Waiting for background shells · 33s · 2.5 KiB ctrl+c interrupt
+#   ◉ Retrying model request · 5s ctrl+c interrupt
+#
+# herdr calls the pane idle through all of it, since Copilot tells it nothing
+# of a turn. The idle footer ("← open sidebar · Interactive · Allow All · /
+# commands · ? help · tab next tab"), the one after a single ctrl+c ("ctrl+c
+# again to exit") and the form of a question Copilot asks have no such hint.
+# So the working mark is the hint, which no glyph or words move, and it is
+# looked for anywhere in the last line, where the model's name follows it. A
+# shorter "ctrl+c" would read the line after a ctrl+c as work.
 marks:
   input: "┃❯"
   message: "❯"
-  working: "◎ Working"
+  working: "ctrl+c interrupt"
   error: "⏺⎿●■•▌│┃✗✘⚠!"
 
 flags:

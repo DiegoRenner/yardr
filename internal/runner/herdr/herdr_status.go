@@ -56,8 +56,13 @@ func (h *Herdr) Status(ctx context.Context, handle map[string]any) (string, erro
 	}
 }
 
-// working reports whether herdr says idle but the kind's working mark is
-// still the last line of the pane, so its active turn is reflected to yardr.
+// working reports whether herdr says idle but the kind's working mark is in
+// the last line of the pane, so its active turn is reflected to yardr. The
+// mark is looked for anywhere in the line, not at its start: the footer that
+// shows a turn leads with a glyph that changes between reads (Copilot's
+// pulses through four) and words that change with what the turn is at, and
+// the part that stays is the hint after them, which the model's name
+// follows.
 func (h *Herdr) working(ctx context.Context, handle map[string]any, kind string) bool {
 	pane, _ := handle["pane"].(string)
 	if pane == "" {
@@ -80,7 +85,7 @@ func (h *Herdr) working(ctx context.Context, handle map[string]any, kind string)
 		if strings.TrimSpace(line) == "" {
 			continue
 		}
-		return strings.HasPrefix(line, hn.Marks.Working)
+		return strings.Contains(line, hn.Marks.Working)
 	}
 	return false
 }
