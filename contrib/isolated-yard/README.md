@@ -226,7 +226,9 @@ shoots it at the commit they hand on. A bare yard holds what the page draws and
 `agent-browser` drives it, so no herdr starts and no agent runs. This is the
 recipe for one ask card. Another page takes the same steps with its own data;
 for Crew, a conversation, a delegated run's record and Settings, `stock-view`
-makes the data ("Stocking a yard for Crew, talk and Settings", below).
+makes the data ("Stocking a yard for Crew, talk and Settings", below), and for
+the card that asks who an unmapped sender is, `stock-mapping` makes two yards
+("Stocking a yard for the mapping card", below).
 Everything of the yard goes through `D/e`:
 
 ```
@@ -378,7 +380,8 @@ nothing, so looking changes none of it:
   route to it and `/depots` the depot `notes`.
 
 A page that needs what this yard lacks, a bead or a peer, needs more than
-`stock-view` makes.
+`stock-view` makes. The card that asks who an unmapped sender is needs a peer,
+and `stock-mapping` makes it ("Stocking a yard for the mapping card", below).
 
 ### Traps
 
@@ -411,6 +414,104 @@ Each of these cost time when the yard was first stocked by hand.
   takes about five seconds to show `running`, and a member that `crew stop`
   stopped reads `running` until the daemon's next pass. Poll `crew list --json`
   for the state before a shot, as `stock-view` does.
+
+## Stocking a yard for the mapping card
+
+The card that asks who an unmapped sender is ("A message reached linear from
+<id>. Who is this?") stands on a yard that has held a message from a sender no
+user maps, and offers, after the yard's users, each crew member that a linked
+yard exposes to it, as `<crew>@<peer>`. The recipe of "Looking at a page of the
+view" makes an ask by hand and cannot make this card: it takes a source and a
+hook that holds the message, a delivery signed as the source signs it, and a
+second yard to link with. `stock-mapping` makes both yards in one run, in a few
+seconds after the two `bare`s. Bare yards are enough, since no agent runs. From
+the worktree under test, after your last commit:
+
+```
+contrib/isolated-yard/isolated-yard bare      # builds yardr from this checkout, prints A: the yard that shows the card
+contrib/isolated-yard/isolated-yard bare      # prints B: the linked yard, whose crew member the card offers
+contrib/isolated-yard/stock-mapping A B       # stocks both, prints what it made
+A/e yardr web serve --as ada --addr 127.0.0.1:0 --pages-addr 127.0.0.1:0 > A/web.log 2>&1 &
+A/e yardr web open --print                    # the URL with the view's token, for the browser alone
+```
+
+From there the steps are those of "Looking at a page of the view", above: wait
+for `serving the yard` in `A/web.log`, give every `agent-browser` command the
+same `AGENT_BROWSER_SESSION` of your own, put the picture in a directory of its
+own outside the worktree, and end both yards, since each has its own daemon:
+
+```
+contrib/isolated-yard/isolated-yard down A
+contrib/isolated-yard/isolated-yard down B
+```
+
+`stock-mapping` serves and shoots nothing, since the page and the session's
+name are yours, and it leaves both daemons running. It takes two yards that
+`bare` made and nothing has used, and refuses any other before it runs a
+command, saying why: one that `up` made (it has a herdr, which a card does not
+need), one that has a yard already, and the same yard twice. It runs every
+command through `A/e` or `B/e`, as the operator of that yard (`--actor ada`,
+`--actor hal`), prints a line for each thing it made, the card's bead and ask
+number among them, and ends with the two commands above, with `A` spelled out.
+Each of its waits has a fuse of 60 seconds against a hang, which
+`STOCK_MAPPING_WAIT=<seconds>` raises for a loaded machine.
+
+`TestStockMapping` runs it and reads A back through yardr. It starts two
+servers, two daemons and a pairing, and takes a port of a range that one run
+at a time may have, so it runs in the quiet run alone, and by hand:
+
+```
+YARDR_QUIET_RUN=1 go test -run TestStockMapping ./contrib/isolated-yard
+```
+
+What it makes:
+
+- Yard A, as `yardr init --harness claude --operator ada` makes it, named
+  `kestrel` (the rail's chip, `ke`), with a user `jo`, no crew and no depot. Its
+  hook listener is on 127.0.0.1 at a port the script takes, the first from 18700
+  up that nothing answers on, and prints as `listener:`.
+- Yard B, made the same way for the operator `hal`, named `north`, with the crew
+  member `mayor`.
+- The link: A opens a pairing and B calls it, exposing `mayor` to A, so that A
+  holds B as `north` and has heard it expose `mayor` (`yardr peer show north`
+  on A says `exposes: mayor (crew)`). The script waits for that before it sends
+  the delivery: the card offers what A has heard when it is written, and keeps
+  it.
+- The source `linear`, from `packs/linear`, and a hook `linear` on it with
+  `--unknown unknown`, which holds the messages of a sender no user maps on a
+  card.
+- One delivery to that hook from a sender that nobody maps: the comment
+  `internal/hooks/testdata` has for Linear, with the actor's id changed and the
+  time set to now, signed with the hook's secret as Linear signs a body (the
+  yard checks it, and refuses a time more than a minute from its own). A
+  answers `{"dropped":true}`: the message is held, and the card stands on A as
+  ask 1 of a question bead, to `ada`.
+
+What the view then shows, as the view acts as ada:
+
+- `/`: `1 waits for you` and the card, `yard asks you`, marked `WEIGHTY`. Under
+  its question and the line that says no user maps the sender and its message
+  waits on the card, the options are `ada`, `jo`, `mayor@north`, `Someone new`,
+  `Let in, once`, `Nobody — ignore this sender` and `You decide`, the first
+  three each with the command that picking it runs. The rail's Decide tile
+  carries a badge of 1.
+
+### Traps
+
+Each of these cost calls when the yards were first made by hand.
+
+- A weighty card cannot be answered without a person typing the ask's number at
+  a terminal, so such a yard shoots the card and does not answer it.
+- A bare yard's daemon logs the yardmaster failing to start every 30 seconds
+  unless `crew rm yardmaster` ran, and `stock-mapping` runs it on both yards. B's
+  daemon logs `mayor` failing the same way, which nothing reads: a bare yard has
+  no herdr to start a crew member in.
+- The listener's port must be a free one picked by the caller: `peer pair` needs
+  the address, and port 0 cannot be told to the other yard. The server reads
+  `hook_addr` only when it starts, so the script sets it and stops A's server,
+  and the next command starts it with the listener. A port that is free when the
+  script picks it may be taken before the server binds it, and the run then fails
+  at the pairing. Two runs at once may pick the same port.
 
 ## The yard-shape matrix
 

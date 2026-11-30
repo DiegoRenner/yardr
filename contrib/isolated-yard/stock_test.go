@@ -14,13 +14,13 @@ import (
 	"yardr.dev/yardr/internal/testload"
 )
 
-// stockView runs stock-view from the repository's root, in this binary's
-// environment with env beside it, and returns what it printed and its exit
-// status.
-func stockView(t *testing.T, env []string, args ...string) (string, int) {
+// stockScript runs the stocking script of that name from the repository's
+// root, in this binary's environment with env beside it, and returns what it
+// printed and its exit status.
+func stockScript(t *testing.T, script string, env []string, args ...string) (string, int) {
 	t.Helper()
 	root := repoRoot(t)
-	cmd := exec.Command(filepath.Join(root, "contrib/isolated-yard/stock-view"), args...)
+	cmd := exec.Command(filepath.Join(root, "contrib/isolated-yard", script), args...)
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(), env...)
 	out, err := cmd.CombinedOutput()
@@ -31,46 +31,60 @@ func stockView(t *testing.T, env []string, args ...string) (string, int) {
 	case errors.As(err, &exit):
 		return string(out), exit.ExitCode()
 	}
-	t.Fatalf("stock-view %s: %v\n%s", strings.Join(args, " "), err, out)
+	t.Fatalf("%s %s: %v\n%s", script, strings.Join(args, " "), err, out)
 	return "", 0
+}
+
+// stockView runs stock-view.
+func stockView(t *testing.T, env []string, args ...string) (string, int) {
+	t.Helper()
+	return stockScript(t, "stock-view", env, args...)
+}
+
+// fakeStockYard makes a directory that stands for a yard to what a stocking
+// script refuses before it runs a command in it. What it looks at is files, so
+// the files stand for the yard: the mark `up` and `bare` leave (the yard's own
+// path), a D/e, the home D/y, and the herdr copy in D/bin that a bare yard has
+// none of. A real yard would cost a build, and `up`'s a herdr, for a refusal
+// that no yard is needed to see.
+func fakeStockYard(t *testing.T, script string, mark, herdr, used bool) string {
+	t.Helper()
+	d := t.TempDir()
+	// D/e is never run: a script that runs a command in a yard it refuses
+	// fails at its first, and says so.
+	files := map[string]string{"e": "#!/bin/sh\necho '" + script + " ran a command in a yard it refuses' >&2\nexit 99\n"}
+	if mark {
+		files[".isolated-yard"] = d + "\n"
+	}
+	if herdr {
+		files["bin/herdr"] = "#!/bin/sh\nexit 0\n"
+	}
+	if used {
+		files["y/daemon.log"] = "a home that init has been run in\n"
+	}
+	if err := os.MkdirAll(filepath.Join(d, "y"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for name, text := range files {
+		path := filepath.Join(d, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(text), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return d
 }
 
 // TestStockViewRefuses holds stock-view to the yards it takes, one that `up`
 // made and nothing has used, and has it refuse any other before it runs a
-// command in it. What it looks at is files, so a directory that holds them
-// stands for the yard: the mark `up` leaves (its own path), a D/e, the home
-// D/y, and the herdr copy in D/bin that a bare yard has none of. A real yard
-// would cost a build and a herdr for a refusal that no yard is needed to see.
+// command in it.
 func TestStockViewRefuses(t *testing.T) {
 	t.Parallel()
 	fakeYard := func(t *testing.T, mark, herdr, used bool) string {
 		t.Helper()
-		d := t.TempDir()
-		// D/e is never run: a script that runs a command in a yard it
-		// refuses fails at its first, and says so.
-		files := map[string]string{"e": "#!/bin/sh\necho 'stock-view ran a command in a yard it refuses' >&2\nexit 99\n"}
-		if mark {
-			files[".isolated-yard"] = d + "\n"
-		}
-		if herdr {
-			files["bin/herdr"] = "#!/bin/sh\nexit 0\n"
-		}
-		if used {
-			files["y/daemon.log"] = "a home that init has been run in\n"
-		}
-		if err := os.MkdirAll(filepath.Join(d, "y"), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		for name, text := range files {
-			path := filepath.Join(d, name)
-			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(path, []byte(text), 0o755); err != nil {
-				t.Fatal(err)
-			}
-		}
-		return d
+		return fakeStockYard(t, "stock-view", mark, herdr, used)
 	}
 	for _, tc := range []struct {
 		name string

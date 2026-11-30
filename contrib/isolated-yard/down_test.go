@@ -17,6 +17,14 @@
 // skips on the same variable:
 //
 //	YARDR_QUIET_RUN=1 go test -run TestStockView ./contrib/isolated-yard
+//
+// The third is TestStockMapping (mapping_test.go), which makes two bare yards
+// and stocks them with stock-mapping, the recipe of the README's "Stocking a
+// yard for the mapping card". It needs no herdr, but two servers, two daemons
+// and a pairing take a minute, and the script's listener takes a port of a
+// range that one run at a time may have, so it skips on the same variable:
+//
+//	YARDR_QUIET_RUN=1 go test -run TestStockMapping ./contrib/isolated-yard
 package isolatedyard
 
 import (

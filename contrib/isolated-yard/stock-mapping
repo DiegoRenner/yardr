@@ -1,0 +1,269 @@
+#!/bin/sh
+# stock-mapping: stocks two isolated yards with what the card that asks who an
+# unmapped sender is ("A message reached linear from <id>. Who is this?")
+# draws, in one run, so that a builder whose change shows on that card does
+# not make the yards by hand. From any directory of a yardr checkout, with A
+# and B two yards that `isolated-yard bare` printed:
+#
+#   contrib/isolated-yard/stock-mapping A B
+#
+# A and B must be yards that `bare` made and nothing has used: init is the
+# first thing the script runs on each, and a yard that has one already would
+# take the rest on top of what it holds. A yard `up` made is refused too: the
+# card needs no agent, and a bare yard has no herdr to start one in. (The yard
+# stock-view stocks is the one `up` makes.) Everything the script runs goes
+# through A/e or B/e, so nothing of the
+# calling session reaches either yard, and every act of an operator names
+# --actor, since D/e has no USER (README, "Traps").
+#
+# What it makes, in this order:
+#
+#   A       kestrel, the yard that shows the card: operator ada, a user jo, and
+#           no crew (the yardmaster is removed: a bare yard has no herdr to
+#           start it in, and its daemon would log the failure every 30
+#           seconds). Its hook listener is on a loopback port the script picks
+#           (the first from 18700 up that nothing answers on) and prints
+#   B       north, the linked yard: operator hal and a crew member mayor,
+#           which a bare yard cannot start either, so B's daemon logs that
+#   link    A opens a pairing and B calls it, exposing mayor to A. A's card
+#           offers what A has heard B expose, so the script waits until A says
+#           it has
+#   source  linear, from packs/linear, and a hook linear on it that holds an
+#           unmapped sender's messages on a card (--unknown unknown)
+#   card    one signed Linear delivery, internal/hooks/testdata's comment with
+#           the actor's id changed to one no user maps and the time now, POSTed
+#           to A's listener. The answer, {"dropped":true}, says it was held,
+#           and the card is on A: its bead and ask number are printed
+#
+# It prints a line for each thing it made and, last, the two commands that
+# serve A's view and print its address, as the README's recipe has them
+# ("Stocking a yard for the mapping card"). It neither serves nor shoots, and
+# it leaves both daemons running: which page, and the name of the browser's
+# session, are the builder's, and `isolated-yard down A` and `down B` stop
+# them. A run takes a few seconds, besides the two builds `bare` did.
+#
+# The port is free when the script picks it, not when A's server takes it: one
+# that is taken between the two fails the run at the pairing.
+#
+# Each wait (the listener, the pairing's code, what A has heard of B, the
+# card) is for its effect, with a fuse against a hang of STOCK_MAPPING_WAIT
+# seconds, 60 when unset: a test on a loaded machine gives it a larger one.
+#
+# Needs jq, openssl and curl, and what `bare` needs.
+
+# The jq programs are single-quoted on purpose: their $ are for jq.
+# shellcheck disable=SC2016
+set -eu
+
+usage() {
+  echo "usage: stock-mapping A B   (two yards isolated-yard bare printed, before any yardr init)" >&2
+  exit 2
+}
+die() { echo "stock-mapping: $*" >&2; exit 1; }
+say() { printf '\n== %s\n' "$*"; }
+
+[ $# -eq 2 ] || usage
+A=$1
+B=$2
+
+# check_yard NAME D: only a yard that bare made and nothing has used. A yard
+# says it is one of isolated-yard's by leaving its own path in it. The script
+# stops no process, but a directory that is no yard is no place to make one.
+check_yard() {
+  if [ ! -x "$2/e" ] || [ "$(cat "$2/.isolated-yard" 2>/dev/null)" != "$2" ]; then
+    echo "stock-mapping: $1 $2 was not made by isolated-yard" >&2
+    exit 2
+  fi
+  # init, the first command, refuses nothing on a yard that has one: it keeps
+  # what it finds, and the rest would join what is there.
+  [ -z "$(ls -A "$2/y" 2>/dev/null)" ] || die "$1 $2 has a yard already (its home $2/y is not empty): stock-mapping stocks yards that nothing has used"
+  [ ! -x "$2/bin/herdr" ] || die "$1 $2 was made by isolated-yard up, which has a herdr: stock-mapping stocks yards that isolated-yard bare made"
+}
+check_yard A "$A"
+check_yard B "$B"
+if [ "$A" = "$B" ]; then
+  echo "stock-mapping: A and B are the same yard ($A): the card stands on one and the crew member it offers lives on the other" >&2
+  exit 2
+fi
+
+# Seven characters or more, or any that is no digit, is no number of seconds
+# the polls below can compare.
+wait_for=${STOCK_MAPPING_WAIT:-60}
+case $wait_for in
+*[!0-9]* | ???????*) echo "stock-mapping: STOCK_MAPPING_WAIT must be a whole number of seconds, 999999 at most" >&2; exit 2 ;;
+esac
+for tool in jq openssl curl; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "stock-mapping: $tool is not on PATH" >&2; exit 2; }
+done
+
+here=$(cd "$(dirname "$0")" && pwd)
+cd "$here/../.."
+
+# Nothing here reads a terminal: a command that finds one asks (init, which
+# also opens a chat there), and a script has nobody to answer.
+exec </dev/null
+
+# What the script's own commands name: the sender of the delivery, which no
+# user maps, and the secret its hook is signed with, which is the yard's alone.
+sender=6f1c2f3a-9d54-4a0e-b6c1-3b7d5e8a2f10
+secret=stock-mapping-secret
+fixture=internal/hooks/testdata/linear_comment_create.json
+question="A message reached linear from $sender. Who is this?"
+
+# pair_pid is A's pairing while it waits for B's call, and empty otherwise.
+pair_pid=
+# cleanup ends A's pairing if the script fails while it is open, so that a
+# process of its own is not left waiting for a call that will not come. A
+# failed run says what each daemon had by then.
+cleanup() {
+  status=$?
+  trap - EXIT
+  [ -z "$pair_pid" ] || kill "$pair_pid" 2>/dev/null || true
+  if [ "$status" -ne 0 ]; then
+    for yard in "$A" "$B"; do
+      echo "--- the last lines of the daemon of $yard:" >&2
+      tail -n 12 "$yard/y/daemon.log" 2>/dev/null | cut -c1-240 >&2 || true
+    done
+  fi
+  exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+ada() { "$A/e" yardr --actor ada "$@"; }
+hal() { "$B/e" yardr --actor hal "$@"; }
+# wait_until WHAT COMMAND...: tries the command once a second until it
+# succeeds. The fuse is against a hang, never the measure of anything.
+wait_until() {
+  wait_what=$1
+  shift
+  wait_i=0
+  until "$@"; do
+    wait_i=$((wait_i + 1))
+    [ "$wait_i" -le "$wait_for" ] || die "$wait_what not reached after $wait_for s"
+    sleep 1
+  done
+}
+# loopback is curl for an address of this machine: no proxy, which a proxy in
+# the caller's environment would send it through, and a fuse on the connection
+# and on the answer.
+loopback() { curl -s --noproxy '*' --connect-timeout 2 --max-time 10 "$@"; }
+# refused is true where the address answers no connection (curl's 7), so that
+# nothing listens there.
+refused() {
+  refused_status=0
+  loopback -o /dev/null "$1" || refused_status=$?
+  [ "$refused_status" -eq 7 ]
+}
+# listening is true once the address answers anything, a 404 included.
+listening() { ! refused "$1"; }
+# running is true while the process is there and no zombie: kill -0 answers for
+# a zombie, which a shell that has not waited for its child leaves.
+running() {
+  running_state=$(ps -p "$1" -o stat= 2>/dev/null) || return 1
+  case $running_state in '' | Z*) return 1 ;; esac
+}
+# the_code is true once A's pairing has printed its code, which it keeps in
+# code; an A that ended without one says why, rather than the wait running out.
+the_code() {
+  code=$(jq -r '.code // empty' "$A/pair.out" 2>/dev/null) || code=
+  [ -z "$code" ] || return 0
+  running "$pair_pid" || { cat "$A/pair.err" >&2; die "A's peer pair ended before it gave a code"; }
+  return 1
+}
+# b_exposed is true once A has heard B say that it exposes mayor, a crew member:
+# what the card offers is read from that, at the moment it is written.
+b_exposed() { ada peer show north --json | jq -e '[.peer.said.roster[]? | select(.name == "mayor" and .kind == "crew")] | length == 1' >/dev/null; }
+# card_stands is true once A holds one open ask of the yard's with the
+# question, and keeps the bead and the ask's number in card and ask.
+card_stands() {
+  cards=$(ada bead list --asked-by yard --json) || die "A's asks cannot be read"
+  card=$(printf '%s\n' "$cards" | jq -r --arg q "$question" '[.[] | select(.question == $q and .state == "open")] | .[0].bead // empty')
+  ask=$(printf '%s\n' "$cards" | jq -r --arg q "$question" '[.[] | select(.question == $q and .state == "open")] | .[0].ask // empty')
+  [ -n "$card" ] && [ -n "$ask" ]
+}
+
+say "a port for A's listener"
+port=18700
+until refused "http://127.0.0.1:$port/"; do
+  port=$((port + 1))
+  [ "$port" -le 18799 ] || die "no port from 18700 to 18799 is free on 127.0.0.1"
+done
+echo "listener: 127.0.0.1:$port is free, and A's hook listener takes it"
+url=http://127.0.0.1:$port
+
+say "A: yardr init --harness claude --operator ada"
+# --no-chat: where init finds a terminal it opens a chat, and a script has
+# none to give it.
+"$A/e" yardr init --harness claude --operator ada --no-chat >"$A/init.out" 2>&1 || { cat "$A/init.out" >&2; die "init failed on A"; }
+echo "init: A is made (what it printed is in $A/init.out)"
+ada settings set name kestrel
+# The server reads hook_addr only when it starts: it is stopped, and the next
+# command (user add) starts it again with the listener.
+ada settings set hook_addr "127.0.0.1:$port"
+ada server stop
+ada user add jo
+ada crew rm yardmaster
+ada daemon start
+wait_until "A's listener on $url" listening "$url/"
+
+say "B: yardr init --harness claude --operator hal"
+"$B/e" yardr init --harness claude --operator hal --no-chat >"$B/init.out" 2>&1 || { cat "$B/init.out" >&2; die "init failed on B"; }
+echo "init: B is made (what it printed is in $B/init.out)"
+hal settings set name north
+hal crew rm yardmaster
+hal crew add mayor --set kind=claude
+hal daemon start
+
+say "the link: A opens a pairing, B calls it and exposes mayor"
+# A waits for B's call, so it runs behind this script, its answer in files. A/e
+# execs, so the pid is yardr's own.
+"$A/e" yardr --actor ada peer pair --json --yes --name north --url "$url" >"$A/pair.out" 2>"$A/pair.err" &
+pair_pid=$!
+code=
+wait_until "the code of A's pairing" the_code
+hal peer pair "$url" "$code" --yes --name kestrel --expose mayor
+pair_status=0
+wait "$pair_pid" || pair_status=$?
+pair_pid=
+[ "$pair_status" -eq 0 ] || { cat "$A/pair.err" >&2; die "A's peer pair ended with status $pair_status"; }
+wait_until "A to hear that north exposes mayor" b_exposed
+
+say "A: the source linear, and a hook that holds an unmapped sender on a card"
+ada source add packs/linear/linear.yaml
+# The secret is read from a file only its owner can read.
+( umask 077 && printf '%s\n' "$secret" >"$A/linear.secret" )
+ada hook add linear --source linear --secret-file "$A/linear.secret" --unknown unknown
+
+say "a delivery from $sender, whom no user maps"
+# The body is the fixture's with the actor's id and the time changed: a
+# delivery is refused when its time is more than a minute from the yard's. It
+# is signed as Linear signs, HMAC-SHA256 in hex over the body as sent, and sent
+# as the file, byte for byte. openssl words its answer one way or another
+# (`(stdin)= <hex>` or `SHA2-256(stdin)= <hex>`), and the hex is what follows
+# the last "= ".
+now_ms=$(($(date +%s) * 1000))
+jq -c --arg id "$sender" --argjson at "$now_ms" '.actor.id = $id | .webhookTimestamp = $at' "$fixture" >"$A/linear.body"
+signature=$(openssl dgst -sha256 -hmac "$secret" <"$A/linear.body" | sed 's/^.*= *//')
+[ -n "$signature" ] || die "openssl signed nothing"
+answer=$(loopback -S -X POST -H 'Content-Type: application/json' -H "Linear-Signature: $signature" -H 'Linear-Delivery: stock-mapping-1' --data-binary @"$A/linear.body" "$url/hooks/linear") || die "A's listener did not answer the delivery"
+[ "$answer" = '{"dropped":true}' ] || die "A answered the delivery with $answer, not {\"dropped\":true}"
+echo "A answered $answer: the delivery waits on a card"
+card=''
+ask=''
+wait_until "the card on A" card_stands
+
+say "stocked: $A and $B"
+echo "  A           kestrel (operator ada, user jo, no crew): $A"
+echo "  B           north (operator hal, crew mayor): $B"
+echo "  listener    127.0.0.1:$port, A's hook_addr"
+echo "  link        A saves B as north, which exposes mayor to it"
+echo "  source      linear, with the hook linear (--unknown unknown)"
+echo "  delivery    from $sender, held on the card"
+echo "  card        $card ask $ask on A, to ada: $question"
+ada bead show "$card" --json | jq -r '.notes[] | select(.kind == "ask") | .text | fromjson | .options | to_entries[] | "  option      \(.key + 1). \(.value.label)"'
+echo
+echo "To look at the view of A, as ada:"
+echo "$A/e yardr web serve --as ada --addr 127.0.0.1:0 --pages-addr 127.0.0.1:0 > $A/web.log 2>&1 &"
+echo "$A/e yardr web open --print"
