@@ -515,6 +515,21 @@ absolute executable paths), `env` (variable name checked first) and `check`
 check`, `pack show` and a card's plan run nothing and print `its check runs
 when the line is applied`. A pack that uses `needs` says `api: 9`.
 
+### API 10
+
+A call's `body` may be one `file` parameter alone, quoted
+(`body: "{bundle}"`): the body is then that file's bytes as they are, with
+`Content-Type: application/octet-stream` and no form around them, for a
+service whose upload takes nothing else. The file is read as a file
+parameter is wherever it stands, under its `max`, and a call whose file is
+over it or cannot be read is refused before anything is sent. Text around
+the mark, the mark in a list, and a `secret-file` as the whole body are
+refused. A call's request and JSON answer are held to five minutes in place
+of 30 seconds when its body carries a file, raw or multipart, since the
+service reads the whole file before it answers. A call that sends no file
+keeps 30 seconds. A file answer is then downloaded under its separate
+five-minute bound. A pack whose declaration has such a body says `api: 10`.
+
 ## Left out
 
 These are not in the API, and each can join it by a rise of the number if a

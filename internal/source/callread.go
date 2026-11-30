@@ -418,9 +418,10 @@ func (r *reader) pairs(n *yaml.Node, key string) []entry {
 
 // checkFileMarks holds a file or secret-file parameter to where its
 // value goes: alone as a value of the body's mapping, one value to one
-// part or one leaf. Anywhere else there is nowhere to send it: no key
-// of its own in a list or as the whole body, and no bytes or secret to
-// put inside a larger string.
+// part or one leaf. A file may also stand alone as the whole body, which is
+// then its bytes as they are. Anywhere else there is nowhere to send it: no
+// key of its own in a list, no secret as the whole body, and no bytes or
+// secret to put inside a larger string.
 func (r *reader) checkFileMarks(c *Call, root *yaml.Node, key string) {
 	// nested walks what is no value of the body's mapping: a file mark
 	// under it stands nowhere an upload carries.
@@ -437,6 +438,14 @@ func (r *reader) checkFileMarks(c *Call, root *yaml.Node, key string) {
 			}
 		case yaml.ScalarNode:
 			r.fileMark(c, n, key, false)
+		}
+	}
+	// A file alone as the whole body is the upload of a service that takes
+	// the file's bytes and nothing else: there is no key to put it under, so
+	// no part to make, and Do sends it as it is (Call.rawFile).
+	if m := mark.FindStringSubmatch(root.Value); root.Kind == yaml.ScalarNode && root.Tag == "!!str" && m != nil && m[0] == root.Value {
+		if p, ok := c.param(m[1]); ok && p.Type == "file" {
+			return
 		}
 	}
 	if root.Kind != yaml.MappingNode {
@@ -468,11 +477,11 @@ func (r *reader) fileMark(c *Call, n *yaml.Node, key string, topValue bool) {
 		}
 		switch {
 		case n.Value != m[0] && p.Type == "file":
-			r.errf(n, key, "%s is a file: it stands alone as a value, which is sent as one upload", m[0])
+			r.errf(n, key, "%s is a file: it stands alone as a value, which is sent as one upload, or alone as the whole body, which is sent as it is", m[0])
 		case n.Value != m[0]:
 			r.errf(n, key, "%s is a secret-file: it stands alone as a value", m[0])
 		case !topValue && p.Type == "file":
-			r.errf(n, key, "%s is a file: it stands as a value of the body's mapping, which is sent as one upload", m[0])
+			r.errf(n, key, "%s is a file: it stands as a value of the body's mapping, which is sent as one upload, or alone as the whole body, which is sent as it is", m[0])
 		case !topValue:
 			r.errf(n, key, "%s is a secret-file: it stands as a value of the body's mapping", m[0])
 		}

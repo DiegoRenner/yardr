@@ -7,13 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"mime/multipart"
 	"net"
 	"net/http"
-	"net/textproto"
 	"net/url"
 	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -23,10 +20,13 @@ import (
 	"unicode/utf8"
 )
 
-// Timeout bounds one call, from the connection to the last byte of the answer (a variable so a test need not wait it out); DownloadTimeout bounds a file answer's download (DoFile in download.go), which Timeout alone would cut on a slow link.
+// Timeout bounds one call, from the connection to the last byte of the answer (a variable so a test need not wait it out); UploadTimeout bounds one whose body carries a file, which the service reads whole before it answers, and DownloadTimeout a file answer's download (DoFile in download.go), which Timeout alone would cut on a slow link.
 var Timeout = 30 * time.Second
 
-const DownloadTimeout = 5 * time.Minute
+const (
+	UploadTimeout   = 5 * time.Minute
+	DownloadTimeout = 5 * time.Minute
+)
 
 const (
 	// AnswerMax is the most a call returns unless its declaration raises
@@ -108,8 +108,9 @@ func StatusHint(status int, d *Declaration) string {
 // ("" for a declaration that names none). It is the one place a declared
 // source is spoken to, and what it holds every call to is the same for
 // each: the base's own host and no other, over https (plain http only to
-// this machine, for a stand-in), no redirect followed, Timeout, and an
-// answer that is JSON within its bound. It writes nothing anywhere: the
+// this machine, for a stand-in), no redirect followed, Timeout (UploadTimeout
+// where its body carries a file), and an answer that is JSON within its
+// bound. It writes nothing anywhere: the
 // request, its body and the credential are in this call's memory alone.
 //
 // Where the credential is the address (Credential.URL), the address a call
@@ -239,34 +240,15 @@ func doKeyed(ctx context.Context, d *Declaration, name string, params map[string
 		return nil, fail(BadParam, 0, "%v", err)
 	}
 
-	// start is before Timeout is applied: cause() measures the source's
-	// own bound from it, and Took below too.
+	// start is before the bound is applied: cause() measures the call's own
+	// bound from it, and Took below too.
 	start := time.Now()
-	ctx, cancel := context.WithTimeout(ctx, Timeout)
+	bound := c.bound(built)
+	ctx, cancel := context.WithTimeout(ctx, bound)
 	defer cancel()
-	var body io.Reader
-	contentType := ""
-	if built != nil {
-		body = bytes.NewReader(built)
-		contentType = "application/json"
-	} else if c.Request.Body != nil {
-		var raw []byte
-		var err error
-		if c.hasFileParam() {
-			raw, contentType, err = c.multipart(vals, credential)
-			if err != nil {
-				return nil, fail(BadParam, 0, "the body cannot be sent as an upload")
-			}
-		} else {
-			var filled any
-			filled, _ = fill(c.Request.Body, vals, credential)
-			raw, err = json.Marshal(filled)
-			if err != nil {
-				return nil, fail(BadParam, 0, "the body cannot be sent as JSON")
-			}
-			contentType = "application/json"
-		}
-		body = bytes.NewReader(raw)
+	body, contentType, err := c.requestBody(built, vals, credential)
+	if err != nil {
+		return nil, fail(BadParam, 0, "%v", err)
 	}
 	req, err := http.NewRequestWithContext(ctx, c.Request.Method, target, body)
 	if err != nil {
@@ -285,9 +267,9 @@ func doKeyed(ctx context.Context, d *Declaration, name string, params map[string
 		req.Header.Set(d.Idempotency, key)
 	}
 
-	resp, err := client(base.Scheme == "http").Do(req)
+	resp, err := client(base.Scheme == "http", bound).Do(req)
 	if err != nil {
-		return nil, fail(unsent(ctx, err), 0, "no answer from %s: %s", where, cause(ctx, err, start))
+		return nil, fail(unsent(ctx, err), 0, "no answer from %s: %s", where, cause(ctx, err, start, bound))
 	}
 	defer resp.Body.Close()
 	res := &Result{Status: resp.StatusCode}
@@ -310,7 +292,7 @@ func doKeyed(ctx context.Context, d *Declaration, name string, params map[string
 		raw, err := io.ReadAll(io.LimitReader(resp.Body, AnswerLimit+1))
 		res.Bytes, res.Took = len(raw), time.Since(start)
 		if err != nil {
-			return nil, fail(unsent(ctx, err), resp.StatusCode, "the answer of %s broke off: %s", where, cause(ctx, err, start))
+			return nil, fail(unsent(ctx, err), resp.StatusCode, "the answer of %s broke off: %s", where, cause(ctx, err, start, bound))
 		} else if len(raw) > AnswerLimit {
 			return nil, fail(TooLarge, resp.StatusCode, "the answer is over %d bytes, the most yardr reads of one: it is refused, not cut, since half a JSON document misleads", AnswerLimit)
 		}
@@ -326,7 +308,7 @@ func doKeyed(ctx context.Context, d *Declaration, name string, params map[string
 	res.Bytes, res.Took = len(raw), time.Since(start)
 	switch {
 	case err != nil:
-		return nil, fail(unsent(ctx, err), resp.StatusCode, "the answer of %s broke off: %s", where, cause(ctx, err, start))
+		return nil, fail(unsent(ctx, err), resp.StatusCode, "the answer of %s broke off: %s", where, cause(ctx, err, start, bound))
 	case len(raw) > AnswerLimit:
 		return nil, fail(TooLarge, resp.StatusCode, "the answer is over %d bytes, the most yardr reads of one: it is refused, not cut, since half a JSON document misleads", AnswerLimit)
 	case len(bytes.TrimSpace(raw)) == 0:
@@ -348,11 +330,14 @@ func doKeyed(ctx context.Context, d *Declaration, name string, params map[string
 	return res, nil
 }
 
-// client is the client of one call. Nothing of it outlives the call: no
-// connection is kept for the next, which may be an hour away.
-func client(plain bool) *http.Client {
+// client is the client of one call, held to bound (Call.bound). Nothing of it
+// outlives the call: no connection is kept for the next, which may be an
+// hour away. The dial keeps Timeout whatever the bound is: a host that
+// takes the connection no sooner than that is not there, and an upload
+// to it fails as fast as any call.
+func client(plain bool, bound time.Duration) *http.Client {
 	dialer := &net.Dialer{Timeout: Timeout}
-	tr := &http.Transport{DisableKeepAlives: true, ResponseHeaderTimeout: Timeout}
+	tr := &http.Transport{DisableKeepAlives: true, ResponseHeaderTimeout: bound}
 	if plain {
 		// Held again where the connection is made: a name can be made to
 		// say anything, and what is checked here is the address it gave.
@@ -363,7 +348,7 @@ func client(plain bool) *http.Client {
 	tr.DialContext = dialer.DialContext
 	return &http.Client{
 		Transport: tr,
-		Timeout:   Timeout,
+		Timeout:   bound,
 		// The 3xx is the answer: Do fails with it.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
@@ -395,15 +380,15 @@ func unsent(ctx context.Context, err error) string {
 
 // cause says why without the address: net/http's error names the URL, and
 // a URL has the values of the call in it. start is when the call began,
-// before Timeout was applied to ctx: a deadline of ctx's that falls short
-// of start+Timeout is the caller's own, and the wait it names is the
-// caller's bound, not Timeout's.
-func cause(ctx context.Context, err error, start time.Time) string {
+// before bound was applied to ctx: a deadline of ctx's that falls short of
+// start+bound is the caller's own, and the wait it names is the caller's
+// bound, not the call's.
+func cause(ctx context.Context, err error, start time.Time, bound time.Duration) string {
 	if unsent(ctx, err) == TimedOut {
-		if deadline, ok := ctx.Deadline(); ok && deadline.Before(start.Add(Timeout)) {
+		if deadline, ok := ctx.Deadline(); ok && deadline.Before(start.Add(bound)) {
 			return "nothing within the caller's " + roundBound(deadline.Sub(start)).String()
 		}
-		return "nothing within " + Timeout.String()
+		return "nothing within " + bound.String()
 	}
 	var u *url.Error
 	if errors.As(err, &u) {
@@ -808,102 +793,6 @@ func fill(v any, vals map[string]value, credential string) (out any, keep bool) 
 		return mark.ReplaceAllStringFunc(v, func(m string) string { return vals[m[1:len(m)-1]].text }), true
 	}
 	return v, true
-}
-
-// hasFileParam reports whether the body's template names a file parameter.
-// Such a body is sent as a multipart upload, not as JSON; what names none
-// is sent as it always was.
-func (c *Call) hasFileParam() bool {
-	var walk func(v any) bool
-	walk = func(v any) bool {
-		switch v := v.(type) {
-		case map[string]any:
-			for _, child := range v {
-				if walk(child) {
-					return true
-				}
-			}
-		case []any:
-			for _, child := range v {
-				if walk(child) {
-					return true
-				}
-			}
-		case string:
-			for _, m := range mark.FindAllStringSubmatch(v, -1) {
-				if p, ok := c.param(m[1]); ok && p.Type == "file" {
-					return true
-				}
-			}
-		}
-		return false
-	}
-	return walk(c.Request.Body)
-}
-
-// multipart is the body's template filled as a multipart upload: each file
-// parameter one file part under the body's key for it, every other value a
-// text field. Keys go in order, as JSON's do. A whole value whose optional
-// parameter was not given is left out, as fill leaves it.
-func (c *Call) multipart(vals map[string]value, credential string) (raw []byte, contentType string, err error) {
-	top, _ := c.Request.Body.(map[string]any)
-	keys := make([]string, 0, len(top))
-	for k := range top {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	var buf bytes.Buffer
-	w := multipart.NewWriter(&buf)
-	for _, k := range keys {
-		if s, ok := top[k].(string); ok {
-			if m := mark.FindStringSubmatch(s); m != nil && m[0] == s {
-				if p, declared := c.param(m[1]); declared && p.Type == "file" {
-					val, given := vals[m[1]]
-					if !given {
-						continue
-					}
-					if err := writeFilePart(w, k, val.text, val.file); err != nil {
-						return nil, "", err
-					}
-					continue
-				}
-			}
-		}
-		filled, keep := fill(top[k], vals, credential)
-		if !keep {
-			continue
-		}
-		field, ok := filled.(string)
-		if !ok {
-			var b []byte
-			if b, err = json.Marshal(filled); err != nil {
-				return nil, "", err
-			}
-			field = string(b)
-		}
-		if err := w.WriteField(k, field); err != nil {
-			return nil, "", err
-		}
-	}
-	if err := w.Close(); err != nil {
-		return nil, "", err
-	}
-	return buf.Bytes(), w.FormDataContentType(), nil
-}
-
-// writeFilePart writes one file parameter as a part of an upload: the
-// body's key is the part's name, the path's base its file name, and its
-// type is sniffed from what the file holds, as a client's upload goes.
-func writeFilePart(w *multipart.Writer, key, path string, data []byte) error {
-	h := textproto.MIMEHeader{}
-	h.Set("Content-Disposition", multipart.FileContentDisposition(key, filepath.Base(path)))
-	h.Set("Content-Type", http.DetectContentType(data))
-	part, err := w.CreatePart(h)
-	if err != nil {
-		return err
-	}
-	_, err = part.Write(data)
-	return err
 }
 
 // selected keeps top-level keys or object paths as flat keys, in one object or

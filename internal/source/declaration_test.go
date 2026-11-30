@@ -314,7 +314,8 @@ calls:
 }
 
 // A file parameter is a path on the machine, bounded in bytes; its body
-// goes as an upload, not as JSON.
+// goes as an upload, not as JSON, and as the file's own bytes where the
+// body is that parameter alone.
 func TestParseFileParameter(t *testing.T) {
 	const text = `name: docs
 base: https://docs.example.com
@@ -331,6 +332,16 @@ calls:
       method: POST
       path: /send
       body: { chat_id: "{chat}", document: "{path}", caption: "{caption}", cover: "{cover}" }
+  put:
+    kind: update
+    params:
+      bundle: { type: file, max: 1048576 }
+    request: { method: POST, path: /put, body: "{bundle}" }
+  putdefault:
+    kind: update
+    params:
+      bundle: { type: file, default: "bundle.bin" }
+    request: { method: POST, path: /put, body: "{bundle}" }
 `
 	d, err := Parse("docs.yaml", []byte(text))
 	if err != nil {
@@ -339,6 +350,20 @@ calls:
 	c, _ := d.Call("send")
 	if !c.hasFileParam() {
 		t.Fatal("a body naming a file parameter is not an upload")
+	}
+	if _, raw := c.rawFile(); raw {
+		t.Fatal("a body of several values is the file's raw bytes")
+	}
+	// A body that is one file parameter and nothing else is that file,
+	// whether the parameter must be given or has a default.
+	for _, name := range []string{"put", "putdefault"} {
+		put, _ := d.Call(name)
+		if p, raw := put.rawFile(); !raw || p.Name != "bundle" || !put.hasFileParam() {
+			t.Errorf("%s: rawFile = %+v, %v; want the bundle parameter as the raw body", name, p, raw)
+		}
+	}
+	if put, _ := d.Call("put"); put.Params[0].Max != 1048576 || put.Request.Body != "{bundle}" {
+		t.Fatalf("put = %+v, want a file of at most 1048576 bytes as the body \"{bundle}\"", put)
 	}
 	byName := map[string]Param{}
 	for _, p := range c.Params {
@@ -783,8 +808,19 @@ func TestParseRefuses(t *testing.T) {
 			"calls.note.request.body.meta.doc", "{f} is a file: it stands as a value of the body's mapping, which is sent as one upload"},
 		{"a file in a list of a body", withFile(`body: { text: "{text}", docs: [ "{f}" ] } }`),
 			"calls.note.request.body.docs", "{f} is a file: it stands as a value of the body's mapping, which is sent as one upload"},
-		{"a file as the whole body", withFile(`body: "{f}" }`),
-			"calls.note.request.body", "{f} is a file: it stands as a value of the body's mapping, which is sent as one upload"},
+		// A file alone as the whole body is read (the raw body): what is left
+		// of that form to refuse is text around the mark, a list, and a file
+		// that may not be given, for which there would be no body to send.
+		{"a file with text around it as the whole body", withFile(`body: "see {f}" }`),
+			"calls.note.request.body", "{f} is a file: it stands alone as a value, which is sent as one upload, or alone as the whole body, which is sent as it is"},
+		{"a file in a list as the whole body", withFile(`body: [ "{f}" ] }`),
+			"calls.note.request.body", "{f} is a file: it stands as a value of the body's mapping, which is sent as one upload, or alone as the whole body, which is sent as it is"},
+		{"an optional file as the whole body", strings.Replace(withFile(`body: "{f}" }`), "f: { type: file }", "f: { type: file, optional: true }", 1),
+			"calls.note.request.body", "{f} is optional, and it is the whole body"},
+		{"a secret-file as the whole body", strings.Replace(with(`params: { id: { type: string, pattern: "^[0-9]{1,12}$" }, text: { type: string, max: 2000 } }`,
+			`params: { id: { type: string, pattern: "^[0-9]{1,12}$" }, text: { type: string, max: 2000 }, s: { type: secret-file } }`),
+			`body: { text: "{text}" }`, `body: "{s}"`, 1),
+			"calls.note.request.body", "{s} is a secret-file: it stands as a value of the body's mapping"},
 		{"a pattern on a file", with(`text: { type: string, max: 2000 }`, `text: { type: file, pattern: "^[a-z]+$" }`),
 			"calls.note.params.text.pattern", "is for a parameter of type string, and this one is file"},
 		{"a bound on a number", with(`text: { type: string, max: 2000 }`, `text: { type: int, max: 2000 }`),

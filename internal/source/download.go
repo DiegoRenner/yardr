@@ -1,7 +1,6 @@
 package source
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -136,37 +135,20 @@ func doFile(ctx context.Context, d *Declaration, name string, params map[string]
 
 	// The body of the first request, as doKeyed builds it: whether it has
 	// one, and what method it used, decide if any redirect from it may be
-	// followed at all, since a built, templated or multipart body, with a
-	// secret-file's secret or a file's bytes in it, reaches that host only.
-	var body io.Reader
-	contentType := ""
-	if built != nil {
-		body = bytes.NewReader(built)
-		contentType = "application/json"
-	} else if c.Request.Body != nil {
-		var raw []byte
-		var err error
-		if c.hasFileParam() {
-			raw, contentType, err = c.multipart(vals, credential)
-			if err != nil {
-				return nil, fail(BadParam, 0, "the body cannot be sent as an upload")
-			}
-		} else {
-			var filled any
-			filled, _ = fill(c.Request.Body, vals, credential)
-			raw, err = json.Marshal(filled)
-			if err != nil {
-				return nil, fail(BadParam, 0, "the body cannot be sent as JSON")
-			}
-			contentType = "application/json"
-		}
-		body = bytes.NewReader(raw)
+	// followed at all, since a built, templated, multipart or raw body, with
+	// a secret-file's secret or a file's bytes in it, reaches that host only.
+	body, contentType, err := c.requestBody(built, vals, credential)
+	if err != nil {
+		return nil, fail(BadParam, 0, "%v", err)
 	}
 	bodylessGET := c.Request.Method == "GET" && body == nil
 	credentialInURL := address || inPath
 
+	// The first request has the call's own bound: a hop is a bodyless GET,
+	// which carries no file, so every request after it keeps Timeout.
 	start := time.Now()
-	phase := newFilePhase(ctx, Timeout)
+	bound := c.bound(built)
+	phase := newFilePhase(ctx, bound)
 	req, err := http.NewRequestWithContext(phase.ctx, c.Request.Method, target, body)
 	if err != nil {
 		phase.stop()
@@ -181,7 +163,7 @@ func doFile(ctx context.Context, d *Declaration, name string, params map[string]
 		k, v, _ := strings.Cut(d.Credential.Header, ": ")
 		req.Header.Set(k, strings.Replace(v, CredentialMark, credential, 1))
 	}
-	cl := firstFileTransport(base.Scheme == "http")
+	cl := firstFileTransport(base.Scheme == "http", bound)
 	here := where // the host the current request goes to, in words
 	redirects := 0
 	for {
@@ -190,22 +172,22 @@ func doFile(ctx context.Context, d *Declaration, name string, params map[string]
 		// as a redirect with no usable location.
 		resp, err := cl.RoundTrip(req)
 		if err != nil {
-			reason, why := phase.failure(err, start, Timeout)
+			reason, why := phase.failure(err, start, bound)
 			phase.stop()
 			return nil, fail(reason, 0, "no answer from %s: %s", here, why)
 		}
 		res := &Result{Status: resp.StatusCode}
 		switch {
 		case res.OK():
-			// The request has answered within Timeout. Only now does its
+			// The request has answered within its bound. Only now does its
 			// body get DownloadTimeout, which is long enough for the bytes
 			// after a successful response without letting a slow request
 			// take that long to begin.
 			if !phase.extend(DownloadTimeout) {
 				resp.Body.Close()
-				reason, why := phase.failure(phase.ctx.Err(), start, Timeout)
+				reason, why := phase.failure(phase.ctx.Err(), start, bound)
 				phase.stop()
-				return nil, fail(reason, resp.StatusCode, "the file from %s did not begin within %s: %s", here, Timeout, why)
+				return nil, fail(reason, resp.StatusCode, "the file from %s did not begin within %s: %s", here, bound, why)
 			}
 			// The name the final answer suggests, held to nothing here:
 			// the caller cuts and checks it (the store's CheckBlobName).
@@ -323,7 +305,7 @@ func doFile(ctx context.Context, d *Declaration, name string, params map[string]
 			resp.Body.Close()
 			reason, why := "", ""
 			if err != nil {
-				reason, why = phase.failure(err, start, Timeout)
+				reason, why = phase.failure(err, start, bound)
 			}
 			phase.stop()
 			res.Bytes, res.Took = len(raw), time.Since(start)
@@ -442,16 +424,16 @@ func publicOnly(_, address string, _ syscall.RawConn) error {
 // firstFileTransport is the transport of a file call's first request,
 // made as client makes Do's: through the process's proxy over HTTPS, held
 // to the loopback over plain HTTP by loopbackOnly. No transport here
-// bounds the whole answer at Timeout, which would cut a download: the
-// dial and the wait for an answer's first byte keep Timeout, and
-// DownloadTimeout bounds the call through its context.
-func firstFileTransport(plain bool) *http.Transport {
+// bounds the whole answer, which would cut a download: the dial keeps
+// Timeout, the wait for an answer's first byte keeps bound (the call's,
+// Call.bound), and DownloadTimeout bounds the call through its context.
+func firstFileTransport(plain bool, bound time.Duration) *http.Transport {
 	if plain {
-		return dialCheckedTransport(loopbackOnly)
+		return dialCheckedTransport(loopbackOnly, bound)
 	}
 	return &http.Transport{
 		DisableKeepAlives:     true,
-		ResponseHeaderTimeout: Timeout,
+		ResponseHeaderTimeout: bound,
 		Proxy:                 http.ProxyFromEnvironment,
 		DialContext:           (&net.Dialer{Timeout: Timeout}).DialContext,
 	}
@@ -465,18 +447,19 @@ func firstFileTransport(plain bool) *http.Transport {
 // verified for the hop's host name as the transport makes the connection.
 func hopFileTransport(standin bool) *http.Transport {
 	if standin {
-		return dialCheckedTransport(loopbackOnly)
+		return dialCheckedTransport(loopbackOnly, Timeout)
 	}
-	return dialCheckedTransport(publicOnly)
+	return dialCheckedTransport(publicOnly, Timeout)
 }
 
 // dialCheckedTransport is a direct transport held at each connection by
-// a dial control hook, as client holds Do's plain-HTTP connections.
-func dialCheckedTransport(control func(network, address string, c syscall.RawConn) error) *http.Transport {
+// a dial control hook, as client holds Do's plain-HTTP connections. The
+// wait for an answer's first byte is bound; the dial keeps Timeout.
+func dialCheckedTransport(control func(network, address string, c syscall.RawConn) error, bound time.Duration) *http.Transport {
 	dialer := &net.Dialer{Timeout: Timeout, Control: control}
 	return &http.Transport{
 		DisableKeepAlives:     true,
-		ResponseHeaderTimeout: Timeout,
+		ResponseHeaderTimeout: bound,
 		DialContext:           dialer.DialContext,
 	}
 }
@@ -543,7 +526,7 @@ func (p *filePhase) failure(err error, start time.Time, bound time.Duration) (st
 	if p.timedOut() {
 		return TimedOut, "nothing within " + bound.String()
 	}
-	return unsent(p.ctx, err), cause(p.ctx, err, start)
+	return unsent(p.ctx, err), cause(p.ctx, err, start, bound)
 }
 
 // dispositionName is the filename a Content-Disposition header names, ""

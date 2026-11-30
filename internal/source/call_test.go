@@ -436,6 +436,77 @@ calls:
 	}
 }
 
+// A body that is one file parameter alone is the file's bytes as they are:
+// no form around them, an octet stream whatever the file holds, and as long
+// as the file is. The rest of the request is every call's: the path with its
+// values, the query, the credential in its header.
+func TestDoSendsAFileRaw(t *testing.T) {
+	const file = `name: store
+base: https://store.example.com
+credential: { env: STORE_TOKEN, header: "Authorization: Bearer {credential}" }
+calls:
+  upload:
+    kind: update
+    params:
+      track: { type: string, pattern: "^[a-z]+$" }
+      bundle: { type: file, max: 1048576 }
+    request:
+      method: POST
+      path: /upload/{track}
+      query: { kind: media }
+      body: "{bundle}"
+`
+	s := newStandin(t, jsonAnswer(`{"id":7}`))
+	d := declared(t, file, "https://store.example.com", s.URL)
+	// Bytes that no text field or JSON string could carry, and what a
+	// multipart boundary and a JSON document look like: sent as they are.
+	content := []byte("PK\x03\x04\x00\xff\xfe an upload \r\n--boundary\r\n{\"not\":\"json\"}\n")
+	bundle := filepath.Join(t.TempDir(), "upload.bin")
+	if err := os.WriteFile(bundle, content, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	params := map[string]string{"track": "internal", "bundle": bundle}
+	res, err := Do(context.Background(), d, "upload", params, token, noSecrets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Status != 200 || !res.OK() || string(res.Answer) != `{"id":7}` {
+		t.Fatalf("result = %+v", res)
+	}
+	got := s.got()
+	if len(got) != 1 || got[0].Method != "POST" || got[0].URI != "/upload/internal?kind=media" || got[0].Auth != "Bearer "+token {
+		t.Fatalf("sent = %+v", got)
+	}
+	if got[0].ContentType != "application/octet-stream" || got[0].Length != int64(len(content)) || !bytes.Equal(got[0].Body, content) {
+		t.Fatalf("the body = %q (%s, %d bytes), want the file's own %q as an octet stream", got[0].Body, got[0].ContentType, got[0].Length, content)
+	}
+
+	// A run ask sends the bytes its card checked, as a multipart upload
+	// does, even when the file changed since.
+	call, _ := d.Call("upload")
+	inputs, err := call.ReadInputs(params, noSecrets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(bundle, []byte("changed after the card"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DoKeyedWithInputs(context.Background(), d, "upload", params, token, "", inputs, noSecrets); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.got(); len(got) != 2 || !bytes.Equal(got[1].Body, content) || got[1].ContentType != "application/octet-stream" {
+		t.Fatalf("after the path changed: sent = %+v, want the captured file bytes", got)
+	}
+
+	// A body a build command printed is JSON, and no file goes with it.
+	if _, err := DoKeyedBody(context.Background(), d, "upload", params, token, "", json.RawMessage(`{"built":true}`), noSecrets); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.got(); len(got) != 3 || string(got[2].Body) != `{"built":true}` || got[2].ContentType != "application/json" {
+		t.Fatalf("a built body: sent = %+v", got)
+	}
+}
+
 // A file parameter is a path that can be read, within its bound: anything
 // else refuses the call before anything is sent, naming the parameter and
 // never the path.
@@ -453,40 +524,50 @@ calls:
       path: /sendDocument
       body: { chat_id: "{chat}", document: "{path}" }
 `
-	s := newStandin(t, jsonAnswer(`{}`))
-	d := declared(t, file, "https://bot.example.com", s.URL)
-	dir := t.TempDir()
-	ok := filepath.Join(dir, "ok.txt")
-	if err := os.WriteFile(ok, []byte("12345678"), 0o600); err != nil {
-		t.Fatal(err)
+	// The same call with the file as its whole body, sent as its own bytes:
+	// read and held to its bound as ever, before anything is sent.
+	raw := strings.NewReplacer("path: /sendDocument\n", "path: /sendDocument/{chat}\n", `body: { chat_id: "{chat}", document: "{path}" }`, `body: "{path}"`).Replace(file)
+	if !strings.Contains(raw, `body: "{path}"`) || !strings.Contains(raw, "/sendDocument/{chat}") {
+		t.Fatalf("the raw variant was not made:\n%s", raw)
 	}
-	big := filepath.Join(dir, "big.txt")
-	if err := os.WriteFile(big, []byte("123456789"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	for _, tc := range []struct{ path, want string }{
-		{filepath.Join(dir, "missing.txt"), "parameter path is no file that can be read"},
-		{dir, "parameter path is no file that can be read"},
-		{big, "parameter path is 9 bytes, and at most 8"},
-	} {
-		_, err := Do(context.Background(), d, "document", map[string]string{"chat": "987654321", "path": tc.path}, "", noSecrets)
-		if reason(err) != BadParam || !strings.Contains(err.Error(), tc.want) {
-			t.Errorf("path %q: err = %v, want %q", tc.path, err, tc.want)
-		}
-		if strings.Contains(err.Error(), tc.path) {
-			t.Errorf("the refusal holds the path: %v", err)
-		}
-		clean(t, err)
-	}
-	if got := s.got(); len(got) != 0 {
-		t.Fatalf("a refused call was sent: %+v", got)
-	}
-	// At the bound it goes.
-	if _, err := Do(context.Background(), d, "document", map[string]string{"chat": "987654321", "path": ok}, "", noSecrets); err != nil {
-		t.Fatal(err)
-	}
-	if got := s.got(); len(got) != 1 {
-		t.Fatalf("sent = %+v", got)
+	for name, text := range map[string]string{"multipart": file, "raw": raw} {
+		t.Run(name, func(t *testing.T) {
+			s := newStandin(t, jsonAnswer(`{}`))
+			d := declared(t, text, "https://bot.example.com", s.URL)
+			dir := t.TempDir()
+			ok := filepath.Join(dir, "ok.txt")
+			if err := os.WriteFile(ok, []byte("12345678"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			big := filepath.Join(dir, "big.txt")
+			if err := os.WriteFile(big, []byte("123456789"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			for _, tc := range []struct{ path, want string }{
+				{filepath.Join(dir, "missing.txt"), "parameter path is no file that can be read"},
+				{dir, "parameter path is no file that can be read"},
+				{big, "parameter path is 9 bytes, and at most 8"},
+			} {
+				_, err := Do(context.Background(), d, "document", map[string]string{"chat": "987654321", "path": tc.path}, "", noSecrets)
+				if reason(err) != BadParam || !strings.Contains(err.Error(), tc.want) {
+					t.Errorf("path %q: err = %v, want %q", tc.path, err, tc.want)
+				}
+				if strings.Contains(err.Error(), tc.path) {
+					t.Errorf("the refusal holds the path: %v", err)
+				}
+				clean(t, err)
+			}
+			if got := s.got(); len(got) != 0 {
+				t.Fatalf("a refused call was sent: %+v", got)
+			}
+			// At the bound it goes.
+			if _, err := Do(context.Background(), d, "document", map[string]string{"chat": "987654321", "path": ok}, "", noSecrets); err != nil {
+				t.Fatal(err)
+			}
+			if got := s.got(); len(got) != 1 {
+				t.Fatalf("sent = %+v", got)
+			}
+		})
 	}
 }
 
@@ -914,6 +995,104 @@ func TestDoTimesOut(t *testing.T) {
 		t.Fatalf("caller-cut err = %v", err)
 	}
 	clean(t, err)
+}
+
+// A call whose body carries a file, raw or in a multipart upload, answered
+// by a file or by JSON, has UploadTimeout and not Timeout: the service reads
+// the whole file before it answers. Held past Timeout at the same service,
+// each is still waited for, where a call that sends no file is cut at
+// Timeout. A call bounded by Timeout ends within it, so the wait below
+// cannot pass for one, however slow the machine: a load only lengthens it.
+func TestDoBoundsACallThatSendsAFile(t *testing.T) {
+	was := Timeout
+	Timeout = 100 * time.Millisecond
+	t.Cleanup(func() { Timeout = was })
+
+	hold := make(chan struct{})
+	release := sync.OnceFunc(func() { close(hold) })
+	defer release() // before the stand-in closes, which waits for its handlers
+	s := newStandin(t, func(w http.ResponseWriter, r *http.Request) {
+		<-hold
+		jsonAnswer(`{"held":true}`)(w, r)
+	})
+	d := fileDecl(t, s.URL, `  multipart:
+    kind: update
+    params: { path: { type: file }, note: { type: string } }
+    request: { method: POST, path: "/multipart", body: { upload: "{path}", note: "{note}" } }
+  raw:
+    kind: update
+    params: { path: { type: file } }
+    request: { method: POST, path: "/raw", body: "{path}" }
+  rawfile:
+    kind: read
+    params: { path: { type: file } }
+    request: { method: POST, path: "/rawfile", body: "{path}" }
+    answer: { file: true }
+  plain:
+    kind: update
+    params: { note: { type: string } }
+    request: { method: POST, path: "/plain", body: { note: "{note}" } }
+`)
+	upload := filepath.Join(t.TempDir(), "upload.bin")
+	if err := os.WriteFile(upload, []byte("the bundle"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	file := map[string]string{"path": upload}
+	dest := fileDest(t)
+	type ended struct {
+		call string
+		err  error
+	}
+	done := make(chan ended, 3)
+	go func() {
+		_, err := Do(context.Background(), d, "multipart", map[string]string{"path": upload, "note": "n"}, token, noSecrets)
+		done <- ended{"multipart", err}
+	}()
+	go func() {
+		_, err := Do(context.Background(), d, "raw", file, token, noSecrets)
+		done <- ended{"raw", err}
+	}()
+	go func() {
+		_, err := DoFile(context.Background(), d, "rawfile", file, token, dest, 1<<20, noSecrets)
+		done <- ended{"rawfile", err}
+	}()
+
+	// The call that sends no file ends at Timeout, while the others are held.
+	if _, err := Do(context.Background(), d, "plain", map[string]string{"note": "n"}, token, noSecrets); reason(err) != TimedOut || !strings.Contains(err.Error(), "nothing within 100ms") {
+		t.Fatalf("a call that sends no file, held: err = %v, want it cut at Timeout", err)
+	}
+	// Two more Timeouts on, none of the three has ended: a call bounded by
+	// Timeout would have, with a timeout.
+	select {
+	case e := <-done:
+		t.Fatalf("the %s call ended while held past Timeout: %v", e.call, e.err)
+	case <-time.After(2 * Timeout):
+	}
+	release()
+	for range 3 {
+		select {
+		case e := <-done:
+			if e.err != nil {
+				t.Errorf("the %s call = %v, want the held answer", e.call, e.err)
+			}
+		case <-time.After(20 * time.Second):
+			t.Fatal("a held call was not answered after its release")
+		}
+	}
+	assertFile(t, dest, `{"held":true}`)
+
+	// The bound of each declared body: the longer one for a body that names
+	// a file, and Timeout for any other, one a build printed included.
+	for name, want := range map[string]time.Duration{"multipart": UploadTimeout, "raw": UploadTimeout, "rawfile": UploadTimeout, "plain": Timeout} {
+		c, _ := d.Call(name)
+		if got := c.bound(nil); got != want {
+			t.Errorf("%s: bound = %s, want %s", name, got, want)
+		}
+	}
+	c, _ := d.Call("raw")
+	if got := c.bound(json.RawMessage(`{}`)); got != Timeout {
+		t.Errorf("a body that was built: bound = %s, want %s", got, Timeout)
+	}
 }
 
 func TestRoundBound(t *testing.T) {
@@ -1883,7 +2062,8 @@ func TestDoFileWithABuiltBody(t *testing.T) {
 
 // No body goes past the first host: a redirect answered to a call whose
 // first request carried a body, built, templated with a secret-file's
-// secret or sent as a multipart file part, or to a POST with none, is a
+// secret or sent as a multipart file part or as a file's own bytes, or to
+// a POST with none, is a
 // terminal redirect at 302 and at 307 alike, with no second request made
 // and no byte of the body recorded at the host it pointed to.
 func TestDoFileBodiesGoOnlyToTheFirstHost(t *testing.T) {
@@ -1919,6 +2099,15 @@ func TestDoFileBodiesGoOnlyToTheFirstHost(t *testing.T) {
     answer: { file: true }
 `, "upload-bytes-that-stay-home", func(t *testing.T, d *Declaration, dest string) error {
 			_, err := DoFile(context.Background(), d, "content", map[string]string{"path": upload, "note": "fetch"}, token, dest, 1<<20, noSecrets)
+			return err
+		}},
+		{"a raw file body", `  content:
+    kind: read
+    params: { path: { type: file } }
+    request: { method: POST, path: "/content", body: "{path}" }
+    answer: { file: true }
+`, "upload-bytes-that-stay-home", func(t *testing.T, d *Declaration, dest string) error {
+			_, err := DoFile(context.Background(), d, "content", map[string]string{"path": upload}, token, dest, 1<<20, noSecrets)
 			return err
 		}},
 	}

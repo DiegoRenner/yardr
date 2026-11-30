@@ -1097,8 +1097,12 @@ for it, as for a host.
   ([google.md](google.md#step-4-the-mint)); for a GitHub App's it is
   [`contrib/github-mint`](../contrib/github-mint/README.md), set by the
   operator.
-- **What a file can say**: JSON requests and multipart file uploads over
-  HTTPS, a parameter of type `secret-file` whose value names a file the
+- **What a file can say**: JSON requests, multipart file uploads and one
+  file as the whole body (`body: "{bundle}"`: its own bytes as an octet
+  stream, for a service whose upload takes nothing else) over HTTPS, with
+  five minutes in place of 30 seconds for a call that sends a file
+  ([pack-api.md](pack-api.md#api-10)), a parameter of type `secret-file`
+  whose value names a file the
   yard reads a secret from at call time and puts as a leaf of the body
   (in no parameter, card or record), and things that are no request:
   the command that says a subscription's limits
@@ -2193,7 +2197,8 @@ file: ./crm-content-Plan.docx (1,832,044 bytes)
   leaves nothing on the server or in the working directory. A stored
   bound that is not a positive number refuses a file call before anything
   is downloaded (`file_bound`). The request keeps the 30 seconds every
-  call has, and the download after it five minutes; a download that times
+  call has (five minutes where its own body sends a file), and the
+  download after it five minutes; a download that times
   out or breaks keeps no blob and no partial file. The call is counted
   once, as a read, and recorded with the file's bytes and the whole
   call's time, credential and bytes never in the record.

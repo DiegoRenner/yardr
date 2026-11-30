@@ -158,10 +158,10 @@ A call is read or update. Its parameters are string (with pattern and max),
 int, bool, enum (with values) or file (with max, in bytes), all required
 unless optional: true. A {param} in the path, the query or the body is
 replaced by the value, escaped by where it stands; a file stands alone as
-a value of the body. The body is sent as JSON, or as a multipart upload
-when it names a file parameter, and a value that is exactly {param} is
-sent as the parameter's type; one whose optional parameter was not given
-is left out. The answer is JSON: select keeps top-level keys or object paths of a success as flat keys
+a value of the body, or as the whole body ("{param}"), which is then the
+file's own bytes. The body is sent as JSON, or as a multipart upload when
+it names a file parameter, and a value that is exactly {param} is sent as
+the parameter's type; one whose optional parameter was not given is left out. The answer is JSON: select keeps top-level keys or object paths of a success as flat keys
 (exact keys win over traversal), and errors the named dot paths of a refusal, at most 64 KB (answer.max raises that, to 1 MiB at most).
 
 The file holds no secret. {credential} stands for the value of the variable
@@ -243,8 +243,8 @@ declare; a read call with PUT, PATCH or DELETE; a name yardr has built in
 (` + strings.Join(source.BuiltIn, ", ") + `). (machine is built in as well,
 as the yard's own limits source, but a file may still take its name: the
 declaration wins over the built-in while it stands.) When a call is made,
-no redirect is followed, the call ends after ` + source.Timeout.String() + `, and an answer over its
-bound is refused, not cut.
+no redirect is followed; a request and JSON answer take at most ` + source.Timeout.String() + ` (` + source.UploadTimeout.String() + ` where its body sends a file). A file
+answer is downloaded under its separate ` + source.DownloadTimeout.String() + ` bound; an answer over its bound is refused, not cut.
 
 A source can tell a person outside the yard when its file has a notify key:
 the update call that does it, and which of the call's parameters take what

@@ -353,7 +353,10 @@ type Request struct {
 	// of a secret-file, the secret its file holds, which stands in no
 	// parameter, card or record. A body that names a file parameter is
 	// sent as a multipart upload instead: each file parameter one file
-	// part, every other value a text field.
+	// part, every other value a text field; one that is exactly one file
+	// parameter, "{param}", as that file's bytes as they are, an octet
+	// stream. A body that names a file is bounded by UploadTimeout, not
+	// Timeout.
 	Body any `json:"body,omitempty"`
 }
 
