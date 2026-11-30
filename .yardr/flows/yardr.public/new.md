@@ -39,8 +39,17 @@ Outcomes:
   to `review`, where it is reviewed forward and approved without a human
   looking at it again.
 - `question`: you are stuck, or the bead itself is unclear (an unclear goal,
-  a design choice). Note the question on the bead first; it goes to `decide`,
-  to a human.
+  a design choice). Note the question on the bead first. Where it has
+  answers to pick from, ask it too before you report
+  (`yardr bead ask <id> - --move <stage> ...`): the ask has the question and
+  the options (one `--move` each). An option's label is the answer in the
+  person's words, and its consequence says what picking it does: `O: Raise
+  the limit by 8: the bead goes back to the builder to land with the raise`
+  with `--move new`, `O: Wait for room: the bead goes back to backlog` with
+  `--move backlog`. `--recommend <n>` with a `W:` line marks the one you
+  suggest. The bead goes to `decide`, to a human, and the card they get is
+  your ask, its options the picks. A question with no options to pick from,
+  one that wants their words, stays the note alone.
 
 The edge back to `backlog` has no outcome: the yardmaster takes a bead back with
 `yardr bead advance <id> --to backlog` when it has to be reshaped.

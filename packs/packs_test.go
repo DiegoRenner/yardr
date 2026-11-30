@@ -307,8 +307,11 @@ func TestBuilderRolesNameWhereTheHarnessRefusesRm(t *testing.T) {
 // puts as its own card (yardr-7ak8); the mechanism is the store's, and the
 // five builder roles name it: the command in the form it accepts, the
 // options as labelled lines beside `-`, where --option is refused, and what
-// stays the note alone. The words are compared with the lines folded, so
-// rewrapping breaks nothing.
+// stays the note alone. The starter's stage files that take a builder's
+// question, and the landing's, say it as the reviewers' do, or the brief
+// contradicts itself: a stage file that sends the options as outcome prose
+// leaves the person a card that offers stage names. The words are compared
+// with the lines folded, so rewrapping breaks nothing.
 func TestBuilderRolesPutAQuestionWithOptionsAsAnAsk(t *testing.T) {
 	files := packFiles(t)
 	for _, name := range []string{"starter/roles/builder.md", "contributors/roles/builder.md", "design/roles/builder.md", "dir/roles/builder.md", "website/roles/builder.md"} {
@@ -328,6 +331,32 @@ func TestBuilderRolesPutAQuestionWithOptionsAsAnAsk(t *testing.T) {
 		}
 		if strings.Contains(body, "--option") {
 			t.Errorf("%s names --option, which yardr refuses beside `-`: the options are `O:` lines", name)
+		}
+	}
+	for _, tc := range []struct {
+		name string
+		want []string
+	}{
+		{"starter/flows/default/new.md", []string{
+			"An option's label is the answer in the person's words",
+			"`--recommend <n>` with a `W:` line marks the one you suggest.",
+		}},
+		{"starter/flows/default/approved.md", nil},
+	} {
+		body := strings.Join(strings.Fields(files[tc.name]), " ")
+		for _, want := range append([]string{
+			"(`yardr bead ask <id> - --move <stage> ...`): the ask has the question and the options (one `--move` each)",
+			"A question with no options to pick from, one that wants their words, stays the note alone.",
+		}, tc.want...) {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s lacks %q", tc.name, want)
+			}
+		}
+		if strings.Contains(body, "the note has the question and the options") {
+			t.Errorf("%s still sends a question's options as outcome prose", tc.name)
+		}
+		if strings.Contains(body, "--option") {
+			t.Errorf("%s names --option, which yardr refuses beside `-`: the options are `O:` lines", tc.name)
 		}
 	}
 }

@@ -24,8 +24,11 @@ Outcomes:
   back to `new` (`yardr flow show` writes a limit as `max 3 then decide`), a
   further round past the limit goes to `decide`, where a person reads the
   note.
-- `question`: landing it needs a person's decision; the note has the question
-  and the options, and the bead goes to `decide`.
+- `question`: landing it needs a person's decision. Where it has answers to
+  pick from, ask it first (`yardr bead ask <id> - --move <stage> ...`): the
+  ask has the question and the options (one `--move` each), and the bead
+  goes to `decide`. A question with no options to pick from, one that wants
+  their words, stays the note alone.
 
 Hold the bead instead (`yardr bead hold <id>`, with a note) when no builder
 could fix what stopped it: the tests could not run at all (the command says
