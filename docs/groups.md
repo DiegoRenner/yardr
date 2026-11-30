@@ -1228,6 +1228,7 @@ before the general one:
 | `kimi` | `not_logged_in` | `^Error: \[(auth\.(login_required\|token_missing\|token_unauthorized)\|provider\.auth_error)\]` |
 | `pi` | `other` | `^Error: Retry failed after \d+ attempts` |
 | `agy` | `rate_limited` | `^Individual quota reached` |
+| `copilot` | `not_logged_in` | `^No authentication information found\.$` |
 | `muse` | `rate_limited` | `^Usage limit reached$` |
 | `muse` | `rate_limited` | `^This turn stopped because your usage limit was reached\.$` |
 | `muse` | `other` | `^model failed:` |
@@ -2389,6 +2390,7 @@ response gives usage for a known model.
   | `grok` | `❯` after `│`, the edge of the box its input is drawn in; the edges are no part of the text | `❯` |
   | `kimi` | `>` after `│`, the edge of the box its input is drawn in; the edges are no part of the text | `✨` |
   | `agy` | `>` | `>` |
+  | `copilot` | `>` | `●` |
   | `kiro` | `›` | no mark: the prompt anywhere above the input |
   | `muse` | `❯` | `❯` |
   | any other, or none | `❯` or `›` | no mark known: the prompt anywhere above the input, and anywhere at all in a pane with neither mark, as before |

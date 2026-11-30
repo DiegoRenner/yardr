@@ -1,0 +1,73 @@
+# GitHub Copilot CLI. Every flag is from `copilot --help`, read and run
+# on 30 Nov 2026 with Copilot CLI 1.0.117.
+version: 1
+label: Copilot
+provider: GitHub
+
+# Copilot CLI's input and message marks were read from its live pane; the
+# working mark is the footer Copilot draws while a turn is active.
+marks:
+  input: ">"
+  message: "●"
+  working: "◎ Working"
+  error: "⏺⎿●■•▌│┃✗✘⚠!"
+
+flags:
+  model: --model
+  unattended: [--allow-all]
+  version: [-v, --version]
+  # Copilot CLI 1.0.117 (`copilot --version`) prints
+  # "GitHub Copilot CLI 1.0.117."
+  version_contains: "GitHub Copilot CLI"
+  one_shot: [-p]
+
+offers:
+  - model: auto
+    label: Auto
+  - model: fusion
+    label: Fusion
+    recommended: builders
+
+# A session's events file contains session.start, which names the worktree
+# in data.context.cwd and the launch time in data.startTime. The session
+# id is the {session} directory under the Copilot home.
+session:
+  home: .copilot
+  glob: session-state/{session}/events.jsonl
+
+model:
+  home: .copilot
+  glob: session-state/{session}/events.jsonl
+  field: data.usage.model
+  workspace:
+    type: session.start
+    field: data.context.cwd
+    at: data.startTime
+
+context:
+  type: session.usage_record
+  usage: data.usage
+  tokens: [inputTokens, cacheReadTokens, cacheWriteTokens]
+
+usage:
+  - type: session.shutdown
+    usage: data.accountingSnapshot.modelMetrics.*.usage
+    read: last
+    input: inputTokens
+    output: outputTokens
+    cache_read: cacheReadTokens
+    cache_write: cacheWriteTokens
+  - type: session.usage_record
+    usage: data.usage
+    read: sum
+    partial: true
+    input: inputTokens
+    output: outputTokens
+    cache_read: cacheReadTokens
+    cache_write: cacheWriteTokens
+
+errors:
+  # Copilot CLI 1.0.117, isolated with no login, prints this exact line
+  # on 30 Nov 2026.
+  - reason: not_logged_in
+    pattern: '^No authentication information found\.$'

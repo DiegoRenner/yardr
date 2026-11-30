@@ -58,8 +58,9 @@ const agyStopped = "> yardr: your bead is still in new: write your note and hand
 // (the Muse builder above). An agent herdr calls working, judged from its
 // hooks or its screen, whose pane ends in an error of its harness and has
 // stood still for stopStill, is idle. One whose pane still moves, and one
-// with no error at its pane's end, are working as herdr says.
-func TestStatusOfAHarnessThatStoppedWhileHerdrSaysWorking(t *testing.T) {
+// with no error at its pane's end, are working as herdr says. Copilot's
+// working footer does the inverse: herdr says idle while the pane shows work.
+func TestStatusUsesHerdrAndHarnessPane(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	dir := t.TempDir()
@@ -165,4 +166,12 @@ esac`)}
 	if len(h.stops) != 0 {
 		t.Fatalf("remembered of the pane: %v, want nothing", h.stops)
 	}
+
+	// Copilot draws a working footer while herdr says idle.
+	const copilot = `{"result":{"agent":{"agent":"copilot","agent_status":"idle"}}}`
+	handle = map[string]any{"agent": "copilot-new", "pane": "w1:p5", "kind": "copilot"}
+	show("◎ Working · 4.3 KiB ctrl+c interrupt\n", copilot)
+	status("working", "Copilot's working footer")
+	show("  Copilot Fusion → MAI Code 2 Flash\n", copilot)
+	status("idle", "Copilot's footer without the working mark")
 }

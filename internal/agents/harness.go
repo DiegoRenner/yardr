@@ -27,6 +27,7 @@ var modelLists = map[string]func(ctx context.Context) ([]string, error){
 	"agy":      agyModels,
 	"claude":   claudeModels,
 	"codex":    codexModels,
+	"copilot":  copilotModels,
 	"grok":     grokModels,
 	"kimi":     kimiModels,
 	"kiro":     kiroModels,

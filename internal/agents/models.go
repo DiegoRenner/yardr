@@ -22,6 +22,12 @@ func run(ctx context.Context, name string, args ...string) (string, error) {
 	return string(out), err
 }
 
+// Copilot routes through its own fusion model and also accepts auto. It
+// names no model list command in 1.0.117, so yardr offers those routing ids.
+func copilotModels(context.Context) ([]string, error) {
+	return []string{"auto", "fusion"}, nil
+}
+
 // agy lists its models one id-and-name tab row per line, after a status
 // line, as 1.5.14 prints them (read live, 21 Nov 2026).
 func agyModels(ctx context.Context) ([]string, error) {

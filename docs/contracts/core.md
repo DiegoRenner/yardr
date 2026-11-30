@@ -334,7 +334,7 @@ is where a session runs and which one a call came from.
 
 | group | names |
 |---|---|
-| harness kinds | `agy`, `claude`, `codex`, `grok`, `kimi`, `kiro`, `muse`, `opencode`, `pi` |
+| harness kinds | `agy`, `claude`, `codex`, `copilot`, `grok`, `kimi`, `kiro`, `muse`, `opencode`, `pi` |
 | providers | `github`, `google`, `linear`, `pushover`, `telegram` |
 | herdr's command words | `tab`, `workspace` |
 | yardr's commands outside the core | `bdp`, `footplate`, `mcp`, `otel`, `pprof` |

@@ -45,12 +45,44 @@ func (h *Herdr) Status(ctx context.Context, handle map[string]any) (string, erro
 		if h.stopped(ctx, handle, info.Agent.Kind, info.Agent.Status == "working") {
 			return "idle", nil
 		}
+		if info.Agent.Status == "idle" && h.working(ctx, handle, info.Agent.Kind) {
+			return "working", nil
+		}
 		return info.Agent.Status, nil
 	case errors.As(err, &herr) && herr.Code == "agent_not_found":
 		return "", nil
 	default:
 		return "", err // herdr unreachable: unknown, not dead
 	}
+}
+
+// working reports whether herdr says idle but the kind's working mark is
+// still the last line of the pane, so its active turn is reflected to yardr.
+func (h *Herdr) working(ctx context.Context, handle map[string]any, kind string) bool {
+	pane, _ := handle["pane"].(string)
+	if pane == "" {
+		return false
+	}
+	if k, _ := handle["kind"].(string); k != "" {
+		kind = k
+	}
+	hn, _ := agents.Lookup(kind)
+	if hn.Marks.Working == "" {
+		return false
+	}
+	tail, err := h.Tail(ctx, handle, stopLines)
+	if err != nil {
+		return false
+	}
+	lines := strings.Split(tail, "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		line := strings.TrimLeft(lines[i], " \t\r")
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		return strings.HasPrefix(line, hn.Marks.Working)
+	}
+	return false
 }
 
 // paneStop is the end of a pane that shows an error of its harness, and

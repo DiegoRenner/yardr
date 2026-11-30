@@ -125,6 +125,7 @@ type Harness struct {
 type Marks struct {
 	Input          string   `yaml:"input" json:"input,omitempty"`
 	Message        string   `yaml:"message" json:"message,omitempty"`
+	Working        string   `yaml:"working" json:"working,omitempty"`
 	Edge           string   `yaml:"edge" json:"edge,omitempty"`
 	Placeholder    string   `yaml:"placeholder" json:"placeholder,omitempty"`
 	PlaceholderSGR []string `yaml:"placeholder_sgr" json:"placeholder_sgr,omitempty"`

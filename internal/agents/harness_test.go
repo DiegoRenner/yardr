@@ -55,7 +55,7 @@ func TestHarnessFiles(t *testing.T) {
 			t.Errorf("%s names a model environment %+v, want none", h.Kind, h.Flags.ModelEnv)
 		}
 	}
-	if want := []string{"claude", "codex", "grok", "kimi", "opencode", "pi", "agy", "kiro", "muse"}; !slices.Equal(kinds, want) {
+	if want := []string{"claude", "codex", "grok", "kimi", "opencode", "pi", "agy", "copilot", "kiro", "muse"}; !slices.Equal(kinds, want) {
 		t.Errorf("kinds with a file: %v, want %v", kinds, want)
 	}
 	// How each kind takes an effort, as its file says it: Claude Code and Muse
@@ -76,7 +76,7 @@ func TestHarnessFiles(t *testing.T) {
 			t.Errorf("%s: effort %q, want %q", h.Kind, got, wantEffort[h.Kind])
 		}
 	}
-	wantProvider := map[string]string{"agy": "Google", "claude": "Anthropic", "codex": "OpenAI", "grok": "xAI", "kimi": "Moonshot", "kiro": "AWS", "muse": "Meta"}
+	wantProvider := map[string]string{"agy": "Google", "claude": "Anthropic", "codex": "OpenAI", "copilot": "GitHub", "grok": "xAI", "kimi": "Moonshot", "kiro": "AWS", "muse": "Meta"}
 	for _, h := range Harnesses {
 		if h.Provider != wantProvider[h.Kind] {
 			t.Errorf("%s: provider %q, want %q", h.Kind, h.Provider, wantProvider[h.Kind])
@@ -90,8 +90,8 @@ func TestHarnessFiles(t *testing.T) {
 	// Who each kind's program says it is, where its output was run and can be
 	// cited (version_contains); the others take any program that answers.
 	// Each is what the real program printed, the line it was read from.
-	wantContains := map[string]string{"claude": "Claude Code", "codex": "codex-cli"}
-	printed := map[string]string{"claude": "2.1.310 (Claude Code)", "codex": "codex-cli 0.160.1"}
+	wantContains := map[string]string{"claude": "Claude Code", "codex": "codex-cli", "copilot": "GitHub Copilot CLI"}
+	printed := map[string]string{"claude": "2.1.310 (Claude Code)", "codex": "codex-cli 0.160.1", "copilot": "GitHub Copilot CLI 1.0.117."}
 	for _, h := range Harnesses {
 		if got := VersionContains(h.Kind); got != wantContains[h.Kind] {
 			t.Errorf("%s: version_contains %q, want %q", h.Kind, got, wantContains[h.Kind])
@@ -873,21 +873,26 @@ func TestModelIn(t *testing.T) {
 
 // A line of a session file holds its worktree towards the worktree match,
 // when it is of the workspace type and names one, and its own time,
-// whatever its type. The lines are trimmed from a real Muse file (1.4.12):
+// whatever its type. The Muse lines are trimmed from a real file (1.4.12):
 // its first is a retained_frame wrapper with no time of its own, its
-// second the metadata that names the worktree. Only muse declares a
-// workspace; a kind without one reads nothing.
+// second the metadata that names the worktree. Copilot uses session.start
+// in events.jsonl to name its worktree and start time.
 func TestWorkspaceIn(t *testing.T) {
 	claude, _ := Lookup("claude")
 	codex, _ := Lookup("codex")
+	copilot, _ := Lookup("copilot")
 	muse, _ := Lookup("muse")
 	if muse.Model.Workspace == nil {
 		t.Fatal("muse declares no workspace")
 	}
+	if copilot.Model.Workspace == nil {
+		t.Fatal("Copilot declares no workspace")
+	}
 	if claude.Model.Workspace != nil || codex.Model.Workspace != nil {
-		t.Fatal("only muse matches its sessions by worktree")
+		t.Fatal("Claude or Codex unexpectedly matches its sessions by worktree")
 	}
 	at := time.Date(2026, 10, 21, 18, 46, 17, 253217000, time.UTC)
+	copilotAt := time.Date(2026, 11, 30, 10, 24, 49, 0, time.UTC)
 	any := &store.ModelSource{Workspace: &store.WorkspaceSource{Field: "ws", At: "at"}}
 	for _, c := range []struct {
 		src       *store.ModelSource
@@ -898,6 +903,7 @@ func TestWorkspaceIn(t *testing.T) {
 	}{
 		{muse.Model, `{"sequence":3,"recorded_at":1792608377253217,"payload_type":"runtime.session.metadata","payload":{"record":{"workspace_root":"/work/w"}}}`, "/work/w", at, true},
 		{muse.Model, `{"sequence":3,"recorded_at":1792608377253217,"payload_type":"runtime.session.metadata","payload":{"record":{"workspace_root":"/elsewhere"}}}`, "/elsewhere", at, true},
+		{copilot.Model, `{"type":"session.start","data":{"context":{"cwd":"/work/copilot"},"startTime":"2026-11-30T10:24:49Z"}}`, "/work/copilot", copilotAt, true},
 		{muse.Model, `{"sequence":3,"payload_type":"runtime.session.metadata","payload":{"record":{"workspace_root":"/work/w"}}}`, "/work/w", time.Time{}, true},
 		{muse.Model, `{"sequence":62,"recorded_at":1792608377253217,"payload":{"event":{"kind":"goal_usage_attribution"}}}`, "", at, true},
 		{muse.Model, `{"payload_type":"run.model.configured","payload":{"record":{"model_id":"muse-spark-1.3"}}}`, "", time.Time{}, false},
@@ -1113,6 +1119,17 @@ func TestContextSource(t *testing.T) {
 				h.Context.Usage != "payload.info.last_token_usage" || !slices.Equal(h.Context.Tokens, []string{"input_tokens"}) ||
 				h.Context.Window != 0 || h.Context.WindowField != "payload.info.model_context_window" {
 				t.Fatalf("Codex's context source = %+v", h.Context)
+			}
+			continue
+		}
+		if h.Kind == "copilot" {
+			if h.Context == nil || h.Context.Type != "session.usage_record" ||
+				h.Context.Usage != "data.usage" || !slices.Equal(h.Context.Tokens, []string{"inputTokens", "cacheReadTokens", "cacheWriteTokens"}) {
+				t.Fatalf("Copilot's context source = %+v", h.Context)
+			}
+			if h.Session == nil || h.Session.Home != ".copilot" ||
+				h.Session.Glob != "session-state/{session}/events.jsonl" {
+				t.Fatalf("Copilot's session locator = %+v", h.Session)
 			}
 			continue
 		}
@@ -1404,7 +1421,7 @@ func tally(src store.UsageSource, lines ...string) (store.Usage, bool) {
 // Codex and Muse, whose input holds it. No other kind names a source yet.
 func TestUsageSources(t *testing.T) {
 	for _, h := range Harnesses {
-		if want := map[string]int{"claude": 2, "codex": 1, "muse": 1}[h.Kind]; len(h.Usage) != want {
+		if want := map[string]int{"claude": 2, "codex": 1, "copilot": 2, "muse": 1}[h.Kind]; len(h.Usage) != want {
 			t.Errorf("%s names %d usage sources, want %d", h.Kind, len(h.Usage), want)
 		}
 	}
@@ -1450,6 +1467,23 @@ func TestUsageSources(t *testing.T) {
 		if l, ok := lines.UsageIn([]byte(line)); ok {
 			t.Errorf("the message lines read %s: %+v", line[:20], l)
 		}
+	}
+
+	copilot, _ := Lookup("copilot")
+	copilotRecord := `{"type":"session.usage_record","data":{"usage":{"inputTokens":28947,"outputTokens":55,"cacheReadTokens":0,"cacheWriteTokens":28937,"reasoningTokens":40,"model":"claude-haiku-4.5"}}}`
+	copilotShutdown := `{"type":"session.shutdown","data":{"accountingSnapshot":{"modelMetrics":{"claude-haiku-4.5":{"usage":{"inputTokens":28947,"outputTokens":55,"cacheReadTokens":0,"cacheWriteTokens":28937}}},"totalPremiumRequestCost":0.33}}}`
+	if got, ok := tally(copilot.Usage[0], copilotRecord, copilotShutdown); !ok ||
+		got != (store.Usage{Input: 28947, FreshInput: 28947, Output: 55, CacheRead: 0, CacheWrite: 28937}) {
+		t.Errorf("Copilot shutdown reads %+v, %v", got, ok)
+	}
+	if got, ok := tally(copilot.Usage[1], copilotRecord); !ok ||
+		got != (store.Usage{Input: 28947, FreshInput: 28947, Output: 55, CacheRead: 0, CacheWrite: 28937}) ||
+		!copilot.Usage[1].Partial {
+		t.Errorf("Copilot fallback reads %+v, %v, partial %v", got, ok, copilot.Usage[1].Partial)
+	}
+	if got, ok := copilot.Context.UsageIn([]byte(copilotRecord)); !ok ||
+		got != 28947+28937 {
+		t.Errorf("Copilot context reads %d, %v", got, ok)
 	}
 
 	// The context source reads the lines it always did: the last assistant
