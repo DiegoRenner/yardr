@@ -157,10 +157,13 @@ func TestPeerBeadSentAgainWithTheBranchMovedOn(t *testing.T) {
 		t.Fatalf("a's note of it = %+v", last)
 	}
 	// The words say it was not sent, not that it was at b and refused
-	// there, and its row is still of the stay it had, with b's handle.
+	// there. The prefix makes it so: the line of a stay that was at b
+	// starts "was at b". Nor do they say refused, which no handle or commit
+	// in the line can spell. Its row is still of the stay it had, with b's
+	// handle.
 	away := got.Away()
 	if line := away.Line(); !away.Unsent || !strings.HasPrefix(line, "not sent to b "+away.At.Local().Format("01-02 15:04")+": its branch "+branch) ||
-		strings.Contains(line, "was at") || strings.Contains(line, "refused") {
+		strings.Contains(line, "refused") {
 		t.Fatalf("a's line of a bead not sent = %q", line)
 	}
 	rows := got.PeerLinks()
