@@ -152,9 +152,10 @@ whose word or credential counts as a person's, or what runs inside it; its
 WEIGHTY lines say how, and every secret ask and every setup ask is one. The
 approvals above stand behind a gate for it: --approve, --secret, <n> --secret,
 <n> --account <source>, a bare <n> on a drift card, and a pick on a mapping
-ask that writes a user's identity. At a terminal the command prints the
-card's weight and asks for the ask's number typed back, before it reads a
-value, and goes on only when it is: friction against approving on reflex,
+ask that maps the sender to a user or a crew member of a linked yard. At a
+terminal the command prints the card's weight and asks for the ask's number
+typed back, before it reads a value, and goes on only when it is: friction
+against approving on reflex,
 and no authentication, since the terminal is the yard's own machine and its
 shell is the operator's. Without a terminal (standard input is not one) it
 declines, and says to approve the card in footplate, or in a
@@ -325,10 +326,10 @@ options go as mail to the asker instead (yardr mail <asker>@<peer>).`,
 				}
 			}
 			if ans.Option != 0 {
-				// A pick that writes a user's identity on a mapping card is
-				// a weighty approval: it takes its person's word that the
-				// weight was seen, which here is the gate. Any other pick
-				// asks for none.
+				// A mapping pick that writes the sender's identity as a user
+				// or a crew member of a linked yard is weighty: it takes its
+				// person's word that the weight was seen, which here is the
+				// gate. Any other pick asks for none.
 				weighed := false
 				if card, ok := askedCard(c.Context(), st, id, askSeq); ok && card.PickWrites(ans.Option) {
 					var err error

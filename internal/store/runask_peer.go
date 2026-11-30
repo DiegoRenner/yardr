@@ -288,6 +288,10 @@ func runPeerIntake(ctx context.Context, w *wtx, argv []string, actor string, by 
 // peerIdentityUse is how a refusal names the peer identity a run ask takes.
 const peerIdentityUse = "yardr peer identity <peer> <crew> --source <source> --id <id>"
 
+// peerIdentityRule is what a peer must not do by approving peer identity, or a
+// mapping card's crew pick.
+const peerIdentityRule = "say who its own crew is here"
+
 // parsePeerIdentity reads the words of peer identity <peer> <crew> with its
 // --source and --id, each once. Listing (no crew) and removing (--rm) are no
 // run ask: one needs no approval, and the other is typed.
@@ -434,7 +438,7 @@ func runPeerIdentity(ctx context.Context, w *wtx, argv []string, actor string, b
 		return "", err
 	}
 	ignored := slices.Contains(src.Ignored, id.ID)
-	if _, err := w.setPeerIdentity(ctx, name, id, actor, by); err != nil {
+	if _, _, err := w.setPeerIdentity(ctx, name, id, actor, by); err != nil {
 		return "", err
 	}
 	out := fmt.Sprintf("%s is %s in %s", id.Speaker(name), id.ID, id.Source)

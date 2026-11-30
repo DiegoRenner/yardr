@@ -130,14 +130,14 @@ type Ask struct {
 	DepotPush *AskDepotPush `json:"depot_push,omitempty"`
 	// Identity makes the ask a mapping ask: who an unmapped sender in
 	// a source hearing by identity is, asked of the operator when a
-	// delivery from them is held under unknown. Its options are
-	// the yard's users, each naming the identity its pick writes,
-	// then someone new, whom the pick's words name, let in once, and
-	// nobody, who is ignored, with YouDecide last; a pick writes in
-	// the answering write (addAnswer) and delivers or deletes what
-	// the card held. It is written by ClaimIdentity alone, from a
-	// held delivery, never by AddAsk, and stays in the yard as a
-	// run ask does.
+	// delivery from them is held under unknown. Its options are the yard's
+	// users, each naming the identity its pick writes, then the crew members
+	// of the linked yards (mapping_crew.go), then someone new, whom the
+	// pick's words name, let in once, and nobody, who is ignored, with
+	// YouDecide last; a pick writes in the answering write (addAnswer) and
+	// delivers or deletes what the card held. It is written by ClaimIdentity
+	// alone, from a held delivery, never by AddAsk, and stays in the yard as
+	// a run ask does.
 	Identity *AskIdentity `json:"identity,omitempty"`
 	// Weight is the card's weight (weight.go): the classes by which
 	// approving it widens what reaches outside the yard, whose word or

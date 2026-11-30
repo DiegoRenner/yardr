@@ -71,7 +71,7 @@ func (s *Store) SetPeerIdentity(ctx context.Context, name string, id PeerIdentit
 	}
 	var p *Peer
 	err := s.write(func(w *wtx) (err error) {
-		p, err = w.setPeerIdentity(ctx, name, id, actor, nil)
+		p, _, err = w.setPeerIdentity(ctx, name, id, actor, nil)
 		return err
 	})
 	if err != nil {
@@ -111,17 +111,19 @@ func (w *wtx) peerIdentityFor(name string, id PeerIdentity) (*Peer, error) {
 // approved run ask makes the change in the write that records its approval
 // (ApproveAsk): by is then the ask it was approved on, which the event
 // carries. It also ends the mapping cards that ask who the sender is
-// (retireMappingCards), so no card stays open for a sender who is mapped.
-func (w *wtx) setPeerIdentity(ctx context.Context, name string, id PeerIdentity, actor string, by *approvedOn) (*Peer, error) {
+// (retireMappingCards), so no card stays open for a sender who is mapped, and
+// answers, by card, the events delivering what they held made, as
+// setUserIdentity does.
+func (w *wtx) setPeerIdentity(ctx context.Context, name string, id PeerIdentity, actor string, by *approvedOn) (*Peer, map[string][]uint64, error) {
 	// Askable: it decides whose word a sender's is, so the card says which
 	// speaker the sender becomes and what stood, and an approval through the
 	// peer's own reach is refused (approveAsk).
 	if err := w.may(ctx, actor, ActMapPeerIdentity, Object{Kind: KindPeer, Name: name, Ask: Askable}); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	p, err := w.peerIdentityFor(name, id)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	before := clonePeer(p)
 	data := map[string]any{"peer": name, "crew": id.Crew, "source": id.Source, "id": id.ID}
@@ -136,26 +138,27 @@ func (w *wtx) setPeerIdentity(ctx context.Context, name string, id PeerIdentity,
 	}
 	slices.SortFunc(p.Identities, comparePeerIdentity)
 	if err := put(w.Tx, bPeers, name, p); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if by != nil {
 		data["approved"] = by
 	}
 	if err := w.event("", "peer_identity_set", actor, data); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	// The mapping tells beside its peer_identity_set: a hold that read
 	// the link's identities is stale in the same write (runask_stale.go).
 	if err := w.tellPeerStale(name, before, p, actor); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if _, err := w.clearIgnored(id.Source, id.ID, actor, by); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	if _, err := w.retireMappingCards(id.Source, func(sender string) bool { return id.IsIn(id.Source, sender) }, id.Speaker(name), actor); err != nil {
-		return nil, err
+	delivered, err := w.retireMappingCards(id.Source, func(sender string) bool { return id.IsIn(id.Source, sender) }, id.Speaker(name), actor)
+	if err != nil {
+		return nil, nil, err
 	}
-	return p, outboxOf(w.Tx, p)
+	return p, delivered, outboxOf(w.Tx, p)
 }
 
 // RemovePeerIdentity takes back who the crew member of the peer name's yard

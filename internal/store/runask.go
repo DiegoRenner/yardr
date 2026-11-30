@@ -282,7 +282,7 @@ var runList = []runCommand{{
 	card:        (*wtx).peerIdentityCard,
 	stale:       (*wtx).peerIdentityStale,
 	run:         runPeerIdentity,
-	link:        func(argv []string) ([]string, string) { return []string{argv[2]}, "say who its own crew is here" },
+	link:        func(argv []string) ([]string, string) { return []string{argv[2]}, peerIdentityRule },
 }, {
 	words:       []string{"peer", "rm"},
 	use:         "yardr peer rm <name>",
@@ -828,7 +828,7 @@ func (w *wtx) approveAsk(ctx context.Context, id string, seq uint64, actor strin
 	if c.link != nil {
 		peers, rule := c.link(argv)
 		if reach := reachOf(ctx); reach != "" && slices.Contains(peers, reach) {
-			return nil, fmt.Errorf("ask %d: this approval arrived through the reach of %s (a name of %s taken as %s), and a peer must not %s. Approve it from this yard, in a terminal here or in footplate paired with this yard directly. Nothing ran, and the ask stays open", seq, reach, reach, actor, rule)
+			return nil, reachRefusal(seq, reach, actor, rule)
 		}
 	}
 	var card AskRun

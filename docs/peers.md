@@ -1125,6 +1125,20 @@ crew member reads it with the mark that mail from another yard carries:
 - A subscription can filter on it with `--where speaker=hal@north`.
 - The delivery's actor stays as the source gave it, the sender's id.
 
+**From a mapping card.** The card that asks who an unmapped sender is also
+offers each crew member the linked yards say they expose to this yard (the
+[roster](#the-roster-whom-a-peer-may-see-and-write-to) each last said, which
+`yardr peer show <peer>` lists), as `<crew>@<peer>`, after the users and before
+someone new. Picking one writes what `peer identity <peer>
+<crew> --source <source> --id <id>` writes, in the answering write, and what the
+card held is delivered as that speaker. It is as weighty a pick as a user's:
+the sender's word is then another yard's mail here. A pick that arrives through
+that peer's own reach is refused as an approval of the run ask is, and a pick
+of a crew member the link no longer exposes, or of a link that is gone, is
+stale: nothing is written and the card stays open. A crew member the peer does
+not expose to this yard is not on the card, and the command in a terminal still
+maps it.
+
 **One id, one speaker.** An id in a source names a user of this yard or a crew
 member of a linked yard, never both. `peer identity` refuses an id a user has
 in the source, by id or by key (a key matches in any case), and an id another

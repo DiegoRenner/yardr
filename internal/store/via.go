@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"time"
 )
@@ -74,6 +75,12 @@ type reachKey struct{}
 func reachOf(ctx context.Context) string {
 	peer, _ := ctx.Value(reachKey{}).(string)
 	return peer
+}
+
+// reachRefusal is what an approval of the ask seq is told when it came through
+// the reach of the peer it is about: rule is what that peer must not do.
+func reachRefusal(seq uint64, reach, actor, rule string) error {
+	return fmt.Errorf("ask %d: this approval arrived through the reach of %s (a name of %s taken as %s), and a peer must not %s. Approve it from this yard, in a terminal here or in footplate paired with this yard directly. Nothing ran, and the ask stays open", seq, reach, reach, actor, rule)
 }
 
 // writeVia is write for a call a device may make: what it writes as the

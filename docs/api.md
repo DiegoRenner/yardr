@@ -3025,13 +3025,13 @@ POST /call/UserAsks
         "since": "2026-10-08T09:30:00Z",
         "turn": 1,
         "state": "answered",
-        "option": 5,
+        "option": 6,
         "option_label": "Let in, once",
         "delivered": [202, 203],
         "weight": [
           {
             "class": "as-user",
-            "line": "lets calls or words count as a person's: a pick says which user U111 in talk is, and a delivery from them is then heard as that user's"
+            "line": "lets calls or words count as a person's: a pick says which user U111 in talk is, and a delivery from them is then heard as that user's; a pick of \u003ccrew\u003e@\u003cpeer\u003e makes their deliveries read as that yard's mail"
           }
         ]
       },
@@ -6246,6 +6246,10 @@ POST /call/Bead
             "consequence": "yardr user identity sam --source talk --id U111"
           },
           {
+            "label": "clerk@north",
+            "consequence": "yardr peer identity north clerk --source talk --id U111"
+          },
+          {
             "label": "Someone new",
             "consequence": "pick this and write the new user's name with your answer"
           },
@@ -6263,13 +6267,13 @@ POST /call/Bead
           }
         ],
         "state": "answered",
-        "option": 5,
+        "option": 6,
         "turn": 1,
         "delivered": [202, 203],
         "weight": [
           {
             "class": "as-user",
-            "line": "lets calls or words count as a person's: a pick says which user U111 in talk is, and a delivery from them is then heard as that user's"
+            "line": "lets calls or words count as a person's: a pick says which user U111 in talk is, and a delivery from them is then heard as that user's; a pick of \u003ccrew\u003e@\u003cpeer\u003e makes their deliveries read as that yard's mail"
           }
         ]
       }

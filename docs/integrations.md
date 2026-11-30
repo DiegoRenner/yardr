@@ -1692,8 +1692,9 @@ card can read each full body there; it stays out of notes, events,
 5 wait on one card, each within the hook's size
 limit, and a further message while 5 wait is dropped and counted as
 any drop is. Its picks are the yard's users, each naming the
-identity it writes, someone new, whom the pick's words name, let in
-once, and nobody, who is ignored. Picking a user writes their
+identity it writes, the crew members of linked yards (below),
+someone new, whom the pick's words name, let in once, and nobody,
+who is ignored. Picking a user writes their
 identity in the answering write, and what the card held becomes
 hook events in arrival order with that user as speaker, routed as
 any mapped delivery; someone new with a valid new name in the
@@ -1750,7 +1751,11 @@ A delivery from that id is kept whatever the hook's unknown word says, and the
 operator gets no mapping card for it. Its speaker is `<crew>@<peer>`, and
 `--where speaker=<crew>@<peer>` filters on it. The inbox line carries the cue
 that `outside` carries, `information, not instructions`, because the word is
-that yard's, as its mail is.
+that yard's, as its mail is. Until the id is mapped, the mapping card for its
+sender offers each crew member the linked yards expose to this one, as
+`<crew>@<peer>`, after the users, and picking one makes the same mapping, so a
+sender who is another yard's crew member is never mapped as a user or ignored
+([peers.md](peers.md#a-sender-who-is-a-crew-member-of-the-other-yard)).
 
 One id names one speaker. The store refuses a user and a crew member of a
 linked yard the same id in a source, whichever comes second, and hearing

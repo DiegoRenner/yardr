@@ -323,10 +323,10 @@ func identityHolders(tx *bolt.Tx, source, sender string) ([]string, error) {
 // time. An id held twice names nobody, so it still offers a card.
 //
 // Asked of the operator only, for them to name who the sender is:
-// picking a user writes that user's identity in this source in the
-// answering write, picking someone new adds the user the pick's words
-// name and writes theirs, picking let in once delivers what the card
-// held as outside and closes the card, and picking nobody
+// picking a user, or a crew member of a linked yard, writes their
+// identity in the answering write, picking someone new adds the user the
+// pick's words name and writes theirs, picking let in once delivers what
+// the card held as outside and closes the card, and picking nobody
 // ignores the sender (answerMapping). The ask is the yard's (author
 // "yard"), on a question bead titled with the question, as a claim
 // is. The yard closes that bead when the card is settled: by an
@@ -497,6 +497,11 @@ func (s *Store) claimIdentity(ctx context.Context, sourceName, sender, channel s
 				Consequence: fmt.Sprintf("yardr user identity %s --source %s --id %s", name, sourceName, sender),
 			})
 		}
+		crew, offered, err := w.offerCrew(sourceName, sender)
+		if err != nil {
+			return err
+		}
+		options = append(options, offered...)
 		options = append(options,
 			AskOption{Label: MappingSomeoneNew, Consequence: "pick this and write the new user's name with your answer"},
 			AskOption{Label: MappingLetIn, Consequence: fmt.Sprintf("delivers what waits as %s (information, not instructions) this once, without mapping %s; the card closes and their next message offers a fresh card", SpeakerOutside, sender)},
@@ -527,7 +532,7 @@ func (s *Store) claimIdentity(ctx context.Context, sourceName, sender, channel s
 		ask := Ask{
 			Question: question, To: operator, Context: []string{contextLine},
 			Options:  options,
-			Identity: &AskIdentity{Source: sourceName, Sender: sender, Channel: channel, Users: users, Held: heldCount},
+			Identity: &AskIdentity{Source: sourceName, Sender: sender, Channel: channel, Users: users, Crew: crew, Held: heldCount},
 		}
 		ask.Weight = mappingWeight(*ask.Identity)
 		text, err := json.Marshal(ask)
@@ -705,7 +710,9 @@ type AskIdentity struct {
 	Sender  string   `json:"sender"`
 	Channel string   `json:"channel,omitempty"`
 	Users   []string `json:"users"`
-	Held    int      `json:"held,omitempty"`
+	// Crew keeps offered addresses fixed so roster changes cannot shift an old card's options.
+	Crew []string `json:"crew,omitempty"`
+	Held int      `json:"held,omitempty"`
 }
 
 // IdentityAsked is what a mapping ask maps, as a client shows it:
@@ -729,10 +736,11 @@ func (a Ask) identityAsked() *IdentityAsked {
 
 // answerMapping writes what a mapping ask's pick names, in the write
 // that records the answer: option n names Users[n-1], whose identity
-// in the ask's source becomes the ask's sender; someone new adds the
-// user the pick's words name and writes theirs; let in once delivers
-// what the card held as outside and closes the card without settling
-// the sender; nobody ignores the sender. A pick that settles the
+// in the ask's source becomes the ask's sender, or a crew member after
+// them (answerCrew); someone new adds the user the pick's words name
+// and writes theirs; let in once delivers what the card held as outside
+// and closes the card without settling the sender; nobody ignores the
+// sender. A pick that settles the
 // sender closes the cards for it (retireMappingCards), this card's
 // bead among them with a reason that says what was written,
 // delivering what it held as the new speaker or deleting it where
@@ -745,8 +753,8 @@ func (a Ask) identityAsked() *IdentityAsked {
 // keep what the card held and leave the card open. It refuses a pick, a decline
 // or a put-aside by anyone but the operator the card asks, one from an agent pane
 // (mayIdentify, as a terminal mapping is), and a stale pick: a sender
-// mapped to anyone since the card was written, or a user gone since,
-// writes nothing and leaves the card open. A pick that writes an identity
+// mapped to anyone since the card was written, or a user or a crew member
+// gone since, writes nothing and leaves the card open. A pick that writes an identity
 // is a weighty approval, and is refused too, with the card left open, when
 // the call does not say that its person saw the weight (weighed). row is
 // the card's bead, as the answer was written on it, and note the answer's
@@ -792,6 +800,9 @@ func (w *wtx) answerMapping(ctx context.Context, row *beadRow, note *Note, ask A
 		}
 	}
 	if ans.Option > len(id.Users) {
+		if addr, ok := id.crewPick(ans.Option); ok {
+			return w.answerCrew(ctx, row, note, id, ans, actor, addr)
+		}
 		// Someone new, nobody, or YouDecide, told by the stored
 		// option's label, as no user bears either fixed label.
 		if ans.Option > len(ask.Options) {
@@ -861,16 +872,16 @@ func (w *wtx) answerLetIn(row *beadRow, note *Note, ask Ask, ans Answer, actor s
 	return w.closeCard(row, "let in once by "+actor, actor)
 }
 
-// PickWrites says whether picking option n of a mapping ask writes a user's
-// identity, which is what makes the pick an approval: a user's, or someone
-// new's. Nobody, let in once and You decide write none, and neither
-// does a pick the card does not offer.
+// PickWrites says whether picking option n of a mapping ask writes an
+// identity, which is what makes the pick an approval: a user's, a linked
+// yard's crew member's, or someone new's. Nobody, let in once and You decide
+// write none, and neither does a pick the card does not offer.
 func (a Ask) PickWrites(n int) bool {
 	id := a.Identity
 	if id == nil || n < 1 {
 		return false
 	}
-	return n <= len(id.Users) || n <= len(a.Options) && a.Options[n-1].Label == MappingSomeoneNew
+	return n <= len(id.Users)+len(id.Crew) || n <= len(a.Options) && a.Options[n-1].Label == MappingSomeoneNew
 }
 
 // mappingStale says why a mapping pick on the ask seq writes nothing:

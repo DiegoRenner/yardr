@@ -380,9 +380,14 @@ func secretWeight(cat Catalogue, sec AskSecret) []AskWeight {
 }
 
 // mappingWeight is a mapping ask's weight: its picks write a user's
-// identity, so the sender's messages then count as that user's.
+// identity, so the sender's messages then count as that user's, or where the
+// card offers a linked yard's crew members, as that yard's mail.
 func mappingWeight(id AskIdentity) []AskWeight {
-	return []AskWeight{weighs(WeightAsUser, fmt.Sprintf("a pick says which user %s in %s is, and a delivery from them is then heard as that user's", id.Sender, id.Source))}
+	line := fmt.Sprintf("a pick says which user %s in %s is, and a delivery from them is then heard as that user's", id.Sender, id.Source)
+	if len(id.Crew) > 0 {
+		line += "; a pick of <crew>@<peer> makes their deliveries read as that yard's mail"
+	}
+	return []AskWeight{weighs(WeightAsUser, line)}
 }
 
 // carriedWeight is the weight of the sources a card carries (source add,
