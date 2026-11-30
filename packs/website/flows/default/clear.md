@@ -14,8 +14,12 @@ bead by hand (`yardr bead done <id> --outcome <outcome>`, with a note):
   and the bead goes back to `new`. Where the flow limits the rounds back to
   `new` (`yardr flow show` writes a limit as `max 3 then decide`), a further
   round past the limit goes to `decide` instead, for a longer look.
-- `question`: landing it needs more than a yes or a note; the note has the
-  question, and the bead parks in `decide` for a longer look.
+- `question`: landing it needs more than a yes or a note. Where it has
+  answers to pick from, ask it first
+  (`yardr bead ask <id> - --move <stage> ...`): the ask has the question and
+  the options (one `--move` each), and the bead parks in `decide` for a
+  longer look. A question with no options to pick from, one that wants their
+  words, stays the note alone.
 
 ## Ask
 kind: choice

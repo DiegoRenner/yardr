@@ -14,4 +14,8 @@ Outcomes:
 - `failed`: the draft could not be released, or the sync bead could not be
   filed or advanced; the note says what stopped it and the id, where one
   was made. The bead goes to `decide`, to a human.
-- `question`: filing it needs a person's decision; to `decide`.
+- `question`: filing it needs a person's decision. Where it has answers to
+  pick from, ask it first (`yardr bead ask <id> - --move <stage> ...`): the
+  ask has the question and the options (one `--move` each), and the bead
+  goes to `decide`. A question with no options to pick from, one that wants
+  their words, stays the note alone.

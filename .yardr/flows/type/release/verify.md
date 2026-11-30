@@ -28,7 +28,10 @@ Outcomes:
 - `question`: the release itself is wrong (the archives do not match the
   checksums, `install.sh` is not the tag's own, a linux archive's
   attestation does not verify, a darwin binary is not signed and
-  notarized) or the check could not run at all. The note says which. The
-  bead goes to `decide`, to a human: a release whose archives are wrong is
-  remade by hand (the release and the tag deleted, the bead back to
-  `build`).
+  notarized) or the check could not run at all. The note says which. Where
+  it has answers to pick from, ask it too
+  (`yardr bead ask <id> - --move <stage> ...`): the ask has the question and
+  the options (one `--move` each). The bead goes to `decide`, to a human: a
+  release whose archives are wrong is remade by hand (the release and the
+  tag deleted, the bead back to `build`). A question with no options to pick
+  from, one that wants their words, stays the note alone.

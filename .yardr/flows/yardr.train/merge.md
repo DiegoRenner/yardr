@@ -31,5 +31,9 @@ Outcomes:
   `open`; the rework is a new child the yardmaster files, so make the note
   concrete enough to be a bead.
 - `question`: the resolution needs a real design choice, which a person must
-  make. The rebase is aborted, the note has the question and the options, and
-  the train goes to `decide`.
+  make. The rebase is aborted and the note has the question. Where it has
+  answers to pick from, ask it too
+  (`yardr bead ask <id> - --move <stage> ...`): the ask has the question and
+  the options (one `--move` each), and the train goes to `decide`. A
+  question with no options to pick from, one that wants their words, stays
+  the note alone.

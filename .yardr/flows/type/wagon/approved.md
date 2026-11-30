@@ -17,7 +17,11 @@ Outcomes:
   they ran, or the rebase conflicts (this flow has no `merge` stage). The
   note carries the end of the tests' output or the conflicting files, and the
   wagon goes back to `new`.
-- `question`: landing it needs a person's decision; to `decide`.
+- `question`: landing it needs a person's decision. Where it has answers to
+  pick from, ask it first (`yardr bead ask <id> - --move <stage> ...`): the
+  ask has the question and the options (one `--move` each), and the wagon
+  goes to `decide`. A question with no options to pick from, one that wants
+  their words, stays the note alone.
 
 The assembly holds the wagon instead, with a note, when no builder could fix
 what stopped it: the tests could not run at all, or a worktree is dirty.

@@ -11,8 +11,11 @@ Outcomes:
   train goes to `land`, which merges it.
 - `changes`: something in the pull request must be fixed. The note says
   what, concretely, and the train goes back to `open`.
-- `question`: it needs a decision; the note has the question and the
-  options, and the train goes to `decide`.
+- `question`: it needs a decision. Where it has answers to pick from, ask it
+  first (`yardr bead ask <id> - --move <stage> ...`): the ask has the
+  question and the options (one `--move` each), and the train goes to
+  `decide`. A question with no options to pick from, one that wants their
+  words, stays the note alone.
 - `merged`: only the hook reports this one, when the pull request is merged (a hand merge included); it is not an option below.
 
 Never merge the pull request by hand from here: `land` merges it.

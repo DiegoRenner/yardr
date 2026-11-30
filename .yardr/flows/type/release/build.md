@@ -35,4 +35,8 @@ Outcomes:
   darwin build or the draft stood in the way; the note says which, and a
   failed CI run names its URL. The bead goes to `decide`, to a human.
 - `question`: the bead itself is wrong, as a rule its title names no
-  version. Note what is wrong first; the bead goes to `decide`, to a human.
+  version. Note what is wrong first. Where it has answers to pick from, ask
+  it too (`yardr bead ask <id> - --move <stage> ...`): the ask has the
+  question and the options (one `--move` each), and the bead goes to
+  `decide`, to a human. A question with no options to pick from, one that
+  wants their words, stays the note alone.

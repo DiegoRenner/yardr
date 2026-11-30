@@ -15,8 +15,11 @@ Outcomes:
 - `changes`: something in the pull request must be fixed. Add the fix as a
   child of the train first, then report; the train goes back to `open` and
   waits for the child.
-- `question`: it needs a decision; the note has the question and the options,
-  and the train goes to `decide`.
+- `question`: it needs a decision. Where it has answers to pick from, ask it
+  first (`yardr bead ask <id> - --move <stage> ...`): the ask has the
+  question and the options (one `--move` each), and the train goes to
+  `decide`. A question with no options to pick from, one that wants their
+  words, stays the note alone.
 - `merged`: no person or session reports this one. It is what GitHub's event
   says when the pull request is merged, through the table on the yard's
   github hook (`yardr hook show gh`), and the train goes to `merged`. The
