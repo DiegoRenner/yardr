@@ -1261,10 +1261,10 @@ func (w *wtx) setupStale(seq uint64, was, now AskSetup) error {
 	// The build is provenance, as for a pack apply (packApplyStale).
 	if LabelWithoutBuild(was.Seen[labelKey], was.Seen[buildKey]) != LabelWithoutBuild(now.Seen[labelKey], now.Seen[buildKey]) ||
 		was.Seen[bytesKey] != now.Seen[bytesKey] {
-		return fmt.Errorf("%s, whose connector differs. %s", CardedUnder(seq, was.Seen[buildKey], now.Seen[buildKey]), nothingRan)
+		return fmt.Errorf("%s, whose connector differs. %s", CardedAt(seq, was.Seen[labelKey], now.Seen[labelKey], was.Seen[buildKey], now.Seen[buildKey]), nothingRan)
 	}
 	if was.Seen[presetsKey] != now.Seen[presetsKey] {
-		return fmt.Errorf("%s, whose presets differ. %s", CardedUnder(seq, was.Seen[buildKey], now.Seen[buildKey]), nothingRan)
+		return fmt.Errorf("%s, whose presets differ. %s", CardedAt(seq, was.Seen[labelKey], now.Seen[labelKey], was.Seen[buildKey], now.Seen[buildKey]), nothingRan)
 	}
 	for i := range was.Carried {
 		srcName := was.Carried[i].Name

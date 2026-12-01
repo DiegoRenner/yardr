@@ -12,6 +12,9 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
+
+	"yardr.dev/yardr/docs"
+	"yardr.dev/yardr/internal/chat"
 )
 
 // Every command with subcommands answers one it has not with an error on
@@ -171,5 +174,49 @@ func TestHelpNamesOnlyCommandsThatExist(t *testing.T) {
 	}
 	if group, word := stray([]string{"flow", "set", "named"}); group != nil {
 		t.Errorf("flow, set, named: stray gave %s and %q, want none", group.CommandPath(), word)
+	}
+}
+
+// The notice of a crew member at a login the yard leads sends the operator to
+// a command, and the command is one this binary has, with the flag it is
+// given: the chat cannot see the root command, so the words the notice puts
+// in parentheses are resolved here. The chat page quotes the notice word for
+// word, and the crew page names the same command where it says where the asks
+// stand.
+func TestYardLeadsLoginNoticeNamesACommandTheBinaryHas(t *testing.T) {
+	t.Parallel()
+	open, shut := strings.LastIndex(chat.YardLeadsLogin, "("), strings.LastIndex(chat.YardLeadsLogin, ")")
+	if open < 0 || shut < open {
+		t.Fatalf("the notice %q puts no command in parentheses", chat.YardLeadsLogin)
+	}
+	command := chat.YardLeadsLogin[open+1 : shut]
+	words, ok := strings.CutPrefix(command, "yardr ")
+	if !ok {
+		t.Fatalf("the notice names %q, which does not start with yardr", command)
+	}
+	cmd, rest, err := (&app{}).rootCmd().Find(strings.Fields(words))
+	if err != nil || cmd.Name() != "list" || cmd.Parent() == nil || cmd.Parent().Name() != "bead" {
+		t.Fatalf("the notice names %q, which the root command resolves to %v (%v), not to bead list", command, cmd.CommandPath(), err)
+	}
+	if err := cmd.ParseFlags(rest); err != nil {
+		t.Fatalf("the notice names %q, and bead list refuses its flags: %v", command, err)
+	}
+	if got := cmd.Flag("asked-by").Value.String(); got != "yard" || len(cmd.Flags().Args()) != 0 {
+		t.Errorf("the notice names %q: bead list read the asks of %q and the arguments %v, want those of yard and none", command, got, cmd.Flags().Args())
+	}
+
+	chatPage, ok := docs.Read("chat")
+	if !ok {
+		t.Fatal("no chat page")
+	}
+	if row := "`<name> is not logged in and cannot read mail: " + chat.YardLeadsLogin + "`"; !strings.Contains(chatPage, row) {
+		t.Errorf("the chat page's table lacks the row %s", row)
+	}
+	crewPage, ok := docs.Read("crew")
+	if !ok {
+		t.Fatal("no crew page")
+	}
+	if !strings.Contains(crewPage, "`"+command+"`") || strings.Contains(crewPage, "`yardr asks`") {
+		t.Errorf("the crew page does not name `%s` where the login's asks stand, or still names `yardr asks`", command)
 	}
 }

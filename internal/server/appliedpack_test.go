@@ -379,22 +379,33 @@ func TestSetupOfAnAppliedDirectoryIsHeldToItsCommit(t *testing.T) {
 		st, home, bead := appliedYard(t)
 		dir := dirPackRepo(t)
 		applyDir(t, st, home, dir)
+		was := dirGit(t, dir, "rev-parse", "HEAD")[:12]
 		unapproved, err := st.AddAsk(ctx, bead, setupAskOf("dirmail", to), "yardmaster")
 		if err != nil {
 			t.Fatal(err)
 		}
 		approved := askSetupApprove(t, st, bead, "dirmail", 1, values, to)
 		dirGit(t, dir, "commit", "-q", "--allow-empty", "-m", "later")
+		now := dirGit(t, dir, "rev-parse", "HEAD")[:12]
 		applyDir(t, st, home, dir)
 
 		_, err = st.ApproveSetup(ctx, bead, unapproved, 1, values, "", "mckean", true, "", "")
 		if err == nil || !strings.Contains(err.Error(), "whose connector differs") {
 			t.Fatalf("the approval = %v", err)
 		}
+		approval := err.Error()
 		drain(t, st, home, "boot-one")
 		rec := carryState(t, st, bead, approved)
 		if rec.State != store.CarryFailed || !strings.Contains(rec.Result, "whose connector differs") {
 			t.Fatalf("the record = %+v", rec)
+		}
+		// What moved is the directory's commit, and both refusals say so: the
+		// commit the card was asked at, the one the directory is at now and
+		// that it is asked again, not a build that stood where it was.
+		for _, c := range []struct{ at, words string }{{"the approval", approval}, {"the carrying out", rec.Result}} {
+			if !strings.Contains(c.words, was) || !strings.Contains(c.words, now) || strings.Contains(c.words, "carded under") || !strings.Contains(strings.ToLower(c.words), "again") {
+				t.Errorf("%s says %q, want the commits %s and %s and that it is asked again, not the builds", c.at, c.words, was, now)
+			}
 		}
 		if _, err := os.Stat(filepath.Join(home, "sources", "dirmail.env")); !os.IsNotExist(err) {
 			t.Fatalf("a refused carrying out wrote the account: %v", err)

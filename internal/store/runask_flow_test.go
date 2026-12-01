@@ -1,6 +1,7 @@
 package store
 
 import (
+	"fmt"
 	"reflect"
 	"slices"
 	"strings"
@@ -33,6 +34,7 @@ func TestRunAskFlowSetCarriesTheWholeFlow(t *testing.T) {
 	}
 	strongHas(t, r.Ask.Run.Does,
 		"changes the flow code whole",
+		"No depot or type points at it: a pointer (yardr depot flow) or a pin is what makes a bead follow it.",
 		"Its stages stand in the order in, work, done now; on approval they stand work, in, done.",
 		"No stage is added or removed: the order changes",
 		"The flow that stands, whole:", "in -> work", "work -> done",
@@ -135,6 +137,98 @@ func TestRunAskFlowSetRefusesToStrandABeadTwice(t *testing.T) {
 	}
 }
 
+// A flow set card says, every time, who follows the flow it changes: every
+// depot and type whose pointer leads to it, or that none does, and the open
+// beads pinned to it, so that an approver sees how far the change reaches
+// before approving it. A pointer set after the ask makes the approval read as
+// another card, and nothing runs.
+func TestRunAskFlowSetNamesWhoFollowsTheFlow(t *testing.T) {
+	t.Parallel()
+	y := listYard(t)
+	for _, depot := range []string{"web", "api"} {
+		if err := y.PutDepot(y.ctx, Depot{Name: depot}, "mckean"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, name := range []string{"code", "side"} {
+		f, err := ParseFlow("in -> work\nwork -> done\ndone terminal\n")
+		if err != nil {
+			t.Fatal(err)
+		}
+		f.Name = name
+		if _, err := y.PutFlow(y.ctx, *f, "mckean"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A depot's default and another depot's type lead to the flow; another
+	// depot's default leads to a flow beside it, and does not count.
+	for _, p := range []FlowPointer{{Depot: "web", Flow: "code"}, {Depot: "api", Type: "issue", Flow: "code"}, {Depot: "api", Flow: "side"}} {
+		if err := y.SetFlowPointer(y.ctx, p.Depot, p.Type, p.Flow, "mckean"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// One open bead is pinned to the flow; a closed one is not named, and
+	// nor is one pinned to the flow beside it.
+	pinned, err := y.CreateBead(y.ctx, NewBead{Title: "pinned", Depot: "web", Metadata: map[string]any{"flow": "code"}}, "mckean")
+	if err != nil {
+		t.Fatal(err)
+	}
+	done, err := y.CreateBead(y.ctx, NewBead{Title: "done", Depot: "web", Metadata: map[string]any{"flow": "code"}}, "mckean")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := y.CloseBead(y.ctx, done.ID, "done", Expect{}, "mckean"); err != nil {
+		t.Fatal(err)
+	}
+	beside, err := y.CreateBead(y.ctx, NewBead{Title: "beside", Depot: "web", Metadata: map[string]any{"flow": "side"}}, "mckean")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	seq := y.ask(t, flowSetAsk("code", "work -> done\nin -> work\ndone terminal\n"), "yardmaster")
+	does := y.asked(t, seq).Ask.Run.Does
+	strongHas(t, does,
+		"changes the flow code whole",
+		"It governs depot api type issue, depot web: each of them follows the change.",
+		"Open beads pinned to it: "+pinned.ID+" (in)",
+		"Its stages stand in the order")
+	strongLacks(t, does, done.ID, beside.ID, "No depot or type points at it")
+
+	// A pointer set since is another card.
+	if err := y.SetFlowPointer(y.ctx, "web", "decision", "code", "mckean"); err != nil {
+		t.Fatal(err)
+	}
+	y.refusedStale(t, seq, `the yard would say "It governs depot api type issue, depot web, depot web type decision: each of them follows the change."`)
+	if got, _ := y.GetFlow(y.ctx, "code"); !slices.Equal(got.Stages, []string{"in", "work", "done"}) {
+		t.Errorf("a refused approval changed the flow: %v", got.Stages)
+	}
+}
+
+// The beads a flow set card names as pinned to the flow are cut after ten,
+// the rest counted.
+func TestFlowReachWordsCutTheBeadsAfterTen(t *testing.T) {
+	t.Parallel()
+	var pins []string
+	for i := range 12 {
+		pins = append(pins, fmt.Sprintf("yardr-%04d (work)", i))
+	}
+	for _, c := range []struct {
+		pins []string
+		want string
+	}{
+		{pins[:10], "Open beads pinned to it: " + strings.Join(pins[:10], ", ")},
+		{pins, "Open beads pinned to it: " + strings.Join(pins[:10], ", ") + ", and 2 more"},
+	} {
+		words := flowReachWords([]FlowPointer{{Depot: "web"}}, c.pins)
+		if len(words) != 2 || words[0] != "It governs depot web: each of them follows the change." || words[1] != c.want {
+			t.Errorf("%d pinned beads: the card says %q, want %q second", len(c.pins), words, c.want)
+		}
+	}
+	if len(pins) != 12 || pins[10] != "yardr-0010 (work)" {
+		t.Errorf("the cut changed the caller's beads: %v", pins)
+	}
+}
+
 // A flow set card carries a flow copied from a line as it carries any store
 // flow, and says so: whose the flow is, and that pack apply writes only what
 // the yard lacks and leaves the yard's version as it is. The approval saves
@@ -175,6 +269,7 @@ func TestRunAskFlowSetCarriesAPackManagedFlow(t *testing.T) {
 		"changes the flow code whole",
 		"The flow was copied from the line starter into depot web: this sets the yard's version of it, and changes nothing of the line.",
 		"yardr pack apply writes only what the yard lacks: the yard's version stays, and the plan reports it as differs.",
+		"No depot or type points at it: a pointer (yardr depot flow) or a pin is what makes a bead follow it.",
 		"Its stages stand in the order in, work, done now; on approval they stand work, in, done.")
 	if !strings.Contains(r.Ask.Run.Back, "yardr flow set code with the flow that stands") {
 		t.Errorf("taken back by %q, want it to name flow set", r.Ask.Run.Back)

@@ -398,11 +398,20 @@ names its person and its slice.
   line on stdin is the title, the lines after it the body) and
   `yardr recall [words]`: lasting knowledge as beads. The title says the rule,
   since it is what a later session sees; memories retire automatically when
-  they expire. The yard's memory is the home for anything about the yard:
-  another harness, another crew member and the yard's views read only that,
-  never a harness's own memory. Crew and group sessions' harness memories
-  are switched off at launch, so the yard's is the only memory a session
-  has: kind claude runs with `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, kind
+  they expire. A memory that is spent or wrong is closed,
+  `yardr bead close <mem> --reason "replaced by <mem>"` (or with why it no
+  longer holds): a closed memory leaves the prime's titles and `yardr recall`,
+  and `yardr bead show` still reads it. A memory is corrected in place with
+  `yardr bead update <mem> -b -`. A memory that should hold in every session,
+  not be looked up, belongs in the crew member's role: propose the changed
+  role by a card, `yardr bead ask <name>-journal -` with `Q:`, `C:` and
+  `R: crew set <name> prompt=<file>` lines on stdin (the file, under the
+  yard's home, holds the whole role as it will be), and close the memory once
+  the card is carried out. The yard's memory is the home for anything about
+  the yard: another harness, another crew member and the yard's views read
+  only that, never a harness's own memory. Crew and group sessions' harness
+  memories are switched off at launch, so the yard's is the only memory a
+  session has: kind claude runs with `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, kind
   codex with `--disable memories`. To turn the harness's own back on for a
   crew member, set the variable to `0` in its `env_file` (claude) or add
   `--enable memories` to its `args` (codex). For a group, use the same
@@ -693,7 +702,8 @@ yard with no terminal (a hosted one) nobody can log the harness in by
 hand. So when the yard has an operator (`yardr settings set operator
 <name>`), the daemon leads the login itself, through asks of the
 operator on the crew member's journal. They stand among the operator's
-decisions in footplate, the web view and `yardr asks`:
+decisions in footplate, the web view and `yardr bead list --asked-by yard`
+(answered with `yardr bead answer`):
 
 1. **How to log in**: one option per way of each harness installed on
    the yard's machine whose file has a login a program leads (`yardr

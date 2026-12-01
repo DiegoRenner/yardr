@@ -1504,6 +1504,52 @@ func TestSetupStaleBuild(t *testing.T) {
 	}
 }
 
+// A setup refused stale names what moved: the directory at both its commits
+// where a pack applied from one moved to another commit, and the builds where
+// only a build moved under a label that holds one. A card that kept no build
+// is an older yardr's, in either form of label.
+func TestSetupStaleNamesWhatMoved(t *testing.T) {
+	t.Parallel()
+	const was, now = "/yard/setupmail at 0123456789ab", "/yard/setupmail at ba9876543210"
+	for _, c := range []struct {
+		name               string
+		wasLabel, wasBuild string
+		nowLabel, nowBuild string
+		bytes              bool   // the pack's bytes moved too
+		want, wantNot      string // what the refusal says, and what it does not
+	}{
+		{name: "a directory at another commit", wasLabel: was, wasBuild: "test1", nowLabel: now, nowBuild: "test1",
+			want: "was carded from " + was + " and the connector is now read from " + now + ", whose connector differs. Nothing ran.", wantNot: "carded under"},
+		{name: "a directory at another commit under another build", wasLabel: was, wasBuild: "test1", nowLabel: now, nowBuild: "test2",
+			want: "was carded from " + was + " and the connector is now read from " + now + ", whose connector differs", wantNot: "carded under"},
+		{name: "a directory at the commit it was carded at, its bytes moved", wasLabel: was, wasBuild: "test1", nowLabel: was, nowBuild: "test2", bytes: true,
+			want: "was carded under yardr test1 and this yard now runs yardr test2, whose connector differs", wantNot: "carded from"},
+		{name: "a directory that is embedded now", wasLabel: was, wasBuild: "test1", nowLabel: "embedded in yardr test2", nowBuild: "test2",
+			want: "was carded from " + was + " and the connector is now read from embedded in yardr test2, whose connector differs", wantNot: "carded under"},
+		{name: "an embedded card that kept no build", wasLabel: "embedded in yardr test1", nowLabel: "embedded in yardr test2", nowBuild: "test2",
+			want: "was carded under an older yardr and this yard now runs yardr test2, whose connector differs", wantNot: "carded from"},
+		{name: "a directory card that kept no build", wasLabel: was, nowLabel: now, nowBuild: "test2",
+			want: "was carded under an older yardr and this yard now runs yardr test2, whose connector differs", wantNot: "carded from"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			y, _ := runYard(t)
+			f := setupMailPack()
+			f.label, f.build = c.wasLabel, c.wasBuild
+			y.setSetupPack(f)
+			seq := y.ask(t, setupAsk(), "yardmaster")
+			f.label, f.build = c.nowLabel, c.nowBuild
+			if c.bytes {
+				f.sources[0].text += "# a comment line\n"
+			}
+			_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "")
+			if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("ask %d %s", seq, c.want)) || strings.Contains(err.Error(), c.wantNot) {
+				t.Errorf("the approval = %v, want a refusal saying ask %d %s, and not %q", err, seq, c.want, c.wantNot)
+			}
+		})
+	}
+}
+
 // An approval is refused stale when the pack's bytes moved.
 func TestSetupStaleBytes(t *testing.T) {
 	t.Parallel()

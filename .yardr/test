@@ -2110,7 +2110,7 @@ sleepbudget() {
 # a ceiling that only falls cannot follow what a generator reads.
 filesizes='
 internal/cli/beads.go 1040 the bead show, list and history commands and their printing
-internal/cli/crew.go 1950 the crew, inbox, mail and memory commands
+internal/cli/crew.go 1868 the crew, inbox, mail and memory commands
 internal/cli/doctor.go 1184 the doctor examinations and its report
 internal/cli/init.go 1597 yard init, onboarding and settings
 internal/cli/ops.go 1693 the server, daemon, depot, group, route and session commands
@@ -2138,7 +2138,7 @@ internal/store/peers.go 1517 peer records and their allowances
 internal/store/peersend.go 1261 sending beads to peers and settling them
 internal/store/policy.go 1164 the permission gates and their rules
 internal/store/routing.go 2858 groups, routes and their config merges
-internal/store/runask_list.go 1221 ask cards, labels and preset reading
+internal/store/runask_list.go 1187 ask cards, labels and preset reading
 internal/store/runask_setup.go 1500 the setup ask, its card, and the carrying record
 internal/store/sourcecalls.go 1236 source grants and callables
 internal/store/subscriptions.go 1145 identities, subscriptions and where-clauses

@@ -26,40 +26,6 @@ import (
 // than the one that stands.
 const nothingRan = "Nothing ran. Decline it; it is asked again if it is still wanted."
 
-// CardedUnder is the head of a stale-build refusal: the build the ask was
-// carded under and the one the yard runs now. A card written before cards
-// kept the build names none: it was carded under an older yardr, and its
-// refusal says to decline it and ask again, so old cards drain.
-func CardedUnder(seq uint64, wasBuild, nowBuild string) string {
-	return fmt.Sprintf("ask %d was carded under %s and this yard now runs %s", seq, buildWords(wasBuild), buildWords(nowBuild))
-}
-
-// buildWords names a build in a stale-build refusal: "yardr <build>", or
-// "an older yardr" where the card kept none. The build is carried
-// structurally, never trimmed out of the label that holds it beside its
-// provenance.
-func buildWords(build string) string {
-	if build == "" {
-		return "an older yardr"
-	}
-	return "yardr " + build
-}
-
-// LabelWithoutBuild is a pack's label with its build left out: "embedded in
-// yardr", whichever build embeds it. An approval is held to the pack's bytes
-// and to who embeds them; the build is provenance, which the card keeps in
-// Seen and the head of a refusal names (CardedUnder), and a build that moved
-// under the same bytes changes nothing the approval runs. A card that kept
-// no build has none to leave out, so its label stands whole and differs from
-// every label that is stripped: it was carded by an older yardr, and it
-// drains.
-func LabelWithoutBuild(label, build string) string {
-	if build == "" {
-		return label
-	}
-	return strings.TrimSpace(strings.TrimSuffix(label, build))
-}
-
 // seen is what a run ask keeps of a thing its command names: a SHA-256 over
 // the parts of it the command's effect rests on, whole. The yard does not
 // judge which change of them matters: any makes the ask stale.

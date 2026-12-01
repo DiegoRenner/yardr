@@ -19,6 +19,7 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -199,9 +200,11 @@ func flowsEqual(a, b Flow) bool {
 // the one proposed whole, and what takes the change back. A flow that
 // stands in no store yet says so, and so does a flow a pack manages,
 // with what pack apply then does with the yard's version and the door
-// to the pack's. Those words are the card's, so a flow that becomes a
-// pack's (or stops being) after the ask reads as another card at
-// approval (staleCard), and nothing runs.
+// to the pack's. It says too, every time, every depot and type that
+// points at the flow and the open beads pinned to it (flowReach). Those
+// words are the card's, so a flow that becomes a pack's (or stops being)
+// or gains or loses a pointer or a pinned bead after the ask reads as
+// another card at approval (staleCard), and nothing runs.
 func (w *wtx) flowSetCard(run AskRun, asking bool) (AskRun, error) {
 	spec, err := w.flowSetProposal(run)
 	if err != nil {
@@ -238,11 +241,17 @@ func (w *wtx) flowSetCard(run AskRun, asking bool) (AskRun, error) {
 	if spec.have == nil {
 		back = "yardr flow rm " + want.Name + " in a terminal: no flow stood under the name"
 	}
+	var after []string
 	if pack, depot, err := w.flowPackManaged(want.Name); err != nil {
 		return AskRun{}, err
 	} else if pack != "" {
-		does = slices.Insert(does, 1, flowPackWords(pack, depot)...)
+		after = flowPackWords(pack, depot)
 	}
+	pointers, pinned, err := w.flowReach(want.Name)
+	if err != nil {
+		return AskRun{}, err
+	}
+	does = slices.Insert(does, 1, append(after, flowReachWords(pointers, pinned)...)...)
 	return AskRun{
 		Argv:   run.Argv,
 		Does:   does,
@@ -267,6 +276,59 @@ func flowPackWords(pack, depot string) []string {
 		fmt.Sprintf("The flow was copied from the line %s into %s: this sets the yard's version of it, and changes nothing of the line.", pack, into),
 		"yardr pack apply writes only what the yard lacks: the yard's version stays, and the plan reports it as differs.",
 	}
+}
+
+// flowReachBeads is the most beads pinned to a flow that its card names.
+const flowReachBeads = 10
+
+// flowReach is who follows the stored flow name: the pointers that lead to it,
+// by depot and type, and the open beads pinned to it, each as "<id> (<stage>)".
+// It reads the buckets flowCardStrays reads, but names what it finds whatever
+// its stage: the card says what a change reaches before it says what it strands.
+func (w *wtx) flowReach(name string) (pointers []FlowPointer, pinned []string, err error) {
+	if err = each(w.Tx, bFlowPtrs, "", func(_ []byte, p *FlowPointer) error {
+		if p.Flow == name {
+			pointers = append(pointers, *p)
+		}
+		return nil
+	}); err != nil {
+		return nil, nil, err
+	}
+	slices.SortFunc(pointers, func(a, b FlowPointer) int {
+		return cmp.Or(strings.Compare(a.Depot, b.Depot), strings.Compare(a.Type, b.Type))
+	})
+	err = each(w.Tx, bBeads, "", func(_ []byte, r *beadRow) error {
+		if r.Status != "closed" && !NotWork[r.Type] && PinnedFlow(&r.Bead) == name {
+			pinned = append(pinned, fmt.Sprintf("%s (%s)", r.ID, r.Stage))
+		}
+		return nil
+	})
+	slices.Sort(pinned)
+	return pointers, pinned, err
+}
+
+// flowReachWords are the card's lines for who follows the flow, which stand
+// after its first line and a pack's words, whatever the change: every depot
+// and type that points at it (or that none does, and what makes a bead follow
+// it then) and the open beads pinned to it. A flow is the store's, so a
+// change made for one depot reaches the others, and the approver reads how
+// far before approving.
+func flowReachWords(pointers []FlowPointer, pinned []string) []string {
+	words := []string{"No depot or type points at it: a pointer (yardr depot flow) or a pin is what makes a bead follow it."}
+	if len(pointers) > 0 {
+		names := make([]string, len(pointers))
+		for i, p := range pointers {
+			names[i] = p.String()
+		}
+		words[0] = "It governs " + strings.Join(names, ", ") + ": each of them follows the change."
+	}
+	if len(pinned) > flowReachBeads {
+		pinned = append(pinned[:flowReachBeads:flowReachBeads], fmt.Sprintf("and %d more", len(pinned)-flowReachBeads))
+	}
+	if len(pinned) > 0 {
+		words = append(words, "Open beads pinned to it: "+strings.Join(pinned, ", "))
+	}
+	return words
 }
 
 // flowDiffLines are the card's lines for what a flow change adds,

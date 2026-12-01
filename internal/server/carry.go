@@ -449,12 +449,13 @@ func (c *carrier) carryPackApply(ctx context.Context, rec *store.Carry, run *sto
 	}
 	// The pack's side, held whole: who embeds it and the bytes as carded.
 	// The build is no part of it, as at the approval (LabelWithoutBuild):
-	// the bytes are held to the card, and the refusal names the builds.
+	// the bytes are held to the card, and the refusal names the builds, or
+	// the directory's two commits where the pack is read from one (CardedAt).
 	cardedBuild := run.Seen["pack "+name+" build"]
 	if reading.Name != run.Pack.Name || reading.Kind != run.Pack.Kind ||
 		store.LabelWithoutBuild(reading.Label, reading.Build) != store.LabelWithoutBuild(run.Pack.Label, cardedBuild) ||
 		!sameSources(reading.Sources, run.Carried) {
-		return nil, nil, staleWords(fmt.Sprintf("%s, whose %s differs", store.CardedUnder(rec.Ask, cardedBuild, reading.Build), pack.Noun(run.Pack.Kind, false)), terminal)
+		return nil, nil, staleWords(fmt.Sprintf("%s, whose %s differs", store.CardedAt(rec.Ask, run.Pack.Label, reading.Label, cardedBuild, reading.Build), pack.Noun(run.Pack.Kind, false)), terminal)
 	}
 	if reading.Depot != depot {
 		return nil, nil, staleWords(fmt.Sprintf("line %s would now be re-applied to depot %s, not %s", name, reading.Depot, depot), terminal)

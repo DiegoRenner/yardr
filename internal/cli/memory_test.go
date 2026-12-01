@@ -7,11 +7,13 @@ import (
 	"strings"
 	"testing"
 
+	"yardr.dev/yardr/docs"
 	"yardr.dev/yardr/internal/store"
 )
 
 // The prime tells a crew member how to use the yard's memory and
-// journal: what goes where, when to read, and whose memory is home.
+// journal: what goes where, when to read, whose memory is home, and how a
+// memory ends besides expiry. The crew page says the same of the ending.
 func TestPrimeTeachesMemoryAndJournal(t *testing.T) {
 	t.Parallel()
 	st := userYard(t)
@@ -27,6 +29,9 @@ func TestPrimeTeachesMemoryAndJournal(t *testing.T) {
 		`yardr recall <words>`,
 		"yardr bead show <mem-id> reads one memory",
 		"This session has no memory of its own",
+		`Close a memory that is spent or wrong: yardr bead close <mem> --reason "replaced by <mem>".`,
+		"yardmaster-journal - with Q:, C: and R: crew set yardmaster prompt=<file> lines on stdin",
+		"close the memory once the card is carried out",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("prime has no %q:\n%s", want, out)
@@ -34,6 +39,23 @@ func TestPrimeTeachesMemoryAndJournal(t *testing.T) {
 	}
 	if strings.Contains(out, "lasting knowledge") {
 		t.Errorf("the old remember line is still there:\n%s", out)
+	}
+	page, ok := docs.Read("crew")
+	if !ok {
+		t.Fatal("no crew page")
+	}
+	// The page is read as words, so that the wrapping of its lines is no part
+	// of what is held.
+	page = strings.Join(strings.Fields(page), " ")
+	for _, want := range []string{
+		`yardr bead close <mem> --reason "replaced by <mem>"`,
+		"`yardr bead update <mem> -b -`",
+		"`R: crew set <name> prompt=<file>` lines on stdin",
+		"close the memory once the card is carried out",
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the crew page has no %q", want)
+		}
 	}
 }
 

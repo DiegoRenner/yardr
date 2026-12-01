@@ -36,7 +36,10 @@ yardr flow show yardr                         # a depot: every flow governing it
 ```
 
 Changing a named flow with `flow set` changes it for every depot and type
-pointing at it, and every bead pinning it, at once. `flow rm` names what still uses the flow (`depot
+pointing at it, and every bead pinning it, at once. The card of a `flow set`
+ask says so each time: it names every depot and type that points at the flow
+(or that none does) and the open beads pinned to it, so that whoever approves
+it sees how far the change reaches. `flow rm` names what still uses the flow (`depot
 yardr`, `depot yardr type decision`, `bead yardr-x` for an open bead pinning it)
 and removes nothing until they point elsewhere.
 

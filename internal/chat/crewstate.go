@@ -67,7 +67,7 @@ func loginExe(r store.CrewMember) (kind, exe string) {
 // YardLeadsLogin is what is said of a crew member at its login screen
 // whose login the yard leads (LoginLed): the operator answers it at asks,
 // with no terminal.
-const YardLeadsLogin = "the yard leads its login, and waits for the operator at its asks (yardr asks)"
+const YardLeadsLogin = "the yard leads its login, and waits for the operator at its asks (yardr bead list --asked-by yard)"
 
 // PaneKey is the key that goes to the selected crew member's pane, as the
 // view names it in a sentence.

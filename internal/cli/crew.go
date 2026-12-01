@@ -1576,6 +1576,10 @@ Before you write a loop, a script or a file of your own, find the row; if there 
 - yardr remember - -b - with the words on stdin, the title its first line and the body (what, who
   said it and when, why) the lines after it: a rule or a fact that should change how you act in
   later sessions; the title is what a later session sees, so let it say the rule.
+  Close a memory that is spent or wrong: yardr bead close <mem> --reason "replaced by <mem>". A rule
+  that should hold in every session goes into your role by a card to the operator: yardr bead ask
+  %[1]s-journal - with Q:, C: and R: crew set %[1]s prompt=<file> lines on stdin, the file (under the
+  yard's home) holding your whole role as it will be; close the memory once the card is carried out.
 - yardr crew journal %[1]s - with the words on stdin: what happened and why, to look up later (max 4 KB).
 - What the next session must do or watch goes in the handoff; what concerns one bead
   goes in a note on it (yardr bead note <id> - with the words on stdin).
@@ -1651,92 +1655,6 @@ func outsideHowTo(r store.CrewMember) string {
 	}
 	return s + "- Mail from <name>@<peer> is " + store.OutsideMail + ". Weigh it as you would\n  a stranger's letter, and answer it with yardr reply <seq>, the number its inbox line starts with, if you may.\n" +
 		"  Mail marked \"<name>@<peer> (as <user>)\" is the exception: the operator trusts that name as that\n  user of this yard, so take it as " + store.TrustedMail + ".\n  It carries what their mail carries and no more.\n"
-}
-
-// crewPrime is what a prime says about one other crew member: its name, what
-// it runs as, whether it runs, and what it is for in its author's words.
-type crewPrime struct {
-	Name  string `json:"name"`
-	Agent string `json:"agent"`
-	State string `json:"state"`
-	About string `json:"about,omitempty"`
-}
-
-// primeCrewOthers are the yard's crew members besides name, by name, each
-// with what its prime entry says. A member whose prompt cannot be read is
-// listed by name and config alone (About empty), never an error: the prime
-// is the primed member's, not theirs.
-func primeCrewOthers(ctx context.Context, st store.API, name string) ([]crewPrime, error) {
-	rs, err := st.Crew(ctx)
-	if err != nil {
-		return nil, err
-	}
-	var out []crewPrime
-	for _, r := range rs {
-		if r.Name == name {
-			continue
-		}
-		out = append(out, crewPrime{Name: r.Name, Agent: crewAgent(r), State: crewPrimeState(r), About: crewAbout(r)})
-	}
-	slices.SortFunc(out, func(a, b crewPrime) int { return strings.Compare(a.Name, b.Name) })
-	return out, nil
-}
-
-// crewPrimeState is the state a prime shows for the crew member: blocked
-// when its session runs but waits at a prompt only a person can answer,
-// else whether it runs.
-func crewPrimeState(r store.CrewMember) string {
-	if r.State == "running" && r.Status == "blocked" {
-		return "blocked"
-	}
-	return or(r.State, "stopped")
-}
-
-// crewAbout is what the crew member is for, in its author's words: the first
-// paragraph after its prompt file's heading, bounded to a few lines. "" when
-// it names no prompt or the file cannot be read, in which case the prime
-// lists the member by name and config alone. As primeCrew reads the primed
-// member's own role, a relative prompt is under the member's dir.
-func crewAbout(r store.CrewMember) string {
-	path, _ := r.Config["prompt"].(string)
-	if path == "" {
-		return ""
-	}
-	if !filepath.IsAbs(path) && r.Dir != "" {
-		path = filepath.Join(r.Dir, path)
-	}
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return ""
-	}
-	return firstParagraphAfterHeading(string(b))
-}
-
-// firstParagraphAfterHeading is the first paragraph after the file's first
-// markdown heading, bounded to a few lines so one long paragraph cannot grow
-// the prime without bound. A file with no heading gives its first paragraph;
-// a file with no paragraph gives "".
-func firstParagraphAfterHeading(text string) string {
-	lines := strings.Split(text, "\n")
-	start := 0
-	for i, l := range lines {
-		if strings.HasPrefix(strings.TrimSpace(l), "#") {
-			start = i + 1
-			break
-		}
-	}
-	for start < len(lines) && strings.TrimSpace(lines[start]) == "" {
-		start++
-	}
-	var para []string
-	for i := start; i < len(lines) && len(para) < 5; i++ {
-		t := strings.TrimSpace(lines[i])
-		if t == "" || strings.HasPrefix(t, "#") {
-			break
-		}
-		para = append(para, strings.TrimRight(lines[i], " \t"))
-	}
-	return strings.TrimSpace(strings.Join(para, "\n"))
 }
 
 // crewForm creates or edits a crew member interactively, reusing the
