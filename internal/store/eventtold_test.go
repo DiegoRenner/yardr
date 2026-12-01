@@ -255,6 +255,18 @@ func TestEventFor(t *testing.T) {
 			store.Event{Kind: "move_refused", Actor: "yard", Data: map[string]any{"session": "s1", "reason": "not_allowed",
 				"command": "yardr bead done yd-1 --outcome shipped", "error": "flow has no outcome shipped"}},
 			map[string]any{"session": "s1", "reason": "not_allowed"}},
+		// The words of a limits command that failed begin with the command that
+		// was run, so a member is told which provider and login the read was
+		// of, its plan and windows, and not why it failed.
+		{"a failed limits read whole for an operator", "ada", true,
+			store.Event{Kind: "limits_read", Actor: "yard", Data: map[string]any{"source": "quokka", "provider": "anthropic", "login": "ambient",
+				"plan": "", "windows": []any{}, "unknown": "source quokka: limits command quokka-limits anthropic --json: exit status 1"}},
+			map[string]any{"source": "quokka", "provider": "anthropic", "login": "ambient",
+				"plan": "", "windows": []any{}, "unknown": "source quokka: limits command quokka-limits anthropic --json: exit status 1"}},
+		{"a failed limits read held to its row for a member", "sam", false,
+			store.Event{Kind: "limits_read", Actor: "yard", Data: map[string]any{"source": "quokka", "provider": "anthropic", "login": "ambient",
+				"plan": "", "windows": []any{}, "unknown": "source quokka: limits command quokka-limits anthropic --json: exit status 1"}},
+			map[string]any{"source": "quokka", "provider": "anthropic", "login": "ambient", "plan": "", "windows": []any{}}},
 		{"a kind with no row tells nobody its data but the keys every kind tells", "sam", false,
 			store.Event{Kind: "a_kind_added_later", Actor: "yard",
 				Data: map[string]any{"via": "phone", "notified": map[string]any{"ada": "all"}, "dir": "/home/jo"}},

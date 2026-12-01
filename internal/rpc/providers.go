@@ -1,5 +1,11 @@
 package rpc
 
+import (
+	"time"
+
+	"yardr.dev/yardr/internal/limits"
+)
+
 // ProvidersBoard lists the harness kinds and where this yard uses them.
 type ProvidersBoard struct {
 	Kinds []ProviderKind `json:"kinds"`
@@ -21,4 +27,53 @@ type ProviderKind struct {
 type ProviderUse struct {
 	Name  string `json:"name"`
 	Model string `json:"model"`
+}
+
+// ProviderStatusBoard is what the store holds of the yard's providers: the
+// usage windows the daemon last told of each, which source answers for each
+// harness kind, the groups that are paused and the kinds whose sign-in was
+// lost. Every list is an array, empty where there is nothing to say.
+type ProviderStatusBoard struct {
+	Limits    []ProviderLimits     `json:"limits"`
+	Kinds     []ProviderKindSource `json:"kinds"`
+	Paused    []PausedGroup        `json:"paused"`
+	SignedOut []SignedOutKind      `json:"signed_out"`
+}
+
+// ProviderLimits is the latest answer the daemon told of one provider read
+// under one login: its plan and windows, or why it gave none.
+type ProviderLimits struct {
+	Source   string          `json:"source"`
+	Provider string          `json:"provider"`
+	Login    string          `json:"login"`
+	At       time.Time       `json:"at"`
+	Plan     string          `json:"plan"`
+	Windows  []limits.Window `json:"windows"`
+	Unknown  string          `json:"unknown"`
+}
+
+// ProviderKindSource is the source and provider that say the limits of a
+// harness kind, or, with neither, why none does.
+type ProviderKindSource struct {
+	Kind     string `json:"kind"`
+	Source   string `json:"source"`
+	Provider string `json:"provider"`
+	Unknown  string `json:"unknown"`
+}
+
+// PausedGroup is a group that starts agents and may start none (its limit
+// is 0), with the harness kind its agents are.
+type PausedGroup struct {
+	Group string `json:"group"`
+	Kind  string `json:"kind"`
+}
+
+// SignedOutKind is a harness kind whose sign-in was lost: when its harness
+// last stopped at its login screen, and which crew member or group's
+// session it was.
+type SignedOutKind struct {
+	Kind  string    `json:"kind"`
+	At    time.Time `json:"at"`
+	Crew  string    `json:"crew"`
+	Group string    `json:"group"`
 }

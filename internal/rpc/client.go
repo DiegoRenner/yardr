@@ -320,6 +320,13 @@ func (c *Client) Providers(ctx context.Context) (*ProvidersBoard, error) {
 	return callV[*ProvidersBoard](c, ctx, "Providers")
 }
 
+// ProviderStatus is what the store holds of the providers: the limits the
+// daemon last told of each, the groups that are paused and the kinds whose
+// sign-in was lost.
+func (c *Client) ProviderStatus(ctx context.Context) (*ProviderStatusBoard, error) {
+	return callV[*ProviderStatusBoard](c, ctx, "ProviderStatus")
+}
+
 func (c *Client) Conversation(ctx context.Context, a, b string, after uint64, limit int, before uint64) ([]store.Letter, bool, error) {
 	var out []store.Letter
 	p := part{list: &out}

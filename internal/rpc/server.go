@@ -185,6 +185,12 @@ func newAPI(st *store.Store, writeTimeout time.Duration) *api {
 		func(ctx context.Context) (*ProvidersBoard, error) {
 			return providersBoard(ctx, st)
 		})}
+	// What the daemon last told of the providers' limits, read from the store
+	// alone: no agent and no limits command, unlike Providers.
+	methods["ProviderStatus"] = method{"ProviderStatus", reflect.ValueOf(
+		func(ctx context.Context) (*ProviderStatusBoard, error) {
+			return providerStatus(ctx, st)
+		})}
 	a := &api{st: st, methods: methods, writeTimeout: writeTimeout}
 	// The meter logs through the store's logger, which both servers set
 	// for the store they serve; where the store has none it counts and

@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -118,6 +119,155 @@ func TestProvidersListsGroupsCrewAndModels(t *testing.T) {
 		}
 	}
 	t.Fatalf("codex JSON row absent: %s", data)
+}
+
+// ProviderStatus is read from the store alone, as the daemon told it: the
+// latest limits_read of each provider and login, which source answers for
+// each kind, the groups that start agents and may start none, and the kinds
+// whose latest not_logged_in error no login_led has answered since. It runs
+// no agent and no command, and no list of it is null.
+func TestProviderStatusReadsTheStoreAlone(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "yard.db"), agents.Catalogue())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close(context.Background())
+	ctx := context.Background()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	empty, err := providerStatus(ctx, st)
+	must(err)
+	raw, err := json.Marshal(empty)
+	must(err)
+	for _, list := range []string{"limits", "paused", "signed_out"} {
+		if !strings.Contains(string(raw), `"`+list+`":[]`) {
+			t.Errorf("a yard that has told nothing answers %s, want %s an empty array", raw, list)
+		}
+	}
+
+	// A source that answers for two kinds, as a limits file of the operator's
+	// does, and the kinds no source names.
+	_, err = st.PutSource(ctx, "quokka.yaml", "name: quokka\nlimits:\n  command: [quokka-limits, \"{provider}\", --json]\n  kinds: { claude: anthropic, kimi: moonshot }\n", "jo")
+	must(err)
+	told := func(provider, login, plan, unknown string, windows ...map[string]any) {
+		t.Helper()
+		if windows == nil {
+			windows = []map[string]any{}
+		}
+		must(st.LogDispatch(ctx, "", "limits_read", "yard", map[string]any{
+			"source": "quokka", "provider": provider, "login": login, "plan": plan, "windows": windows, "unknown": unknown}))
+	}
+	resets := "2026-12-01T17:00:00Z"
+	told("anthropic", "ambient", "Max", "", map[string]any{"label": "5h", "used_percent": 42, "resets_at": resets})
+	told("anthropic", "env:2f8a", "Pro", "", map[string]any{"label": "5h", "used_percent": 7})
+	told("anthropic", "ambient", "Max", "", map[string]any{"label": "5h", "used_percent": 46, "resets_at": resets},
+		map[string]any{"label": "weekly", "model": "Fable", "used": 38, "limit": 100})
+	told("moonshot", "ambient", "", "source quokka: limits command quokka-limits moonshot --json: exit status 1")
+
+	// A paused group is one of agents with a limit of 0: a group of a kind
+	// or a herdr group that names none, and no exec group.
+	must(st.SetSetting(ctx, store.DefaultKindSetting, "claude", "jo"))
+	for _, g := range []store.Group{
+		{Name: "builders", Runner: "herdr", Config: map[string]any{"kind": "claude"}, Limit: 2},
+		{Name: "night-builders", Runner: "herdr", Config: map[string]any{"kind": "codex"}, Limit: 2},
+		{Name: "plain-builders", Runner: "herdr", Limit: 2},
+		{Name: "land", Runner: "exec", Config: map[string]any{"cmd": "true"}, Limit: 2},
+	} {
+		must(st.PutGroup(ctx, g, "jo"))
+		if g.Name != "builders" {
+			// A limit of 0 put with a group is the runner's default; one
+			// named in an edit pauses it.
+			_, err := st.SetGroup(ctx, g.Name, store.GroupEdit{Limit: new(int)}, "jo")
+			must(err)
+		}
+	}
+
+	// A sign-in lost, and got back, by kind: codex was lost and led back in;
+	// kimi was led in and lost again; claude was lost, asked about, and met
+	// another error after; grok never met it.
+	harnessError := func(kind, reason, crew, group string) {
+		t.Helper()
+		data := map[string]any{"kind": kind, "reason": reason}
+		if crew != "" {
+			data["crew"] = crew
+		}
+		if group != "" {
+			data["group"] = group
+		}
+		must(st.LogDispatch(ctx, "", "session_harness_error", "yard", data))
+	}
+	led := func(kind, step string) {
+		t.Helper()
+		must(st.LogDispatch(ctx, "", "login_led", "yard", map[string]any{"kind": kind, "step": step, "crew": "coder"}))
+	}
+	harnessError("codex", store.ReasonNotLoggedIn, "coder", "")
+	led("codex", "logged_in")
+	led("kimi", "logged_in")
+	harnessError("kimi", store.ReasonNotLoggedIn, "", "night-builders")
+	harnessError("claude", store.ReasonNotLoggedIn, "yardmaster", "")
+	led("claude", "asked")
+	harnessError("claude", store.ReasonRateLimited, "", "builders")
+	harnessError("grok", store.ReasonRateLimited, "", "builders")
+
+	board, err := providerStatus(ctx, st)
+	must(err)
+
+	if len(board.Limits) != 3 {
+		t.Fatalf("limits = %+v, want one row for each provider and login", board.Limits)
+	}
+	ambient, other, failed := board.Limits[0], board.Limits[1], board.Limits[2]
+	if ambient.Source != "quokka" || ambient.Provider != "anthropic" || ambient.Login != "ambient" || ambient.Plan != "Max" ||
+		len(ambient.Windows) != 2 || *ambient.Windows[0].UsedPercent != 46 || ambient.Windows[1].Model != "Fable" || ambient.At.IsZero() {
+		t.Errorf("the ambient login's row is %+v, want the later of its two events, windows and all", ambient)
+	}
+	if other.Provider != "anthropic" || other.Login != "env:2f8a" || other.Plan != "Pro" || len(other.Windows) != 1 {
+		t.Errorf("the other login's row is %+v, want its own", other)
+	}
+	if failed.Provider != "moonshot" || failed.Windows == nil || len(failed.Windows) != 0 || failed.Plan != "" || !strings.Contains(failed.Unknown, "exit status 1") {
+		t.Errorf("the failed provider's row is %+v, want its words and no windows (an empty array)", failed)
+	}
+
+	if len(board.Kinds) != len(agents.Harnesses) {
+		t.Fatalf("kinds = %+v, want one for each of the %d harness kinds", board.Kinds, len(agents.Harnesses))
+	}
+	for i, row := range board.Kinds {
+		if row.Kind != agents.Harnesses[i].Kind {
+			t.Fatalf("kind %d is %s, want %s: the harnesses' order", i, row.Kind, agents.Harnesses[i].Kind)
+		}
+		switch row.Kind {
+		case "claude":
+			if row.Source != "quokka" || row.Provider != "anthropic" || row.Unknown != "" {
+				t.Errorf("claude's row is %+v, want the source and provider that answer for it", row)
+			}
+		case "kimi":
+			if row.Source != "quokka" || row.Provider != "moonshot" || row.Unknown != "" {
+				t.Errorf("kimi's row is %+v", row)
+			}
+		case "agy":
+			if row.Source != "" || row.Provider != "" || !strings.Contains(row.Unknown, "no source of this yard says the limits of agy") {
+				t.Errorf("agy's row is %+v, want no source and the words of there being none", row)
+			}
+		}
+	}
+
+	if want := []PausedGroup{{Group: "night-builders", Kind: "codex"}, {Group: "plain-builders", Kind: "claude"}}; !slices.Equal(board.Paused, want) {
+		t.Errorf("paused = %+v, want %+v: groups of agents at limit 0, by their kind or the yard's default", board.Paused, want)
+	}
+
+	if len(board.SignedOut) != 2 {
+		t.Fatalf("signed_out = %+v, want claude and kimi", board.SignedOut)
+	}
+	claude, kimi := board.SignedOut[0], board.SignedOut[1]
+	if claude.Kind != "claude" || claude.Crew != "yardmaster" || claude.Group != "" || claude.At.IsZero() {
+		t.Errorf("claude's sign-in row is %+v: asked about is not logged in, and a later error of another reason does not say it is", claude)
+	}
+	if kimi.Kind != "kimi" || kimi.Crew != "" || kimi.Group != "night-builders" {
+		t.Errorf("kimi's sign-in row is %+v: lost after it was led", kimi)
+	}
 }
 
 // Only the process that owns the store records webhook deliveries or logs

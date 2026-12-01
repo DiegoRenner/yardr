@@ -268,6 +268,7 @@ var OperatorCalls = map[string][]string{
 	"SessionScreen":        {"session"},
 	"Line":                 {"depot"},
 	"Providers":            {},
+	"ProviderStatus":       {},
 	"Prime":                {"crew"},
 	"Teammates":            {},
 	"UninviteTeammate":     {"user", "actor"},

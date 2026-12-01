@@ -1,0 +1,168 @@
+package rpc
+
+import (
+	"cmp"
+	"context"
+	"encoding/json"
+	"slices"
+
+	"yardr.dev/yardr/internal/agents"
+	"yardr.dev/yardr/internal/limits"
+	"yardr.dev/yardr/internal/store"
+)
+
+// providerStatusEvents is how many of the latest events of a kind
+// ProviderStatus reads for what it says of the log: the log keeps more, and
+// a provider or a kind that none of the latest events of its kind names is
+// not said.
+const providerStatusEvents = 500
+
+// providerStatus answers ProviderStatus from the store alone: the sources'
+// declarations, the groups and the events the daemon and its sessions
+// logged. It runs no agent and no limits command, so a client may ask as
+// often as it likes, where Providers runs the installed agents.
+func providerStatus(ctx context.Context, st *store.Store) (*ProviderStatusBoard, error) {
+	var board ProviderStatusBoard
+	var err error
+	if board.Limits, err = providerLimits(ctx, st); err != nil {
+		return nil, err
+	}
+	if board.Kinds, err = providerKinds(ctx, st); err != nil {
+		return nil, err
+	}
+	if board.Paused, err = providerPaused(ctx, st); err != nil {
+		return nil, err
+	}
+	if board.SignedOut, err = providerSignedOut(ctx, st); err != nil {
+		return nil, err
+	}
+	return &board, nil
+}
+
+// eventString is the string the event's data holds under key, "" for none.
+func eventString(e store.Event, key string) string {
+	s, _ := e.Data[key].(string)
+	return s
+}
+
+// providerLimits is the latest limits_read event for each provider and
+// login of a source, in that order.
+func providerLimits(ctx context.Context, st *store.Store) ([]ProviderLimits, error) {
+	events, err := st.EventsOfKind(ctx, "limits_read", providerStatusEvents)
+	if err != nil {
+		return nil, err
+	}
+	latest := map[[3]string]ProviderLimits{}
+	for _, e := range events { // oldest first: a later event of a key replaces the earlier
+		row := ProviderLimits{
+			Source: eventString(e, "source"), Provider: eventString(e, "provider"), Login: eventString(e, "login"),
+			At: e.At, Plan: eventString(e, "plan"), Windows: eventWindows(e.Data["windows"]), Unknown: eventString(e, "unknown"),
+		}
+		latest[[3]string{row.Source, row.Provider, row.Login}] = row
+	}
+	out := make([]ProviderLimits, 0, len(latest))
+	for _, row := range latest {
+		out = append(out, row)
+	}
+	slices.SortFunc(out, func(a, b ProviderLimits) int {
+		return cmp.Or(cmp.Compare(a.Source, b.Source), cmp.Compare(a.Provider, b.Provider), cmp.Compare(a.Login, b.Login))
+	})
+	return out, nil
+}
+
+// eventWindows is the windows an event carries, as the store gives them
+// back: JSON decoded to what a map holds. None, or what is no list of
+// windows, is no windows.
+func eventWindows(v any) []limits.Window {
+	var out []limits.Window
+	if b, err := json.Marshal(v); err != nil || json.Unmarshal(b, &out) != nil {
+		out = nil
+	}
+	if out == nil {
+		out = []limits.Window{}
+	}
+	return out
+}
+
+// providerKinds says, for each harness kind in display order, which source
+// and provider answer for it, as the daemon resolves a kind: from what the
+// sources declare, without asking any. The home an answerer runs its
+// command in is no part of that, and nothing is run, so none is given.
+func providerKinds(ctx context.Context, st *store.Store) ([]ProviderKindSource, error) {
+	as, err := limits.Answerers(ctx, st, "")
+	if err != nil {
+		return nil, err
+	}
+	out := make([]ProviderKindSource, 0, len(agents.Harnesses))
+	for _, h := range agents.Harnesses {
+		row := ProviderKindSource{Kind: h.Kind}
+		if a, name, ok := limits.Resolve(as, h.Kind, ""); ok {
+			row.Source, row.Provider = a.Source, name
+		} else {
+			row.Unknown = (&limits.NoSource{Kind: h.Kind}).Error()
+		}
+		out = append(out, row)
+	}
+	return out, nil
+}
+
+// providerPaused is each group that starts agents and has a limit of 0,
+// which claims no bead until it is raised, with the kind its agents are.
+func providerPaused(ctx context.Context, st *store.Store) ([]PausedGroup, error) {
+	settings, err := st.Settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	def := settings[store.DefaultKindSetting]
+	groups, err := st.Groups(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := []PausedGroup{}
+	for _, g := range groups {
+		if g.Limit != 0 || !g.StartsAgents(def) {
+			continue
+		}
+		kind := g.Kind(def)
+		if kind == "" {
+			kind = agents.DefaultKind
+		}
+		out = append(out, PausedGroup{Group: g.Name, Kind: kind})
+	}
+	return out, nil
+}
+
+// providerSignedOut is each kind whose latest session_harness_error of the
+// reason not_logged_in is later than its latest login_led that logged it in,
+// by kind. The order of events is their seq, which no two share, where their
+// times may.
+func providerSignedOut(ctx context.Context, st *store.Store) ([]SignedOutKind, error) {
+	errs, err := st.EventsOfKind(ctx, "session_harness_error", providerStatusEvents)
+	if err != nil {
+		return nil, err
+	}
+	leds, err := st.EventsOfKind(ctx, "login_led", providerStatusEvents)
+	if err != nil {
+		return nil, err
+	}
+	loggedIn := map[string]uint64{}
+	for _, e := range leds {
+		if kind := eventString(e, "kind"); kind != "" && eventString(e, "step") == "logged_in" {
+			loggedIn[kind] = e.Seq
+		}
+	}
+	lost := map[string]store.Event{}
+	for _, e := range errs {
+		if kind := eventString(e, "kind"); kind != "" && eventString(e, "reason") == store.ReasonNotLoggedIn {
+			lost[kind] = e
+		}
+	}
+	out := []SignedOutKind{}
+	for kind, e := range lost {
+		if e.Seq > loggedIn[kind] {
+			out = append(out, SignedOutKind{Kind: kind, At: e.At, Crew: eventString(e, "crew"), Group: eventString(e, "group")})
+		}
+	}
+	slices.SortFunc(out, func(a, b SignedOutKind) int { return cmp.Compare(a.Kind, b.Kind) })
+	return out, nil
+}

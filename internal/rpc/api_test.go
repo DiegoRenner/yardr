@@ -1253,6 +1253,48 @@ var apiOperatorCalls = []apiCall{
 		},
 	},
 	{
+		method: "ProviderStatus",
+		says: "Reads what the store holds of the yard's providers: the usage windows the daemon last told of each, which source answers for each harness kind, the groups that are paused and the harness kinds whose sign-in was lost. " +
+			"It answers from the store alone and runs no agent and no limits command, so a client may ask as often as it likes, where `Providers` runs the installed agents and takes up to 20 seconds. It changes nothing. " +
+			"It is the operator's to read: on the socket the operator's alone, and on the listener there for a device of the operator and for no other caller, to whom it is a method the yard does not have. " +
+			"The words of a limits command that failed, which `unknown` carries, name its program and end with what it printed on stderr, so the listener takes it only over https or from the yard's own machine, like the other calls of this list. " +
+			"Every list is an array, empty where there is nothing to say.",
+		requests: []string{`{}`},
+		fields: []field{
+			{"limits", "array", "the latest answer told of each provider under each login, by source, provider and login; none for a provider the daemon has told of no answer"},
+			{"limits[].source", "string", "the source of the yard that answered"},
+			{"limits[].provider", "string", "the provider as the source's file names it, which the `provider` of a `kinds` row is"},
+			{"limits[].login", "string", "whose login was read: `ambient` for the one the provider reads on the yard's machine, `env:` and a digest of a group's env file for that group's, which says nothing of what the file holds"},
+			{"limits[].at", "time", "when the daemon told this answer: when it last changed in one of the ways below, which is long ago for a provider that stays quiet, and not when it was last read"},
+			{"limits[].plan", "string", "the plan the provider names; empty where it names none, and for an answer that failed"},
+			{"limits[].windows", "array", "the provider's usage windows as it reported them; empty for an answer that failed"},
+			{"limits[].windows[].label", "string", "the provider's name for the window: `5h`, `weekly`"},
+			{"limits[].windows[].model", "string?", "the one model the window counts for, in the provider's words; absent for a window every model draws from"},
+			{"limits[].windows[].used_percent", "number?", "how far the window is used, as a percent; absent where the provider counts instead (`used` and `limit`)"},
+			{"limits[].windows[].target_percent", "number?", "the share of the window that has passed, where the provider says"},
+			{"limits[].windows[].resets_at", "time?", "when the window resets, where the provider says"},
+			{"limits[].windows[].used", "number?", "how much of the window is used, where the provider counts"},
+			{"limits[].windows[].limit", "number?", "how much the window allows, where the provider counts"},
+			{"limits[].unknown", "string", "why the provider gave no answer, in the words of its failure; empty for an answer"},
+			{"kinds", "array", "every harness kind, in display order"},
+			{"kinds[].kind", "string", "the harness kind"},
+			{"kinds[].source", "string", "the source of the yard that says the limits of the kind; empty where none does"},
+			{"kinds[].provider", "string", "the provider that source names for the kind, whose `limits` rows under the login `ambient` are the kind's; empty where no source says"},
+			{"kinds[].unknown", "string", "where no source says the limits of the kind, the words that say so; empty otherwise"},
+			{"paused", "array", "each group that starts agents and has a limit of 0, which claims no bead until its limit is raised and lets the sessions it has run on"},
+			{"paused[].group", "string", "the group"},
+			{"paused[].kind", "string", "the harness kind its agents are: the group's own, or the yard's default"},
+			{"signed_out", "array", "each harness kind whose sign-in was lost, by kind"},
+			{"signed_out[].kind", "string", "the harness kind"},
+			{"signed_out[].at", "time", "when its harness last stopped at its login screen"},
+			{"signed_out[].crew", "string", "the crew member whose session it was; empty for a bead's session"},
+			{"signed_out[].group", "string", "the group whose session it was; empty for a crew member's"},
+		},
+		after: "`limits` is what the daemon told, not what it reads now. The daemon asks a provider for its windows when a harness has stopped on a usage limit, at the reset it waited for and for a route that gates on them, and keeps each answer for a minute or five. It tells the store, as a `limits_read` event, only when what it read differs from what it last told: the first answer after it starts, the plan, which windows there are, a window used up or no longer, a window's reset, a window's used share moving into another step of five points (41% after 42% tells nothing, 46% does), and a failure beginning, ending or changing its words. A failed read has no plan and no windows, and its `unknown` says why. The latest 500 `limits_read` events are read, so a provider none of them names is not in `limits`.\n\n" +
+			"`kinds` says which source and provider answer for a kind by what the yard's sources declare, as the daemon resolves one, and asks nothing: the row of `limits` with that `source` and `provider` under the login `ambient` is the kind's answer. A group whose own `provider` setting or env file reads another login is not mapped here. A kind no source declares has no source and no provider, and `unknown` says so.\n\n" +
+			"`signed_out` reads the latest 500 `session_harness_error` and the latest 500 `login_led` events: a kind is listed while its latest `session_harness_error` of the reason `not_logged_in` is later than its latest `login_led` of the step `logged_in`. A login the operator makes by hand, outside the logins the yard leads, logs no `login_led`, so the kind stays listed until the yard leads one for it.",
+	},
+	{
 		method: "Line",
 		says:   "Reads one depot's line: every flow that governs the depot, the depot's own first and then one per type, with its stages in the flow's order, who serves each stage, its stage file and the prompts of its groups and of the crew, whole. A stage file carries the digest a save of it is held to and, where its `## Ask` section is broken, the warning of it; a store flow's also carries the text its latest save replaced, which the yard keeps in its `stage-history/` directory, so that one more save puts it back. A store flow that stands in front of a file of the depot's repository says where it differs from it (`differs_from_repo`, on the flow and on each stage whose file differs), compared as both stand now, so it does not say which side moved. It changes nothing. The representative route of a stage is the route a probe bead of the depot, of the flow's type (the default type where the flow has none) at the default priority with no labels reading as the operator's would take, answered whole; every other effective route of the stage stands behind it with its id, scope, filters and first group, so a stage whose labelled, urgent or another user's beads take a different rule shows that rule. A rule's scope is `this depot's own` where it names the depot and `yard-wide` where it names none: a yard-wide rule serves every depot with no own route of its match key. Each filter is named and shown as unset where it is unset: an empty `type` takes any type, empty `labels` no label, an empty `priority` any priority, and an empty `originator` the operator's beads alone. A prompt a card cannot carry says why, by the card's own rules, and one that cannot be read names the paths tried and fails nothing else; no env file path stands anywhere in the answer. It is the operator's to read: on the socket the operator's alone, and on the listener there for a device of the operator and for no other caller. A `cmd` and a prompt are the operator's to read alone, so the listener takes it only over https or from the yard's own machine, like the other calls of this list, and down the link from the edge from a paired device of the operator, as an approval ([edge.md](edge.md#footplate-through-the-link)). A depot the yard has not is `not-found`.",
 		args: []field{
@@ -2804,6 +2846,48 @@ func apiOwnWorkFixtures(t *testing.T, st *store.Store) {
 	must(err)
 }
 
+// apiProviderStatusFixtures is what ProviderStatus has to say in the yard of
+// the doc, told as the daemon and a session's harness tell it: a source that
+// answers for two kinds, an answer of one provider told twice and another
+// that failed, a group that may start nothing, and a kind whose sign-in was
+// lost beside one that was led back. It reads no machine: the source's
+// command is never run.
+func apiProviderStatusFixtures(t *testing.T, st *store.Store) {
+	t.Helper()
+	ctx := context.Background()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err := st.PutSource(ctx, "aiquokka.yaml", "name: aiquokka\nlimits:\n  command: [aiquokka-limits, \"{provider}\", --json]\n  kinds: { claude: anthropic, kimi: moonshot }\n", "jo")
+	must(err)
+	told := func(provider, plan, unknown string, windows ...map[string]any) {
+		t.Helper()
+		if windows == nil {
+			windows = []map[string]any{}
+		}
+		must(st.LogDispatch(ctx, "", "limits_read", "yard", map[string]any{
+			"source": "aiquokka", "provider": provider, "login": "ambient", "plan": plan, "windows": windows, "unknown": unknown}))
+	}
+	told("anthropic", "Max", "", map[string]any{"label": "5h", "used_percent": 41, "resets_at": "2026-10-08T12:00:00Z"})
+	told("anthropic", "Max", "",
+		map[string]any{"label": "5h", "used_percent": 46, "target_percent": 38, "resets_at": "2026-10-08T12:00:00Z"},
+		map[string]any{"label": "weekly", "model": "Fable", "used": 38, "limit": 100, "resets_at": "2026-10-12T00:00:00Z"})
+	told("moonshot", "", "source aiquokka: limits command aiquokka-limits moonshot --json: exit status 1; its stderr ended: not logged in")
+	must(st.PutGroup(ctx, store.Group{Name: "reviewers", Runner: "herdr", Config: map[string]any{"kind": "codex"}, Limit: 2}, "jo"))
+	_, err = st.SetGroup(ctx, "reviewers", store.GroupEdit{Limit: new(int)}, "jo")
+	must(err)
+	harness := func(kind, step string) {
+		t.Helper()
+		must(st.LogDispatch(ctx, "", "login_led", "yard", map[string]any{"kind": kind, "step": step, "crew": "signalman"}))
+	}
+	must(st.LogDispatch(ctx, "", "session_harness_error", "yard", map[string]any{"kind": "grok", "reason": store.ReasonNotLoggedIn, "crew": "signalman"}))
+	harness("grok", "logged_in")
+	must(st.LogDispatch(ctx, "", "session_harness_error", "yard", map[string]any{"kind": "codex", "reason": store.ReasonNotLoggedIn, "group": "reviewers"}))
+}
+
 func apiLineFixtures(t *testing.T, st *store.Store) {
 	t.Helper()
 	ctx := context.Background()
@@ -3167,6 +3251,9 @@ func runAPI(t *testing.T, network bool) *apiRun {
 			}
 			if c.method == "Prime" && i == 0 {
 				apiPrimeFixtures(t, st)
+			}
+			if c.method == "ProviderStatus" && i == 0 {
+				apiProviderStatusFixtures(t, st)
 			}
 			if c.method == "OwnBeads" && i == 0 {
 				apiBlockedByFixture(t, st)

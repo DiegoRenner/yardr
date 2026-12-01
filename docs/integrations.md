@@ -782,6 +782,22 @@ they have no answer, and `source check` fails for them.
   `yardr session list` reads until when. `yardr doctor` without `--try`
   says which source answers for which kinds and runs nothing
   ([doctor.md](doctor.md#optional)).
+- **What the daemon tells of what it read.** What a run of the daemon came
+  to is in its memory alone, which the server that answers a client cannot
+  read. So the daemon tells the yard's log, as a `limits_read` event, an
+  answer that differs from the one it last told for that provider and login:
+  the first since it started, the plan, which windows there are, a window
+  used up or no longer, a window's reset, a window's used share moving into
+  another step of five points, or a failure beginning, ending or changing
+  its words. That is no run of the command: the event is made of what a run
+  already asked. It names the `source`, the `provider` as the file's kinds
+  table gives it, the `login` (`ambient` for the machine's, `env:` and a
+  digest of the group's env file for a group's), the `plan` and the
+  `windows` as the command printed them, and `unknown`, the words of a
+  failure, which has no windows. What a source that answers for itself says,
+  the machine's among them, is not told. A person who is no operator is told
+  every key but `unknown`, whose words begin with the command that was run. `ProviderStatus`
+  ([api.md](api.md#providerstatus)) reads the latest answer of each.
 - **Refused when the file is added**: a `command` that is no list of
   strings, has no `{provider}` among its arguments where the file names
   kinds, or has it in the program; a `{provider}` where the file names no

@@ -306,7 +306,8 @@ func (d *Dispatcher) startDueLimitRefreshes(ctx context.Context) {
 // key, asked at the run's start as the synchronous ask kept it. A failure
 // keeps beside it the report before it (limitsAnswer.kept), so that a
 // window the provider said was used up is not forgotten because the next
-// ask failed.
+// ask failed. An answer that differs from what the store was last told of
+// the key is then told it, as a limits_read event (tellLimitsRead).
 func (d *Dispatcher) runLimitRefresh(ctx context.Context, w limitWant, startedAt time.Time) {
 	var r *limits.Report
 	var err error
@@ -320,9 +321,10 @@ func (d *Dispatcher) runLimitRefresh(ctx context.Context, w limitWant, startedAt
 	}
 	d.limitsMu.Lock()
 	d.initLimitsLocked()
-	ans := limitsAnswer{at: startedAt, report: r, err: err}
+	prev := d.limitsAsked[w.key]
+	ans := limitsAnswer{at: startedAt, report: r, err: err, told: prev.told}
 	if r == nil {
-		ans.kept = d.limitsAsked[w.key].known()
+		ans.kept = prev.known()
 	}
 	d.limitsAsked[w.key] = ans
 	if cur, ok := d.limitsWants[w.key]; ok {
@@ -344,6 +346,8 @@ func (d *Dispatcher) runLimitRefresh(ctx context.Context, w limitWant, startedAt
 	if notify != nil {
 		notify() // an answer landed: a deferred reset can be decided
 	}
+	// Last, since nothing here waits on the store's write.
+	d.tellLimitsRead(ctx, w, r, err)
 }
 
 // nextLimitsWait is how long until the next wanted key comes due or its

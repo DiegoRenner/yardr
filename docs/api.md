@@ -392,13 +392,13 @@ A crew member acknowledged its inbox through at least one non-mail delivery, suc
 
 ```json
 {
-  "seq": 308,
+  "seq": 317,
   "kind": "inbox_read",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 306
+    "through": 315
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -420,13 +420,13 @@ The yard typed an inbox line into a crew member's pane and advanced its notified
 
 ```json
 {
-  "seq": 307,
+  "seq": 316,
   "kind": "inbox_shown",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 306
+    "through": 315
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -1397,12 +1397,12 @@ address that is `http://` unless its host is loopback** (`127.0.0.1`, `::1`,
 reads (mode 0600) or in the system's key store, never in a settings file.
 
 A secret, an approval, the grant list, the teammates list, a removal
-filing, a session's screen, a depot's line, the yard's providers, the telemetry switch, a stage
+filing, a session's screen, a depot's line, the yard's providers and what the daemon last read of their limits, the telemetry switch, a stage
 file's save, a copy of a depot's flows, the messages a mapping card holds and
 a webhook delivery's body are what the yard holds
 to this itself, as far as it can see.
 [`GiveSecret`, `ApproveAsk`, `ApproveSetup`, `SourceGrants`, `Teammates`,
-`UninviteTeammate`, `SessionScreen`, `Line`, `Providers`, `TelemetryShow`, `TelemetrySet`,
+`UninviteTeammate`, `SessionScreen`, `Line`, `Providers`, `ProviderStatus`, `TelemetryShow`, `TelemetrySet`,
 `PutStageFile`, `CopyRepoFlows`, `IdentityHeldPayloads` and
 `HookPayload`](#for-the-operator-alone) are taken only from a request
 that reached the listener from the yard's own machine, where the proxy or
@@ -8780,6 +8780,167 @@ POST /call/Providers
 | `kinds[].crew[].model` | string | the configured model, empty for the harness's own default |
 | `kinds[].models` | array | models the installed agent offers, empty while not in use or unavailable |
 | `kinds[].models_unknown` | string | `not in use`, `no model lister`, or the lister's error; empty when models were listed |
+
+### `ProviderStatus`
+
+Reads what the store holds of the yard's providers: the usage windows the daemon last told of each, which source answers for each harness kind, the groups that are paused and the harness kinds whose sign-in was lost. It answers from the store alone and runs no agent and no limits command, so a client may ask as often as it likes, where `Providers` runs the installed agents and takes up to 20 seconds. It changes nothing. It is the operator's to read: on the socket the operator's alone, and on the listener there for a device of the operator and for no other caller, to whom it is a method the yard does not have. The words of a limits command that failed, which `unknown` carries, name its program and end with what it printed on stderr, so the listener takes it only over https or from the yard's own machine, like the other calls of this list. Every list is an array, empty where there is nothing to say.
+
+```
+POST /call/ProviderStatus
+{}
+
+{
+  "result": {
+    "limits": [
+      {
+        "source": "aiquokka",
+        "provider": "anthropic",
+        "login": "ambient",
+        "at": "2026-10-08T09:30:00Z",
+        "plan": "Max",
+        "windows": [
+          {
+            "label": "5h",
+            "target_percent": 38,
+            "used_percent": 46,
+            "resets_at": "2026-10-08T09:30:00Z"
+          },
+          {
+            "label": "weekly",
+            "model": "Fable",
+            "resets_at": "2026-10-08T09:30:00Z",
+            "used": 38,
+            "limit": 100
+          }
+        ],
+        "unknown": ""
+      },
+      {
+        "source": "aiquokka",
+        "provider": "moonshot",
+        "login": "ambient",
+        "at": "2026-10-08T09:30:00Z",
+        "plan": "",
+        "windows": [],
+        "unknown": "source aiquokka: limits command aiquokka-limits moonshot --json: exit status 1; its stderr ended: not logged in"
+      }
+    ],
+    "kinds": [
+      {
+        "kind": "claude",
+        "source": "aiquokka",
+        "provider": "anthropic",
+        "unknown": ""
+      },
+      {
+        "kind": "codex",
+        "source": "",
+        "provider": "",
+        "unknown": "no source of this yard says the limits of codex (a source with a limits key whose kinds list it: yardr source --help)"
+      },
+      {
+        "kind": "grok",
+        "source": "",
+        "provider": "",
+        "unknown": "no source of this yard says the limits of grok (a source with a limits key whose kinds list it: yardr source --help)"
+      },
+      {
+        "kind": "kimi",
+        "source": "aiquokka",
+        "provider": "moonshot",
+        "unknown": ""
+      },
+      {
+        "kind": "opencode",
+        "source": "",
+        "provider": "",
+        "unknown": "no source of this yard says the limits of opencode (a source with a limits key whose kinds list it: yardr source --help)"
+      },
+      {
+        "kind": "pi",
+        "source": "",
+        "provider": "",
+        "unknown": "no source of this yard says the limits of pi (a source with a limits key whose kinds list it: yardr source --help)"
+      },
+      {
+        "kind": "agy",
+        "source": "",
+        "provider": "",
+        "unknown": "no source of this yard says the limits of agy (a source with a limits key whose kinds list it: yardr source --help)"
+      },
+      {
+        "kind": "copilot",
+        "source": "",
+        "provider": "",
+        "unknown": "no source of this yard says the limits of copilot (a source with a limits key whose kinds list it: yardr source --help)"
+      },
+      {
+        "kind": "kiro",
+        "source": "",
+        "provider": "",
+        "unknown": "no source of this yard says the limits of kiro (a source with a limits key whose kinds list it: yardr source --help)"
+      },
+      {
+        "kind": "muse",
+        "source": "",
+        "provider": "",
+        "unknown": "no source of this yard says the limits of muse (a source with a limits key whose kinds list it: yardr source --help)"
+      }
+    ],
+    "paused": [
+      {
+        "group": "reviewers",
+        "kind": "codex"
+      }
+    ],
+    "signed_out": [
+      {
+        "kind": "codex",
+        "at": "2026-10-08T09:30:00Z",
+        "crew": "",
+        "group": "reviewers"
+      }
+    ]
+  }
+}
+```
+
+| field of the result | type | |
+|---|---|---|
+| `limits` | array | the latest answer told of each provider under each login, by source, provider and login; none for a provider the daemon has told of no answer |
+| `limits[].source` | string | the source of the yard that answered |
+| `limits[].provider` | string | the provider as the source's file names it, which the `provider` of a `kinds` row is |
+| `limits[].login` | string | whose login was read: `ambient` for the one the provider reads on the yard's machine, `env:` and a digest of a group's env file for that group's, which says nothing of what the file holds |
+| `limits[].at` | time | when the daemon told this answer: when it last changed in one of the ways below, which is long ago for a provider that stays quiet, and not when it was last read |
+| `limits[].plan` | string | the plan the provider names; empty where it names none, and for an answer that failed |
+| `limits[].windows` | array | the provider's usage windows as it reported them; empty for an answer that failed |
+| `limits[].windows[].label` | string | the provider's name for the window: `5h`, `weekly` |
+| `limits[].windows[].model` | string, may be absent | the one model the window counts for, in the provider's words; absent for a window every model draws from |
+| `limits[].windows[].used_percent` | number, may be absent | how far the window is used, as a percent; absent where the provider counts instead (`used` and `limit`) |
+| `limits[].windows[].target_percent` | number, may be absent | the share of the window that has passed, where the provider says |
+| `limits[].windows[].resets_at` | time, may be absent | when the window resets, where the provider says |
+| `limits[].windows[].used` | number, may be absent | how much of the window is used, where the provider counts |
+| `limits[].windows[].limit` | number, may be absent | how much the window allows, where the provider counts |
+| `limits[].unknown` | string | why the provider gave no answer, in the words of its failure; empty for an answer |
+| `kinds` | array | every harness kind, in display order |
+| `kinds[].kind` | string | the harness kind |
+| `kinds[].source` | string | the source of the yard that says the limits of the kind; empty where none does |
+| `kinds[].provider` | string | the provider that source names for the kind, whose `limits` rows under the login `ambient` are the kind's; empty where no source says |
+| `kinds[].unknown` | string | where no source says the limits of the kind, the words that say so; empty otherwise |
+| `paused` | array | each group that starts agents and has a limit of 0, which claims no bead until its limit is raised and lets the sessions it has run on |
+| `paused[].group` | string | the group |
+| `paused[].kind` | string | the harness kind its agents are: the group's own, or the yard's default |
+| `signed_out` | array | each harness kind whose sign-in was lost, by kind |
+| `signed_out[].kind` | string | the harness kind |
+| `signed_out[].at` | time | when its harness last stopped at its login screen |
+| `signed_out[].crew` | string | the crew member whose session it was; empty for a bead's session |
+| `signed_out[].group` | string | the group whose session it was; empty for a crew member's |
+
+`limits` is what the daemon told, not what it reads now. The daemon asks a provider for its windows when a harness has stopped on a usage limit, at the reset it waited for and for a route that gates on them, and keeps each answer for a minute or five. It tells the store, as a `limits_read` event, only when what it read differs from what it last told: the first answer after it starts, the plan, which windows there are, a window used up or no longer, a window's reset, a window's used share moving into another step of five points (41% after 42% tells nothing, 46% does), and a failure beginning, ending or changing its words. A failed read has no plan and no windows, and its `unknown` says why. The latest 500 `limits_read` events are read, so a provider none of them names is not in `limits`.
+
+`kinds` says which source and provider answer for a kind by what the yard's sources declare, as the daemon resolves one, and asks nothing: the row of `limits` with that `source` and `provider` under the login `ambient` is the kind's answer. A group whose own `provider` setting or env file reads another login is not mapped here. A kind no source declares has no source and no provider, and `unknown` says so.
+
+`signed_out` reads the latest 500 `session_harness_error` and the latest 500 `login_led` events: a kind is listed while its latest `session_harness_error` of the reason `not_logged_in` is later than its latest `login_led` of the step `logged_in`. A login the operator makes by hand, outside the logins the yard leads, logs no `login_led`, so the kind stays listed until the yard leads one for it.
 
 ### `Line`
 

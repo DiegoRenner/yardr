@@ -197,6 +197,7 @@ var eventDataTold = map[string][]string{
 	"source_set":           {"source", "approved", "calls_per_hour", "updates_per_hour"},
 	"source_granted":       {"approved", "source", "what", "as", "crew", "group"},
 	"source_call":          {"as", "attempt", "by", "bytes", "call", "crew", "group", "kind", "ms", "params", "session", "source", "status"},
+	"limits_read":          {"source", "provider", "login", "plan", "windows"},
 	"hook":                 {"action", "actor", "assignee", "delegate", "delivery", "entity", "fields", "files", "held", "hook", "mentions", "message", "new_mentions", "parent", "source", "text", "there", "thread", "type", "url"},
 	"hook_added":           {"hook", "source", "as", "approved", "unknown"},
 	"hook_removed":         {"hook", "issue_moves_dropped", "approved"},
