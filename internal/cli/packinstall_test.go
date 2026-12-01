@@ -74,15 +74,15 @@ func TestPackInstallTool(t *testing.T) {
 		args []string
 		want string
 	}{
-		{"--tool without --", []string{"install", "toolline", "--tool", "mytool"}, "pack install <line> --tool <tool>"},
-		{"--tool with nothing after --", []string{"install", "toolline", "--tool", "mytool", "--"}, "pack install <line> --tool <tool>"},
-		{"empty --tool", []string{"install", "toolline", "--tool", "", "--", "/bin/sh", "-c", "exit 0"}, "pack install <line> --tool <tool>"},
-		{"words after -- without --tool", []string{"install", "toolline", "--", "/bin/sh", "-c", "exit 0"}, "pack install <line> --tool <tool>"},
-		{"words after -- with no line and no --tool", []string{"install", "--", "/bin/sh", "-c", "exit 0"}, "pack install <line> --tool <tool>"},
-		{"no line before --", []string{"install", "--tool", "mytool", "--", "/bin/sh", "-c", "exit 0"}, "pack install <line> --tool <tool>"},
-		{"two args before --", []string{"install", "a", "b", "--tool", "mytool", "--", "/bin/sh", "-c", "exit 0"}, "pack install <line> --tool <tool>"},
-		{"--depot without --tool", []string{"install", "toolline", "--depot", "web"}, "pack install <line> --tool <tool>"},
-		{"--bead without --tool", []string{"install", "toolline", "--bead", "yardr-1"}, "pack install <line> --tool <tool>"},
+		{"--tool without --", []string{"install", "toolline", "--tool", "mytool"}, "line install <line> --tool <tool>"},
+		{"--tool with nothing after --", []string{"install", "toolline", "--tool", "mytool", "--"}, "line install <line> --tool <tool>"},
+		{"empty --tool", []string{"install", "toolline", "--tool", "", "--", "/bin/sh", "-c", "exit 0"}, "line install <line> --tool <tool>"},
+		{"words after -- without --tool", []string{"install", "toolline", "--", "/bin/sh", "-c", "exit 0"}, "line install <line> --tool <tool>"},
+		{"words after -- with no line and no --tool", []string{"install", "--", "/bin/sh", "-c", "exit 0"}, "line install <line> --tool <tool>"},
+		{"no line before --", []string{"install", "--tool", "mytool", "--", "/bin/sh", "-c", "exit 0"}, "line install <line> --tool <tool>"},
+		{"two args before --", []string{"install", "a", "b", "--tool", "mytool", "--", "/bin/sh", "-c", "exit 0"}, "line install <line> --tool <tool>"},
+		{"--depot without --tool", []string{"install", "toolline", "--depot", "web"}, "line install <line> --tool <tool>"},
+		{"--bead without --tool", []string{"install", "toolline", "--bead", "yardr-1"}, "line install <line> --tool <tool>"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if _, err := run(t, a.packCmd(), tc.args...); err == nil || !strings.Contains(err.Error(), tc.want) {
@@ -113,13 +113,13 @@ groups:
 	// Refuses a tool the line does not need (and a connector name).
 	for _, wrong := range []string{"other-tool", "github"} {
 		_, err := run(t, a.packCmd(), "install", "toolline", "--tool", wrong, "--", "/bin/sh", "-c", "exit 0")
-		want := "the line toolline does not need " + wrong + ": yardr pack needs toolline add " + wrong
+		want := "the line toolline does not need " + wrong + ": yardr line needs toolline add " + wrong
 		if err == nil || !strings.Contains(err.Error(), want) {
 			t.Fatalf("wrong tool %q: err = %v, want %q", wrong, err, want)
 		}
 	}
 	_, err := run(t, a.packCmd(), "install", "absentline", "--tool", "mytool", "--depot", "web", "--", "/bin/sh", "-c", "exit 0")
-	if want := "the line absentline does not need mytool: yardr pack needs absentline add mytool"; err == nil || !strings.Contains(err.Error(), want) {
+	if want := "the line absentline does not need mytool: yardr line needs absentline add mytool"; err == nil || !strings.Contains(err.Error(), want) {
 		t.Fatalf("unimported line err = %v, want %q", err, want)
 	}
 

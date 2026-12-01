@@ -131,7 +131,7 @@ func TestPackApplyUnchangedNamesSetupNotesByCommand(t *testing.T) {
 	if !strings.Contains(out, "connector acme-pack is already applied to the yard: nothing changed\n") {
 		t.Fatalf("the second apply changed something:\n%s", out)
 	}
-	if want := "connector acme-pack has setup notes: yardr pack show acme-pack prints them\n"; !strings.Contains(out, want) {
+	if want := "connector acme-pack has setup notes: yardr connector show acme-pack prints them\n"; !strings.Contains(out, want) {
 		t.Fatalf("the output lacks the pointer line %q:\n%s", want, out)
 	}
 	if strings.Contains(out, setupMark) || strings.Contains(out, "# Setup") {

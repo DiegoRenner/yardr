@@ -13,8 +13,8 @@ import (
 
 // packShowCmd is yardr pack show: what a pack says of itself that its plan
 // does not print. naming is the paragraph on how a pack is named that check,
-// apply and show share.
-func (a *app) packShowCmd(naming string) *cobra.Command {
+// apply and show share, and use the family whose help it is.
+func (a *app) packShowCmd(naming, use string) *cobra.Command {
 	var sf packFlags
 	return &cobra.Command{
 		Use: "show <name>", Short: "Print who published a line, connector or frame, its setup notes, yardmaster section, presets and script options (and, for starter, the yardmaster base)",
@@ -39,8 +39,10 @@ When it says who published it (pack.yaml's author and id: a name, and
 the address it is published at), that comes first, marked as its own
 words, which yardr does not check.
 ` + naming,
-		Example: `  yardr pack show linear`,
-		Args:    cobra.ExactArgs(1),
+		Example: examplesOf(use,
+			example{"connector", "show linear"},
+			example{"line", "show starter"}),
+		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			// As check: a directory pack is read before the yard is
 			// asked anything, and a name is the yard's to resolve.

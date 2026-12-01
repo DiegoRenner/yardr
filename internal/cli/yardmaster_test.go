@@ -81,15 +81,18 @@ func TestInitKeepsAYardmasterOfAnotherName(t *testing.T) {
 }
 
 // Help lists every public command and flag yardr takes. The server injects
-// the hidden --bead flag when it carries a general tool install card.
+// the hidden --bead flag when it carries a general tool install card. The one
+// command out of help is yardr pack, which still runs and says so: a person
+// is to type yardr line and yardr connector.
 func TestHelpListsEveryCommandAndFlag(t *testing.T) {
 	t.Parallel()
 	beadHidden := 0
+	var hidden []string
 	installPaths := []string{"yardr pack install", "yardr line install", "yardr connector install"}
 	var walk func(c *cobra.Command)
 	walk = func(c *cobra.Command) {
 		if c.Hidden {
-			t.Errorf("%s is hidden", c.CommandPath())
+			hidden = append(hidden, c.CommandPath())
 		}
 		c.Flags().VisitAll(func(f *pflag.Flag) {
 			if slices.Contains(installPaths, c.CommandPath()) && f.Name == "bead" {
@@ -108,6 +111,9 @@ func TestHelpListsEveryCommandAndFlag(t *testing.T) {
 		}
 	}
 	walk((&app{st: storetest.New(t), actor: "me"}).rootCmd())
+	if !slices.Equal(hidden, []string{"yardr pack"}) {
+		t.Errorf("hidden commands = %v, want yardr pack alone", hidden)
+	}
 	if beadHidden != len(installPaths) {
 		t.Errorf("saw hidden --bead flag on %d install commands, want %d (%v)", beadHidden, len(installPaths), installPaths)
 	}

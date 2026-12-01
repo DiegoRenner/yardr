@@ -450,7 +450,7 @@ func TestPackApplyOpenThreadsFlag(t *testing.T) {
 		for _, want := range []string{
 			"  grants    linear: --open-threads says so\n",
 			"\ncrew member boss may now open threads in linear\n",
-			"--open-threads yardmaster=github grants nothing: the line wants github, this yard lacks source (yardr pack check says what to set up; the import asks once the yard has it)",
+			"--open-threads yardmaster=github grants nothing: the line wants github, this yard lacks source (yardr line check says what to set up; the import asks once the yard has it)",
 		} {
 			if !strings.Contains(out, want) {
 				t.Errorf("output lacks %q:\n%s", want, out)

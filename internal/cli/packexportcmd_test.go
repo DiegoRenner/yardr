@@ -57,7 +57,7 @@ func TestPackExport(t *testing.T) {
 		"  group web-builders: args, kind, model: not in the line; an import asks for the agent, its model and its arguments",
 		": names crew member boss: the name stands in the file as plain text, and the line brings no crew member of that name\n",
 		"never written: beads, notes, mail, settings,",
-		"checked: " + dir + " reads back as a line",
+		"checked: " + dir + " reads back as a line (yardr line check " + dir + " --depot <depot> shows what importing it would change)",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("the output lacks %q", want)

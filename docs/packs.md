@@ -17,9 +17,13 @@ through `yardr pack`). Every pack is one of three things:
 
 The commands (`yardr pack`) and `pack.yaml` keep the word `pack` for all
 three. `yardr line` and `yardr connector` are the same commands as `yardr
-pack` (with `list` showing only that kind). A run card proposed with either
-spelling stores the `pack` words and shows `yardr line` or `yardr connector`, by
-what the pack is. `yardr pack check` reads a pack and shows what importing it would
+pack` (with `list` showing only that kind), and their hints and help say
+`yardr line` or `yardr connector`, by what the pack is. `yardr pack` is out of
+`yardr --help` and still runs every verb: each prints one line on stderr, before
+it runs, saying it is now `yardr line` and `yardr connector`, and adds nothing to
+stdout or to `--json`. A run card proposed with either spelling stores the `pack`
+words and shows `yardr line` or `yardr connector`, by what the pack is. `yardr
+pack check` reads a pack and shows what importing it would
 change; `yardr pack apply` imports it; `yardr pack list` shows what the yard
 imported; `yardr pack export` writes a depot's line out as a pack
 ([below](#yardr-pack-export)). `yardr depot init` sets a new depot up from the yard's

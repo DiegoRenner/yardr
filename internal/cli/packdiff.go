@@ -20,7 +20,7 @@ func printPlanDiffHint(w io.Writer, p *pack.Plan, arg string) {
 	if n == 0 {
 		return
 	}
-	cmd := "yardr pack check " + arg
+	cmd := yardrNoun(p.Noun()) + " check " + arg
 	if p.Depot != "" {
 		cmd += " --depot " + p.Depot
 	}

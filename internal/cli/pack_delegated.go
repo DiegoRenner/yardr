@@ -27,13 +27,17 @@ import (
 	"yardr.dev/yardr/packs"
 )
 
+// typedFamily is the family word of the verb c, as it was typed, for the
+// words of a run that has not read its pack yet (familyWord).
+func typedFamily(c *cobra.Command) string { return familyWord(c.Parent().Name()) }
+
 // packApplyRun is pack apply's run: a delegated run (--for) takes the
 // delegated road, and every other run the planned import's.
 func (a *app) packApplyRun(c *cobra.Command, name string, f *importFlags) error {
 	if delegatedRun(c) {
 		return a.delegatedPackApply(c, name, f)
 	}
-	imp, err := a.planImport(c.OutOrStdout(), c.ErrOrStderr(), c.Context(), "pack apply", name, f, "", nil)
+	imp, err := a.planImport(c.OutOrStdout(), c.ErrOrStderr(), c.Context(), typedFamily(c)+" apply", name, f, "", nil)
 	if imp == nil || err != nil {
 		return err
 	}
@@ -96,7 +100,7 @@ func refuseFlags(c *cobra.Command, name, use, allow string) error {
 			mappings = append(mappings, "--"+flag)
 		}
 	}
-	return fmt.Errorf("%s: a delegated run takes yardr pack apply %s --depot <depot> with its mappings (%s) and no other flag, not --%s", name, use, strings.Join(mappings, ", "), refused)
+	return fmt.Errorf("%s: a delegated run takes yardr %s apply %s --depot <depot> with its mappings (%s) and no other flag, not --%s", name, typedFamily(c), use, strings.Join(mappings, ", "), refused)
 }
 
 // delegatedPack is the pack a delegated apply takes: one yardr embeds,
@@ -137,7 +141,7 @@ func (a *app) delegatedRepositoryPack(c *cobra.Command, from string, f *importFl
 		return nil, err
 	}
 	if !c.Flags().Changed("sha256") {
-		return nil, fmt.Errorf("%s: an entry of the yardr-packs repository is applied pinned: add --sha256 <digest>, as yardr pack check %s prints it", name, url)
+		return nil, fmt.Errorf("%s: an entry of the yardr-packs repository is applied pinned: add --sha256 <digest>, as yardr %s check %s prints it", name, typedFamily(c), url)
 	}
 	if err := refuseFlags(c, name, "<url> --sha256 <digest>", "sha256"); err != nil {
 		return nil, err

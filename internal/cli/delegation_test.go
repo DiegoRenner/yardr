@@ -414,6 +414,17 @@ func TestDelegatedPackApplyFromTheCLI(t *testing.T) {
 			t.Errorf("the refusal of --yes does not name --%s: %v", name, err)
 		}
 	}
+	// It names the command as it was typed, and for yardr pack, which is typed
+	// no more, both the words that took its place.
+	for family, want := range map[string]string{
+		"pack":      "a delegated run takes yardr line|connector apply <name> --depot <depot>",
+		"line":      "a delegated run takes yardr line apply <name> --depot <depot>",
+		"connector": "a delegated run takes yardr connector apply <name> --depot <depot>",
+	} {
+		if _, err := as(t, st, "yardmaster", family, "apply", "telegram", "--yes", "--for", "jo", "--mail", mail); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("yardr %s apply telegram --yes, delegated: %v, want %q", family, err, want)
+		}
+	}
 	// A flag pack apply gains later is refused until the road names it, in
 	// whichever spelling it is typed: the road reads the parsed flag, so the
 	// shorthand, the single-dash spelling, is the flag it stands for. The
@@ -556,7 +567,10 @@ func TestDelegatedPackApplyFromTheCLI(t *testing.T) {
 		return run(t, a.rootCmd(), append(args, "--for", "jo", "--mail", mail, "--actor", "yardmaster")...)
 	}
 	repository := map[string]string{
-		"pack apply " + from: "applied pinned",
+		// With no pin it says how to read the digest, in the command as typed.
+		"pack apply " + from:      "applied pinned: add --sha256 <digest>, as yardr line|connector check " + from + " prints it",
+		"line apply " + from:      "applied pinned: add --sha256 <digest>, as yardr line check " + from + " prints it",
+		"connector apply " + from: "applied pinned: add --sha256 <digest>, as yardr connector check " + from + " prints it",
 		"pack apply " + strings.Replace(from, "yardr-packs", "other", 1) + " --sha256 " + pin: "is not in the yardr-packs repository",
 		"pack apply " + from + " --sha256 " + strings.Repeat("a", 64):                         "is not the one pinned",
 		"pack apply " + origin + "pushover/roles/ --sha256 " + pin:                            "want one name and a slash",

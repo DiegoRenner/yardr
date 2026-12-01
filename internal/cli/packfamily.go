@@ -13,19 +13,72 @@ import (
 )
 
 func (a *app) packCmd() *cobra.Command {
-	return a.packFamily("pack", "A yard's way of working as a directory: flows, groups, roles, crew members",
+	return a.packFamily(packUse, "A yard's way of working as a directory: flows, groups, roles, crew members",
 		[]string{"check", "apply", "install", "needs", "export", "show", "list"}, nil)
 }
 
 func isLine(r store.PackImport) bool      { return pack.RecordNoun(r) == "line" }
 func isConnector(r store.PackImport) bool { return pack.RecordNoun(r) == "connector" }
 
+// packUse is the name of the family that yardr line and yardr connector took
+// the place of. It still runs every verb, so what a script typed goes on
+// working, but it is out of help and each verb says so as it runs.
+const packUse = "pack"
+
+// packNow is what yardr pack became, in the words its help and its notice
+// share.
+const packNow = "yardr pack is now yardr line (a depot's way of working) and yardr connector (a service the yard calls)"
+
+// packNotice is the one line a verb of yardr pack prints on stderr before it
+// runs. Stderr keeps stdout and --json what they were.
+const packNotice = packNow + "; this ran as before."
+
+// yardrNoun is the command a hint gives for a pack of the noun pack.Noun and
+// pack.RecordNoun name: yardr connector for a connector, else yardr line. A
+// frame alone has no command of its own, and its verbs run under either.
+func yardrNoun(noun string) string {
+	if noun == "connector" {
+		return "yardr connector"
+	}
+	return "yardr line"
+}
+
+// familyWord is how a text that cannot tell which pack it is about names the
+// command of the family: the word it was typed with, and for pack, which a
+// person is not to type any more, both words that took its place.
+func familyWord(use string) string {
+	if use == packUse {
+		return "line|connector"
+	}
+	return use
+}
+
+// example is one line of a verb's Example: the words after yardr and the
+// family, and the noun they show.
+type example struct{ noun, words string }
+
+// examplesOf is the Example of a verb under the family use: line and
+// connector show the examples of their own noun, yardr pack all of them.
+func examplesOf(use string, all ...example) string {
+	var lines []string
+	for _, e := range all {
+		if use == packUse || use == e.noun {
+			lines = append(lines, "  yardr "+use+" "+e.words)
+		}
+	}
+	return strings.Join(lines, "\n")
+}
+
 // packFamily builds a command group of the pack family (pack, line, connector)
 // from the same subcommand constructors, adding only the named verbs. When
 // keep is non-nil, list shows only records it accepts; the other verbs run
-// identically under every spelling.
+// identically under every spelling, and only their help names the family's
+// own command.
 func (a *app) packFamily(use, short string, verbs []string, keep func(store.PackImport) bool) *cobra.Command {
-	cmd := &cobra.Command{Use: use, Short: short}
+	cmd := &cobra.Command{Use: use, Short: short, Hidden: use == packUse}
+	if use == packUse {
+		cmd.Long = packNow + ". Every verb still runs as before and says so on stderr."
+	}
 
 	// What check, apply and show take for the pack, said once in each one's
 	// help. The packs the binary carries are read from it: no Go names a
@@ -36,10 +89,10 @@ func (a *app) packFamily(use, short string, verbs []string, keep func(store.Pack
 (packs/starter, ./mine, ~/lines/team), or a URL: the directory on a
 web server (https://yardr.dev/packs/starter/), fetched when the command
 runs; plain http is for a server on this machine only. Applied with
---yes it is read by no one: pack check prints the digest
-(digest sha256:<hex>, over pack.yaml and every file it names), and pack apply
+--yes it is read by no one: ` + use + ` check prints the digest
+(digest sha256:<hex>, over pack.yaml and every file it names), and ` + use + ` apply
 --sha256 <hex> refuses another digest. A bare word is a name:
-of one this yard has imported (yardr pack list), read again from where it
+of one this yard has imported (yardr ` + use + ` list), read again from where it
 was imported from, else of one yardr carries in the binary (` + strings.Join(embeddedPacks(), ", ") + `). A name is never
 tried as a directory: write ./starter for a directory of that name.
 `
@@ -47,39 +100,50 @@ tried as a directory: write ./starter for a directory of that name.
 	for _, verb := range verbs {
 		switch verb {
 		case "check":
-			cmd.AddCommand(a.packCheckCmd(naming))
+			cmd.AddCommand(a.packCheckCmd(naming, use))
 		case "apply":
-			cmd.AddCommand(a.packApplyCmd(naming))
+			cmd.AddCommand(a.packApplyCmd(naming, use))
 		case "install":
-			cmd.AddCommand(a.packInstallCmd())
+			cmd.AddCommand(a.packInstallCmd(use))
 		case "needs":
-			cmd.AddCommand(a.packNeedsCmd())
+			cmd.AddCommand(a.packNeedsCmd(use))
 		case "export":
-			cmd.AddCommand(a.packExportCmd())
+			cmd.AddCommand(a.packExportCmd(use))
 		case "show":
-			cmd.AddCommand(a.packShowCmd(naming))
+			cmd.AddCommand(a.packShowCmd(naming, use))
 		case "list":
-			cmd.AddCommand(a.packListCmd(keep))
+			cmd.AddCommand(a.packListCmd(keep, use))
 		default:
 			panic("unknown pack verb: " + verb)
+		}
+	}
+	if use == packUse {
+		// The root's PersistentPreRunE stays the one cobra runs, so the
+		// notice is each verb's own first act, not a pre-run of the group.
+		for _, sub := range cmd.Commands() {
+			run := sub.RunE
+			sub.RunE = func(c *cobra.Command, args []string) error {
+				fmt.Fprintln(c.ErrOrStderr(), packNotice)
+				return run(c, args)
+			}
 		}
 	}
 	return cmd
 }
 
-func (a *app) packApplyCmd(naming string) *cobra.Command {
+func (a *app) packApplyCmd(naming, use string) *cobra.Command {
 	var af importFlags
 	apply := &cobra.Command{
 		Use:   "apply <name> [--depot <depot>]",
 		Short: "Import a line, connector or frame into the yard or a depot",
-		Long: `Does what pack check shows: prints the plan, with what the flags answer
+		Long: `Does what ` + use + ` check shows: prints the plan, with what the flags answer
 filled in, asks for what a line or connector cannot say, then sets the yard to
 its state. Everything is matched by name, so an object the yard has is overwritten
 in what is carried, never added a second time, and keeps what is not carried
 (a group's agent, model, arguments and members; a crew member's identity and
 directory). Applying the same one again changes nothing and logs one pack_unchanged event,
-and moves the yard's record of it to where and at which commit the pack was read
-(yardr pack list shows both).
+and moves the yard's record of it to where and at which commit it was read
+(yardr ` + use + ` list shows both).
 
 New groups use the line's role, unless --depot-roles selects the depot's
 .yardr/roles/<name>.md. New crew members use the line's role; existing prompts
@@ -224,12 +288,12 @@ source it dropped is listed and removed only with --prune; applying a
 line never removes what the yard has. A running
 crew member whose role or subscriptions change is not restarted; the output
 says so. After what it did come setup notes, when there are any, as
-after pack check. The import is recorded (yardr pack list). See docs/packs.md.
+after ` + use + ` check. The import is recorded (yardr ` + use + ` list). See docs/packs.md.
 ` + naming,
-		Example: `  yardr pack apply starter --depot web
-  yardr pack apply linear
-  yardr pack apply packs/starter --depot web --yes --crew yardmaster=boss \
-    --bind builders=claude:opus --bind reviewers=codex,approve-for-me --members backlog= --members decisions=mckean`,
+		Example: examplesOf(use,
+			example{"line", "apply starter --depot web"},
+			example{"connector", "apply linear"},
+			example{"line", "apply packs/starter --depot web --yes --crew yardmaster=boss \\\n    --bind builders=claude:opus --bind reviewers=codex,approve-for-me --members backlog= --members decisions=mckean"}),
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error { return a.packApplyRun(c, args[0], &af) },
 	}
@@ -240,7 +304,7 @@ after pack check. The import is recorded (yardr pack list). See docs/packs.md.
 	return apply
 }
 
-func (a *app) packListCmd(keep func(store.PackImport) bool) *cobra.Command {
+func (a *app) packListCmd(keep func(store.PackImport) bool, use string) *cobra.Command {
 	return &cobra.Command{
 		Use: "list", Short: "List the lines, connectors and frames imported into this yard", Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {
@@ -263,7 +327,12 @@ func (a *app) packListCmd(keep func(store.PackImport) bool) *cobra.Command {
 			}
 			return a.out(c.OutOrStdout(), recs, func(w io.Writer) {
 				if len(recs) == 0 {
-					fmt.Fprintln(w, "nothing is imported (yardr pack apply <dir> --depot <depot>)")
+					// A connector is imported into the yard, so no depot.
+					apply := "yardr " + familyWord(use) + " apply <dir>"
+					if use != "connector" {
+						apply += " --depot <depot>"
+					}
+					fmt.Fprintf(w, "nothing is imported (%s)\n", apply)
 				}
 				for i, r := range recs {
 					if i > 0 {

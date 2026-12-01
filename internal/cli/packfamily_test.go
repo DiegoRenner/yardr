@@ -5,6 +5,8 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -65,6 +67,25 @@ func TestPackFamilyVerbsAndFlags(t *testing.T) {
 			got := flagNames(find(family.name, v))
 			if !slices.Equal(got, want) {
 				t.Errorf("yardr %s %s flags = %v, want %v (same as yardr pack %s)", family.name, v, got, want, v)
+			}
+		}
+	}
+	// The help of a verb names the command of the family it is under, and
+	// none of the one that took its place or was replaced; each verb but list
+	// keeps an example of its own noun.
+	replaced := regexp.MustCompile(`\byardr pack\b|\bpack (check|apply|list|show|needs|install|export)\b`)
+	for _, family := range []string{"pack", "line", "connector"} {
+		for _, sub := range find(family).Commands() {
+			if family != "pack" && replaced.MatchString(sub.Long+"\n"+sub.Example) {
+				t.Errorf("yardr %s %s --help names yardr pack: %q", family, sub.Name(), replaced.FindString(sub.Long+"\n"+sub.Example))
+			}
+			if sub.Name() != "list" && sub.Example == "" {
+				t.Errorf("yardr %s %s --help has no example", family, sub.Name())
+			}
+			for _, line := range strings.Split(sub.Example, "\n") {
+				if strings.HasPrefix(line, "  yardr ") && !strings.HasPrefix(line, "  yardr "+family+" ") {
+					t.Errorf("yardr %s %s --help gives the example %q", family, sub.Name(), line)
+				}
 			}
 		}
 	}
@@ -133,6 +154,19 @@ func TestPackFamilyListFiltersByKind(t *testing.T) {
 	ctx := context.Background()
 	if _, err := a.st.PutCrew(ctx, store.CrewMember{Name: "boss", Runner: "herdr", Dir: t.TempDir()}, "me"); err != nil {
 		t.Fatal(err)
+	}
+
+	// With nothing imported each list names the command that imports one of
+	// its own kind, a connector into the yard and so with no depot; yardr pack,
+	// which is typed no more, names both.
+	for family, want := range map[string]string{
+		"line":      "nothing is imported (yardr line apply <dir> --depot <depot>)\n",
+		"connector": "nothing is imported (yardr connector apply <dir>)\n",
+		"pack":      "nothing is imported (yardr line|connector apply <dir> --depot <depot>)\n",
+	} {
+		if out, err := run(t, a.rootCmd(), family, "list"); err != nil || out != want {
+			t.Errorf("yardr %s list on a yard with nothing imported = %q, %v, want %q", family, out, err, want)
+		}
 	}
 
 	// Before applying any line, apply a connector and verify line list is empty
@@ -231,5 +265,76 @@ func TestPackFamilyCheckOnUninitializedHome(t *testing.T) {
 		if strings.Contains(stderr.String(), "not initialized") {
 			t.Errorf("yardr %s check on an uninitialized home triggered onboarding: %s", family, stderr.String())
 		}
+	}
+}
+
+// yardr pack is out of help and says what it has become as each verb runs:
+// once, on stderr, before it runs, so that stdout and --json are what they
+// were. yardr line and yardr connector say nothing of it.
+func TestPackLeavesHelpAndSaysSo(t *testing.T) {
+	t.Parallel()
+	const notice = "yardr pack is now yardr line (a depot's way of working) and yardr connector (a service the yard calls); this ran as before.\n"
+
+	help, code := executeOut(&app{env: map[string]string{"YARDR_HOME": t.TempDir()}}, "--help")
+	if code != 0 {
+		t.Fatalf("yardr --help exited %d:\n%s", code, help)
+	}
+	for name, want := range map[string]bool{"line": true, "connector": true, "pack": false} {
+		if got := regexp.MustCompile(`(?m)^  ` + name + ` `).MatchString(help); got != want {
+			t.Errorf("yardr --help lists %s: %v, want %v:\n%s", name, got, want, help)
+		}
+	}
+	for _, word := range []string{"the same as yardr pack", "yardr pack"} {
+		if strings.Contains(help, word) {
+			t.Errorf("yardr --help says %q:\n%s", word, help)
+		}
+	}
+
+	a := packApp(t)
+	a.env = map[string]string{"YARDR_ACTOR": "me"}
+	requireNonInteractive(t)
+	// Each verb runs on this yard, and says it once, ahead of anything else
+	// on its error stream, whether it goes through or not.
+	for _, args := range [][]string{
+		{"list"}, {"list", "--json"}, {"needs"}, {"show", "linear"}, {"check", "linear"}, {"install", "linear"},
+		{"apply", "pushover", "--yes"}, {"export", "--depot", "web", filepath.Join(t.TempDir(), "out")},
+	} {
+		var errs bytes.Buffer
+		root := a.rootCmd()
+		root.SetErr(&errs)
+		out, err := run(t, root, append([]string{"pack"}, args...)...)
+		if !strings.HasPrefix(errs.String(), notice) || strings.Count(errs.String(), notice) != 1 {
+			t.Errorf("yardr pack %s: stderr = %q (err %v), want the notice once, first", strings.Join(args, " "), errs.String(), err)
+		}
+		if strings.Contains(out, "is now yardr line") {
+			t.Errorf("yardr pack %s: the notice is on stdout:\n%s", strings.Join(args, " "), out)
+		}
+	}
+	// The list is on stdout as yardr line and yardr connector print it, and as
+	// data it is the JSON alone.
+	var errs bytes.Buffer
+	root := a.rootCmd()
+	root.SetErr(&errs)
+	asJSON, err := run(t, root, "pack", "list", "--json")
+	var recs []store.PackImport
+	if err != nil || json.Unmarshal([]byte(asJSON), &recs) != nil || len(recs) != 1 || recs[0].Pack != "pushover" || errs.String() != notice {
+		t.Errorf("yardr pack list --json = %q, %v; stderr %q, want the one record and the notice alone", asJSON, err, errs.String())
+	}
+	if plain, err := run(t, a.rootCmd(), "pack", "list"); err != nil || !strings.Contains(plain, "connector pushover in the yard") {
+		t.Errorf("yardr pack list = %q, %v", plain, err)
+	}
+
+	// The family says nothing of it, and its group tells what it became.
+	for _, family := range []string{"line", "connector"} {
+		var errs bytes.Buffer
+		root := a.rootCmd()
+		root.SetErr(&errs)
+		if out, err := run(t, root, family, "list"); err != nil || errs.Len() != 0 {
+			t.Errorf("yardr %s list: stderr %q, %v\n%s", family, errs.String(), err, out)
+		}
+	}
+	group, _, err := a.rootCmd().Find([]string{"pack"})
+	if err != nil || !group.Hidden || !strings.Contains(group.Long, "yardr line") || !strings.Contains(group.Long, "yardr connector") {
+		t.Errorf("yardr pack = %+v, %v, want it hidden and saying what it became", group, err)
 	}
 }

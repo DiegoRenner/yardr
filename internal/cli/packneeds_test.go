@@ -255,6 +255,12 @@ groups:
 		t.Fatalf("apply other: %v\n%s", err, out)
 	}
 
+	// A word that is neither add nor rm is refused, with the form in the
+	// line's own command.
+	if _, err := run(t, a.packCmd(), "needs", "editline", "mv", "ffmpeg"); err == nil || !strings.Contains(err.Error(), `unknown action "mv": want add or rm (yardr line needs <line> add|rm <need>)`) {
+		t.Errorf("needs editline mv ffmpeg: %v", err)
+	}
+
 	// Add ffmpeg to web only.
 	out, err := run(t, a.packCmd(), "needs", "editline", "add", "ffmpeg", "--depot", "web")
 	if err != nil {

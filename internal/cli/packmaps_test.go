@@ -265,7 +265,7 @@ func TestPackApplyByAnotherSessionSetsNoStageMap(t *testing.T) {
 	for _, want := range []string{
 		"\nstage map of source linear, as crew member boss\n  the line says " + starterMapLines + "\n  not set on hook linear: ",
 		"\napplied line starter to depot web: ",
-		"\nthe stage map of linear was not set on hook linear: pack apply: the stage map of linear --crew boss: " + refusal + ". The rest of the import does not depend on it\n",
+		"\nthe stage map of linear was not set on hook linear: line|connector apply: the stage map of linear --crew boss: " + refusal + ". The rest of the import does not depend on it\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("pack apply lacks %q:\n%s", want, out)

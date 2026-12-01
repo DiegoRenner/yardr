@@ -51,7 +51,7 @@ func (a *app) checkAnswers(ctx context.Context, st store.API, plan *pack.Plan, h
 	return answers, open, calls, nil
 }
 
-func (a *app) packCheckCmd(naming string) *cobra.Command {
+func (a *app) packCheckCmd(naming, use string) *cobra.Command {
 	var f checkFlags
 	check := &cobra.Command{
 		Use:   "check <name> [--depot <depot>]",
@@ -62,7 +62,7 @@ create, change (field: old -> new), unchanged, differs (the yard has its
 own version and an import leaves it alone; --replace <file> overwrites a
 file under <home>/packs/<name>/), or no longer in it (for a connector,
 an earlier import brought it, the connector has dropped it since, and
-pack apply --prune removes it). Then what an import would ask, which flow
+` + use + ` apply --prune removes it). Then what an import would ask, which flow
 would govern the depot, what each source a crew member subscribes to still
 lacks, and which sources the line asks that a crew member may open threads in
 (open_threads): an import asks the operator, and only about a source the
@@ -89,10 +89,10 @@ no for, and which lack something, with the command. Nothing is written.
 
 The flags that answer what an import asks may be given here too, and the
 plan is printed with their answers filled in: --bind, --members,
---open-threads and --calls, as pack apply takes them. An answered line
+--open-threads and --calls, as ` + use + ` apply takes them. An answered line
 shows its value, and "an import would ask" lists only what is still open,
 so what a plan still asks can be read before applying or asking. Nothing
-is asked in a terminal, and nothing is written or granted: a value pack
+is asked in a terminal, and nothing is written or granted: a value ` + use + `
 apply would refuse is refused here the same way.
 
 New groups use the line's role, also where the depot has its own
@@ -139,12 +139,13 @@ prints, for each differing object, the yard's version, the original
 and their unified diff. --json prints the plan as data, carrying yard_text,
 original_text and diff on each differing object. See docs/packs.md.
 ` + naming,
-		Example: `  yardr pack check starter --depot yardr
-  yardr pack check starter --depot yardr --diff
-  yardr pack check ~/packs/starter --depot yardr --crew yardmaster=boss
-  yardr pack check contributors --depot signalbox --group builders=yardr-builders
-  yardr pack check starter --depot yardr --bind builders=claude --members backlog=ada
-  yardr pack check linear`,
+		Example: examplesOf(use,
+			example{"line", "check starter --depot yardr"},
+			example{"line", "check starter --depot yardr --diff"},
+			example{"line", "check ~/lines/starter --depot yardr --crew yardmaster=boss"},
+			example{"line", "check contributors --depot signalbox --group builders=yardr-builders"},
+			example{"line", "check starter --depot yardr --bind builders=claude --members backlog=ada"},
+			example{"connector", "check linear"}),
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			// The first-run check, which pack check is let through

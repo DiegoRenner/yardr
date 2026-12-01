@@ -14,7 +14,9 @@ import (
 	"yardr.dev/yardr/internal/store"
 )
 
-const packToolInstallForm = "yardr pack install <line> --tool <tool> [--depot <depot>] -- <program> [args...]"
+// packToolInstallForm is the form of a line's tool install, whichever family
+// it is typed under: a tool is a need of a line.
+const packToolInstallForm = "yardr line install <line> --tool <tool> [--depot <depot>] -- <program> [args...]"
 
 // packInstallResult is what yardr pack install did, for --json: the
 // pack, and the programs it installed, each now on this machine.
@@ -34,8 +36,9 @@ type packToolInstallResult struct {
 // packInstallCmd is yardr pack install <pack> (connector needs) and
 // yardr pack install <line> --tool <tool> -- <program> [args...] (a
 // line's missing tool). The one-word form rides the pack install run
-// card; the --tool form rides the general card.
-func (a *app) packInstallCmd() *cobra.Command {
+// card; the --tool form rides the general card. use is the family whose
+// help it is.
+func (a *app) packInstallCmd(use string) *cobra.Command {
 	var tool, depot, bead string
 	cmd := &cobra.Command{
 		Use:   "install <name>",
@@ -48,10 +51,10 @@ where the program stands after. A program that is here, by the
 variable its declaration names or on PATH, is left alone, and a connector
 that needs nothing this machine lacks changes nothing.
 
-<name> is read as pack apply reads it: a bare word is one this
+<name> is read as ` + use + ` apply reads it: a bare word is one this
 yard has imported or one yardr carries, a path with a separator is
 its directory, and a URL is fetched when the command runs. The same
-command rides a run card (the pack install row yardr bead ask --run
+command rides a run card (the install row yardr bead ask --run
 takes), which shows each install file whole with its sha256 and
 runs exactly those bytes when the operator approves; an install that
 names an absolute program is the operator's own and runs here alone.
@@ -65,8 +68,9 @@ tool again (including its check command):
 This longer form rides the general card: the yardmaster files it with
 this machine's install command, and approval runs it detached for at
 most ` + source.InstallTimeout.String() + ` and notes the result on the card's bead.`,
-		Example: `  yardr pack install google-mail
-  yardr pack install design --tool ffmpeg -- brew install ffmpeg`,
+		Example: examplesOf(use,
+			example{"connector", "install google-mail"},
+			example{"line", "install design --tool ffmpeg -- brew install ffmpeg"}),
 		Args: func(c *cobra.Command, args []string) error {
 			dash := c.ArgsLenAtDash()
 			if c.Flags().Changed("tool") {
@@ -159,7 +163,7 @@ func (a *app) packToolInstallRun(c *cobra.Command, line, tool, depot, bead strin
 		}
 	}
 	if len(hits) == 0 {
-		return fail(fmt.Errorf("the line %s does not need %s: yardr pack needs %s add %s", line, tool, line, tool))
+		return fail(fmt.Errorf("the line %s does not need %s: yardr line needs %s add %s", line, tool, line, tool))
 	}
 	need := hits[0].need
 	for _, h := range hits[1:] {

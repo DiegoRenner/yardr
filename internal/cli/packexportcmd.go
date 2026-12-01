@@ -11,14 +11,14 @@ import (
 )
 
 // packExportCmd is yardr pack export: the one verb that writes a pack
-// where the others read one.
-func (a *app) packExportCmd() *cobra.Command {
+// where the others read one. use is the family whose help it is.
+func (a *app) packExportCmd(use string) *cobra.Command {
 	var o pack.ExportOptions
 	c := &cobra.Command{
 		Use:   "export --depot <depot> [--name <name>] <dir>",
 		Short: "Write a depot's way of working out as a line directory",
 		Long: `Writes the way of working of one depot to <dir> as a line: a directory
-another yard can import (yardr pack check, yardr pack apply), or that you
+another yard can import (yardr ` + use + ` check, yardr ` + use + ` apply), or that you
 can share. <dir> must be new or empty: a line is edited by hand once it is
 written, and an export never merges with what is there.
 
@@ -71,10 +71,11 @@ an agent group with no prompt or one whose prompt cannot be read, and a
 role or stage file that already holds a {{placeholder}}.
 
 Nothing in the yard is changed, and nothing is asked. What was written is
-read back as yardr pack check reads a line, and the verdict is printed.`,
-		Example: `  yardr pack export --depot essays ./essays-line
-  yardr pack export --depot web --name team ~/lines/team
-  yardr pack check ./essays-line --depot <a depot of another yard>`,
+read back as yardr ` + use + ` check reads a line, and the verdict is printed.`,
+		Example: examplesOf(use,
+			example{"line", "export --depot essays ./essays-line"},
+			example{"line", "export --depot web --name team ~/lines/team"},
+			example{"line", "check ./essays-line --depot <a depot of another yard>"}),
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			st, err := a.store(c.Context())
@@ -133,5 +134,5 @@ func printExported(w io.Writer, ex *pack.Exported) {
 		}
 	}
 	fmt.Fprintln(w, "never written: beads, notes, mail, settings, the depot's own files beside its flows and roles, its test command, crew members, source definitions, hooks or permission grants (group calls are requests only)")
-	fmt.Fprintf(w, "checked: %s reads back as a line (yardr pack check %s --depot <depot> shows what importing it would change)\n", ex.Dir, ex.Dir)
+	fmt.Fprintf(w, "checked: %s reads back as a line (yardr line check %s --depot <depot> shows what importing it would change)\n", ex.Dir, ex.Dir)
 }

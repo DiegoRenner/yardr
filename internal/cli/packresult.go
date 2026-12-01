@@ -32,7 +32,7 @@ func printResult(w io.Writer, plan *pack.Plan, res *pack.Result, pruning bool, a
 		fmt.Fprintln(w, "  pruned  "+s)
 	}
 	if len(res.Left) > 0 {
-		hint := "yardr pack apply … --prune removes them"
+		hint := yardrNoun(plan.Noun()) + " apply … --prune removes them"
 		if pruning {
 			hint = "held, or their removal failed"
 		}
@@ -177,6 +177,6 @@ func printResult(w io.Writer, plan *pack.Plan, res *pack.Result, pruning bool, a
 		// Nothing changed: name the command that prints the notes,
 		// not the text.
 		fmt.Fprintln(w)
-		fmt.Fprintf(w, "%s %s has setup notes: yardr pack show %s prints them\n", plan.Noun(), plan.Pack, plan.Pack)
+		fmt.Fprintf(w, "%s %s has setup notes: %s show %s prints them\n", plan.Noun(), plan.Pack, yardrNoun(plan.Noun()), plan.Pack)
 	}
 }

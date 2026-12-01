@@ -965,8 +965,8 @@ func (a *app) openThreads(ctx context.Context, st store.API, p *pack.Plan, flags
 				answers[src] = true
 				about = append(about, src)
 			case flagged && slices.Contains(yes, src) && !slices.Contains(ot.Has, src):
-				out.Notes = append(out.Notes, fmt.Sprintf("--open-threads %s=%s grants nothing: the %s wants %s, this yard lacks %s (yardr pack check says what to set up; the import asks once the yard has it)",
-					ot.Pack, src, p.Noun(), src, lacking(ot, src)))
+				out.Notes = append(out.Notes, fmt.Sprintf("--open-threads %s=%s grants nothing: the %s wants %s, this yard lacks %s (%s check says what to set up; the import asks once the yard has it)",
+					ot.Pack, src, p.Noun(), src, lacking(ot, src), yardrNoun(p.Noun())))
 			case slices.Contains(ot.Asks, src):
 				// A flag that leaves a source out says no to it.
 				if flagged {

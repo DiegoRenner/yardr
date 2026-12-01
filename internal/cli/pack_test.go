@@ -564,16 +564,24 @@ func TestPackApplyWithoutATerminalPrintsOnlyTheMissingFlags(t *testing.T) {
 		t.Fatalf("err = %v (exit %d), got:\n%s\nwant:\n%s", err, exitCode(err), out, want)
 	}
 
-	a.json = true
-	out, err = run(t, a.packCmd(), args...)
-	var got struct {
-		Error   string   `json:"error"`
-		Missing []string `json:"missing"`
-	}
-	if !errors.Is(err, errCheckFailed) || exitCode(err) != 2 || json.Unmarshal([]byte(out), &got) != nil ||
-		got.Error != "pack apply cannot ask without a terminal" ||
-		len(got.Missing) != 2 || got.Missing[0] != "--bind reviewers=<kind>[:<model>]" || got.Missing[1] != "--members backlog=<users>" {
-		t.Fatalf("json: %v, %+v\n%s", err, got, out)
+	// The error names the command as it was typed, and for yardr pack, which
+	// is typed no more, both the words that took its place.
+	a.env = map[string]string{"YARDR_ACTOR": "me"}
+	for _, c := range []struct{ family, want string }{
+		{"pack", "line|connector apply cannot ask without a terminal"},
+		{"line", "line apply cannot ask without a terminal"},
+		{"connector", "connector apply cannot ask without a terminal"},
+	} {
+		out, err = run(t, a.rootCmd(), append(append([]string{c.family}, args...), "--json")...)
+		var got struct {
+			Error   string   `json:"error"`
+			Missing []string `json:"missing"`
+		}
+		if !errors.Is(err, errCheckFailed) || exitCode(err) != 2 || json.Unmarshal([]byte(out), &got) != nil ||
+			got.Error != c.want ||
+			len(got.Missing) != 2 || got.Missing[0] != "--bind reviewers=<kind>[:<model>]" || got.Missing[1] != "--members backlog=<users>" {
+			t.Fatalf("yardr %s apply, json: %v, %+v\n%s", c.family, err, got, out)
+		}
 	}
 }
 
@@ -1071,6 +1079,12 @@ func TestPackApplyPrune(t *testing.T) {
 	if _, err := run(t, a.packCmd(), "apply", conn, "--prune"); err == nil || !strings.Contains(err.Error(), "give --yes") {
 		t.Fatalf("connector prune without --yes: %v", err)
 	}
+	// Without --prune the dropped source stays, and the result names the
+	// connector's own command for removing it.
+	out, err = run(t, a.packCmd(), "apply", conn, "--yes")
+	if err != nil || !strings.Contains(out, "no longer in the connector and left in the yard (yardr connector apply … --prune removes them):\n  source beta\n") {
+		t.Fatalf("connector apply without --prune: %v\n%s", err, out)
+	}
 	out, err = run(t, a.packCmd(), "apply", conn, "--prune", "--yes")
 	if err != nil || !strings.Contains(out, "  pruned  source beta\n") {
 		t.Fatalf("connector prune: %v\n%s", err, out)
@@ -1152,7 +1166,8 @@ func TestPackApplyRolesChoice(t *testing.T) {
 func TestPackRolesWarnsOnItsErrorStream(t *testing.T) {
 	t.Parallel()
 	a := packApp(t)
-	want := "--pack-roles: the line's roles are the default for new groups; new crew members always use them. The flag is only needed to undo an earlier --depot-roles default\n"
+	// yardr pack says what it has become first, then the warning.
+	want := packNotice + "\n--pack-roles: the line's roles are the default for new groups; new crew members always use them. The flag is only needed to undo an earlier --depot-roles default\n"
 	for _, asJSON := range []bool{false, true} {
 		a.json = asJSON
 		var errs bytes.Buffer

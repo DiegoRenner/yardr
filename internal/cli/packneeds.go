@@ -63,7 +63,7 @@ func printPackNeeds(w io.Writer, p *pack.Pack) {
 	}
 }
 
-func (a *app) packNeedsCmd() *cobra.Command {
+func (a *app) packNeedsCmd(use string) *cobra.Command {
 	var depot string
 	cmd := &cobra.Command{
 		Use:   "needs [<line> [add|rm <need>]]",
@@ -76,18 +76,19 @@ With add or rm, edits the yard's recorded needs list for the named line (on
 every depot it is applied to, or only the one --depot names). <need> is a
 tool name or connector:<source>. A tool with any, env or check can be removed
 with rm, but add takes a bare tool name or connector:<source> alone.`,
-		Example: `  yardr pack needs
-  yardr pack needs visuals --depot studio
-  yardr pack needs visuals add ffmpeg
-  yardr pack needs visuals rm ffmpeg
-  yardr pack needs visuals add connector:acme`,
+		Example: examplesOf(use,
+			example{"line", "needs"},
+			example{"line", "needs visuals --depot studio"},
+			example{"line", "needs visuals add ffmpeg"},
+			example{"line", "needs visuals rm ffmpeg"},
+			example{"line", "needs visuals add connector:acme"}),
 		Args: func(_ *cobra.Command, args []string) error {
 			switch len(args) {
 			case 0, 1:
 				return nil
 			case 3:
 				if args[1] != "add" && args[1] != "rm" {
-					return fmt.Errorf("unknown action %q: want add or rm (yardr pack needs <line> add|rm <need>)", args[1])
+					return fmt.Errorf("unknown action %q: want add or rm (yardr line needs <line> add|rm <need>)", args[1])
 				}
 				return nil
 			default:

@@ -41,7 +41,7 @@ func TestPackCheckDiffEmbedded(t *testing.T) {
 	if err != nil {
 		t.Fatalf("check: %v\n%s", err, plain)
 	}
-	if !strings.Contains(plain, "1 differ and are left as the yard has them: yardr pack check starter --depot web --diff shows both texts of each") {
+	if !strings.Contains(plain, "1 differ and are left as the yard has them: yardr line check starter --depot web --diff shows both texts of each") {
 		t.Errorf("plain check lacks --diff hint:\n%s", plain)
 	}
 	if strings.Contains(plain, "--- was\n+++ is\n") {
