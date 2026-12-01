@@ -22,9 +22,11 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net"
 	"net/http"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -32,6 +34,7 @@ import (
 
 	"yardr.dev/yardr/internal/agents"
 	"yardr.dev/yardr/internal/eta"
+	"yardr.dev/yardr/internal/limits"
 	"yardr.dev/yardr/internal/peer"
 	"yardr.dev/yardr/internal/store"
 )
@@ -205,7 +208,7 @@ func newAPI(st *store.Store, writeTimeout time.Duration) *api {
 }
 
 func providersBoard(ctx context.Context, st *store.Store) (*ProvidersBoard, error) {
-	board := &ProvidersBoard{Kinds: []ProviderKind{}}
+	board := &ProvidersBoard{Kinds: []ProviderKind{}, Providers: []ProviderName{}}
 	if st == nil {
 		return board, nil
 	}
@@ -222,6 +225,12 @@ func providersBoard(ctx context.Context, st *store.Store) (*ProvidersBoard, erro
 	if err != nil {
 		return nil, err
 	}
+	// Nothing is asked of a source here, only its table read, so no home.
+	as, err := limits.Answerers(ctx, st, "")
+	if err != nil {
+		return nil, err
+	}
+	board.Providers = providerNames(as)
 	for _, h := range agents.Harnesses {
 		row := ProviderKind{
 			Kind: h.Kind, Label: h.Label, Provider: h.Provider,
@@ -238,7 +247,7 @@ func providersBoard(ctx context.Context, st *store.Store) (*ProvidersBoard, erro
 			row := &board.Kinds[i]
 			if row.Kind == kind {
 				row.InUse = true
-				row.Groups = append(row.Groups, ProviderUse{Name: g.Name, Model: providerModel(g.Config)})
+				row.Groups = append(row.Groups, ProviderUse{Name: g.Name, Model: providerModel(g.Config), Provider: providerBurned(as, kind, g.Config)})
 				break
 			}
 		}
@@ -255,7 +264,7 @@ func providersBoard(ctx context.Context, st *store.Store) (*ProvidersBoard, erro
 			row := &board.Kinds[i]
 			if row.Kind == kind {
 				row.InUse = true
-				row.Crew = append(row.Crew, ProviderUse{Name: r.Name, Model: r.Model})
+				row.Crew = append(row.Crew, ProviderUse{Name: r.Name, Model: r.Model, Provider: providerBurned(as, kind, r.Config)})
 				break
 			}
 		}
@@ -304,6 +313,36 @@ func providersBoard(ctx context.Context, st *store.Store) (*ProvidersBoard, erro
 func providerModel(config map[string]any) string {
 	model, _ := config["model"].(string)
 	return model
+}
+
+// providerBurned is the provider an agent of kind with config burns, as the
+// groups and crew pages name it: its provider setting, even where no source
+// answers for it, else its kind's mapping in a source's limits table.
+func providerBurned(as []limits.Answerer, kind string, config map[string]any) string {
+	setting, _ := config["provider"].(string)
+	_, name, _ := limits.Resolve(as, kind, setting)
+	return name
+}
+
+// providerNames is each word a source's limits table maps a kind to, by name,
+// with the maker of the first such kind that has one, the sources read by name
+// as Resolve reads them and each one's kinds by name. A word none of whose
+// kinds has a maker has no entry, nor has a provider setting no source maps.
+func providerNames(as []limits.Answerer) []ProviderName {
+	label := map[string]string{}
+	for _, a := range as {
+		for _, kind := range a.Limits.KindNames() {
+			word := a.Limits.Kinds[kind]
+			if h, _ := agents.Lookup(kind); h.Provider != "" && label[word] == "" {
+				label[word] = h.Provider
+			}
+		}
+	}
+	names := []ProviderName{}
+	for _, word := range slices.Sorted(maps.Keys(label)) {
+		names = append(names, ProviderName{Name: word, Label: label[word]})
+	}
+	return names
 }
 
 // call makes the call name with the arguments body, an array of them or an

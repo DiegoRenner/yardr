@@ -6,9 +6,18 @@ import (
 	"yardr.dev/yardr/internal/limits"
 )
 
-// ProvidersBoard lists the harness kinds and where this yard uses them.
+// ProvidersBoard lists the harness kinds and where this yard uses them, and
+// the maker of each provider word a source maps a kind to.
 type ProvidersBoard struct {
-	Kinds []ProviderKind `json:"kinds"`
+	Kinds     []ProviderKind `json:"kinds"`
+	Providers []ProviderName `json:"providers"`
+}
+
+// ProviderName is a provider word a source's limits table maps a kind to, and
+// the maker a client shows for it, the word being its fallback.
+type ProviderName struct {
+	Name  string `json:"name"`
+	Label string `json:"label"`
 }
 
 // ProviderKind describes one harness kind and every place it is used.
@@ -23,10 +32,12 @@ type ProviderKind struct {
 	ModelsUnknown string        `json:"models_unknown"`
 }
 
-// ProviderUse names a group or crew member and the model it requests.
+// ProviderUse names a group or crew member, the model it requests and the
+// provider it burns, which is empty where nothing says.
 type ProviderUse struct {
-	Name  string `json:"name"`
-	Model string `json:"model"`
+	Name     string `json:"name"`
+	Model    string `json:"model"`
+	Provider string `json:"provider"`
 }
 
 // ProviderStatusBoard is what the store holds of the yard's providers: the

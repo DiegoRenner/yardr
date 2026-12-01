@@ -1234,23 +1234,30 @@ var apiOperatorCalls = []apiCall{
 	},
 	{
 		method:   "Providers",
-		says:     "Lists the yard's harness kinds in display order with where each is used. One row names the kind, label and provider, whether a herdr group or crew member runs it, the groups and crew members on it with each one's model (empty when the harness's own default applies), and the installed agent's available models. Model listers run only for kinds in use, concurrently, under the lister's 20-second bound. A kind not in use has no models and `models_unknown` is `not in use`; a kind in use has no lister or a failing lister names that result in `models_unknown`. It changes nothing. It is the operator's to read: on the socket the operator's alone, and on the listener there for a device of the operator and for no other caller.",
+		says:     "Lists the yard's harness kinds in display order with where each is used, and the maker of each provider word the yard's sources map a kind to. One row names the kind, label and provider (its maker), whether a herdr group or crew member runs it, the groups and crew members on it with each one's model (empty when the harness's own default applies) and the provider it burns, and the installed agent's available models. Model listers run only for kinds in use, concurrently, under the lister's 20-second bound. A kind not in use has no models and `models_unknown` is `not in use`; a kind in use has no lister or a failing lister names that result in `models_unknown`. It changes nothing. It is the operator's to read: on the socket the operator's alone, and on the listener there for a device of the operator and for no other caller.",
 		requests: []string{`{}`},
 		fields: []field{
 			{"kinds", "array", "the harness kinds in display order"},
 			{"kinds[].kind", "string", "the harness kind"},
 			{"kinds[].label", "string", "the harness's display label"},
-			{"kinds[].provider", "string", "who provides the harness"},
+			{"kinds[].provider", "string", "who provides the harness: its maker, not the provider a group or crew member of it burns"},
 			{"kinds[].in_use", "bool", "whether a herdr group or crew member runs this kind"},
 			{"kinds[].groups", "array", "the herdr groups that run this kind"},
 			{"kinds[].groups[].name", "string", "the group name"},
 			{"kinds[].groups[].model", "string", "the configured model, empty for the harness's own default"},
+			{"kinds[].groups[].provider", "string", "the provider the group burns: its `provider` setting, else its kind's mapping in a source's limits table, else empty"},
 			{"kinds[].crew", "array", "the crew members that run this kind"},
 			{"kinds[].crew[].name", "string", "the crew member name"},
 			{"kinds[].crew[].model", "string", "the configured model, empty for the harness's own default"},
+			{"kinds[].crew[].provider", "string", "the provider the crew member burns, as a group's is"},
 			{"kinds[].models", "array", "models the installed agent offers, empty while not in use or unavailable"},
 			{"kinds[].models_unknown", "string", "`not in use`, `no model lister`, or the lister's error; empty when models were listed"},
+			{"providers", "array", "each provider word a source's limits table maps a kind to, by name; empty where none does"},
+			{"providers[].name", "string", "the word"},
+			{"providers[].label", "string", "the maker of the first kind that maps to the word and has one, such as `Anthropic`"},
 		},
+		after: "`provider` of a group or crew member is the name of what it burns, read from the sources' limits tables alone, with no command run: its `provider` setting where it has one, even where no source lists it, else the mapping of its kind in the limits table of the first source by name that lists the kind, else empty. Its kind is that of the row that lists it, so a member that names none is read under the yard's default kind. The groups and crew pages of the web UI show the same name, except that they apply no default kind.\n\n" +
+			"`providers` names the maker of each word, once, for a client that shows a provider by it: the words are those of every source's table, whether a group or crew member burns them or not, so the words `ProviderStatus` keys its `limits` by find their label here too. A client shows the `label` and falls back to the `name`. The `label` is the maker of the first kind that maps to the word and has one, reading the sources by name, the order a kind is resolved to its word in, and each source's kinds by name: where kinds of different makers map to one word, the first wins. A word none of whose kinds has a maker is absent, and so is a `provider` setting that no source maps.",
 	},
 	{
 		method: "ProviderStatus",
@@ -2846,12 +2853,22 @@ func apiOwnWorkFixtures(t *testing.T, st *store.Store) {
 	must(err)
 }
 
+// apiProvidersFixtures is the source that Providers names the provider of
+// each group and crew member by and the maker of each word of, and that
+// ProviderStatus then tells the limits of: one that answers for two kinds, as
+// a limits file of the operator's does. Its command is never run.
+func apiProvidersFixtures(t *testing.T, st *store.Store) {
+	t.Helper()
+	if _, err := st.PutSource(context.Background(), "aiquokka.yaml", "name: aiquokka\nlimits:\n  command: [aiquokka-limits, \"{provider}\", --json]\n  kinds: { claude: claude, kimi: moonshot }\n", "jo"); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // apiProviderStatusFixtures is what ProviderStatus has to say in the yard of
-// the doc, told as the daemon and a session's harness tell it: a source that
-// answers for two kinds, an answer of one provider told twice and another
-// that failed, a group that may start nothing, and a kind whose sign-in was
-// lost beside one that was led back. It reads no machine: the source's
-// command is never run.
+// the doc, told as the daemon and a session's harness tell it: an answer of
+// one provider told twice and another that failed, a group that may start
+// nothing, and a kind whose sign-in was lost beside one that was led back.
+// It reads no machine: the source's command is never run.
 func apiProviderStatusFixtures(t *testing.T, st *store.Store) {
 	t.Helper()
 	ctx := context.Background()
@@ -2861,8 +2878,6 @@ func apiProviderStatusFixtures(t *testing.T, st *store.Store) {
 			t.Fatal(err)
 		}
 	}
-	_, err := st.PutSource(ctx, "aiquokka.yaml", "name: aiquokka\nlimits:\n  command: [aiquokka-limits, \"{provider}\", --json]\n  kinds: { claude: anthropic, kimi: moonshot }\n", "jo")
-	must(err)
 	told := func(provider, plan, unknown string, windows ...map[string]any) {
 		t.Helper()
 		if windows == nil {
@@ -2871,13 +2886,13 @@ func apiProviderStatusFixtures(t *testing.T, st *store.Store) {
 		must(st.LogDispatch(ctx, "", "limits_read", "yard", map[string]any{
 			"source": "aiquokka", "provider": provider, "login": "ambient", "plan": plan, "windows": windows, "unknown": unknown}))
 	}
-	told("anthropic", "Max", "", map[string]any{"label": "5h", "used_percent": 41, "resets_at": "2026-10-08T12:00:00Z"})
-	told("anthropic", "Max", "",
+	told("claude", "Max", "", map[string]any{"label": "5h", "used_percent": 41, "resets_at": "2026-10-08T12:00:00Z"})
+	told("claude", "Max", "",
 		map[string]any{"label": "5h", "used_percent": 46, "target_percent": 38, "resets_at": "2026-10-08T12:00:00Z"},
 		map[string]any{"label": "weekly", "model": "Fable", "used": 38, "limit": 100, "resets_at": "2026-10-12T00:00:00Z"})
 	told("moonshot", "", "source aiquokka: limits command aiquokka-limits moonshot --json: exit status 1; its stderr ended: not logged in")
 	must(st.PutGroup(ctx, store.Group{Name: "reviewers", Runner: "herdr", Config: map[string]any{"kind": "codex"}, Limit: 2}, "jo"))
-	_, err = st.SetGroup(ctx, "reviewers", store.GroupEdit{Limit: new(int)}, "jo")
+	_, err := st.SetGroup(ctx, "reviewers", store.GroupEdit{Limit: new(int)}, "jo")
 	must(err)
 	harness := func(kind, step string) {
 		t.Helper()
@@ -3251,6 +3266,9 @@ func runAPI(t *testing.T, network bool) *apiRun {
 			}
 			if c.method == "Prime" && i == 0 {
 				apiPrimeFixtures(t, st)
+			}
+			if c.method == "Providers" && i == 0 {
+				apiProvidersFixtures(t, st)
 			}
 			if c.method == "ProviderStatus" && i == 0 {
 				apiProviderStatusFixtures(t, st)

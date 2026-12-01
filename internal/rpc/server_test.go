@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -35,6 +36,13 @@ func TestProvidersListsGroupsCrewAndModels(t *testing.T) {
 	}
 	defer st.Close(context.Background())
 	ctx := context.Background()
+	empty, err := providersBoard(ctx, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if empty.Providers == nil || len(empty.Providers) != 0 {
+		t.Fatalf("empty providers = %v, want an empty list", empty.Providers)
+	}
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -42,7 +50,12 @@ func TestProvidersListsGroupsCrewAndModels(t *testing.T) {
 		}
 	}
 	must(st.SetSetting(ctx, store.DefaultKindSetting, "claude", "jo"))
+	// A source that maps claude and nothing else: keepers burns a provider no
+	// source lists, coder is of a kind none maps.
+	_, err = st.PutSource(ctx, "quokka.yaml", "name: quokka\nlimits:\n  command: [quokka-limits, \"{provider}\", --json]\n  kinds: { claude: claude }\n", "jo")
+	must(err)
 	must(st.PutGroup(ctx, store.Group{Name: "builders", Runner: "herdr", Config: map[string]any{"kind": "claude", "model": "opus"}}, "jo"))
+	must(st.PutGroup(ctx, store.Group{Name: "keepers", Runner: "herdr", Config: map[string]any{"kind": "claude", "provider": "claude-team"}}, "jo"))
 	_, err = st.PutCrew(ctx, store.CrewMember{Name: "yardmaster", Runner: "herdr", Config: map[string]any{"model": "sonnet"}}, "jo")
 	must(err)
 	_, err = st.PutCrew(ctx, store.CrewMember{Name: "coder", Runner: "herdr", Config: map[string]any{"kind": "codex"}}, "jo")
@@ -79,9 +92,30 @@ func TestProvidersListsGroupsCrewAndModels(t *testing.T) {
 	if claude == nil {
 		t.Fatal("claude kind absent")
 	}
-	if !claude.InUse || len(claude.Groups) != 1 || claude.Groups[0].Name != "builders" || claude.Groups[0].Model != "opus" ||
+	if !claude.InUse || len(claude.Groups) != 2 || claude.Groups[0].Name != "builders" || claude.Groups[0].Model != "opus" ||
 		len(claude.Crew) != 1 || claude.Crew[0].Name != "yardmaster" || claude.Crew[0].Model != "sonnet" {
 		t.Fatalf("claude row = %+v", claude)
+	}
+	// What each burns: its setting where it has one, though no source lists
+	// it, else its kind's mapping, the default kind's for yardmaster, else
+	// nothing. The kind row still says who makes the harness.
+	burns := map[string]string{}
+	for _, row := range board.Kinds {
+		for _, u := range row.Groups {
+			burns["group "+u.Name] = u.Provider
+		}
+		for _, u := range row.Crew {
+			burns["crew "+u.Name] = u.Provider
+		}
+	}
+	wantBurns := map[string]string{"group builders": "claude", "group keepers": "claude-team", "crew yardmaster": "claude", "crew coder": ""}
+	if !maps.Equal(burns, wantBurns) || claude.Provider != "Anthropic" {
+		t.Errorf("providers burned = %v, claude made by %q, want %v and Anthropic", burns, claude.Provider, wantBurns)
+	}
+	// The makers table names the one word a source maps, and not the setting
+	// that no source does.
+	if want := []ProviderName{{Name: "claude", Label: "Anthropic"}}; !slices.Equal(board.Providers, want) {
+		t.Errorf("providers = %v, want %v", board.Providers, want)
 	}
 	if len(claude.Models) != 2 || claude.ModelsUnknown != "" {
 		t.Fatalf("claude models = %v, unknown %q", claude.Models, claude.ModelsUnknown)
@@ -96,9 +130,34 @@ func TestProvidersListsGroupsCrewAndModels(t *testing.T) {
 		codex.Crew[0].Model != "" || codex.ModelsUnknown != "codex models unavailable" {
 		t.Fatalf("codex row = %+v", codex)
 	}
+	// A word takes the first maker, by source name and then kind name, and
+	// needs one: the unmapped makerless pi is absent.
+	declare := func(name, kinds string) {
+		t.Helper()
+		text := "name: " + name + "\nlimits:\n  command: [" + name + "-limits, \"{provider}\", --json]\n  kinds: " + kinds + "\n"
+		_, err := st.PutSource(ctx, name+".yaml", text, "jo")
+		must(err)
+	}
+	declare("ant", "{ kimi: shared, codex: shared }")
+	declare("bee", "{ grok: shared, copilot: github, pi: bare }")
+	wantProviders := []ProviderName{{Name: "claude", Label: "Anthropic"}, {Name: "github", Label: "GitHub"}, {Name: "shared", Label: "OpenAI"}}
+	for range 20 {
+		ordered, err := providersBoard(ctx, st)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Equal(ordered.Providers, wantProviders) {
+			t.Fatalf("providers = %v, want %v", ordered.Providers, wantProviders)
+		}
+	}
 	data, err := json.Marshal(board)
 	if err != nil {
 		t.Fatal(err)
+	}
+	for _, want := range []string{`{"name":"keepers","model":"","provider":"claude-team"}`, `"providers":[{"name":"claude","label":"Anthropic"}]`} {
+		if !strings.Contains(string(data), want) {
+			t.Errorf("board JSON lacks %s: %s", want, data)
+		}
 	}
 	var encoded struct {
 		Kinds []struct {
