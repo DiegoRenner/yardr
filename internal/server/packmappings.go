@@ -78,7 +78,7 @@ func bindAnswers(plan *pack.Plan, m store.Mappings, home, preset string) (pack.A
 		}
 		yard, ok := names[name]
 		if !ok {
-			return nil, fmt.Errorf("--bind %q: the pack has no %s %s (it has: %s)", kv, obj, name, strings.Join(slices.Sorted(maps.Keys(names)), ", "))
+			return nil, fmt.Errorf("--bind %q: the %s has no %s %s (it has: %s)", kv, plan.Noun(), obj, name, strings.Join(slices.Sorted(maps.Keys(names)), ", "))
 		}
 		set(obj+"."+yard+".kind", kind)
 		set(obj+"."+yard+".model", model)
@@ -97,7 +97,7 @@ func bindAnswers(plan *pack.Plan, m store.Mappings, home, preset string) (pack.A
 		}
 		yard, ok := plan.Groups[name]
 		if !ok {
-			return nil, fmt.Errorf("--members %q: the pack has no group %s (it has: %s)", kv, name, strings.Join(slices.Sorted(maps.Keys(plan.Groups)), ", "))
+			return nil, fmt.Errorf("--members %q: the %s has no group %s (it has: %s)", kv, plan.Noun(), name, strings.Join(slices.Sorted(maps.Keys(plan.Groups)), ", "))
 		}
 		set("group."+yard+".members", v)
 	}
@@ -119,14 +119,14 @@ func openAnswersFor(plan *pack.Plan, m store.Mappings) (map[string]map[string]bo
 	for _, kv := range m.OpenThreads {
 		name, v, ok := strings.Cut(kv, "=")
 		if !ok || name == "" || v == "" {
-			return nil, fmt.Errorf("--open-threads %q: want <pack's crew member>=<source>[,<source>], or =none", kv)
+			return nil, fmt.Errorf("--open-threads %q: want <%s's crew member>=<source>[,<source>], or =none", kv, plan.Noun())
 		}
 		if _, ok := plan.Crew[name]; !ok {
-			return nil, fmt.Errorf("--open-threads %q: the pack has no crew member %s (it has: %s)", kv, name, strings.Join(slices.Sorted(maps.Keys(plan.Crew)), ", "))
+			return nil, fmt.Errorf("--open-threads %q: the %s has no crew member %s (it has: %s)", kv, plan.Noun(), name, strings.Join(slices.Sorted(maps.Keys(plan.Crew)), ", "))
 		}
 		i := slices.IndexFunc(plan.OpenThreads, func(ot pack.OpenThreads) bool { return ot.Pack == name })
 		if i < 0 {
-			return nil, fmt.Errorf("--open-threads %q: the pack asks for no source its crew member %s may open threads in (open_threads)", kv, name)
+			return nil, fmt.Errorf("--open-threads %q: the %s asks for no source its crew member %s may open threads in (open_threads)", kv, plan.Noun(), name)
 		}
 		if _, twice := named[name]; twice {
 			return nil, fmt.Errorf("--open-threads %q: %s is answered twice", kv, name)
@@ -137,7 +137,7 @@ func openAnswersFor(plan *pack.Plan, m store.Mappings) (map[string]map[string]bo
 		}
 		for _, src := range strings.Split(v, ",") {
 			if src = strings.TrimSpace(src); !slices.Contains(plan.OpenThreads[i].Wants, src) {
-				return nil, fmt.Errorf("--open-threads %q: the pack does not ask that %s may open threads in %q (it asks for: %s)", kv, name, src, strings.Join(plan.OpenThreads[i].Wants, ", "))
+				return nil, fmt.Errorf("--open-threads %q: the %s does not ask that %s may open threads in %q (it asks for: %s)", kv, plan.Noun(), name, src, strings.Join(plan.OpenThreads[i].Wants, ", "))
 			}
 			named[name] = append(named[name], src)
 		}
@@ -182,11 +182,11 @@ func callAnswersFor(plan *pack.Plan, m store.Mappings) (map[string]map[string]bo
 			member = name
 		}
 		if _, ok := names[member]; !ok {
-			return nil, fmt.Errorf("--calls %q: the pack has no %s %s (it has: %s)", kv, what, member, strings.Join(slices.Sorted(maps.Keys(names)), ", "))
+			return nil, fmt.Errorf("--calls %q: the %s has no %s %s (it has: %s)", kv, plan.Noun(), what, member, strings.Join(slices.Sorted(maps.Keys(names)), ", "))
 		}
 		i := slices.IndexFunc(plan.Calls, func(c pack.Calls) bool { return callsFlagOf(c) == name && c.Source == src })
 		if i < 0 {
-			return nil, fmt.Errorf("--calls %q: the pack asks for no call of the source %s for its %s %s (calls)", kv, src, what, member)
+			return nil, fmt.Errorf("--calls %q: the %s asks for no call of the source %s for its %s %s (calls)", kv, plan.Noun(), src, what, member)
 		}
 		if _, twice := named[i]; twice {
 			return nil, fmt.Errorf("--calls %q: %s is answered twice for the source %s", kv, name, src)
@@ -197,7 +197,7 @@ func callAnswersFor(plan *pack.Plan, m store.Mappings) (map[string]map[string]bo
 		}
 		for _, w := range strings.Split(words, ",") {
 			if w = strings.TrimSpace(w); !slices.Contains(plan.Calls[i].Wants, w) {
-				return nil, fmt.Errorf("--calls %q: the pack does not ask that %s may call %q of %s (it asks for: %s)", kv, name, w, src, strings.Join(plan.Calls[i].Wants, ", "))
+				return nil, fmt.Errorf("--calls %q: the %s does not ask that %s may call %q of %s (it asks for: %s)", kv, plan.Noun(), name, w, src, strings.Join(plan.Calls[i].Wants, ", "))
 			}
 			named[i] = append(named[i], w)
 		}

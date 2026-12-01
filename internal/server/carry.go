@@ -46,7 +46,7 @@ func newBoot() string {
 // reading does: never a directory, a URL or an earlier import's record.
 func embeddedPack(name string) (*pack.Pack, fs.FS, error) {
 	if _, err := fs.Stat(packs.FS, name+"/pack.yaml"); err != nil {
-		return nil, nil, fmt.Errorf("pack %s: yardr embeds no pack of that name", name)
+		return nil, nil, fmt.Errorf("%s: yardr embeds no line or connector of that name", name)
 	}
 	sub, err := fs.Sub(packs.FS, name)
 	if err != nil {
@@ -400,7 +400,11 @@ func (c *carrier) carryPack(ctx context.Context, rec *store.Carry, run *store.As
 // grants.
 func (c *carrier) carryPackApply(ctx context.Context, rec *store.Carry, run *store.AskRun) (*pack.Result, *pack.Plan, string) {
 	name := run.Argv[2]
-	terminal := "yardr pack apply " + name
+	cmd := "line"
+	if run.Pack != nil && run.Pack.Kind == pack.KindSource {
+		cmd = "connector"
+	}
+	terminal := "yardr " + cmd + " apply " + name
 	if run.Pack != nil && run.Pack.Depot != "" {
 		terminal += " --depot " + run.Pack.Depot
 	}
@@ -410,7 +414,7 @@ func (c *carrier) carryPackApply(ctx context.Context, rec *store.Carry, run *sto
 		terminal += " --sha256 " + run.Pack.Digest
 	}
 	if run.Pack == nil {
-		return nil, nil, failWords("the ask holds no pack reading to carry out", terminal)
+		return nil, nil, failWords("the ask holds no line or connector reading to carry out", terminal)
 	}
 	// The card's own depot and mappings, never a fresh reading of the
 	// ask's words: what approval runs is the plan the card showed. A
@@ -540,7 +544,7 @@ func (c *carrier) carryPackApply(ctx context.Context, rec *store.Carry, run *sto
 		if !stored[carried.Name] {
 			continue
 		}
-		if _, err := c.st.PutSource(ctx, "pack "+name, carried.Text, rec.Actor); err != nil {
+		if _, err := c.st.PutSource(ctx, pack.Noun(run.Pack.Kind, false)+" "+name, carried.Text, rec.Actor); err != nil {
 			return nil, nil, failWords(fmt.Sprintf("source %s: %v", carried.Name, err), terminal)
 		}
 		if failure := c.writeAndVerify(carried); failure != "" {

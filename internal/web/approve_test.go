@@ -1959,7 +1959,7 @@ func TestWebApprovesAStrongSetupCard(t *testing.T) {
 	}
 	for _, want := range []string{
 		`<p class="wv-ask__says">yardmaster says:</p>`,
-		`<p class="wv-ask__text">When you approve, the yard applies the pack setupmail as jo, and nothing else:</p>`,
+		`<p class="wv-ask__text">When you approve, the yard applies connector setupmail as jo, and nothing else:</p>`,
 		approveButton + `</div></form>`,
 		// On its bead's page the form answers in place.
 		`<form class="wv-ask__form" method="post" action="/beads/` + b.ID + `" hx-post="/beads/` + b.ID + `" hx-push-url="false">`,

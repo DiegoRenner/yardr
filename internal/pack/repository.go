@@ -50,7 +50,7 @@ func LoadRepository(origin, from, digest string) (*Pack, error) {
 		return nil, err
 	}
 	if digest == "" {
-		return nil, errors.New("an entry from the repository is applied only with a digest pin: name it with --sha256, as yardr pack check prints it")
+		return nil, errors.New("an entry from the repository is applied only with a digest pin: name it with --sha256, as yardr line check or yardr connector check prints it")
 	}
 	p, err := Load(URLFS(url), url)
 	if err != nil {

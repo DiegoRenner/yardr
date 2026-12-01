@@ -263,7 +263,7 @@ func TestWebDelegationRecord(t *testing.T) {
 		{"done, from the binary", embedded, []string{
 			"Record " + itoa(embedded) + ": yardmaster for jo",
 			"<dt>state</dt><dd>done</dd>",
-			"<dt>pack</dt><dd>starter, digest sha256:abc123</dd>",
+			"<dt>line</dt><dd>starter, digest sha256:abc123</dd>",
 			"<dt>written</dt><dd>group builders, file roles/builder.md, file roles/reviewer.md</dd>",
 			"<code>group builders</code>: change", "<dt>diff</dt>", "model: sonnet -> opus",
 			"<dt>before</dt>", `{"kind":"claude","model":"sonnet"}`, stood,
@@ -279,13 +279,13 @@ func TestWebDelegationRecord(t *testing.T) {
 		}, []string{"<dt>failed</dt>", "unfinished"}},
 		{"done, the first from the repository", first, []string{
 			"<dt>state</dt><dd>done</dd>",
-			"<dt>pack</dt><dd>starter, digest sha256:aaa111</dd>",
+			"<dt>line</dt><dd>starter, digest sha256:aaa111</dd>",
 			"<dt>from</dt><dd>" + origin + "</dd>",
 			"<dt>prior digest</dt><dd>none known</dd>",
 		}, []string{"<dt>failed</dt>", "unfinished"}},
 		{"failed, with a prior digest", failed, []string{
 			"<dt>state</dt><dd>failed</dd>",
-			"<dt>pack</dt><dd>starter, digest sha256:bbb222</dd>",
+			"<dt>line</dt><dd>starter, digest sha256:bbb222</dd>",
 			"<dt>from</dt><dd>" + origin + "</dd>",
 			"<dt>prior digest</dt><dd>sha256:aaa111</dd>",
 			"<dt>written</dt><dd>group builders</dd>",
@@ -294,7 +294,7 @@ func TestWebDelegationRecord(t *testing.T) {
 		}, []string{"unfinished", "<dt>state</dt><dd>done</dd>"}},
 		{"started, left unfinished", started, []string{
 			"<dt>state</dt><dd>started (unfinished)</dd>",
-			"<dt>pack</dt><dd>starter, digest sha256:abc123</dd>",
+			"<dt>line</dt><dd>starter, digest sha256:abc123</dd>",
 		}, []string{"<dt>state</dt><dd>done</dd>", "<dt>written</dt>", "<dt>failed</dt>"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {

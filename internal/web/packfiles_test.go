@@ -230,7 +230,7 @@ func TestPackFilePages(t *testing.T) {
 		for _, want := range []string{
 			`<h1 class="wv-title"><code>` + html.EscapeString(or(w.heading, w.name)) + `</code></h1>`,
 			fmt.Sprintf("file %d of %d", n, len(wants)),
-			", digest sha256:" + strings.Repeat("d", 64) + "</dd>",
+			`<dt>line</dt><dd>starter, digest sha256:` + strings.Repeat("d", 64) + "</dd>",
 			`<article class="wv-page" data-kind="bead">`,
 			`<a class="wv-back" href="/beads/` + b.ID + `">`,
 			`<a href="/beads/` + b.ID + `">Back to the card</a>`,

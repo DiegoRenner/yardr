@@ -2612,10 +2612,10 @@ func TestBeadAskRunPackApply(t *testing.T) {
 	// --yes over a plan that names no edited file is refused with the
 	// words to propose without it, and a source pack's depot points to
 	// its setup card.
-	if _, err := y.as(t, "yardmaster", "ask", b.ID, "Apply it?", "--context", "why", "--run", "pack apply telegram --prune"); err == nil || !strings.Contains(err.Error(), "pack apply with --prune") {
+	if _, err := y.as(t, "yardmaster", "ask", b.ID, "Apply it?", "--context", "why", "--run", "pack apply telegram --prune"); err == nil || !strings.Contains(err.Error(), "applying with --prune") {
 		t.Fatalf("a refused flag: %v", err)
 	}
-	if _, err := y.as(t, "yardmaster", "ask", b.ID, "Apply it?", "--context", "why", "--run", "pack apply telegram --yes"); err == nil || !strings.Contains(err.Error(), "pack apply with --yes") {
+	if _, err := y.as(t, "yardmaster", "ask", b.ID, "Apply it?", "--context", "why", "--run", "pack apply telegram --yes"); err == nil || !strings.Contains(err.Error(), "applying with --yes") {
 		t.Fatalf("a --yes flag on a card: %v", err)
 	}
 	if err := y.st.PutDepot(context.Background(), store.Depot{Name: "web", Path: t.TempDir()}, "jo"); err != nil {

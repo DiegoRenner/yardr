@@ -311,7 +311,7 @@ func TestNoGoCodeNamesANotifyService(t *testing.T) {
 			if f.path == "packs/packs.go" && strings.Contains(hit.text, "go:embed") {
 				continue
 			}
-			if f.path == "internal/store/settings.go" && strings.Contains(hit.text, "pack apply") {
+			if f.path == "internal/store/settings.go" && strings.Contains(hit.text, "connector apply") {
 				continue
 			}
 			t.Errorf("%s:%d names %s: a service that tells a user is a pack's to name (packs/, tests' fixtures, docs): %s", f.path, hit.line, hit.found, hit.text)

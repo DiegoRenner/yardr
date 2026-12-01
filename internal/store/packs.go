@@ -238,7 +238,7 @@ func answered(by map[string]map[string]bool) map[string]map[string]bool {
 // could write would steer the operator's next run.
 func (s *Store) RecordPack(ctx context.Context, rec PackImport, changed bool, actor string) (bool, error) {
 	if rec.Pack == "" {
-		return false, fmt.Errorf("pack record: pack is required")
+		return false, fmt.Errorf("import record: name is required")
 	}
 	rec = normalPack(rec)
 	written := false

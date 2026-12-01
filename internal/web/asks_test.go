@@ -1059,7 +1059,7 @@ func TestHomeSetupCard(t *testing.T) {
 	} {
 		for _, want := range []string{
 			`<p class="wv-ask__says">yardmaster says:</p>`,
-			`<p class="wv-ask__text">When you approve, the yard applies the pack setupmail as mckean, and nothing else:</p>`,
+			`<p class="wv-ask__text">When you approve, the yard applies connector setupmail as mckean, and nothing else:</p>`,
 			noGateLine,
 			`Approve it with <code>yardr bead answer ` + b.ID + ` ` + strconv.FormatUint(seq, 10) + ` &lt;n&gt; --secret</code>`,
 			`<button class="wv-btn" type="submit" name="action" value="later">Later</button>`,

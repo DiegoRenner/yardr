@@ -17,8 +17,10 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
+	"yardr.dev/yardr/internal/pack"
 	"yardr.dev/yardr/internal/store"
 )
 
@@ -181,6 +183,21 @@ func (d DelegationPage) Party() TalkHead {
 
 // Day is the words of the day the record's letter stands under.
 func (d DelegationPage) Day() string { return dayWords(d.Record.At, time.Now(), time.Local) }
+
+// PackNoun names the record's line, connector or frame for page labels.
+func (d DelegationPage) PackNoun() string {
+	if d.Record.Import != nil {
+		return pack.RecordNoun(*d.Record.Import)
+	}
+	if !strings.Contains(d.Record.Of, " in depot ") {
+		for _, o := range d.Record.DelegatedBody.Objects {
+			if o.Kind == "source" {
+				return "connector"
+			}
+		}
+	}
+	return "line"
+}
 
 // handleDelegation serves the delegated record id to an operator, the
 // one it was for or another, and answers anyone else not found, as the

@@ -129,7 +129,7 @@ func ParseDigest(s string) (string, error) {
 	}
 	raw, err := hex.DecodeString(hexDigits)
 	if err != nil || len(raw) != sha256.Size {
-		return "", errors.New("not a digest: want the 64 hex digits of the sha256, as pack check prints it")
+		return "", errors.New("not a digest: want the 64 hex digits of the sha256, as line check or connector check prints it")
 	}
 	return hex.EncodeToString(raw), nil
 }

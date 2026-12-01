@@ -257,9 +257,9 @@ func TestRepositoryPackApplyEndToEnd(t *testing.T) {
 		return nil, errors.New("the pack is unavailable")
 	})
 	urlRun := &store.AskRun{Argv: []string{"pack", "apply", from, "--sha256", digest},
-		Pack: &store.AskPack{Name: "telegram", Digest: digest}}
+		Pack: &store.AskPack{Name: "telegram", Kind: pack.KindSource, Digest: digest}}
 	_, _, failure := c.carryPackApply(ctx, &store.Carry{Bead: bead, Ask: seq, Actor: "mckean"}, urlRun)
-	wantRecovery := "Finish it with yardr pack apply " + from + " --sha256 " + digest + " in a terminal"
+	wantRecovery := "Finish it with yardr connector apply " + from + " --sha256 " + digest + " in a terminal"
 	if !strings.Contains(failure, wantRecovery) {
 		t.Fatalf("a failed repository carry suggests %q, want %q", failure, wantRecovery)
 	}

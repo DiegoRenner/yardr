@@ -402,7 +402,7 @@ func (b *planner) calls() error {
 			if decl == nil {
 				detail := fmt.Sprintf("the yard has no source %s, and the %s declares none (sources.%s: declaration): yardr source add <its file>, then apply the %s again", asked.Source, b.p.Noun(), asked.Source, b.p.Noun())
 				if packs.Carries(asked.Source) {
-					detail = fmt.Sprintf("the yard has no source %s, and the %s declares none: yardr pack apply %s brings it, then apply the %s again", asked.Source, b.p.Noun(), asked.Source, b.p.Noun())
+					detail = fmt.Sprintf("the yard has no source %s, and the %s declares none: yardr connector apply %s brings it, then apply the %s again", asked.Source, b.p.Noun(), asked.Source, b.p.Noun())
 				}
 				c.Missing = append(c.Missing, Need{"source", "missing", detail})
 			} else if n, named := credentialNeed(decl, envFile, decl.MintArgv(b.o.Home, mintCommand), b.p.Noun()); named && n.Status != "ok" {

@@ -360,8 +360,8 @@ func TestDepotInitSaysUnusedSourcesOnceAsOptional(t *testing.T) {
 		t.Errorf("a source is called missing:\n%s", out)
 	}
 	for _, want := range []string{
-		"  optional linear       the yard has no source linear (yardr pack apply linear brings it)\n",
-		"  optional github       the yard has no source github (yardr pack apply github brings it)\n",
+		"  optional linear       the yard has no source linear (yardr connector apply linear brings it)\n",
+		"  optional github       the yard has no source github (yardr connector apply github brings it)\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q:\n%s", want, out)

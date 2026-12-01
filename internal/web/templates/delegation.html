@@ -30,7 +30,7 @@
             <dt>state</dt><dd>{{if eq . "started"}}started (unfinished){{else}}{{.}}{{end}}</dd>
             {{- end}}
             {{- if .Pack}}
-            <dt>pack</dt><dd>{{.Pack}}, digest sha256:{{.Digest}}</dd>
+            <dt>{{$.Data.PackNoun}}</dt><dd>{{.Pack}}, digest sha256:{{.Digest}}</dd>
             {{- if .From}}
             <dt>from</dt><dd>{{.From}}</dd>
             <dt>prior digest</dt><dd>{{if .Prior}}sha256:{{.Prior}}{{else}}none known{{end}}</dd>

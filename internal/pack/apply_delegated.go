@@ -53,7 +53,7 @@ func (p *Plan) beginDelegated(ctx context.Context, st store.API, o ApplyOptions,
 	if len(o.Replace) > 0 {
 		refused := make([]string, len(o.Replace))
 		for i, name := range o.Replace {
-			refused[i] = fmt.Sprintf("--replace %s: a delegated apply replaces nothing, since overwriting the yard's copy of a file is the operator's, at a terminal or on a pack apply card", name)
+			refused[i] = fmt.Sprintf("--replace %s: a delegated apply replaces nothing, since overwriting the yard's copy of a file is the operator's, at a terminal or on a %s apply card", name, p.Noun())
 		}
 		return nil, fmt.Errorf("nothing was changed: %s", strings.Join(refused, "; "))
 	}

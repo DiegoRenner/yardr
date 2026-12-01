@@ -106,7 +106,7 @@ sources:
 		fsys           fstest.MapFS
 		want           []string
 	}{
-		{"acme", "nosuch", presetFS(), []string{"connector acme-pack has no preset nosuch", "yardr pack show acme-pack", "in a terminal", "yardr source grant acme read|<call>"}},
+		{"acme", "nosuch", presetFS(), []string{"connector acme-pack has no preset nosuch", "yardr connector show acme-pack", "in a terminal", "yardr source grant acme read|<call>"}},
 		{"crm", "read", presetFS(), []string{"source crm: no embedded connector declares it", "in a terminal", "yardr source grant crm read|<call>"}},
 		{"acme", "read", fsys, []string{"the source acme is declared by acme-pack, second-pack", "in a terminal", "yardr source grant acme read|<call>"}},
 		{"acme-too", "beta-only", presetFS(), []string{"the preset beta-only of connector beta-pack grants nothing of the source acme-too", "in a terminal"}},

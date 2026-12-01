@@ -569,7 +569,7 @@ func (r *reader) later(root *yaml.Node) (Error, bool) {
 			continue
 		}
 		if n, ok := apiNumber(v); ok && n > API {
-			return Error{File: r.file, Line: v.Line, Key: "api", Msg: fmt.Sprintf("this file is written for pack API %d, and this yardr reads up to %d: upgrade yardr (yardr upgrade)", n, API)}, true
+			return Error{File: r.file, Line: v.Line, Key: "api", Msg: fmt.Sprintf("this file is written for API %d, and this yardr reads up to %d: upgrade yardr (yardr upgrade)", n, API)}, true
 		}
 	}
 	return Error{}, false
@@ -585,7 +585,7 @@ func (r *reader) pack(p *Pack, root *yaml.Node) {
 			if n, ok := apiNumber(e.v); ok {
 				p.API = n
 			} else {
-				r.errf(e.v, e.path, "want a whole number, 1 or more (the pack API this file is written for, docs/pack-api.md), got %s", describe(e.v))
+				r.errf(e.v, e.path, "want a whole number, 1 or more (the API this file is written for, docs/pack-api.md), got %s", describe(e.v))
 			}
 		case "setup":
 			p.Setup, p.SetupText = r.setupFile(e.v, e.path)

@@ -51,7 +51,7 @@ func (d *Dispatcher) packScriptReason(ctx context.Context, s store.Session, stat
 	info, err := os.Stat(script)
 	if errors.Is(err, fs.ErrNotExist) {
 		depot := packScriptDepot(ctx, d.Store, s.Bead)
-		return appendReasonLine(reason, fmt.Sprintf("%s is missing from the yard's copy; take it: yardr pack apply %s%s",
+		return appendReasonLine(reason, fmt.Sprintf("%s is missing from the yard's copy; take it: yardr line apply %s%s",
 			relInPack, line, depot))
 	}
 	if err != nil || !info.Mode().IsRegular() {
@@ -65,7 +65,7 @@ func (d *Dispatcher) packScriptReason(ctx context.Context, s store.Session, stat
 		}
 	}
 	depot := packScriptDepot(ctx, d.Store, s.Bead)
-	return appendReasonLine(reason, fmt.Sprintf("%s differs from yardr's; take it: yardr pack apply %s%s --replace %s",
+	return appendReasonLine(reason, fmt.Sprintf("%s differs from yardr's; take it: yardr line apply %s%s --replace %s",
 		relInPack, line, depot, relInPack))
 }
 

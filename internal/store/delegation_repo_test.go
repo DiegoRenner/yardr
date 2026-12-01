@@ -181,7 +181,7 @@ func TestDelegatedPackFromTheRepository(t *testing.T) {
 	if second.Prior != "abc123" {
 		t.Errorf("second record's prior = %q, want abc123", second.Prior)
 	}
-	for _, want := range []string{"yardr pack apply " + repoURL, "--sha256 sha256:abc123", "--depot shed", "--crew builder=clerk"} {
+	for _, want := range []string{"yardr line apply " + repoURL, "--sha256 sha256:abc123", "--depot shed", "--crew builder=clerk"} {
 		if !strings.Contains(second.Back, want) {
 			t.Errorf("the taking-back words lack %q: %s", want, second.Back)
 		}

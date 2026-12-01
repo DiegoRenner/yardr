@@ -915,7 +915,7 @@ func upgradeFromTellable(tx *bolt.Tx) error {
 	}
 	if u.Notify == "" {
 		return fmt.Errorf("%s: the operator %s names no notify source, and a failed install is told outside the yard: "+
-			"name one first (yardr pack apply pushover --source-env pushover=<file> --notify %s=pushover,<file>, or the telegram connector the same way)",
+			"name one first (yardr connector apply pushover --source-env pushover=<file> --notify %s=pushover,<file>, or the telegram connector the same way)",
 			UpgradeFromSetting, operator, operator)
 	}
 	return nil

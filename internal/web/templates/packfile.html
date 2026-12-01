@@ -28,7 +28,7 @@
     {{- with .NewSHA256}}
     <dt>new</dt><dd>sha256 {{.}}</dd>
     {{- end}}
-    <dt>pack</dt><dd>{{.Pack}}, digest sha256:{{.Digest}}</dd>
+    <dt>{{.PackNoun}}</dt><dd>{{.Pack}}, digest sha256:{{.Digest}}</dd>
   </dl>
   {{template "pager" .}}
   {{- with .Diff}}
@@ -38,7 +38,7 @@
   </section>
   {{- end}}
   <section class="wv-block">
-    <h2 class="wv-sh"><span>{{if eq .Kind "file"}}the file as the pack would install it{{else if eq .Kind "declaration"}}the declaration, as carried{{else}}the command file, as carried{{end}}</span></h2>
+    <h2 class="wv-sh"><span>{{if eq .Kind "file"}}the file as the line would install it{{else if eq .Kind "declaration"}}the declaration, as carried{{else}}the command file, as carried{{end}}</span></h2>
     {{- if .Text}}
     <pre class="wv-text wv-file">{{.Text}}</pre>
     {{- else}}

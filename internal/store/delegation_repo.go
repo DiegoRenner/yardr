@@ -46,7 +46,7 @@ func (s *Store) packRepoReader(ctx context.Context, start DelegatedPackStart, ac
 		return nil, nil
 	}
 	if start.Digest == "" {
-		return nil, fmt.Errorf("%s: an entry of the yardr-packs repository is applied pinned: the run names its digest, as yardr pack check prints it", start.Pack)
+		return nil, fmt.Errorf("%s: an entry of the yardr-packs repository is applied pinned: the run names its digest, as yardr line check or yardr connector check prints it", start.Pack)
 	}
 	if s.packFetcher == nil {
 		return nil, fmt.Errorf("%s: no server has registered its fetching of the yardr-packs repository on this store, so nothing from it can be applied by a delegated run", start.Pack)
@@ -81,13 +81,9 @@ func TextSum(text string) string {
 // record does not hold.
 const packBackByHand = "no one command takes an apply back: an operator reads this record and sets each updated object back from the before-state it holds, or re-applies what stood before where its digest is known"
 
-// packBack is a delegated pack run's prior digest and its taking-back
-// words. A pack of the packs repository is taken back by re-applying the
-// one that stood before it, pinned to its digest, which the latest finished
-// run of it into this depot names (priorRepoPack), with the mappings that
-// run had. Where there is none — a first install, or a pack put there by
-// anything but a delegated run from the repository — the words say so
-// instead of implying a way back.
+// packBack is a delegated run's prior digest and take-back words: re-applying
+// the repository entry that stood before (priorRepoPack), pinned to its digest
+// with its mappings, or explaining there is no digest to pin where none stood.
 func (w *wtx) packBack(start DelegatedPackStart, of string) (prior, back string, err error) {
 	if start.From == "" {
 		return "", packBackByHand, nil
@@ -99,7 +95,11 @@ func (w *wtx) packBack(start DelegatedPackStart, of string) (prior, back string,
 	if rec == nil {
 		return "", "no earlier delegated run of it from the repository stands in this depot, so there is no digest to pin a take-back to: an operator sets each updated object back from the before-state this record holds, and removes each object it created by name", nil
 	}
-	argv := []string{"pack", "apply", body.From, "--sha256", "sha256:" + body.Digest, "--depot", start.Depot}
+	argv := []string{"connector", "apply", body.From, "--sha256", "sha256:" + body.Digest}
+	if start.Depot != "" {
+		argv[0] = "line"
+		argv = append(argv, "--depot", start.Depot)
+	}
 	for _, flag := range packMappingFlags(rec.Mappings) {
 		word, value, _ := strings.Cut(flag, " ")
 		argv = append(argv, word, value)

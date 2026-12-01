@@ -129,7 +129,7 @@ func (c *carrier) carryDepotPush(ctx context.Context, rec *store.Carry) (string,
 			localPack = localPack || store.IsPackHelper(value, helper)
 		}
 		if localPack && len(localHelpers) != 1 {
-			return "", pushFail("more than one credential helper line stands in depot %s's git config, so the pack's line cannot be removed alone", depotName)
+			return "", pushFail("more than one credential helper line stands in depot %s's git config, so the connector's line cannot be removed alone", depotName)
 		}
 		// The exact reverse of the on carry, each half idempotent.
 		if _, err := c.st.SetAssemblyCmd(ctx, depotName, true, rec.Actor); err != nil {
@@ -163,7 +163,7 @@ func (c *carrier) carryDepotPush(ctx context.Context, rec *store.Carry) (string,
 		}
 		for _, value := range localHelpers {
 			if store.IsPackHelper(value, helper) {
-				return "", pushFail("the pack's helper still stands in depot %s's git config", depotName)
+				return "", pushFail("the connector's helper still stands in depot %s's git config", depotName)
 			}
 		}
 		return fmt.Sprintf("push to %s is off for depot %s: YARDR_PUSH is out of %s's cmd and the connector's helper line is out of its git config", ps.Host, depotName, groupName), ""
@@ -187,7 +187,7 @@ func (c *carrier) carryDepotPush(ctx context.Context, rec *store.Carry) (string,
 		if !store.IsPackHelper(effectiveHelpers[0], helper) {
 			// The helper's value is not repeated: an inline helper may
 			// carry a token, and this text is kept on the bead.
-			return "", pushFail("a credential helper already answers for https://%s in depot %s, and it is not the pack's helper, so nothing was written over it", ps.Host, depotName)
+			return "", pushFail("a credential helper already answers for https://%s in depot %s, and it is not the connector's helper, so nothing was written over it", ps.Host, depotName)
 		}
 		gitDone = true
 	}
@@ -221,7 +221,7 @@ func (c *carrier) carryDepotPush(ctx context.Context, rec *store.Carry) (string,
 			return "", pushFail("depot %s's git config could not be read after writing the helper", depotName)
 		}
 		if len(effectiveHelpers) != 1 || !store.IsPackHelper(effectiveHelpers[0], helper) {
-			return "", pushFail("the pack's helper does not stand in depot %s's git config after writing it", depotName)
+			return "", pushFail("the connector's helper does not stand in depot %s's git config after writing it", depotName)
 		}
 	}
 	return fmt.Sprintf("push to %s is on for depot %s: YARDR_PUSH=origin stands in %s's cmd and the connector's helper stands in its git config for https://%s", ps.Host, depotName, groupName, ps.Host), ""

@@ -131,7 +131,7 @@ func Export(ctx context.Context, st store.API, o ExportOptions) (*Exported, erro
 		return nil, err
 	}
 	if _, err := LoadDir(dir); err != nil {
-		return nil, fmt.Errorf("the line written to %s does not read back, which is a mistake of yardr pack export, not of the yard:\n%w", dir, err)
+		return nil, fmt.Errorf("the line written to %s does not read back, which is a mistake of yardr line export, not of the yard:\n%w", dir, err)
 	}
 	return e.out, nil
 }
@@ -884,7 +884,7 @@ func (e *exporter) write(dir string) error {
 	return nil
 }
 
-const exportHead = `# Written by yardr pack export: one depot's way of working, as a line.
+const exportHead = `# Written by yardr line export: one depot's way of working, as a line.
 # Its role and stage files are copied as the yard has them. Read them
 # through before you share the line; docs/packs.md says what each key means.
 

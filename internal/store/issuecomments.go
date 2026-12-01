@@ -211,7 +211,7 @@ func commentGrant(tx *bolt.Tx, c *IssueComment) (IssueSkip, error) {
 	}
 	_, d, err := sourceIn(tx, c.Source)
 	if errors.Is(err, ErrNotFound) {
-		return IssueSkip{Reason: SkipFailed, Detail: fmt.Sprintf("source %s is declared by no pack of this yard, so it has no %s call and the yard cannot post in it", c.Source, CommentCall)}, nil
+		return IssueSkip{Reason: SkipFailed, Detail: fmt.Sprintf("source %s is declared by no line or connector of this yard, so it has no %s call and the yard cannot post in it", c.Source, CommentCall)}, nil
 	} else if err != nil {
 		return IssueSkip{}, err
 	}

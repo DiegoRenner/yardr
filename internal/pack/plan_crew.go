@@ -275,7 +275,7 @@ func ownSource(source string) bool {
 // is told.
 func packFor(source string) string {
 	if packs.Carries(source) {
-		return fmt.Sprintf(" (yardr pack apply %s brings it)", source)
+		return fmt.Sprintf(" (yardr connector apply %s brings it)", source)
 	}
 	return ""
 }

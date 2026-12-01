@@ -521,7 +521,7 @@ func TestCarrySetupApplyFailureStopsRest(t *testing.T) {
 	drain(t, st, home, "boot-one")
 
 	rec := carryState(t, st, bead, seq)
-	if rec.State != store.CarryFailed || !strings.Contains(rec.Result, "yardr pack apply google-mail") {
+	if rec.State != store.CarryFailed || !strings.Contains(rec.Result, "yardr connector apply google-mail") {
 		t.Fatalf("the record = %+v", rec)
 	}
 	if _, err := os.Stat(filepath.Join(home, "sources", "google-mail.env")); !os.IsNotExist(err) {

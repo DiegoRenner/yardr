@@ -254,7 +254,7 @@ func (c *carrier) carrySetupAccount(ctx context.Context, rec *store.Carry, setup
 	srcs, err := setupAccountSources(setup)
 	if err != nil {
 		return "", failWords(fmt.Sprintf("connector %s is applied, but %v", setup.Pack, err),
-			"yardr pack apply "+setup.Pack)
+			"yardr connector apply "+setup.Pack)
 	}
 	preset := setup.Presets[picked-1]
 	if rec.Account != "" {
@@ -288,7 +288,7 @@ func (c *carrier) carrySetupAccountKept(ctx context.Context, rec *store.Carry, s
 func setupAccountSources(setup *store.AskSetup) ([]string, error) {
 	var out []string
 	for i := range setup.Carried {
-		d, err := source.Parse("pack source "+setup.Carried[i].Name, []byte(setup.Carried[i].Text))
+		d, err := source.Parse("connector source "+setup.Carried[i].Name, []byte(setup.Carried[i].Text))
 		if err != nil {
 			return nil, err
 		}

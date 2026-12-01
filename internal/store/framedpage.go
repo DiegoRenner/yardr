@@ -112,7 +112,7 @@ func (s *Store) framedRecord(ref *BlobRef, rec *FramedPage) (*FramedPage, error)
 	if err := CheckPageTitle(rec.Title); err != nil {
 		return nil, err
 	}
-	for _, n := range []struct{ what, v string }{{"pack", rec.Pack}, {"frame path", rec.Frame}} {
+	for _, n := range []struct{ what, v string }{{"line or frame", rec.Pack}, {"frame path", rec.Frame}} {
 		if n.v == "" || len(n.v) > MaxBlobName || !utf8.ValidString(n.v) || strings.ContainsFunc(n.v, unicode.IsControl) {
 			return nil, fmt.Errorf("a framed page's %s is a name of at most %d bytes with no control character, not %q", n.what, MaxBlobName, n.v)
 		}

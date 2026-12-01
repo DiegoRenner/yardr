@@ -28,7 +28,7 @@ func packFetcherFor(home, origin string) store.PackFetcher {
 		if _, url, err := pack.RepositoryPack(origin, from); err != nil {
 			return nil, err
 		} else if from != url {
-			return nil, fmt.Errorf("pack URL %s: write it as %s", from, url)
+			return nil, fmt.Errorf("URL %s: write it as %s", from, url)
 		}
 		p, err := pack.LoadRepository(origin, from, digest)
 		if err != nil {

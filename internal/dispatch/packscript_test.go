@@ -57,7 +57,7 @@ func TestExecFailureNamesDifferingPackScript(t *testing.T) {
 			},
 			wantSub: []string{
 				"scripts/merge-local differs from yardr's",
-				"yardr pack apply starter --depot web --replace scripts/merge-local",
+				"yardr line apply starter --depot web --replace scripts/merge-local",
 			},
 		},
 		{
@@ -70,7 +70,7 @@ func TestExecFailureNamesDifferingPackScript(t *testing.T) {
 			timeout: true,
 			wantSub: []string{
 				"scripts/merge-local differs from yardr's",
-				"yardr pack apply starter --depot web --replace scripts/merge-local",
+				"yardr line apply starter --depot web --replace scripts/merge-local",
 			},
 		},
 		{
@@ -89,7 +89,7 @@ func TestExecFailureNamesDifferingPackScript(t *testing.T) {
 			},
 			wantSub: []string{
 				"scripts/merge-local is missing from the yard's copy",
-				"yardr pack apply starter --depot web",
+				"yardr line apply starter --depot web",
 			},
 			forbidSub: []string{"--replace"},
 		},
@@ -105,7 +105,7 @@ func TestExecFailureNamesDifferingPackScript(t *testing.T) {
 			},
 			wantSub: []string{
 				"scripts/merge-local differs from yardr's",
-				"yardr pack apply starter --depot web --replace scripts/merge-local",
+				"yardr line apply starter --depot web --replace scripts/merge-local",
 			},
 		},
 		{

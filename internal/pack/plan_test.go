@@ -373,10 +373,10 @@ func TestStarterIntoAnEmptyYard(t *testing.T) {
 		t.Fatalf("linear needs = %v, want %v", status, want)
 	}
 	// What is skipped names the pack that would set it.
-	if d := plan.Sources[0].Needs[0].Detail; !strings.Contains(d, "the yard has no source linear (yardr pack apply linear brings it); the subscription is skipped") {
+	if d := plan.Sources[0].Needs[0].Detail; !strings.Contains(d, "the yard has no source linear (yardr connector apply linear brings it); the subscription is skipped") {
 		t.Fatalf("subscription skip = %q", d)
 	}
-	if m := mapPlan(t, plan, "linear"); m.Action != pack.Skipped || !strings.Contains(m.Skipped, "the yard has no source linear (yardr pack apply linear brings it); the next apply sets the lines") {
+	if m := mapPlan(t, plan, "linear"); m.Action != pack.Skipped || !strings.Contains(m.Skipped, "the yard has no source linear (yardr connector apply linear brings it); the next apply sets the lines") {
 		t.Fatalf("map skip = %+v", m)
 	}
 	withLinear(t, st)
@@ -1669,11 +1669,11 @@ func TestPlanSaysUnusedSourcesOnceAsOptional(t *testing.T) {
 	if len(optional) != 2 {
 		t.Fatalf("optional = %+v, want linear and github", plan.Optional)
 	}
-	if s := optional["linear"]; s.Setup != "yardr pack apply linear" ||
+	if s := optional["linear"]; s.Setup != "yardr connector apply linear" ||
 		!strings.Contains(s.Detail, "the yard has no source linear") {
 		t.Errorf("linear = %+v", s)
 	}
-	if s := optional["github"]; s.Setup != "yardr pack apply github" ||
+	if s := optional["github"]; s.Setup != "yardr connector apply github" ||
 		!strings.Contains(s.Detail, "the yard has no source github") {
 		t.Errorf("github = %+v", s)
 	}

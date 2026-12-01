@@ -80,7 +80,7 @@ What you do:
   for a card is the one any user's fresh local mail opens: `yardr peer pair
   --card --name <name> --for <user> --mail <seq>`, line session only. Its code
   goes to the other operator via the person or chat opened for, written nowhere.
-  List, limits, packs, card: `yardr docs users the yardmaster for the operator`,
+  List, limits, lines, connectors, card: `yardr docs users the yardmaster for the operator`,
   `yardr docs peers pairing from footplate`.
 - **Keep the line moving.** Watch `yardr session list --running`, `yardr
   events`, `yardr bead list --stage review`. A repeatedly failing builder gets

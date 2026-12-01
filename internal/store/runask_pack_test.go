@@ -265,21 +265,21 @@ func TestPackApplyRefusals(t *testing.T) {
 	}
 	y.setPack(&fakePack{label: "embedded in yardr test1"})
 	for _, c := range []struct{ argv, want string }{
-		{"pack apply wired --yes", "pack apply with --yes"},
-		{"pack apply wired --take flow/a", "pack apply with --take"},
+		{"pack apply wired --yes", "applying with --yes"},
+		{"pack apply wired --take flow/a", "applying with --take"},
 		{"pack apply wired --replace", "--replace needs its value"},
 		{"pack apply wired --replace /etc/passwd", "is not a relative file path under the line's directory"},
 		{"pack apply wired --replace ../x", "is not a relative file path under the line's directory"},
 		{"pack apply wired --replace scripts/a --replace scripts/a", "--replace names scripts/a twice"},
 		{"pack apply wired --replace scripts/a", "a connector has none"},
-		{"pack apply wired --auth=x", "pack apply with --auth"},
-		{"pack apply wired --sha256 abc", "pack apply with --sha256"},
-		{"pack apply wired --prune", "pack apply with --prune"},
-		{"pack apply wired --pack-roles", "pack apply with --pack-roles"},
-		{"pack apply wired --depot-roles", "pack apply with --depot-roles"},
-		{"pack apply wired --source-env a=b", "pack apply with --source-env"},
-		{"pack apply wired --source-base a=b", "pack apply with --source-base"},
-		{"pack apply wired --notify a=b", "pack apply with --notify"},
+		{"pack apply wired --auth=x", "applying with --auth"},
+		{"pack apply wired --sha256 abc", "applying with --sha256"},
+		{"pack apply wired --prune", "applying with --prune"},
+		{"pack apply wired --pack-roles", "applying with --pack-roles"},
+		{"pack apply wired --depot-roles", "applying with --depot-roles"},
+		{"pack apply wired --source-env a=b", "applying with --source-env"},
+		{"pack apply wired --source-base a=b", "applying with --source-base"},
+		{"pack apply wired --notify a=b", "applying with --notify"},
 		{"pack apply wired --group a=b", "needs --depot"},
 		{"pack apply wired --depot a --depot b", "one --depot, not 2"},
 		{"pack apply wired --depot a --flow b --flow c", "one --flow, not 2"},
@@ -1755,7 +1755,7 @@ func TestPackApplyDirectoryRefusals(t *testing.T) {
 		{"a pin that is no digest", " --depot web --sha256 abc", `"abc": not a digest`, firstInstallPlan()},
 		{"past the file bound", " --depot web", "a card holds at most 131072 together, so this is the operator's to type in a terminal (yardr line check " + dir + " shows it there)", &AskPlan{Objects: []AskPlanObject{{Kind: "file", Name: "big", Action: "create", Text: strings.Repeat("a", MaxRunPackFiles+1)}}}},
 		{"a plan that asks", " --depot web", "its plan asks or refuses, so no card can apply it", &AskPlan{Missing: []string{"group.web-builders.kind: which agent?"}}},
-		{"--yes is not a card flag", " --depot web --yes", "pack apply with --yes", firstInstallPlan()},
+		{"--yes is not a card flag", " --depot web --yes", "applying with --yes", firstInstallPlan()},
 	} {
 		y.setDirPack(&fakePack{name: "team", label: label, build: "test1", kind: "git",
 			depot: "web", digest: dirPackDigest, plan: c.plan, noSources: true})
@@ -1850,7 +1850,7 @@ func TestPackApplyDirectoryPathRefusals(t *testing.T) {
 	}{
 		{"outside every checkout", "pack apply " + outside, outside + " is not inside a registered depot's main checkout of this yard (a worktree of a depot is not its main checkout)"},
 		{"a relative path", "pack apply packs/team", `"packs/team" is no absolute directory: a card names the folder as an absolute path inside a registered depot's main checkout`},
-		{"a URL", "pack apply https://example.com/packs/team/", "https://example.com/packs/team/: a URL is applied pinned: name its digest (--sha256, as yardr pack check https://example.com/packs/team/ prints it)"},
+		{"a URL", "pack apply https://example.com/packs/team/", "https://example.com/packs/team/: a URL is applied pinned: name its digest (--sha256, as yardr line check https://example.com/packs/team/ or yardr connector check https://example.com/packs/team/ prints it)"},
 		{"a URL with a pin", "pack apply https://example.com/packs/team/ --sha256 " + dirPackDigest, "https://example.com/packs/team/: no server has registered its fetching of the yardr-packs repository on this store"},
 		{"a record", "pack apply oldteam", "oldteam: this yard imported it from /elsewhere/oldteam, and a card applies what yardr embeds, a folder inside a depot's main checkout, or a yardr-packs URL pinned with --sha256"},
 		{"an unknown name", "pack apply nosuch", "pack nosuch: yardr embeds no pack of that name: it is the operator's to apply in a terminal (yardr pack check nosuch)"},
@@ -2224,7 +2224,7 @@ func TestPackApplyURLRefusals(t *testing.T) {
 		name, words, want string
 		fetched           bool
 	}{
-		{"no pin", urlPackURL + " --depot web", "a URL is applied pinned: name its digest (--sha256, as yardr pack check " + urlPackURL + " prints it)", false},
+		{"no pin", urlPackURL + " --depot web", "a URL is applied pinned: name its digest (--sha256, as yardr line check " + urlPackURL + " or yardr connector check " + urlPackURL + " prints it)", false},
 		{"a pin that is no digest", urlPackURL + " --depot web --sha256 abc", `"abc": not a digest`, true},
 		{"a pin naming other bytes", urlPackURL + " --depot web --sha256 " + wrong, "the pin is sha256:" + wrong + ", the pack read has sha256:" + urlPackDigest, true},
 		{"another host", "https://evil.example.com/yardr-packs/main/team/ --sha256 " + urlPackDigest, "is not in the packs repository", false},

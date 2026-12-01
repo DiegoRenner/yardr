@@ -271,8 +271,12 @@ func TestSetupCardOfAnAppliedDirectoryRefusals(t *testing.T) {
 			st, home, bead := appliedYard(t)
 			tc.setup(t, st, home)
 			_, err := st.AddAsk(ctx, bead, setupAskOf("dirmail", store.Grantee{Crew: "yardmaster"}), "yardmaster")
-			if err == nil || !strings.Contains(err.Error(), tc.want) || !strings.Contains(err.Error(), "yardr pack apply") {
-				t.Fatalf("the ask = %v, want a refusal with %q naming yardr pack apply", err, tc.want)
+			wantCmd := "yardr connector apply"
+			if tc.name == "applied from a URL" || tc.name == "recorded as no directory" {
+				wantCmd = "yardr line apply"
+			}
+			if err == nil || !strings.Contains(err.Error(), tc.want) || !strings.Contains(err.Error(), wantCmd) {
+				t.Fatalf("the ask = %v, want a refusal with %q naming %s", err, tc.want, wantCmd)
 			}
 			if notes, nerr := st.Notes(ctx, bead); nerr != nil || len(notes) != 0 {
 				t.Fatalf("a refused ask stored %+v, %v", notes, nerr)
@@ -431,7 +435,7 @@ func TestSetupOfAnAppliedDirectoryIsHeldToItsCommit(t *testing.T) {
 		drain(t, st, home, "boot-one")
 
 		rec := carryState(t, st, bead, seq)
-		if rec.State != store.CarryFailed || !strings.Contains(rec.Result, "has uncommitted changes now") || !strings.Contains(rec.Result, "yardr pack apply") {
+		if rec.State != store.CarryFailed || !strings.Contains(rec.Result, "has uncommitted changes now") || !strings.Contains(rec.Result, "yardr connector apply") {
 			t.Fatalf("the record = %+v", rec)
 		}
 		if _, err := os.Stat(filepath.Join(home, "sources", "dirmail.env")); !os.IsNotExist(err) {
@@ -473,7 +477,7 @@ func TestSetupCardOfAnAppliedDirectoryHoldsTheRecordToTheOperator(t *testing.T) 
 			t.Fatalf("the record = %v, want the operator's refusal", err)
 		}
 		_, err := st.AddAsk(ctx, bead, setupAskOf("dirmail", store.Grantee{Crew: "yardmaster"}), "yardmaster")
-		if err == nil || !strings.Contains(err.Error(), "has no record of applying one from a directory") || !strings.Contains(err.Error(), "yardr pack apply") {
+		if err == nil || !strings.Contains(err.Error(), "has no record of applying one from a directory") || !strings.Contains(err.Error(), "yardr connector apply") {
 			t.Fatalf("the ask = %v", err)
 		}
 		if notes, nerr := st.Notes(ctx, bead); nerr != nil || len(notes) != 0 {

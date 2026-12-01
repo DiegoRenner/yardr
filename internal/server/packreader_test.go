@@ -116,7 +116,7 @@ func TestPresetReaderFor(t *testing.T) {
 	}
 	if _, err := read("google-mail", "nosuch"); err == nil ||
 		!strings.Contains(err.Error(), "connector google-mail has no preset nosuch") ||
-		!strings.Contains(err.Error(), "yardr pack show google-mail") ||
+		!strings.Contains(err.Error(), "yardr connector show google-mail") ||
 		!strings.Contains(err.Error(), "in a terminal") {
 		t.Fatalf("an unknown preset = %v", err)
 	}
@@ -141,7 +141,7 @@ func TestReadEmbeddedDepotPack(t *testing.T) {
 	}
 	for _, want := range []string{
 		"no standing import",
-		`the run ask pack apply starter --depot <depot>`,
+		`the run ask line apply starter --depot <depot>`,
 		"a plan that still asks is the operator's to type in a terminal",
 	} {
 		if !strings.Contains(err.Error(), want) {
@@ -295,7 +295,7 @@ func TestReadEmbeddedDepotPack(t *testing.T) {
 	}
 	if _, err = readEmbeddedPack(ctx, "starter", "", store.Mappings{}, st, home); err == nil ||
 		!strings.Contains(err.Error(), "depots web, yardr") ||
-		!strings.Contains(err.Error(), `the run ask pack apply starter --depot <depot>`) ||
+		!strings.Contains(err.Error(), `the run ask line apply starter --depot <depot>`) ||
 		strings.Contains(err.Error(), "to name in a terminal") {
 		t.Fatalf("a pack held by two depots, named with none = %v", err)
 	}

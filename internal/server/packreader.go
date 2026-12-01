@@ -55,7 +55,7 @@ func readEmbeddedPack(ctx context.Context, name string, depot string, mappings s
 	if _, err := fs.Stat(packs.FS, name+"/pack.yaml"); err != nil {
 		// The sentinel is the word a setup card goes on from, to the
 		// directory the operator applied the pack from (appliedReaderFor).
-		return nil, fmt.Errorf("pack %s: %w: a pack that is a directory, a URL or an earlier import's record is the operator's to apply in a terminal (yardr pack check %s shows its plan there)", name, store.ErrNotEmbedded, name)
+		return nil, fmt.Errorf("%s: %w: a line or connector that is a directory, a URL or an earlier import's record is the operator's to apply in a terminal (yardr line check %s or yardr connector check %s shows its plan there)", name, store.ErrNotEmbedded, name, name)
 	}
 	sub, err := fs.Sub(packs.FS, name)
 	if err != nil {
@@ -128,9 +128,9 @@ func readPack(ctx context.Context, p *pack.Pack, read func(rel string) ([]byte, 
 		}
 		switch {
 		case len(depots) == 0:
-			return nil, fmt.Errorf("%s %s: this yard has no standing import of it, so there is nothing to re-apply: a first install is asked with its depot named and the mappings that answer its plan (the run ask pack apply %s --depot <depot>); a plan that still asks is the operator's to type in a terminal (yardr pack check %s --depot <depot> shows its plan there)", p.Noun(), name, name, name)
+			return nil, fmt.Errorf("%s %s: this yard has no standing import of it, so there is nothing to re-apply: a first install is asked with its depot named and the mappings that answer its plan (the run ask line apply %s --depot <depot>); a plan that still asks is the operator's to type in a terminal (yardr line check %s --depot <depot> shows its plan there)", p.Noun(), name, name, name)
 		case len(depots) > 1:
-			return nil, fmt.Errorf("%s %s: this yard holds it in depots %s, so with no depot named there is no single depot to re-apply to: the ask names which (the run ask pack apply %s --depot <depot>; yardr pack check %s --depot <depot> shows its plan)", p.Noun(), name, strings.Join(depots, ", "), name, name)
+			return nil, fmt.Errorf("%s %s: this yard holds it in depots %s, so with no depot named there is no single depot to re-apply to: the ask names which (the run ask line apply %s --depot <depot>; yardr line check %s --depot <depot> shows its plan)", p.Noun(), name, strings.Join(depots, ", "), name, name)
 		}
 		target = depots[0]
 	}

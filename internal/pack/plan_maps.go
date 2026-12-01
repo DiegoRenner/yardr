@@ -405,7 +405,7 @@ func (b *planner) optional() error {
 		// source no pack brings, which no command sets up.
 		if p := packFor(name); p != "" {
 			s.Detail += p
-			s.Setup = fmt.Sprintf("yardr pack apply %s", name)
+			s.Setup = fmt.Sprintf("yardr connector apply %s", name)
 		}
 		b.plan.Optional = append(b.plan.Optional, s)
 	}

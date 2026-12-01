@@ -205,7 +205,7 @@ func TestEdgeSetupGoogleHosted(t *testing.T) {
 	if err != nil {
 		t.Fatalf("setup-google with a copy stored without scopes: %v\n%s%s", err, out, errs)
 	}
-	if want := "source google-drive: skipped (source google-drive declares no mint_scopes, so the hosted mint does not serve it; re-apply its connector (`yardr pack apply google-drive`))"; !strings.Contains(out, want) {
+	if want := "source google-drive: skipped (source google-drive declares no mint_scopes, so the hosted mint does not serve it; re-apply its connector (`yardr connector apply google-drive`))"; !strings.Contains(out, want) {
 		t.Errorf("setup-google says no %q in:\n%s", want, out)
 	}
 	if strings.Contains(out+errs, "google-mail") {

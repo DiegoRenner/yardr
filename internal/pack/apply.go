@@ -255,7 +255,11 @@ func Apply(ctx context.Context, st store.API, p *Plan, o ApplyOptions) (res *Res
 			// operator. Matched as text, since over the socket the
 			// refusal arrives as words alone.
 			noun := p.Noun()
-			run, ask := "pack apply "+p.Pack, "Apply "+noun+" "+p.Pack+"?"
+			cmd := "line"
+			if p.Kind == KindSource {
+				cmd = "connector"
+			}
+			run, ask := cmd+" apply "+p.Pack, "Apply "+noun+" "+p.Pack+"?"
 			if p.Depot != "" {
 				run, ask = run+" --depot "+p.Depot, "Apply "+noun+" "+p.Pack+" to depot "+p.Depot+"?"
 			}

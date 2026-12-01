@@ -94,7 +94,7 @@ func TestSourceGrantPresetRefusals(t *testing.T) {
 	jo, _ := presetYard(t, presetMail)
 	for _, c := range []struct{ args, want []string }{
 		{[]string{"grant", "google-mail", "--preset", "nosuch", "--crew", "yardmaster"},
-			[]string{"connector google-mail has no preset nosuch", "yardr pack show google-mail", "in a terminal"}},
+			[]string{"connector google-mail has no preset nosuch", "yardr connector show google-mail", "in a terminal"}},
 		{[]string{"grant", "google-mail", "read", "--preset", "drafts", "--crew", "yardmaster"},
 			[]string{"want the source alone with --preset <name>"}},
 		{[]string{"grant", "google-mail", "--crew", "yardmaster"},

@@ -95,10 +95,10 @@ func packApplyWords(rest []string) (string, string, Mappings, []string, string, 
 	for _, word := range rest {
 		flag, _, _ := strings.Cut(word, "=")
 		if _, ok := packApplyFlags[flag]; strings.HasPrefix(word, "-") && !ok {
-			return "", "", m, nil, "", fmt.Errorf("--run takes %s, and pack apply with %s shapes the import, which a card answers none of: it is the operator's to type in a terminal (yardr pack check %s shows its plan there)", PackApplyUse, flag, "<name>")
+			return "", "", m, nil, "", fmt.Errorf("--run takes %s, and applying with %s shapes the import, which a card answers none of: it is the operator's to type in a terminal (yardr line check %s or yardr connector check %s shows its plan there)", PackApplyUse, flag, "<name>", "<name>")
 		}
 	}
-	args, values, err := runWords(PackApplyUse, "pack apply", "the operator's", rest, packApplyFlags)
+	args, values, err := runWords(PackApplyUse, "apply", "the operator's", rest, packApplyFlags)
 	if err != nil {
 		return "", "", m, nil, "", err
 	}
@@ -138,10 +138,10 @@ func packApplyWords(rest []string) (string, string, Mappings, []string, string, 
 	}
 	if IsPackURL(args[0]) {
 		if sha == "" {
-			return "", "", m, nil, "", fmt.Errorf("%s: a URL is applied pinned: name its digest (--sha256, as yardr pack check %s prints it)", args[0], args[0])
+			return "", "", m, nil, "", fmt.Errorf("%s: a URL is applied pinned: name its digest (--sha256, as yardr line check %s or yardr connector check %s prints it)", args[0], args[0], args[0])
 		}
 	} else if sha != "" && !IsPackDir(args[0]) {
-		return "", "", m, nil, "", fmt.Errorf("--run takes %s, and pack apply with --sha256 shapes the import, which a card answers none of: it is the operator's to type in a terminal (yardr pack check %s shows its plan there)", PackApplyUse, "<name>")
+		return "", "", m, nil, "", fmt.Errorf("--run takes %s, and applying with --sha256 shapes the import, which a card answers none of: it is the operator's to type in a terminal (yardr line check %s or yardr connector check %s shows its plan there)", PackApplyUse, "<name>", "<name>")
 	}
 	if m.Flow, err = once("--flow"); err != nil {
 		return "", "", m, nil, "", err

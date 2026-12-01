@@ -579,12 +579,12 @@ func TestStrictness(t *testing.T) {
 		// this yardr reads is the pack's one mistake, wherever the key
 		// stands and whatever else is wrong with the pack: the rest would
 		// be this yardr's mistakes, not the pack's.
-		{name: "api above what this yardr reads", old: "name: small\n", new: "name: small\napi: 11\n", key: "api", msg: "this file is written for pack API 11, and this yardr reads up to 10: upgrade yardr (yardr upgrade)", line: 2},
-		{name: "api far above", old: "name: small\n", new: "name: small\napi: 1000\n", key: "api", msg: "this file is written for pack API 1000, and this yardr reads up to 10", line: 2},
+		{name: "api above what this yardr reads", old: "name: small\n", new: "name: small\napi: 11\n", key: "api", msg: "this file is written for API 11, and this yardr reads up to 10: upgrade yardr (yardr upgrade)", line: 2},
+		{name: "api far above", old: "name: small\n", new: "name: small\napi: 1000\n", key: "api", msg: "this file is written for API 1000, and this yardr reads up to 10", line: 2},
 		{name: "api above, beside a key this yardr lacks", old: "name: small\n", new: "name: small\napi: 11\nmodel: opus\n", key: "api", msg: "upgrade yardr", line: 2},
 		{name: "api above, beside a file that is missing", old: "name: small\n", new: "name: small\napi: 11\n", files: map[string]string{"roles/builder.md": ""}, key: "api", msg: "upgrade yardr", line: 2},
-		{name: "api above, last in the file and beside a scope that is wrong", old: "      linear: involved\n", new: "      linear: everything\napi: 11\n", key: "api", msg: "this file is written for pack API 11", line: 22},
-		{name: "api of none", old: "name: small\n", new: "name: small\napi: 0\n", key: "api", msg: "want a whole number, 1 or more (the pack API this file is written for, docs/pack-api.md), got int 0", line: 2},
+		{name: "api above, last in the file and beside a scope that is wrong", old: "      linear: involved\n", new: "      linear: everything\napi: 11\n", key: "api", msg: "this file is written for API 11", line: 22},
+		{name: "api of none", old: "name: small\n", new: "name: small\napi: 0\n", key: "api", msg: "want a whole number, 1 or more (the API this file is written for, docs/pack-api.md), got int 0", line: 2},
 		{name: "api below zero", old: "name: small\n", new: "name: small\napi: -1\n", key: "api", msg: "got int -1", line: 2},
 		{name: "api is a string", old: "name: small\n", new: "name: small\napi: \"1\"\n", key: "api", msg: `got "1"`, line: 2},
 		{name: "api is a fraction", old: "name: small\n", new: "name: small\napi: 1.5\n", key: "api", msg: "got float 1.5", line: 2},

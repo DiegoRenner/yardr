@@ -245,7 +245,7 @@ groups:
 	}
 	home := t.TempDir()
 
-	// Without github declared: missing connector github + yardr pack apply github.
+	// Without github declared: missing connector github + yardr connector apply github.
 	plan, err := pack.Build(ctx, st, p, pack.Options{Depot: "web", Home: home})
 	if err != nil {
 		t.Fatal(err)
@@ -254,16 +254,16 @@ groups:
 		t.Fatalf("LineNeeds = %+v", plan.LineNeeds)
 	}
 	connLine := pack.FormatLineNeed(plan.LineNeeds[1], "yardr")
-	if !strings.Contains(connLine, "missing connector github") || !strings.Contains(connLine, "yardr pack apply github") {
+	if !strings.Contains(connLine, "missing connector github") || !strings.Contains(connLine, "yardr connector apply github") {
 		t.Fatalf("connector line = %q", connLine)
 	}
 	// ToolInstallForm and FormatLineNeedLine append the install offer for
 	// missing tools only, never for missing connectors or ok/peer-only needs.
-	wantForm := "yardr pack install connline --tool gh -- <install command for this machine>"
+	wantForm := "yardr line install connline --tool gh -- <install command for this machine>"
 	if got := pack.ToolInstallForm("", "connline", "gh"); got != wantForm {
 		t.Errorf("ToolInstallForm default = %q, want %q", got, wantForm)
 	}
-	if got := pack.ToolInstallForm("yardr --home /h", "connline", "gh"); got != "yardr --home /h pack install connline --tool gh -- <install command for this machine>" {
+	if got := pack.ToolInstallForm("yardr --home /h", "connline", "gh"); got != "yardr --home /h line install connline --tool gh -- <install command for this machine>" {
 		t.Errorf("ToolInstallForm with home = %q", got)
 	}
 	toolLine := pack.FormatLineNeedLine("connline", "web", plan.LineNeeds[0], "")
@@ -271,7 +271,7 @@ groups:
 		t.Errorf("missing tool line = %q, want %q", toolLine, want)
 	}
 	connNeedLine := pack.FormatLineNeedLine("connline", "web", plan.LineNeeds[1], "")
-	if strings.Contains(connNeedLine, "install it with") || !strings.Contains(connNeedLine, "yardr pack apply github") {
+	if strings.Contains(connNeedLine, "install it with") || !strings.Contains(connNeedLine, "yardr connector apply github") {
 		t.Errorf("missing connector line = %q", connNeedLine)
 	}
 

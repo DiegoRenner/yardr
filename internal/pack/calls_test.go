@@ -290,7 +290,7 @@ func TestCallsOfASourceThePackDoesNotDeclare(t *testing.T) {
 	linYaml := strings.ReplaceAll(yaml, "crm: [export]", "linear: [ping]")
 	linPlan := build(t, st, load(t, writePack(t, callsFiles(linYaml, ""))), o)
 	if c := asked(t, linPlan, "assembly", "linear"); len(c.Missing) != 1 || c.Missing[0].What != "source" ||
-		!strings.Contains(c.Missing[0].Detail, "the yard has no source linear, and the line declares none: yardr pack apply linear brings it") {
+		!strings.Contains(c.Missing[0].Detail, "the yard has no source linear, and the line declares none: yardr connector apply linear brings it") {
 		t.Fatalf("without the packed source: %+v", c)
 	}
 	// So does one whose Go adapter is still compiled in: the pack may
@@ -298,7 +298,7 @@ func TestCallsOfASourceThePackDoesNotDeclare(t *testing.T) {
 	ghYaml := strings.ReplaceAll(yaml, "crm: [export]", "github: [ping]")
 	ghPlan := build(t, st, load(t, writePack(t, callsFiles(ghYaml, ""))), o)
 	if c := asked(t, ghPlan, "assembly", "github"); len(c.Missing) != 1 || c.Missing[0].What != "source" ||
-		!strings.Contains(c.Missing[0].Detail, "the yard has no source github, and the line declares none: yardr pack apply github brings it") {
+		!strings.Contains(c.Missing[0].Detail, "the yard has no source github, and the line declares none: yardr connector apply github brings it") {
 		t.Fatalf("without the packed source: %+v", c)
 	}
 	applyCalls(t, st, plan, nil)

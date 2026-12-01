@@ -134,7 +134,7 @@
   <p class="wv-ask__text">Back: <code>{{.Back}}</code>{{with .BackBy}} ({{.}} can take it back){{else}} (anyone can take it back){{end}}. Approve it with <code>yardr bead answer {{$.Bead}} {{$.Ask}} --approve</code>.</p>
   {{- end}}
   {{- with .Setup}}
-  <p class="wv-ask__text">When you approve, the yard applies the pack {{.Pack}} as {{$.User}}, and nothing else:</p>
+  <p class="wv-ask__text">When you approve, the yard applies connector {{.Pack}} as {{$.User}}, and nothing else:</p>
   {{- range .Does}}
   <p class="wv-ask__text">{{.}}</p>
   {{- end}}

@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 
+	"yardr.dev/yardr/internal/pack"
 	"yardr.dev/yardr/internal/store"
 )
 
@@ -54,9 +55,18 @@ type PackFilePage struct {
 	Text string `json:"text"`
 	// Card is the bead's page, where the card stands; Prev and Next the
 	// pages on either side, absent at the ends.
-	Card string `json:"card"`
-	Prev string `json:"prev,omitempty"`
-	Next string `json:"next,omitempty"`
+	Card     string `json:"card"`
+	Prev     string `json:"prev,omitempty"`
+	Next     string `json:"next,omitempty"`
+	packNoun string
+}
+
+// PackNoun names the record's kind ("connector" or "line") for page labels.
+func (p PackFilePage) PackNoun() string {
+	if p.packNoun != "" {
+		return p.packNoun
+	}
+	return "line"
 }
 
 // What names the file in a few words for the line under its name: a file by
@@ -222,7 +232,8 @@ func (s *Server) packFilePage(ctx context.Context, id, askWord, nWord string) (*
 		// as it is, which would reorder what is drawn around it.
 		Name: store.OneLine(t.name),
 		Diff: store.NoteLetters(t.diff), Text: store.NoteLetters(t.text),
-		Card: "/beads/" + url.PathEscape(b.ID),
+		Card:     "/beads/" + url.PathEscape(b.ID),
+		packNoun: pack.Noun(run.Pack.Kind, false),
 	}
 	if n > 1 {
 		d.Prev = packFilePath(b.ID, seq, n-1)

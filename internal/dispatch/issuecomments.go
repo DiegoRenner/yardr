@@ -73,7 +73,7 @@ func (d *Dispatcher) issueComment(ctx context.Context, c store.IssueComment) {
 	}
 	switch {
 	case decl == nil: // removed since the store looked
-		skip(store.IssueSkip{Reason: store.SkipFailed, Detail: fmt.Sprintf("source %s is declared by no pack of this yard, so it has no %s call and the yard cannot post in it", c.Source, store.CommentCall)})
+		skip(store.IssueSkip{Reason: store.SkipFailed, Detail: fmt.Sprintf("source %s is declared by no line or connector of this yard, so it has no %s call and the yard cannot post in it", c.Source, store.CommentCall)})
 		return
 	case decl.Link == nil:
 		skip(store.IssueSkip{Reason: store.SkipFailed, Detail: fmt.Sprintf("source %s declares no link, so the yard cannot say which issue its URL names", c.Source)})

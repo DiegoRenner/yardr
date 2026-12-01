@@ -72,15 +72,20 @@ func appliedPack(ctx context.Context, name string, yard store.API) (*pack.Pack, 
 		}
 	}
 	const not = "yardr embeds no connector of that name"
-	switch {
-	case rec == nil:
-		return nil, "", fmt.Errorf("connector %s: %s, and this yard has no record of applying one from a directory: the operator applies it from its directory in a terminal first (yardr pack apply <directory>), and a setup card is asked after", name, not)
-	case pack.IsURL(rec.Source):
-		return nil, "", fmt.Errorf("%s %s: %s, and this yard applied it from the URL %s: one at a URL is the operator's to apply in a terminal (yardr pack apply <url>), and no setup card is asked of one", pack.RecordNoun(*rec), name, not, rec.Source)
-	case !filepath.IsAbs(rec.Source):
-		return nil, "", fmt.Errorf("%s %s: %s, and this yard's record of it names %q, which is no directory it was applied from: the operator applies it from its directory in a terminal (yardr pack apply <directory>), and a setup card is asked after", pack.RecordNoun(*rec), name, not, rec.Source)
+	if rec == nil {
+		return nil, "", fmt.Errorf("connector %s: %s, and this yard has no record of applying one from a directory: the operator applies it from its directory in a terminal first (yardr connector apply <directory>), and a setup card is asked after", name, not)
 	}
-	dir, terminal := rec.Source, "yardr pack apply "+rec.Source
+	noun, cmd := pack.RecordNoun(*rec), "line"
+	if noun == "connector" {
+		cmd = "connector"
+	}
+	switch {
+	case pack.IsURL(rec.Source):
+		return nil, "", fmt.Errorf("%s %s: %s, and this yard applied it from the URL %s: one at a URL is the operator's to apply in a terminal (yardr %s apply <url>), and no setup card is asked of one", noun, name, not, rec.Source, cmd)
+	case !filepath.IsAbs(rec.Source):
+		return nil, "", fmt.Errorf("%s %s: %s, and this yard's record of it names %q, which is no directory it was applied from: the operator applies it from its directory in a terminal (yardr %s apply <directory>), and a setup card is asked after", noun, name, not, rec.Source, cmd)
+	}
+	dir, terminal := rec.Source, "yardr "+cmd+" apply "+rec.Source
 	p, err := pack.LoadDir(dir)
 	if err != nil {
 		return nil, "", fmt.Errorf("%s %s: the directory %s it was applied from does not hold it now: %w: the operator applies it again in a terminal (%s) and a setup card is asked after", pack.RecordNoun(*rec), name, dir, err, terminal)

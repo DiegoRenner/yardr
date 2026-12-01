@@ -705,7 +705,7 @@ func TestAddNoteFiles(t *testing.T) {
 		{"no title", with(func(r *store.FramedPage) { r.Title = " " }), "the title is empty"},
 		{"a title of two lines", with(func(r *store.FramedPage) { r.Title = "a\nb" }), "one line of plain text"},
 		{"a title over the bound", with(func(r *store.FramedPage) { r.Title = strings.Repeat("t", store.MaxPageTitle+1) }), "at most 200 bytes"},
-		{"no pack", with(func(r *store.FramedPage) { r.Pack = "" }), "a framed page's pack"},
+		{"no pack", with(func(r *store.FramedPage) { r.Pack = "" }), "a framed page's line or frame"},
 		{"a frame path with a control character", with(func(r *store.FramedPage) { r.Frame = "frames/\x00page.html" }), "a framed page's frame path"},
 		{"a superseded version, which only a rebuild makes", with(func(r *store.FramedPage) {
 			r.Versions = []store.PageVersion{{Hash: png.Hash, Pack: "pageframe", Frame: "frames/page.html", FrameSHA256: rec.FrameSHA256}}

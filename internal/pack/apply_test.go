@@ -279,7 +279,7 @@ func TestApplySubscribingTheInvokerItselfPassesUnrecorded(t *testing.T) {
 	res, err := pack.Apply(ctx, st, plan, pack.ApplyOptions{Answers: answered(t, plan, answers), Actor: "boss"})
 	if err == nil || !strings.Contains(err.Error(), "only the operator (me) may record the import of starter; this is boss") ||
 		!strings.Contains(err.Error(), "applying again records nothing") ||
-		!strings.Contains(err.Error(), "yardr bead ask --new - with Q: Apply line starter to depot web?, C: the operator must approve the line's import and R: pack apply starter --depot web on stdin") {
+		!strings.Contains(err.Error(), "yardr bead ask --new - with Q: Apply line starter to depot web?, C: the operator must approve the line's import and R: line apply starter --depot web on stdin") {
 		t.Fatalf("apply as boss = %+v, %v; want the import written and the record refused with the run card", res, err)
 	}
 	if res == nil || !res.Wrote() || res.Recorded {

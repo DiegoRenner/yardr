@@ -372,7 +372,7 @@ func TestCarryDepotPushRefusesALookalikeHelper(t *testing.T) {
 		t.Fatal("a local helper was written beside a helper that is not the pack's")
 	}
 	lines := resolvedLines(t, st, bead, seq)
-	if !strings.Contains(lines, "not the pack's helper") {
+	if !strings.Contains(lines, "not the connector's helper") {
 		t.Fatal("the failed card does not name the helper conflict")
 	}
 	if strings.Contains(lines, "stand-in-token") || strings.Contains(lines, "sh -c") {

@@ -558,7 +558,7 @@ func TestDelegatedRepositoryApplyRestoresThePriorDigest(t *testing.T) {
 	if rec2.State != "done" || rec2.Blob == nil || body2.From != from || body2.Prior != digest1 {
 		t.Fatalf("second record = state %q blob %v, %+v; want done, in a blob, over %s", rec2.State, rec2.Blob, body2, digest1)
 	}
-	for _, want := range []string{"yardr pack apply " + from, "--sha256 sha256:" + digest1} {
+	for _, want := range []string{"yardr connector apply " + from, "--sha256 sha256:" + digest1} {
 		if !strings.Contains(body2.Back, want) {
 			t.Errorf("the taking-back words lack %q: %s", want, body2.Back)
 		}
@@ -653,7 +653,7 @@ func TestDelegatedApplyRefusesATake(t *testing.T) {
 			t.Fatalf("a delegated replace of %v = %v, want a sentence for each name", rep, err)
 		}
 		for i, name := range rep {
-			if !strings.HasPrefix(sentences[i], "--replace "+name+": a delegated apply replaces nothing") || !strings.Contains(sentences[i], "the operator's, at a terminal or on a pack apply card") {
+			if !strings.HasPrefix(sentences[i], "--replace "+name+": a delegated apply replaces nothing") || !strings.Contains(sentences[i], "the operator's, at a terminal or on a line apply card") {
 				t.Errorf("the sentence for %s = %q, want it to say a delegated apply replaces nothing, and where the operator replaces", name, sentences[i])
 			}
 		}

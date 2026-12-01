@@ -116,7 +116,7 @@ func TestPlanSortsWhatThePackAsksToOpen(t *testing.T) {
 	if got := what(ot.Lacks[0]); got != "linear: source" {
 		t.Fatalf("lacks %s", got)
 	}
-	if d := ot.Lacks[0].Missing[0].Detail; !strings.Contains(d, "the yard has no source linear (yardr pack apply linear brings it); the next apply asks") {
+	if d := ot.Lacks[0].Missing[0].Detail; !strings.Contains(d, "the yard has no source linear (yardr connector apply linear brings it); the next apply asks") {
 		t.Fatalf("lack detail = %q", d)
 	}
 
