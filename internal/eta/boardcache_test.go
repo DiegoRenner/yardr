@@ -195,12 +195,14 @@ func TestFlowsBoardReusedWhileHeadStands(t *testing.T) {
 	}
 	// A depot whose stages go to a siding (a manual group that states a fold
 	// of 3, where it would take 4 unstated), to a manual group that states
-	// none and to an agent group: only the siding's stage says a fold.
+	// none, an outside group and an agent group: only the siding's stage says
+	// a fold, and the outside author's stage has no person's turn lamp.
 	must(y.PutGroup(ctx, store.Group{Name: "sidings", Runner: "manual", Limit: 50, Config: map[string]any{"fold": 3}}, "me"))
 	must(y.PutGroup(ctx, store.Group{Name: "clerks", Runner: "manual", Limit: 50}, "me"))
+	must(y.PutGroup(ctx, store.Group{Name: "outside", Runner: "manual", Limit: 50, Config: map[string]any{"outside": true}}, "me"))
 	must(y.PutGroup(ctx, store.Group{Name: "builders", Runner: "herdr", Limit: 1}, "me"))
 	must(y.PutDepot(ctx, store.Depot{Name: "shop", Path: t.TempDir(), Kind: store.DepotDir}, "me"))
-	flow, err := store.ParseFlow("folding -> waiting\nwaiting -> building\n")
+	flow, err := store.ParseFlow("folding -> waiting\nwaiting -> building | outside\noutside -> building\n")
 	must(err)
 	flow.Name = "code"
 	_, err = y.PutFlow(ctx, *flow, "me")
@@ -209,11 +211,15 @@ func TestFlowsBoardReusedWhileHeadStands(t *testing.T) {
 	wants := []struct{ stage, group, fold string }{
 		{"folding", "sidings", "3"},
 		{"waiting", "clerks", "none"},
+		{"outside", "outside", "none"},
 		{"building", "builders", "none"},
 	}
 	for _, w := range wants {
 		_, err = y.AddRoute(ctx, store.Route{Stage: w.stage, Group: w.group}, "me")
 		must(err)
+	}
+	if _, err := y.CreateBead(ctx, store.NewBead{ID: "outside-lamp", Title: "Wait for the author", Depot: "shop", Stage: "outside"}, "me"); err != nil {
+		t.Fatal(err)
 	}
 	wantFold := func(name string, b *store.FlowsBoard) {
 		t.Helper()
@@ -231,6 +237,19 @@ func TestFlowsBoardReusedWhileHeadStands(t *testing.T) {
 		t.Fatal(err)
 	}
 	wantFold("first", first)
+	outside, ok := boardStage(first, "outside")
+	if !ok || outside.Lamp == "turn" {
+		t.Errorf("outside stage lamp = %q (found: %v), want no turn lamp", outside.Lamp, ok)
+	}
+	foundOutsideBead := false
+	for _, bead := range outside.Beads {
+		if bead.Bead == "outside-lamp" {
+			foundOutsideBead = true
+		}
+	}
+	if !foundOutsideBead {
+		t.Errorf("outside stage beads = %+v, want outside-lamp", outside.Beads)
+	}
 	second, err := eta.FlowsViaStore(ctx, y, "", boardNow)
 	if err != nil {
 		t.Fatal(err)

@@ -747,6 +747,9 @@ func TestYardmasterPromptMigratesToTheLocalRole(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if !slices.ContainsFunc(contrib.Groups, func(g pack.Group) bool { return g.Name == "outside" && g.People && g.Outside }) {
+		t.Fatal("contributors line's outside group does not carry outside: true")
+	}
 	role = filepath.Join(config.At(o.Home).PackRoles("contributors"), "yardmaster.md")
 	if err := os.MkdirAll(filepath.Dir(role), 0o755); err != nil {
 		t.Fatal(err)
@@ -767,6 +770,10 @@ func TestYardmasterPromptMigratesToTheLocalRole(t *testing.T) {
 		t.Fatalf("contributors: section %q, refused %v, want its section and no refusal", plan.Section, plan.Refused)
 	}
 	apply(t, st, plan, nil)
+	outside, err := st.GetGroup(ctx, "outside")
+	if err != nil || outside.Config["outside"] != true {
+		t.Fatalf("contributors line's outside group after import = %+v, %v; want config outside=true", outside, err)
+	}
 	if b, err := os.ReadFile(local); err != nil || !bytes.Equal(b, running) {
 		t.Fatalf("the seeded local role = %q, %v, want the installed role's exact bytes", b, err)
 	}

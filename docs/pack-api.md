@@ -77,6 +77,11 @@ with `calls`, for opening threads with `open_threads`, and for being seen by
 linked yards with `expose_to_peers`. It also asks for a source of its own and
 suggests presets. It never carries a secret, an identity or a person.
 
+A people group may set `outside: true`. It means no one of the yard works
+the group's stages: their beads wait on someone outside the yard and no
+person's Waiting or turn lamp includes them. The members it lists, or an
+empty member list meaning anyone, still decide who may move a bead by hand.
+
 ## The API number
 
 `api` is a key at the root of `pack.yaml`:

@@ -194,9 +194,9 @@ groups:
   maintainers:  { people: true }
   backlog:      { people: true }
   decisions:    { people: true }
-  # Nobody of the yard, so give it no members: a bead held here moves on an
-  # event of the source, and shows a person where the pull request waits.
-  outside:      { people: true }
+  # No one of the yard works here: a source event moves the bead, and the
+  # line shows the outside author's turn without a yard member waiting.
+  outside:      { people: true, outside: true }
 
 crew:
   yardmaster:

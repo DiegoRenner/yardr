@@ -184,6 +184,16 @@ func (b *planner) groups() error {
 					changes = append(changes, Diff{"cmd", cmd, wantCmd})
 				}
 			}
+			if g.Outside && old.Config["outside"] != true {
+				changes = append(changes, Diff{"outside", old.Config["outside"], true})
+				want := old
+				want.Config = maps.Clone(old.Config)
+				if want.Config == nil {
+					want.Config = map[string]any{}
+				}
+				want.Config["outside"] = true
+				o.Group = &want
+			}
 			if g.Limit > 0 && g.Limit != old.Limit {
 				changes = append(changes, Diff{"limit", old.Limit, g.Limit})
 			}
@@ -246,6 +256,9 @@ func (b *planner) groups() error {
 			want.Config["cmd"] = setScript(strings.Join(o.Env, " "), b.installed(g.Run))
 		default:
 			want.Runner = "manual"
+			if g.Outside {
+				want.Config["outside"] = true
+			}
 			b.ask(&o, "members", "who is in group "+name+" (actors who may move a bead out of its stages; empty: anyone)?", "")
 		}
 		if g.Limit == 0 {

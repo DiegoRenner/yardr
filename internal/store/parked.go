@@ -199,15 +199,16 @@ func (s *Store) newParkedPass(ctx context.Context, tx *bolt.Tx, name, actor, vie
 	}, nil
 }
 
-// parkedBead builds the WaitingBead row for one bead under p, or nil where the
-// bead has no row for p.name. needRepo names a depot whose repository flows p
-// lacked; back is the earliest return of a put-aside ask on the bead.
+// parkedBead builds one WaitingBead row, or nil when p.name has no row.
 func (s *Store) parkedBead(ctx context.Context, p *parkedPass, b *beadRow) (row *WaitingBead, needRepo string, back time.Time, err error) {
 	if b.Status != "open" || NotWork[b.Type] || b.Hold {
 		return nil, "", time.Time{}, nil
 	}
 	g, ok := ManualGroup(p.routes, b.Bead, p.operator, p.groups)
 	if !ok || len(g.Members) > 0 && !slices.Contains(g.Members, p.name) {
+		return nil, "", time.Time{}, nil
+	}
+	if _, siding := SidingOf(g); siding || OutsideGroup(g) {
 		return nil, "", time.Time{}, nil
 	}
 	if s.may(ctx, p.tx, p.viewer, ActSee, Object{Kind: KindBead, Name: b.ID}) != nil {

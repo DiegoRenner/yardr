@@ -31,14 +31,7 @@ type Siding struct {
 	Max int
 }
 
-// SidingOf reads g as a siding. A manual group is one when its config states
-// any of fold, fold_after and fold_max; what it leaves out takes the number
-// above. Stating any is enough because a key stated alone would otherwise be
-// stored and ignored, which is what ConfigKeys is there to stop. It is the one
-// reader of those keys: bead fold and flow show ask it, and so must whatever
-// folds a siding by itself, so that none of them means something of its own
-// by a siding. A value stored as something its key does not hold
-// (ConfigProblems refuses one where it is written) reads as unstated.
+// SidingOf centralizes the fold keys so callers share the same siding defaults.
 func SidingOf(g Group) (Siding, bool) {
 	if g.Runner != "manual" {
 		return Siding{}, false
@@ -62,6 +55,11 @@ func SidingOf(g Group) (Siding, bool) {
 		s.Max = n
 	}
 	return s, true
+}
+
+// OutsideGroup reports a manual group waiting on outsiders; its members govern hand moves.
+func OutsideGroup(g Group) bool {
+	return g.Runner == "manual" && g.Config["outside"] == true
 }
 
 // SidingBead is a bead waiting in a siding, as the siding reads it.

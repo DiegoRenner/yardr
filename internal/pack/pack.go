@@ -158,14 +158,14 @@ type Stage struct {
 	File string `json:"file,omitempty"`
 }
 
-// Group is exactly one of an agent with a role (Agent), a script (Run) or
-// people. Agent and Run are slash paths relative to the pack's directory.
+// Group has one kind: an agent role, a script or people; Agent and Run paths are pack-relative.
 type Group struct {
-	Name   string `json:"name"`
-	Agent  string `json:"agent,omitempty"`
-	Run    string `json:"run,omitempty"`
-	People bool   `json:"people,omitempty"`
-	Limit  int    `json:"limit,omitempty"` // 0: the pack names none
+	Name    string `json:"name"`
+	Agent   string `json:"agent,omitempty"`
+	Run     string `json:"run,omitempty"`
+	People  bool   `json:"people,omitempty"`
+	Outside bool   `json:"outside,omitempty"`
+	Limit   int    `json:"limit,omitempty"` // 0: the pack names none
 	// BindsAs names the pack's group (declared before this one) whose agent,
 	// model and permission arguments this one gets, as the yard has them or
 	// as the import binds them, so the import asks nothing of this one: a

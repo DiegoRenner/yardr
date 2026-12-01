@@ -90,6 +90,39 @@ func waitingIDs(t *testing.T, s store.API, ctx context.Context, name string, vie
 	return ids
 }
 
+func parkedSidingOutsideYard(t *testing.T) (store.API, context.Context) {
+	t.Helper()
+	s, _ := storetest.NewOwned(t)
+	ctx := context.Background()
+	for _, u := range []string{"ada", "eve"} {
+		if _, err := s.AddUser(ctx, u, "ada"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.SetSetting(ctx, store.OperatorSetting, "ada", "ada"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.PutDepot(ctx, store.Depot{Name: "shop", Base: "origin/main"}, "ada"); err != nil {
+		t.Fatal(err)
+	}
+	putFlow(t, s, "shop", "", "backlog -> siding | outside\nsiding -> merged\noutside -> merged\nmerged terminal")
+	for _, g := range []store.Group{
+		{Name: "siding", Runner: "manual", Members: []string{"ada"}, Config: map[string]any{"fold": 4}},
+		{Name: "outside", Runner: "manual", Config: map[string]any{"outside": true}},
+	} {
+		if err := s.PutGroup(ctx, g, "ada"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.AddRoute(ctx, store.Route{Stage: g.Name, Group: g.Name}, "ada"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := s.CreateBead(ctx, store.NewBead{ID: "pk-" + g.Name + "-test", Title: g.Name, Depot: "shop", Stage: g.Name}, "ada"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return s, ctx
+}
+
 // sameBeads reports whether got and want name the same beads, in any order:
 // a note or an ask changes a bead and with it the place it has in the queue.
 func sameBeads(got, want []string) bool {
@@ -177,6 +210,16 @@ func TestWaitingStandsTheParkedBeads(t *testing.T) {
 	}
 	if got := waitingIDs(t, s, ctx, "eve"); len(got) != 0 {
 		t.Errorf("eve's queue after the siding bead moved on = %v, want none", got)
+	}
+
+	s2, ctx2 := parkedSidingOutsideYard(t)
+	for _, who := range []string{"ada", "eve"} {
+		got := waitingIDs(t, s2, ctx2, who)
+		for _, bead := range []string{"pk-siding-test", "pk-outside-test"} {
+			if slices.Contains(got, bead) {
+				t.Errorf("%s's Waiting includes %s", who, bead)
+			}
+		}
 	}
 }
 
@@ -606,6 +649,15 @@ func TestBeadMovesFirstStageAndFilters(t *testing.T) {
 	}
 	if _, err := s.BeadMoves(ctx, "pk-ready", "ghost", "ghost"); !errors.Is(err, store.ErrNotFound) {
 		t.Errorf("BeadMoves for unknown user = %v, want not found", err)
+	}
+
+	s2, ctx2 := parkedSidingOutsideYard(t)
+	for _, bead := range []string{"pk-siding-test", "pk-outside-test"} {
+		for _, who := range []string{"ada", "eve"} {
+			if row, err := s2.BeadMoves(ctx2, bead, who, who, who); err != nil || row != nil {
+				t.Errorf("BeadMoves(%s, %s) = %+v, %v; want nil, nil", bead, who, row, err)
+			}
+		}
 	}
 }
 

@@ -537,6 +537,8 @@ func TestStrictness(t *testing.T) {
 		{name: "group of two kinds", old: "people:   { people: true }", new: "people:   { people: true, run: scripts/land }", key: "groups.people", msg: "exactly one of", line: 12},
 		{name: "group of no kind", old: "people:   { people: true }", new: "people:   { limit: 3 }", key: "groups.people", msg: "this one has none", line: 12},
 		{name: "people false is no kind", old: "people:   { people: true }", new: "people:   { people: false }", key: "groups.people", msg: "this one has none", line: 12},
+		{name: "outside beside agent", old: "limit: 2", new: "limit: 2, outside: true", key: "groups.builders.outside", msg: "outside is for a people group only", line: 10},
+		{name: "outside beside script", old: "run: scripts/land", new: "run: scripts/land, outside: true", key: "groups.assembly.outside", msg: "outside is for a people group only", line: 11},
 		{name: "limit below one", old: "limit: 2", new: "limit: 0", key: "groups.builders.limit", msg: "1 or more", line: 10},
 		// env sets variables in the cmd of a script: an agent group has no
 		// cmd and a people group runs nothing, and a group of the wrong

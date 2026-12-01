@@ -27,14 +27,9 @@ import (
 // ExportOptions say which depot's way of working Export writes, and where.
 type ExportOptions struct {
 	Depot string
-	// Name is what the pack calls itself; "" is the depot's name.
-	Name string
-	// Home is the yard's home, where a store flow's stage files and the
-	// home's roles are read.
-	Home string
-	// Dir is the directory the pack is written to: one that does not
-	// exist, or an empty one.
-	Dir string
+	Name  string
+	Home  string
+	Dir   string
 	// Operator is who the yard's role and stage files name where a pack
 	// says {{operator}}, as Options.Operator is for an import; "" is the
 	// yard's operator setting.
@@ -556,8 +551,9 @@ func (e *exporter) groups() error {
 			}
 		case "manual":
 			eg.Kind, pg.People = "people", true
-			// The default of people is what an import gives a group whose
-			// pack names no limit.
+			if g.Config["outside"] == true {
+				pg.Outside = true
+			}
 			if g.Limit != store.DefaultLimit(g.Runner) {
 				pg.Limit = g.Limit
 			}
@@ -977,6 +973,9 @@ func (e *exporter) yaml() ([]byte, error) {
 				add(gn, "run", str(g.Run))
 			default:
 				add(gn, "people", scalar("!!bool", "true"))
+			}
+			if g.Outside {
+				add(gn, "outside", scalar("!!bool", "true"))
 			}
 			if len(g.Calls) > 0 {
 				cn := mapping(false)

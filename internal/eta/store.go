@@ -844,12 +844,10 @@ func flowLamps(ctx context.Context, st store.API, beads []store.Bead, live []sto
 	byName := make(map[string]store.Group, len(groups))
 	for _, g := range groups {
 		byName[g.Name] = g
-		if g.Runner == "manual" {
+		if lampsManualGroup(g) {
 			// A siding is no person's turn: its beads wait
 			// for the fold, which moves them without a hand.
-			if _, siding := store.SidingOf(g); !siding {
-				manualGroup[g.Name] = true
-			}
+			manualGroup[g.Name] = true
 		}
 	}
 	stranded, err := st.Stranded(ctx, "")
@@ -919,6 +917,18 @@ func flowLamps(ctx context.Context, st store.API, beads []store.Bead, live []sto
 		out[b.ID] = "none"
 	}
 	return out, nil
+}
+
+// lampsManualGroup says a manual group is a person's turn. Sidings fold by
+// themselves and outside groups wait for someone not in the yard.
+func lampsManualGroup(g store.Group) bool {
+	if g.Runner != "manual" {
+		return false
+	}
+	if _, siding := store.SidingOf(g); siding {
+		return false
+	}
+	return !store.OutsideGroup(g)
 }
 
 // flowBlocked reports whether a session waits on a permission prompt or a

@@ -46,6 +46,27 @@ func TestSidingOf(t *testing.T) {
 	}
 }
 
+func TestOutsideGroup(t *testing.T) {
+	t.Parallel()
+	rows := []struct {
+		name  string
+		group store.Group
+		want  bool
+	}{
+		{"manual outside", store.Group{Runner: "manual", Config: map[string]any{"outside": true}}, true},
+		{"manual unset", store.Group{Runner: "manual", Config: map[string]any{}}, false},
+		{"manual false", store.Group{Runner: "manual", Config: map[string]any{"outside": false}}, false},
+		{"another runner", store.Group{Runner: "herdr", Config: map[string]any{"outside": true}}, false},
+	}
+	for _, r := range rows {
+		t.Run(r.name, func(t *testing.T) {
+			if got := store.OutsideGroup(r.group); got != r.want {
+				t.Errorf("OutsideGroup = %v, want %v", got, r.want)
+			}
+		})
+	}
+}
+
 // SidingBeads says, of the beads waiting in a siding, when each entered, what
 // it weighs and why a fold would leave it, in the order the definition of
 // eligibility lists the reasons (design yardr-9x0n, 3.5). A manual group's
