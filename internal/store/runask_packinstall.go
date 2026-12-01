@@ -74,13 +74,6 @@ type resolvedNeed struct {
 	file *AskFile
 }
 
-func installKindNoun(kind string) string {
-	if kind == "source" {
-		return "connector"
-	}
-	return "line"
-}
-
 func installCardNoun(does []string) string {
 	if len(does) > 0 && strings.HasPrefix(does[0], "line ") {
 		return "line"
@@ -104,7 +97,7 @@ func (w *wtx) packInstallNeeds(pack string) (*PackReading, []AskSource, []resolv
 	carried := make([]AskSource, 0, len(reading.Sources))
 	decls := map[string]*source.Declaration{}
 	for _, s := range reading.Sources {
-		d, norm, err := validatePackSource(s, pack)
+		d, norm, err := validatePackSource(s, packKindNoun(reading.Kind), pack)
 		if err != nil {
 			return nil, nil, nil, err
 		}
@@ -129,7 +122,7 @@ func (w *wtx) packInstallNeeds(pack string) (*PackReading, []AskSource, []resolv
 					}
 				}
 				if rn.file == nil {
-					return nil, nil, nil, fmt.Errorf("source %s: its declaration names the install file %s of %s, and the %s carries no bytes for it", d.Name, n.Install[0], n.Program, installKindNoun(reading.Kind))
+					return nil, nil, nil, fmt.Errorf("source %s: its declaration names the install file %s of %s, and the %s carries no bytes for it", d.Name, n.Install[0], n.Program, packKindNoun(reading.Kind))
 				}
 			}
 			out = append(out, rn)
@@ -140,10 +133,10 @@ func (w *wtx) packInstallNeeds(pack string) (*PackReading, []AskSource, []resolv
 
 // declaredNeeds counts the programs a pack's declarations name under
 // needs, each once: what a card with nothing missing is refused for.
-func declaredNeeds(carried []AskSource) (int, error) {
+func declaredNeeds(carried []AskSource, noun string) (int, error) {
 	seenProg := map[string]bool{}
 	for _, s := range carried {
-		d, err := source.Parse("pack source "+s.Name, []byte(s.Text))
+		d, err := source.Parse(noun+" source "+s.Name, []byte(s.Text))
 		if err != nil {
 			return 0, fmt.Errorf("%s", OneLine(err.Error()))
 		}
@@ -176,7 +169,7 @@ func (w *wtx) packInstallCardNeeds(argv []string, asking bool) (AskRun, []resolv
 	if err != nil {
 		return AskRun{}, nil, err
 	}
-	noun := installKindNoun(reading.Kind)
+	noun := packKindNoun(reading.Kind)
 	seenMap := map[string]string{
 		"pack " + pack:            reading.Label,
 		"pack " + pack + " build": reading.Build,
@@ -187,7 +180,7 @@ func (w *wtx) packInstallCardNeeds(argv []string, asking bool) (AskRun, []resolv
 		if !asking {
 			return AskRun{Argv: argv, Does: []string{fmt.Sprintf("every program %s %s needs is on this machine now.", noun, pack)}, Back: back, BackBy: "nobody", Seen: seenMap}, nil, nil
 		}
-		if declared, err := declaredNeeds(carried); err != nil {
+		if declared, err := declaredNeeds(carried, noun); err != nil {
 			return AskRun{}, nil, err
 		} else if declared == 0 {
 			if reading.Kind == "" {
@@ -208,18 +201,18 @@ func (w *wtx) packInstallCardNeeds(argv []string, asking bool) (AskRun, []resolv
 		switch {
 		case rn.file == nil:
 			if asking {
-				return AskRun{}, nil, fmt.Errorf("%s %s: the install of %s names the absolute program %s, which is the operator's own to have installed: install it with %s in a terminal", noun, pack, rn.need.Program, rn.need.Install[0], packInstallUse)
+				return AskRun{}, nil, fmt.Errorf("%s %s: the install of %s names the absolute program %s, which is the operator's own to have installed: install it with yardr %s install %s in a terminal", noun, pack, rn.need.Program, rn.need.Install[0], noun, pack)
 			}
 			does = append(does, safeSourceCardLine(fmt.Sprintf("the install of %s names an absolute program now.", rn.need.Program)))
 			seenMap["need "+rn.need.Program] = seen(rn.need.Program, "absolute")
 		case len(rn.file.Text) > MaxRunSourceCommandFile:
-			return AskRun{}, nil, fmt.Errorf("%s %s: the install file %s of %s is %d bytes: a card holds at most %d, so this is the operator's to type in a terminal (%s)", noun, pack, rn.file.Program, rn.need.Program, len(rn.file.Text), MaxRunSourceCommandFile, packInstallUse)
+			return AskRun{}, nil, fmt.Errorf("%s %s: the install file %s of %s is %d bytes: a card holds at most %d, so this is the operator's to type in a terminal (yardr %s install %s)", noun, pack, rn.file.Program, rn.need.Program, len(rn.file.Text), MaxRunSourceCommandFile, noun, pack)
 		case strings.IndexFunc(rn.file.Text, crewRoleHidden) >= 0 || strings.Contains(rn.file.Text, NoteFilesMark) || strings.Contains(rn.file.Text, WeightMark):
-			return AskRun{}, nil, fmt.Errorf("%s %s: the install file %s of %s holds control characters or a mark the yard draws on a card itself, which a card would not show as written: install it with %s in a terminal", noun, pack, rn.file.Program, rn.need.Program, packInstallUse)
+			return AskRun{}, nil, fmt.Errorf("%s %s: the install file %s of %s holds control characters or a mark the yard draws on a card itself, which a card would not show as written: install it with yardr %s install %s in a terminal", noun, pack, rn.file.Program, rn.need.Program, noun, pack)
 		default:
 			totalText += len(rn.file.Text)
 			if totalText > MaxRunSourceTexts {
-				return AskRun{}, nil, fmt.Errorf("%s %s: its install files run to %d bytes together: a card holds at most %d, so this is the operator's to type in a terminal (%s)", noun, pack, totalText, MaxRunSourceTexts, packInstallUse)
+				return AskRun{}, nil, fmt.Errorf("%s %s: its install files run to %d bytes together: a card holds at most %d, so this is the operator's to type in a terminal (yardr %s install %s)", noun, pack, totalText, MaxRunSourceTexts, noun, pack)
 			}
 			does = append(does, safeSourceCardLine(fmt.Sprintf("the install file %s (sha256 %s, %d bytes) is run as %s; its text whole:", rn.file.Program, rn.file.SHA256, len(rn.file.Text), showCommand(rn.need.Install))))
 			does = append(does, strings.Split(strings.TrimRight(rn.file.Text, "\n"), "\n")...)
@@ -267,7 +260,7 @@ func packInstallWeight(w *wtx, run AskRun) ([]AskWeight, error) {
 // store write does, so its approval runs in phases outside one (see
 // approvePackInstall), as a call's does.
 func runPackInstall(ctx context.Context, w *wtx, argv []string, actor string, by *approvedOn) (string, error) {
-	return "", fmt.Errorf("pack install %s: the yard runs it itself, and its approval is not this write", argv[2])
+	return "", fmt.Errorf("installing %s: the yard runs it itself, and its approval is not this write", argv[2])
 }
 
 // packInstallTarget reports whether ask seq on bead id is a pack

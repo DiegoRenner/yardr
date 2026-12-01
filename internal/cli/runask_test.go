@@ -2581,7 +2581,7 @@ func TestBeadAskRunPackApply(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := "ask 1 on " + b.ID + " for jo: to approve, yardr pack apply telegram\n"; out != want {
+	if want := "ask 1 on " + b.ID + " for jo: to approve, yardr connector apply telegram\n"; out != want {
 		t.Fatalf("bead ask --run pack apply printed %q, want %q", out, want)
 	}
 	shown, err := run(t, y.a.primeCmd(), "--bead", b.ID)
@@ -2645,7 +2645,7 @@ func TestBeadAskRunPackApply(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "to approve, yardr pack apply "+dir+" --depot site") {
+	if !strings.Contains(out, "to approve, yardr line apply "+dir+" --depot site") {
 		t.Fatalf("bead ask --run pack apply <dir> printed %q", out)
 	}
 	resolved, err := filepath.EvalSymlinks(dir)
@@ -2686,7 +2686,7 @@ func TestBeadAskRunPackApply(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "to approve, yardr pack apply "+repoURL+" --sha256 "+repoDigest) {
+	if !strings.Contains(out, "to approve, yardr connector apply "+repoURL+" --sha256 "+repoDigest) {
 		t.Fatalf("bead ask --run pack apply <url> printed %q", out)
 	}
 	shown, err = run(t, y.a.primeCmd(), "--bead", b.ID)
@@ -2721,12 +2721,17 @@ func TestBeadAskRunPackApply(t *testing.T) {
 	if _, err := y.as(t, "yardmaster", "ask", b.ID, "Apply it?", "--context", "why", "--run", "pack apply rel/team"); err == nil || !strings.Contains(err.Error(), relAbs+": "+relAbs+" is not inside") {
 		t.Fatalf("a relative directory: %v", err)
 	}
-	// Proposing with line or connector words stores and shows pack words, and
-	// the same words as --run-word are refused as having their own card.
+	// Proposing with line or connector words stores pack words and shows the
+	// noun of what the pack is, and the same words as --run-word are refused as
+	// having their own card.
 	if err := y.st.PutDepot(context.Background(), store.Depot{Name: "x", Path: t.TempDir()}, "jo"); err != nil {
 		t.Fatal(err)
 	}
 	y.own.SetPackReader(func(ctx context.Context, name string, depot string, mappings store.Mappings, yard store.API) (*store.PackReading, error) {
+		if name == "telegram" {
+			return &store.PackReading{Name: name, Kind: "source", Label: "embedded in yardr test", Build: "test",
+				Sources: []store.AskSource{{Name: "phone", Text: "name: phone\nbase: https://phone.example.com/v1\ncredential: { env: PHONE_TOKEN, header: \"Authorization: Bearer {credential}\" }\ncalls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n"}}}, nil
+		}
 		return &store.PackReading{Name: name, Kind: "git", Depot: depot, Mappings: mappings,
 			Label: "embedded in yardr test", Build: "test",
 			Plan: &store.AskPlan{Objects: []store.AskPlanObject{{Kind: "file", Name: "roles/a.md", Action: "create",
@@ -2736,7 +2741,7 @@ func TestBeadAskRunPackApply(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out, "to approve, yardr pack apply starter --depot x\n") {
+	if !strings.Contains(out, "to approve, yardr line apply starter --depot x\n") {
 		t.Fatalf("bead ask --run 'yardr line apply ...' printed %q", out)
 	}
 	q, err := y.st.UserAsks(context.Background(), "jo", "jo")
@@ -2744,16 +2749,23 @@ func TestBeadAskRunPackApply(t *testing.T) {
 		t.Fatal(err)
 	}
 	last := q.Open[len(q.Open)-1]
-	if last.Run == nil || last.Run.Command != "yardr pack apply starter --depot x" {
-		t.Fatalf("stored card command = %+v, want yardr pack apply starter --depot x", last.Run)
+	if last.Run == nil || last.Run.Command != "yardr line apply starter --depot x" {
+		t.Fatalf("stored card command = %+v, want yardr line apply starter --depot x", last.Run)
+	}
+	out, err = y.as(t, "yardmaster", "ask", b.ID, "Apply telegram connector?", "--context", "why", "--run", "yardr connector apply telegram")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "to approve, yardr connector apply telegram\n") {
+		t.Fatalf("bead ask --run 'yardr connector apply ...' printed %q", out)
 	}
 	for _, c := range []struct {
 		words []string
 		want  string
 	}{
-		{[]string{"line", "apply", "starter", "--depot", "x"}, "yardr pack apply"},
-		{[]string{"yardr", "line", "apply", "starter", "--depot", "x"}, "yardr pack apply"},
-		{[]string{"connector", "apply", "telegram"}, "yardr pack apply"},
+		{[]string{"line", "apply", "starter", "--depot", "x"}, "applying a line or connector changes many things at once"},
+		{[]string{"yardr", "line", "apply", "starter", "--depot", "x"}, "applying a line or connector changes many things at once"},
+		{[]string{"connector", "apply", "telegram"}, "applying a line or connector changes many things at once"},
 		{[]string{"connector", "install", "telegram"}, "has its own card"},
 		{[]string{"yardr", "line", "install", "telegram"}, "has its own card"},
 	} {

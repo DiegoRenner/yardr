@@ -77,7 +77,7 @@ func (w *wtx) packURLCardReading(ctx context.Context, url, depot string, mapping
 	reading, err := read(ctx, "", depot, mappings, w.store)
 	if err != nil {
 		if asking {
-			return nil, fmt.Errorf("%s: %s: it is the operator's to type in a terminal (yardr pack check %s shows its plan there)", url, OneLine(err.Error()), url)
+			return nil, fmt.Errorf("%s: %s: it is the operator's to type in a terminal (yardr line check %s shows its plan there)", url, OneLine(err.Error()), url)
 		}
 		return nil, fmt.Errorf("was written from the URL %s as it stood, and it holds nothing to apply now: %s: the card is from before that changed", url, OneLine(err.Error()))
 	}

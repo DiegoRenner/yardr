@@ -96,7 +96,7 @@ func missingNeedLines(decls map[string]*source.Declaration, carried []AskSource,
 				continue
 			}
 			seenProg[n.Program] = true
-			lines = append(lines, safeSourceCardLine(fmt.Sprintf("the connector needs %s, which is not on this machine: yardr pack install %s installs it", n.Program, pack)))
+			lines = append(lines, safeSourceCardLine(fmt.Sprintf("the connector needs %s, which is not on this machine: yardr connector install %s installs it", n.Program, pack)))
 		}
 	}
 	return lines

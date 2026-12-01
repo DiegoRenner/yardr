@@ -208,7 +208,7 @@ func (w *wtx) flowSetStageCard(run AskRun, asking bool) (AskRun, error) {
 
 // stagePackWords are the card's lines for a stage file of a flow copied from
 // a line, which stand after its first line. The card changes the yard's copy
-// only, never the line's original, and says what yardr pack apply then does
+// only, never the line's original, and says what yardr line apply then does
 // (writes only what the yard lacks, leaving the yard's copy as it is), so an
 // approver reads it before approving.
 func stagePackWords(pack, depot string) []string {
@@ -218,7 +218,7 @@ func stagePackWords(pack, depot string) []string {
 	}
 	return []string{
 		fmt.Sprintf("The flow was copied from the line %s into %s: this sets the yard's copy of the stage file, and changes nothing of the line.", pack, into),
-		"yardr pack apply writes only what the yard lacks: the yard's copy stays, and the plan reports it as differs.",
+		"yardr line apply writes only what the yard lacks: the yard's copy stays, and the plan reports it as differs.",
 	}
 }
 

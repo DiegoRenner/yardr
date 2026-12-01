@@ -264,7 +264,7 @@ func TestSetupCardShowsDeclarationMintAccountAndPresets(t *testing.T) {
 	for _, want := range []string{
 		"yardmaster says: the yardmaster reads mail to work beads",
 		"when you approve, the yard applies the connector, takes the account, and grants the preset you pick, and nothing else:",
-		"yardr pack apply setupmail, the account SETUP_ACCOUNT, and the preset's grants to crew yardmaster",
+		"yardr connector apply setupmail, the account SETUP_ACCOUNT, and the preset's grants to crew yardmaster",
 		"the yard says: connector setupmail (embedded in yardr test1)",
 		"the yard says: the account SETUP_ACCOUNT: type it unseen.",
 		"the yard says: grants to crew yardmaster — pick one:",
@@ -639,7 +639,7 @@ func TestSetupAskRefusesLongCard(t *testing.T) {
 	if err == nil {
 		t.Fatal("a setup past 40 lines was stored")
 	}
-	for _, want := range []string{"lines", "read whole", "yardr pack check setupmail", "step by step", "a pack apply card", "an account card per source", "a grant card per source and kind"} {
+	for _, want := range []string{"lines", "read whole", "yardr connector check setupmail", "step by step", "a connector apply card", "an account card per source", "a grant card per source and kind"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("the refusal lacks %q: %v", want, err)
 		}
@@ -658,7 +658,7 @@ func TestSetupAskRefusesUnknownRecommend(t *testing.T) {
 	if err == nil {
 		t.Fatal("a setup with --recommend 3 of 2 presets was stored")
 	}
-	for _, want := range []string{"presets 1..2", "yardr pack show setupmail", "--recommend 3 names none"} {
+	for _, want := range []string{"presets 1..2", "yardr connector show setupmail", "--recommend 3 names none"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("the refusal lacks %q: %v", want, err)
 		}
@@ -685,7 +685,7 @@ func TestSetupAskRefusesDifferentCredentials(t *testing.T) {
 	if err == nil {
 		t.Fatal("a setup of sources under different credentials was stored")
 	}
-	for _, want := range []string{"different credentials", "setupmail", "setupstatic", "one card carries one account choice", "step by step", "a pack apply card", "an account card per source", "a grant card per source and kind"} {
+	for _, want := range []string{"different credentials", "setupmail", "setupstatic", "one card carries one account choice", "step by step", "a connector apply card", "an account card per source", "a grant card per source and kind"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("the refusal lacks %q: %v", want, err)
 		}

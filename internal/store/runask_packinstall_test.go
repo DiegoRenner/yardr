@@ -73,6 +73,9 @@ func TestPackInstallCard(t *testing.T) {
 			if r.Ask.Run == nil {
 				t.Fatalf("the ask holds no run: %+v", r.Ask)
 			}
+			if got, want := r.Ask.Run.Command(), "yardr "+tc.noun+" install needful"; got != want {
+				t.Errorf("the card's command = %q, want %q", got, want)
+			}
 			joined := strings.Join(r.Ask.Run.Does, "\n")
 			for _, want := range []string{tc.noun + " needful", "needs fake-tool, which is not on this machine", "install-fake", hex.EncodeToString(sum[:]), "its text whole:", "#!/bin/sh"} {
 				if !strings.Contains(joined, want) {
@@ -262,7 +265,7 @@ func TestMissingNeedLines(t *testing.T) {
 	decls := map[string]*source.Declaration{"needful": d}
 	carried := []AskSource{{Name: "needful", Text: needfulDecl}}
 	lines := missingNeedLines(decls, carried, "needful")
-	if len(lines) != 1 || !strings.Contains(lines[0], "the connector needs fake-tool") || !strings.Contains(lines[0], "yardr pack install needful") {
+	if len(lines) != 1 || !strings.Contains(lines[0], "the connector needs fake-tool") || !strings.Contains(lines[0], "yardr connector install needful") {
 		t.Fatalf("lines = %v, want one naming the install command", lines)
 	}
 	if err := os.WriteFile(filepath.Join(bin, "fake-tool"), []byte("#!/bin/sh\nexit 0\n"), 0o700); err != nil {

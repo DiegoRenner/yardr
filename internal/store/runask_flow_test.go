@@ -268,7 +268,7 @@ func TestRunAskFlowSetCarriesAPackManagedFlow(t *testing.T) {
 	strongHas(t, r.Ask.Run.Does,
 		"changes the flow code whole",
 		"The flow was copied from the line starter into depot web: this sets the yard's version of it, and changes nothing of the line.",
-		"yardr pack apply writes only what the yard lacks: the yard's version stays, and the plan reports it as differs.",
+		"yardr line apply writes only what the yard lacks: the yard's version stays, and the plan reports it as differs.",
 		"No depot or type points at it: a pointer (yardr depot flow) or a pin is what makes a bead follow it.",
 		"Its stages stand in the order in, work, done now; on approval they stand work, in, done.")
 	if !strings.Contains(r.Ask.Run.Back, "yardr flow set code with the flow that stands") {

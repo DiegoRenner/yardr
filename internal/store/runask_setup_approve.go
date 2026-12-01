@@ -376,7 +376,7 @@ func setupCheckOf(seq uint64, v *setupApproval, values map[string]string) (*setu
 	var d *source.Declaration
 	var files []AskFile
 	for _, carried := range v.was.Carried {
-		parsed, err := source.Parse("pack source "+carried.Name, []byte(carried.Text))
+		parsed, err := source.Parse("connector source "+carried.Name, []byte(carried.Text))
 		if err != nil {
 			return nil, fmt.Errorf("ask %d: %s", seq, OneLine(err.Error()))
 		}

@@ -379,11 +379,11 @@ func (w *wtx) askedSetup(ctx context.Context, ask Ask, to, actor string) (*AskSe
 	case ask.Recommend == 0 && strings.TrimSpace(ask.Why) != "":
 		return nil, nil, fmt.Errorf("--why needs --recommend: which option it is for")
 	case ask.Recommend < 0 || ask.Recommend > len(card.Presets):
-		return nil, nil, fmt.Errorf("connector %s has presets 1..%d (yardr pack show %s prints them numbered): --recommend %d names none", pack, len(card.Presets), pack, ask.Recommend)
+		return nil, nil, fmt.Errorf("connector %s has presets 1..%d (yardr connector show %s prints them numbered): --recommend %d names none", pack, len(card.Presets), pack, ask.Recommend)
 	}
 	decls := map[string]*source.Declaration{}
 	for i := range card.Carried {
-		d, err := source.Parse("pack source "+card.Carried[i].Name, []byte(card.Carried[i].Text))
+		d, err := source.Parse("connector source "+card.Carried[i].Name, []byte(card.Carried[i].Text))
 		if err != nil {
 			return nil, nil, fmt.Errorf("%s", OneLine(err.Error()))
 		}
@@ -436,9 +436,9 @@ func (w *wtx) setupCard(pack string, to []Grantee, base string) (*AskSetup, erro
 	}
 	if reading.Kind != "source" {
 		if reading.Kind == "" {
-			return nil, fmt.Errorf("--setup sets up a connector, and %s is of no kind: it is the operator's to apply in a terminal (yardr pack check %s shows its plan there)", pack, pack)
+			return nil, fmt.Errorf("--setup sets up a connector, and %s is of no kind: it is the operator's to apply in a terminal (yardr line check %s shows its plan there)", pack, pack)
 		}
-		return nil, fmt.Errorf("--setup sets up a connector, and line %s is kind %s: it is the operator's to apply in a terminal (yardr pack check %s shows its plan there)", pack, reading.Kind, pack)
+		return nil, fmt.Errorf("--setup sets up a connector, and line %s is kind %s: it is the operator's to apply in a terminal (yardr line check %s shows its plan there)", pack, reading.Kind, pack)
 	}
 	to = normSetupTo(to)
 	if len(to) == 0 {
@@ -448,7 +448,7 @@ func (w *wtx) setupCard(pack string, to []Grantee, base string) (*AskSetup, erro
 	carried := make([]AskSource, 0, len(reading.Sources))
 	decls := map[string]*source.Declaration{}
 	for _, s := range reading.Sources {
-		d, norm, err := validatePackSource(s, pack)
+		d, norm, err := validatePackSource(s, "connector", pack)
 		if err != nil {
 			return nil, err
 		}
@@ -460,13 +460,13 @@ func (w *wtx) setupCard(pack string, to []Grantee, base string) (*AskSetup, erro
 		return nil, err
 	}
 	if declTotal > MaxRunPackDeclarations {
-		return nil, fmt.Errorf("connector %s: its declarations run to %d bytes together: a card holds at most %d, so this is the operator's to set up in a terminal (yardr pack check %s shows it there)", pack, declTotal, MaxRunPackDeclarations, pack)
+		return nil, fmt.Errorf("connector %s: its declarations run to %d bytes together: a card holds at most %d, so this is the operator's to set up in a terminal (yardr connector check %s shows it there)", pack, declTotal, MaxRunPackDeclarations, pack)
 	}
 	// What the yard's copies of a source the pack would replace hold, read
 	// by the store itself through its home, with each file's diff.
 	payload := 0
 	for i := range carried {
-		pay, err := w.packReplacement(&carried[i], decls[carried[i].Name], packTerminal(pack))
+		pay, err := w.packReplacement(&carried[i], decls[carried[i].Name], packTerminal("connector", pack))
 		if err != nil {
 			return nil, err
 		}
@@ -476,7 +476,7 @@ func (w *wtx) setupCard(pack string, to []Grantee, base string) (*AskSetup, erro
 		}
 	}
 	if payload > MaxRunPackFiles {
-		return nil, fmt.Errorf("connector %s: its carried file texts and diffs run to %d bytes: a card holds at most %d together, so this is the operator's to set up in a terminal (yardr pack check %s shows it there)", pack, payload, MaxRunPackFiles, pack)
+		return nil, fmt.Errorf("connector %s: its carried file texts and diffs run to %d bytes: a card holds at most %d together, so this is the operator's to set up in a terminal (yardr connector check %s shows it there)", pack, payload, MaxRunPackFiles, pack)
 	}
 	presets, err := setupPresets(pack, reading.Presets, decls)
 	if err != nil {
@@ -543,7 +543,7 @@ func (w *wtx) setupCard(pack string, to []Grantee, base string) (*AskSetup, erro
 		Candidates: candidates, Carried: carried, Presets: presets,
 		Does: does, Seen: seenMap, Back: setupBack(carried, to), BackBy: "the operator", HostTemplate: setupHostTemplate(carried, decls), SiteTemplate: setupSiteTemplate(carried, decls)}
 	if len(does)+len(presets) > MaxRunSourceCardLines {
-		return nil, fmt.Errorf("connector %s: its setup card would run to %d lines: a card is read whole, so set it up step by step instead (yardr pack check %s shows its plan there): a pack apply card, an account card per source, and a grant card per source and kind", pack, len(does)+len(presets), pack)
+		return nil, fmt.Errorf("connector %s: its setup card would run to %d lines: a card is read whole, so set it up step by step instead (yardr connector check %s shows its plan there): a connector apply card, an account card per source, and a grant card per source and kind", pack, len(does)+len(presets), pack)
 	}
 	return card, nil
 }
@@ -553,23 +553,23 @@ func (w *wtx) setupCard(pack string, to []Grantee, base string) (*AskSetup, erro
 // presets is set up step by step: its grants have no names to pick.
 func setupPresets(pack string, presets []AskPreset, decls map[string]*source.Declaration) ([]AskPreset, error) {
 	if len(presets) == 0 {
-		return nil, fmt.Errorf("connector %s carries no presets (yardr pack show %s prints a connector's): set it up step by step instead: a pack apply card, an account card per source, and a grant card per source and kind", pack, pack)
+		return nil, fmt.Errorf("connector %s carries no presets (yardr connector show %s prints a connector's): set it up step by step instead: a connector apply card, an account card per source, and a grant card per source and kind", pack, pack)
 	}
 	for _, p := range presets {
 		if len(p.Grants) == 0 {
-			return nil, fmt.Errorf("connector %s: its preset %s grants nothing: the connector is the operator's to check in a terminal (yardr pack check %s)", pack, p.Name, pack)
+			return nil, fmt.Errorf("connector %s: its preset %s grants nothing: the connector is the operator's to check in a terminal (yardr connector check %s)", pack, p.Name, pack)
 		}
 		for _, g := range p.Grants {
 			d, ok := decls[g.Source]
 			if !ok {
-				return nil, fmt.Errorf("connector %s: its preset %s names the source %s, which the connector does not declare: the connector is the operator's to check in a terminal (yardr pack check %s)", pack, p.Name, g.Source, pack)
+				return nil, fmt.Errorf("connector %s: its preset %s names the source %s, which the connector does not declare: the connector is the operator's to check in a terminal (yardr connector check %s)", pack, p.Name, g.Source, pack)
 			}
 			if len(g.Calls) == 0 {
-				return nil, fmt.Errorf("connector %s: its preset %s grants nothing of the source %s: the connector is the operator's to check in a terminal (yardr pack check %s)", pack, p.Name, g.Source, pack)
+				return nil, fmt.Errorf("connector %s: its preset %s grants nothing of the source %s: the connector is the operator's to check in a terminal (yardr connector check %s)", pack, p.Name, g.Source, pack)
 			}
 			for _, what := range g.Calls {
 				if err := grantable(d, what); err != nil {
-					return nil, fmt.Errorf("connector %s: its preset %s: %v: the connector is the operator's to check in a terminal (yardr pack check %s)", pack, p.Name, err, pack)
+					return nil, fmt.Errorf("connector %s: its preset %s: %v: the connector is the operator's to check in a terminal (yardr connector check %s)", pack, p.Name, err, pack)
 				}
 			}
 		}
@@ -618,7 +618,7 @@ func (w *wtx) setupAccount(pack string, carried []AskSource, decls map[string]*s
 		}
 	}
 	if len(have) == 0 {
-		return nil, "", false, nil, fmt.Errorf("connector %s names no credential: no account is owed, so set it up step by step instead: a pack apply card, and a grant card per source and kind", pack)
+		return nil, "", false, nil, fmt.Errorf("connector %s names no credential: no account is owed, so set it up step by step instead: a connector apply card, and a grant card per source and kind", pack)
 	}
 	for _, name := range have[1:] {
 		first, second := byName[have[0]], byName[name]
@@ -663,7 +663,7 @@ func (w *wtx) setupAccount(pack string, carried []AskSource, decls map[string]*s
 }
 
 func differentSetupCredentials(pack, first, second string) error {
-	return fmt.Errorf("connector %s carries sources under different credentials (the source %s and the source %s): one card carries one account choice, so set it up step by step instead: a pack apply card, an account card per source, and a grant card per source and kind", pack, first, second)
+	return fmt.Errorf("connector %s carries sources under different credentials (the source %s and the source %s): one card carries one account choice, so set it up step by step instead: a connector apply card, an account card per source, and a grant card per source and kind", pack, first, second)
 }
 
 // carriedProgSHA resolves a pack source's relative mint program to the

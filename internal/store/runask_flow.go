@@ -264,7 +264,7 @@ func (w *wtx) flowSetCard(run AskRun, asking bool) (AskRun, error) {
 
 // flowPackWords are the card's lines for a flow copied from a line, which
 // stand after its first line. The card changes the yard's version only,
-// never the line's original, and says what yardr pack apply then does
+// never the line's original, and says what yardr line apply then does
 // (writes only what the yard lacks, leaving the yard's version as it is),
 // so an approver reads it before approving.
 func flowPackWords(pack, depot string) []string {
@@ -274,7 +274,7 @@ func flowPackWords(pack, depot string) []string {
 	}
 	return []string{
 		fmt.Sprintf("The flow was copied from the line %s into %s: this sets the yard's version of it, and changes nothing of the line.", pack, into),
-		"yardr pack apply writes only what the yard lacks: the yard's version stays, and the plan reports it as differs.",
+		"yardr line apply writes only what the yard lacks: the yard's version stays, and the plan reports it as differs.",
 	}
 }
 

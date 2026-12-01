@@ -142,7 +142,7 @@ func staleCard(seq uint64, was, now AskRun) error {
 
 // doesWithoutBuild is a card's sentences with the build left out of the
 // label they name the pack by. The sentence that opens a pack or a setup
-// card names the label ("pack x (embedded in yardr <build>), of kind ..."),
+// card names the label ("connector x (embedded in yardr <build>), into ..."),
 // and the card is compared sentence for sentence, so without this a build
 // that moved under the same bytes would still read as another card.
 func doesWithoutBuild(does []string, label, build string) []string {

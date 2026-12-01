@@ -32,6 +32,6 @@ func granteesWord(to []Grantee) string {
 // Summary is what approving the setup does, in one line: the apply, the
 // account and the grants.
 func (s AskSetup) Summary() string {
-	return fmt.Sprintf("yardr pack apply %s, the account %s, and the preset's grants to %s",
+	return fmt.Sprintf("yardr connector apply %s, the account %s, and the preset's grants to %s",
 		s.Pack, strings.Join(s.Account, " and "), s.Grantees())
 }

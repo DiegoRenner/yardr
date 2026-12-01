@@ -150,7 +150,7 @@ func (w *wtx) packSummary(card *AskRun, reading *PackReading, carried []AskSourc
 	}
 	name := card.Pack.Name
 	if payload > MaxRunPackCarried {
-		return false, fmt.Errorf("line %s: its carried file texts and diffs run to %d bytes: a summary card carries at most %d together, so this is the operator's to type in a terminal (yardr pack check %s shows it there)", name, payload, MaxRunPackCarried, name)
+		return false, fmt.Errorf("line %s: its carried file texts and diffs run to %d bytes: a summary card carries at most %d together, so this is the operator's to type in a terminal (yardr line check %s shows it there)", name, payload, MaxRunPackCarried, name)
 	}
 	first, err := w.packFirstInstall(name, reading.Depot)
 	if err != nil {

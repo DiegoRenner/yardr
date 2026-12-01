@@ -157,7 +157,7 @@ func checkSetupSite(seq uint64, was AskSetup, site string) error {
 		return fmt.Errorf("ask %d takes no site: a site is asked where a source's declaration names a path_template, and none of this connector's does", seq)
 	}
 	for _, c := range was.Carried {
-		d, err := source.Parse("pack source "+c.Name, []byte(c.Text))
+		d, err := source.Parse("connector source "+c.Name, []byte(c.Text))
 		if err != nil {
 			return fmt.Errorf("ask %d: %s", seq, OneLine(err.Error()))
 		}
@@ -184,7 +184,7 @@ func checkSetupHost(seq uint64, was AskSetup, host string) error {
 		return fmt.Errorf("ask %d takes no host: a host is asked where a source's declaration names a base_template, and none of this connector's does", seq)
 	}
 	for _, c := range was.Carried {
-		d, err := source.Parse("pack source "+c.Name, []byte(c.Text))
+		d, err := source.Parse("connector source "+c.Name, []byte(c.Text))
 		if err != nil {
 			return fmt.Errorf("ask %d: %s", seq, OneLine(err.Error()))
 		}

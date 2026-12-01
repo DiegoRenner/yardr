@@ -486,7 +486,7 @@ func (w *wtx) setupWeight(s AskSetup) ([]AskWeight, error) {
 	out := []AskWeight{weighs(WeightCredential, fmt.Sprintf("the account %s of connector %s", strings.Join(s.Account, " and "), s.Pack))}
 	decls := map[string]*source.Declaration{}
 	for _, c := range s.Carried {
-		d, err := source.Parse("pack source "+c.Name, []byte(c.Text))
+		d, err := source.Parse("connector source "+c.Name, []byte(c.Text))
 		if err != nil {
 			return nil, err
 		}
@@ -692,7 +692,7 @@ func packApplyWeight(w *wtx, run AskRun) ([]AskWeight, error) {
 	declaredIn := func(name string) (*source.Declaration, error) {
 		for _, c := range run.Carried {
 			if c.Name == name {
-				return source.Parse("pack source "+c.Name, []byte(c.Text))
+				return source.Parse(packKindNoun(run.Pack.Kind)+" source "+c.Name, []byte(c.Text))
 			}
 		}
 		d, err := declared(w.Tx, name)

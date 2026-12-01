@@ -290,7 +290,7 @@ lowering's cell keeps its form, `<lines> lines at <main commit>`.
 
 | package | ceiling | measured |
 |---|---:|---|
-| `internal/store` | 102,417 | 102,262 lines at 2b8bd26a8, +155 by yardr-0nm4 |
+| `internal/store` | 102,432 | 102,415 lines at 0a7ea031c, +17 by yardr-4pbj |
 | `internal/dispatch` | 20,181 | 18,381 lines at 606fd3bf5 |
 | `internal/rpc` | 7,545 | 7,045 lines at 606fd3bf5 |
 | `internal/server` | 5,910 | 5,410 lines at 606fd3bf5 |

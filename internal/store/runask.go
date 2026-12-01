@@ -616,7 +616,7 @@ func (w *wtx) askedRun(ctx context.Context, run AskRun, to, actor string) (*AskR
 				return nil, fmt.Errorf("running it as %s would be refused: %w", asWho, err)
 			}
 		} else {
-			return nil, fmt.Errorf("%s needs no approval: run it yourself", runCommandLine(argv))
+			return nil, needsNoApproval(argv)
 		}
 	}
 	user := ""

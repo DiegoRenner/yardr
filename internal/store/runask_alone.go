@@ -24,8 +24,12 @@ func aloneRefusal(err error) error {
 }
 
 // needsNoApproval refuses a proposed command the asker may run
-// themselves, as the yard's own check said so.
+// themselves, as the yard's own check said so. No pack is read, so a pack
+// command is said as a line's.
 func needsNoApproval(argv []string) error {
+	if argv[0] == "pack" {
+		argv = append([]string{"line"}, argv[1:]...)
+	}
 	return fmt.Errorf("%s needs no approval: run it yourself", runCommandLine(argv))
 }
 
@@ -106,12 +110,12 @@ var aloneList = []aloneCommand{{
 	},
 }, {
 	words: []string{"pack", "apply"},
-	parse: aloneArgs("yardr pack apply <name>", 0, -1),
+	parse: aloneArgs("yardr line apply <name>", 0, -1),
 	check: func(ctx context.Context, w *wtx, argv []string, actor string) error {
 		// No one check: applying a pack is many changes at once, each
 		// with its own check, and the pack is read from the machine it
 		// is applied on.
-		return fmt.Errorf("yardr pack apply changes many things at once, from files of this machine: it is the operator's alone, typed in a terminal and never proposed as a run ask")
+		return fmt.Errorf("applying a line or connector changes many things at once, from files of this machine: it is the operator's alone, typed in a terminal and never proposed as a run ask")
 	},
 }, {
 	words: []string{"crew", "add"},

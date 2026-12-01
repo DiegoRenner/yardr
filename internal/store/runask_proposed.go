@@ -14,7 +14,26 @@ import (
 func (r AskRun) TakenBack() string { return or(r.BackBy, "anyone") + " can take it back: " + r.Back }
 
 // Command is the command whole, as typed in a terminal; no view shortens it.
-func (r AskRun) Command() string { return runCommandLine(r.Argv) }
+// A pack command is stored as pack and said with the noun its card opens with;
+// a card that opens with none (a general card's) says it as stored.
+func (r AskRun) Command() string {
+	argv := r.Argv
+	if len(argv) > 1 && argv[0] == "pack" && len(r.Does) > 0 {
+		if noun, _, _ := strings.Cut(r.Does[0], " "); noun == "line" || noun == "connector" {
+			argv = append([]string{noun}, argv[1:]...)
+		}
+	}
+	return runCommandLine(argv)
+}
+
+// packKindNoun is what a card calls a pack of the kind: a connector for kind
+// source, else a line, as a frame alone is (package pack tells it, not the store).
+func packKindNoun(kind string) string {
+	if kind == "source" {
+		return "connector"
+	}
+	return "line"
+}
 
 // CarryPending is what an approval of a pack apply, of an up, of a
 // source add that names commands, or of a teammate invite or removal,

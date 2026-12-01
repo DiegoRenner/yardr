@@ -445,7 +445,7 @@ func TestRunAskFlowSetStageSaysWhatPackApplyDoes(t *testing.T) {
 	if want := "The flow was copied from the line starter into depot web: this sets the yard's copy of the stage file, and changes nothing of the line."; r.Ask.Run.Does[1] != want {
 		t.Errorf("line 1 = %q, want %q", r.Ask.Run.Does[1], want)
 	}
-	if want := "yardr pack apply writes only what the yard lacks: the yard's copy stays, and the plan reports it as differs."; r.Ask.Run.Does[2] != want {
+	if want := "yardr line apply writes only what the yard lacks: the yard's copy stays, and the plan reports it as differs."; r.Ask.Run.Does[2] != want {
 		t.Errorf("line 2 = %q, want %q", r.Ask.Run.Does[2], want)
 	}
 	if want := "yardr flow set-stage code work -f " + y.historyPath("Old.\n"); !strings.Contains(r.Ask.Run.Back, want) {

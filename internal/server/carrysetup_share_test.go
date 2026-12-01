@@ -102,7 +102,7 @@ func TestCarrySetupPickPointsEnvFile(t *testing.T) {
 // The embedded google-mail pack's own setup card leads with its
 // sign-in at the account step: the login and export for Gmail, and
 // what to paste into which card, as its declaration words them. Where
-// gws is missing it also names yardr pack install google-mail, and
+// gws is missing it also names yardr connector install google-mail, and
 // installing gws afterwards leaves the open setup card approvable;
 // where gws stands (on PATH or via GWS_BIN) it stays silent.
 func TestCarrySetupGoogleMailShowsItsSignIn(t *testing.T) {
@@ -133,7 +133,7 @@ func TestCarrySetupGoogleMailShowsItsSignIn(t *testing.T) {
 	for _, want := range []string{
 		"the connector's sign-in, shown only and never run by the yard: run gws auth login -s gmail; then gws auth export --unmasked",
 		"paste the whole output of gws auth export --unmasked into the Google sign-in card for this account",
-		"the connector needs gws, which is not on this machine: yardr pack install google-mail installs it",
+		"the connector needs gws, which is not on this machine: yardr connector install google-mail installs it",
 	} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("google-mail's setup card lacks %q:\n%s", want, joined)

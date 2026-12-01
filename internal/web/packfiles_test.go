@@ -352,7 +352,7 @@ func TestPackFilePages(t *testing.T) {
 			t.Errorf("%s carries a mark of direction", surface.name)
 		}
 	}
-	if blocks := preBlocks(card); len(blocks) != 1 || blocks[0] != run.Command || !strings.Contains(run.Command, "pack apply starter --depot home") || strings.Contains(run.Command, "roles/") {
+	if blocks := preBlocks(card); len(blocks) != 1 || blocks[0] != run.Command || !strings.Contains(run.Command, "line apply starter --depot home") || strings.Contains(run.Command, "roles/") {
 		t.Errorf("the card's command block is %q, want the argv command alone: %q", blocks, run.Command)
 	}
 
