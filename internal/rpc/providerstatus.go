@@ -133,9 +133,10 @@ func providerPaused(ctx context.Context, st *store.Store) ([]PausedGroup, error)
 }
 
 // providerSignedOut is each kind whose latest session_harness_error of the
-// reason not_logged_in is later than its latest login_led that logged it in,
-// by kind. The order of events is their seq, which no two share, where their
-// times may.
+// reason not_logged_in is later than its latest login_led that logged it in
+// (the step logged_in, a login the yard led, or logged_in_elsewhere, one made
+// outside it), by kind. The order of events is their seq, which no two share,
+// where their times may.
 func providerSignedOut(ctx context.Context, st *store.Store) ([]SignedOutKind, error) {
 	errs, err := st.EventsOfKind(ctx, "session_harness_error", providerStatusEvents)
 	if err != nil {
@@ -147,7 +148,8 @@ func providerSignedOut(ctx context.Context, st *store.Store) ([]SignedOutKind, e
 	}
 	loggedIn := map[string]uint64{}
 	for _, e := range leds {
-		if kind := eventString(e, "kind"); kind != "" && eventString(e, "step") == "logged_in" {
+		step := eventString(e, "step")
+		if kind := eventString(e, "kind"); kind != "" && (step == "logged_in" || step == "logged_in_elsewhere") {
 			loggedIn[kind] = e.Seq
 		}
 	}

@@ -192,6 +192,14 @@ func (d *Dispatcher) crewWorkingOver(ctx context.Context, s *memberSession, stat
 	delete(d.dialogs, key)
 	if status == "working" {
 		d.markCrewLogin(ctx, s, "")
+		// The error mark of a crew session stays through its agent working,
+		// which a stopped harness does for a moment when it is typed to, to
+		// stop on the same error: only a session with none shows that its
+		// harness works. One that has the mark shows it by handling its
+		// inbox (crewHarnessOver).
+		if s.st.Handle[HarnessErrorKey] == nil {
+			d.crewLoggedInElsewhere(ctx, s)
+		}
 	}
 	d.crewHarnessDialogOver(ctx, s)
 	d.crewHarnessOver(ctx, s, false)

@@ -1,9 +1,12 @@
 package dispatch
 
 import (
+	"context"
+	"log/slog"
 	"testing"
 
 	"yardr.dev/yardr/internal/store"
+	"yardr.dev/yardr/internal/storetest"
 )
 
 // A lead goes on while the session its first ask was made for sits at the
@@ -62,5 +65,22 @@ func TestLeadStillAtLogin(t *testing.T) {
 				t.Errorf("stillAtLogin = %v, want %v", got, c.want)
 			}
 		})
+	}
+}
+
+// A login the yard led says its kind is logged in (the step logged_in), so a
+// session of the kind that works afterwards is no login made outside the
+// yard: the kind is taken off the set of signed-out kinds, and no other is.
+func TestLoggedInTakesItsKindOffTheSignedOutSet(t *testing.T) {
+	t.Parallel()
+	d := &Dispatcher{Store: storetest.New(t), Log: slog.Default(), loginRests: map[string]loginRest{}}
+	d.noteSignedOut("claude", ReasonNotLoggedIn)
+	d.noteSignedOut("kimi", ReasonNotLoggedIn)
+	d.loggedIn(context.Background(), &harnessLead{kind: "claude"})
+	if d.signedOutSet().take("claude") {
+		t.Error("claude is still signed out after the yard led its login")
+	}
+	if !d.signedOutSet().take("kimi") {
+		t.Error("kimi was taken off the set by the login of claude")
 	}
 }

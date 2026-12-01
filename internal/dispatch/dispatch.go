@@ -224,10 +224,10 @@ type Dispatcher struct {
 	// Tests set both, so no harness runs.
 	LeadLogin        func(ctx context.Context, kind string) (*LoginLeader, error)
 	HarnessInstalled func(kind string) bool
-	// leads are the logins the yard leads, by kind, and loginRests the
-	// kinds whose last one ended without a login (harnesslogin.go).
-	leads      map[string]*harnessLead
-	loginRests map[string]loginRest
+	// What the daemon keeps of the logins of the harness kinds, by kind:
+	leads      map[string]*harnessLead // the logins the yard leads
+	loginRests map[string]loginRest    // the kinds whose last one ended without a login (harnesslogin.go)
+	signedOut  signedOutKinds          // the kinds whose harness stopped on its login (signedout.go)
 
 	quietMu      sync.Mutex
 	quietRunning bool // a quiet whole-suite run is in flight (quiet.go)

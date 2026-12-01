@@ -126,6 +126,11 @@ func (d *Dispatcher) limits(ctx context.Context, r Runner, s *store.Session, g s
 		if quotaHeld(s.Handle) && s.Handle[harnessResetAt] == nil || !idleNow && st != "unknown" {
 			d.harnessOver(ctx, r, s, g)
 		}
+		// A blocked agent can still be at its harness's login screen: only
+		// one that works shows its harness is logged in.
+		if st == "working" && !idleNow {
+			d.loggedInElsewhere(ctx, s.Bead, harnessKind(g.Config), map[string]any{"session": s.ID})
+		}
 		if due, waits := handleTime(s.Handle, harnessResetAt); idleNow && waits {
 			// It waits for the window of its usage limit to reset, which the
 			// yardmaster was told of with the time, and yardr prompts it then

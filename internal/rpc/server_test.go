@@ -247,7 +247,9 @@ func TestProviderStatusReadsTheStoreAlone(t *testing.T) {
 
 	// A sign-in lost, and got back, by kind: codex was lost and led back in;
 	// kimi was led in and lost again; claude was lost, asked about, and met
-	// another error after; grok never met it.
+	// another error after; copilot was lost and logged in outside the yard,
+	// which the daemon saw when its session worked again; pi was logged in
+	// that way and lost again; grok never met it.
 	harnessError := func(kind, reason, crew, group string) {
 		t.Helper()
 		data := map[string]any{"kind": kind, "reason": reason}
@@ -270,6 +272,11 @@ func TestProviderStatusReadsTheStoreAlone(t *testing.T) {
 	harnessError("claude", store.ReasonNotLoggedIn, "yardmaster", "")
 	led("claude", "asked")
 	harnessError("claude", store.ReasonRateLimited, "", "builders")
+	harnessError("copilot", store.ReasonNotLoggedIn, "", "builders")
+	led("copilot", "logged_in_elsewhere")
+	harnessError("pi", store.ReasonNotLoggedIn, "", "builders")
+	led("pi", "logged_in_elsewhere")
+	harnessError("pi", store.ReasonNotLoggedIn, "", "night-builders")
 	harnessError("grok", store.ReasonRateLimited, "", "builders")
 
 	board, err := providerStatus(ctx, st)
@@ -317,15 +324,18 @@ func TestProviderStatusReadsTheStoreAlone(t *testing.T) {
 		t.Errorf("paused = %+v, want %+v: groups of agents at limit 0, by their kind or the yard's default", board.Paused, want)
 	}
 
-	if len(board.SignedOut) != 2 {
-		t.Fatalf("signed_out = %+v, want claude and kimi", board.SignedOut)
+	if len(board.SignedOut) != 3 {
+		t.Fatalf("signed_out = %+v, want claude, kimi and pi: not copilot, whose login was made outside the yard", board.SignedOut)
 	}
-	claude, kimi := board.SignedOut[0], board.SignedOut[1]
+	claude, kimi, pi := board.SignedOut[0], board.SignedOut[1], board.SignedOut[2]
 	if claude.Kind != "claude" || claude.Crew != "yardmaster" || claude.Group != "" || claude.At.IsZero() {
 		t.Errorf("claude's sign-in row is %+v: asked about is not logged in, and a later error of another reason does not say it is", claude)
 	}
 	if kimi.Kind != "kimi" || kimi.Crew != "" || kimi.Group != "night-builders" {
 		t.Errorf("kimi's sign-in row is %+v: lost after it was led", kimi)
+	}
+	if pi.Kind != "pi" || pi.Group != "night-builders" {
+		t.Errorf("pi's sign-in row is %+v: the error after the login made outside the yard, not the one before", pi)
 	}
 }
 

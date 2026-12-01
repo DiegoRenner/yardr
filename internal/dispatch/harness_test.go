@@ -102,6 +102,45 @@ func TestHarnessErrorIsReportedAtTheFirstIdlePass(t *testing.T) {
 	if evs = told(); len(evs) != 2 || evs[1].Data["reason"] != dispatch.ReasonRateLimited {
 		t.Fatalf("session_harness_error events = %v, want a second one, rate_limited", evs)
 	}
+
+	// A kind whose harness stopped on its login is signed out until a login
+	// is made. One the yard did not lead leaves nothing of its own behind but
+	// the agent working again, and the yard says so, once. An agent that
+	// works with no such stop behind it says nothing, nor does one at a
+	// screen that waits (blocked can be its login screen).
+	loginLed := func() []store.Event { t.Helper(); return eventKinds(t, s, b.ID, "login_led") }
+	r.show("working", "• Working")
+	must(t, d2.Reconcile(ctx))
+	if n := len(loginLed()); n != 0 {
+		t.Fatalf("login_led events = %d for a kind that never stopped on its login, want none", n)
+	}
+	const loggedOut = "■ Your access token could not be refreshed. Please log out and sign in again.\n› Ask Codex to do anything"
+	r.show("idle", loggedOut)
+	must(t, d2.Reconcile(ctx))
+	if evs = told(); len(evs) != 3 || evs[2].Data["reason"] != dispatch.ReasonNotLoggedIn {
+		t.Fatalf("session_harness_error events = %v, want a third one, not_logged_in", evs)
+	}
+	r.show("blocked", loggedOut)
+	must(t, d2.Reconcile(ctx))
+	if n := len(loginLed()); n != 0 {
+		t.Fatalf("login_led events = %d while the agent waits at a screen, want none", n)
+	}
+	r.show("working", "• Working")
+	must(t, d2.Reconcile(ctx))
+	must(t, d2.Reconcile(ctx))
+	led := loginLed()
+	if len(led) != 1 || led[0].Data["step"] != "logged_in_elsewhere" || led[0].Data["kind"] != "codex" ||
+		led[0].Data["session"] != *got.Session || led[0].Data["reason"] != "codex works again: it was logged in outside the yard" {
+		t.Fatalf("login_led events = %v, want one logged_in_elsewhere of codex, once for the passes it worked", led)
+	}
+	// Its harness stops on its login again, and works again: told again.
+	r.show("idle", loggedOut)
+	must(t, d2.Reconcile(ctx))
+	r.show("working", "• Working")
+	must(t, d2.Reconcile(ctx))
+	if n := len(loginLed()); n != 2 {
+		t.Fatalf("login_led events = %d after another stop on its login and another start, want 2", n)
+	}
 }
 
 // What is not a harness's error raises nothing: an agent that only idles,
@@ -623,6 +662,14 @@ const kimiIdle = " ● The review is noted on the bead.\n" +
 	" ╰──────────────────────────────────────────────────────────╯\n" +
 	" Ask When Needed  K3 thinking: high  ~         ctrl+o expand"
 
+// kimiLoggedOut is such a pane whose harness stopped on its login.
+const kimiLoggedOut = " ● Used Read (…dr/internal/store/yardrsource.go) · 130 lines\n" +
+	"   Error: [auth.login_required] Login required\n" +
+	" ╭──────────────────────────────────────────────────────────╮\n" +
+	" │ >                                                        │\n" +
+	" ╰──────────────────────────────────────────────────────────╯\n" +
+	" Ask When Needed  K3 thinking: high  ~         ctrl+o expand"
+
 // A bead's session of kind kimi that stops on its usage limit is told of as
 // claude's and codex's are.
 func TestKimiSessionAtItsUsageLimitIsReported(t *testing.T) {
@@ -796,6 +843,55 @@ func TestCrewMemberAtItsUsageLimitIsReported(t *testing.T) {
 	pass(2, "the inbox handled")
 	if mark := member().Handle[dispatch.HarnessErrorKey]; mark != nil {
 		t.Fatalf("handle keeps %v with the inbox handled", mark)
+	}
+
+	// A harness that stopped on its login is told as the usage limit was. The
+	// login is then made by hand in another terminal and the session started
+	// again on it, the way the error's hint names first: nothing of the yard's
+	// own says it was made but the agent working, and the yard says so, once.
+	// The session that stands at the error is not shown to work by working for
+	// a moment, which a stopped harness does when it is typed to.
+	loginLed := func() []store.Event { t.Helper(); return eventKinds(t, s, member().Journal, "login_led") }
+	f.show(kimiLoggedOut)
+	must(t, s.Mail(ctx, "yardmaster", "and now?", "chris"))
+	pass(3, "idle, mail, not logged in")
+	if data := told()[2].Data; data["reason"] != dispatch.ReasonNotLoggedIn || data["kind"] != "kimi" || data["crew"] != "yardmaster" {
+		t.Fatalf("session_harness_error data = %v, want kimi not_logged_in of the yardmaster", data)
+	}
+	f.set(agent, "working")
+	pass(3, "working for a moment")
+	f.set(agent, "idle")
+	f.show(kimiIdle)
+	must(t, s.RequestRestartFor(ctx, "yardmaster", "", "logged in by hand", "", "chris"))
+	pass(3, "started again on the login")
+	again := agentOf(t, s)
+	if again == agent {
+		t.Fatalf("the session was not started again: still %s", again)
+	}
+	if n := len(loginLed()); n != 0 {
+		t.Fatalf("login_led events = %d before the new session works, want none", n)
+	}
+	f.set(again, "working")
+	pass(3, "working again")
+	pass(3, "still working")
+	led := loginLed()
+	if len(led) != 1 || led[0].Data["step"] != "logged_in_elsewhere" || led[0].Data["kind"] != "kimi" || led[0].Data["crew"] != "yardmaster" ||
+		led[0].Data["reason"] != "kimi works again: it was logged in outside the yard" {
+		t.Fatalf("login_led events = %v, want one logged_in_elsewhere of kimi, once for the passes it worked", led)
+	}
+
+	// Stopped on its login again, the session that stands at the error shows
+	// that its harness works by handling its inbox.
+	f.set(again, "idle")
+	f.show(kimiLoggedOut)
+	must(t, s.Mail(ctx, "yardmaster", "any luck?", "chris"))
+	pass(4, "not logged in again")
+	mine, err = s.Inbox(ctx, "yardmaster", 0)
+	must(t, err)
+	must(t, s.AckInbox(ctx, "yardmaster", mine.Last))
+	pass(4, "the inbox handled")
+	if n := len(loginLed()); n != 2 {
+		t.Fatalf("login_led events = %d after the inbox of a session that stopped on its login was handled, want 2", n)
 	}
 }
 

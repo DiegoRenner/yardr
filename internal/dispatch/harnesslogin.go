@@ -973,7 +973,7 @@ func (d *Dispatcher) markOnboarded(ctx context.Context, kind string) {
 // there is nothing to stop; its key is read by the sessions on the
 // operator's login alone (onLedLogin), so only those start again.
 func (d *Dispatcher) loggedIn(ctx context.Context, l *harnessLead) {
-	d.markOnboarded(ctx, l.kind)
+	d.kindLoggedIn(ctx, l.kind)
 	delete(d.leads, l.kind)
 	if l.stop != nil {
 		l.stop()

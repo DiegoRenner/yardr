@@ -750,7 +750,11 @@ as `yardr crew restart` does, and its first prompt goes; a bead session is
 ended as `aborted`, no failure, and its bead is routed again onto the
 login. After an API key only the sessions on the operator's login start
 again. A `login_led` event on the journal tells each step (`asked`,
-`started`, `logged_in`, `failed`), never a value.
+`started`, `logged_in`, `failed`), never a value. One more step is of a
+login the yard did not lead: `logged_in_elsewhere`, logged on the journal of
+the first session seen working after its harness stopped on its login
+(`session_harness_error` with the reason `not_logged_in`), as when the
+operator logged the harness in by hand and started the session again.
 
 One login is led per harness at a time: the machine's login of a harness
 is that of every crew member running it. Mail while a login is open asks

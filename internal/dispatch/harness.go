@@ -395,6 +395,7 @@ func (d *Dispatcher) harnessError(ctx context.Context, r Runner, s *store.Sessio
 	if err := d.Store.LogDispatch(ctx, s.Bead, "session_harness_error", actor, data); err != nil {
 		d.Log.Warn("session_harness_error event", "session", s.ID, "err", err)
 	}
+	d.noteSignedOut(kind, reason)
 	d.markHarnessError(ctx, s, reason, wake)
 }
 
@@ -641,6 +642,7 @@ func (d *Dispatcher) crewHarnessError(ctx context.Context, runner Runner, s *mem
 		if err := d.Store.LogDispatch(ctx, s.member.Journal, "session_harness_error", actor, data); err != nil {
 			d.Log.Warn("session_harness_error event", "crew", s.member.Name, "session", s.label(), "err", err)
 		}
+		d.noteSignedOut(kind, reason)
 	}
 	d.markCrewHarnessError(ctx, s, reason, wake)
 }
@@ -678,6 +680,12 @@ func (d *Dispatcher) crewHarnessOver(ctx context.Context, s *memberSession, hand
 	delete(d.idleSince, s.key())
 	if !handled {
 		return
+	}
+	if s.st.Handle[HarnessErrorKey] != nil {
+		// Idle with nothing unread says nothing of its harness's login, but
+		// a session that stopped on an error and has handled its inbox since
+		// worked in between.
+		d.crewLoggedInElsewhere(ctx, s)
 	}
 	for _, key := range []string{HarnessErrorKey, harnessResetAt, harnessPrompted} {
 		if s.st.Handle[key] != nil {
