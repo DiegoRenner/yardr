@@ -31,6 +31,12 @@ const DefaultStallLimit = 2 * time.Minute
 // of confirmation at the default interval.
 const DefaultCrewBlockedLimit = 5 * time.Minute
 
+// DefaultCrewBlockedMailLimit is the limit instead while mail from a person
+// waits unread in the blocked session's inbox: the person is waiting on that
+// session, and the dialog it stands at is what keeps it from reading their
+// mail, so the wait is told after a minute.
+const DefaultCrewBlockedMailLimit = time.Minute
+
 // Handle keys: when session_stalled was raised for the session, and the
 // model its agent was started with. They are kept on the handle, not in
 // memory, so a daemon that replaces itself still holds the group back.
@@ -48,6 +54,14 @@ const stallTail = 20
 // reader sees the agent's own error.
 type Tailer interface {
 	Tail(ctx context.Context, handle map[string]any, lines int) (string, error)
+}
+
+// KeyPresser is implemented by runners that can press a key in a session's
+// pane. A person's pick on the card of a crew session blocked at a numbered
+// dialog is pressed with it: the yard knows no dialog by name, only the
+// digits the screen numbers its answers with.
+type KeyPresser interface {
+	PressKey(ctx context.Context, handle map[string]any, key string) error
 }
 
 // Worker is implemented by runners that can tell whether a session has

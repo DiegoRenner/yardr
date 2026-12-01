@@ -1029,9 +1029,12 @@ you type in:
   `ctrl+g names the command that opens its pane; …` anywhere else.
 
 The notice is no mail and is kept nowhere. It is gone when the crew member
-goes on, and when another crew member is selected. What you send meanwhile is
-sent, and waits in the crew member's inbox; the line under it says so in the
-notice's words.
+goes on, and when another crew member is selected. A crew member that stays
+`blocked` is also told to the operator by mail and by a card among their
+decisions, whose options press the answers the pane numbers
+([crew.md](crew.md#a-crew-member-blocked-at-a-question)). What you send
+meanwhile is sent, and waits in the crew member's inbox; the line under it
+says so in the notice's words.
 
 A pane's lines are shown as text and nothing else: escape sequences and
 control characters in them are removed, and nothing in a pane is acted on

@@ -8,7 +8,7 @@ A runner is how a session starts. What crosses the core's edge here is the `Runn
 
 **The registry.** The runners are built in one place, `internal/cli/runners.go:builtinRunners`, which returns them by the name a group refers to them by: `manual`, `exec`, `herdr` and `store.PeerRunner`, which is `peer`. The daemon's start (`internal/cli/ops.go:daemonRunners`), `yardr down`, which asks each runner about its agent (`internal/cli/updown.go:yardRunners`), and `yardr group add`'s check of a runner's name all call it. Adding a runner implementation to that map is a package beside `internal/runner/herdr` and one entry there; a usable second runner still needs the store's and dispatch's runner-name literals widened, which this page names as open under Planned.
 
-**The optional interfaces.** A runner implements any of the interfaces below that it can answer, and the dispatcher asks each question only of a runner that does; one that implements none is a complete runner. The interfaces are the exported interface types of the non-test files of `internal/dispatch`, 29 with `Runner`. The herdr runner implements all of them but `Waiter`, which the peer runner implements; `manual` and `exec` implement `Runner` alone.
+**The optional interfaces.** A runner implements any of the interfaces below that it can answer, and the dispatcher asks each question only of a runner that does; one that implements none is a complete runner. The interfaces are the exported interface types of the non-test files of `internal/dispatch`, 30 with `Runner`. The herdr runner implements all of them but `Waiter`, which the peer runner implements; `manual` and `exec` implement `Runner` alone.
 
 | interface | declared in `internal/dispatch/` | the question it answers | implemented by |
 |---|---|---|---|
@@ -39,6 +39,7 @@ A runner is how a session starts. What crosses the core's edge here is the `Runn
 | `LoginReader` | `internal/dispatch/prompt.go:LoginReader` | Is the agent at the harness's login screen, and at which line? | herdr |
 | `InputMarker` | `internal/dispatch/prompt.go:InputMarker` | Does the runner know the mark this agent's harness begins its input with? | herdr |
 | `Tailer` | `internal/dispatch/stall.go:Tailer` | What did the agent last print? | herdr |
+| `KeyPresser` | `internal/dispatch/stall.go:KeyPresser` | Press a key in the session's pane, as a person's pick of a numbered answer? | herdr |
 | `Worker` | `internal/dispatch/stall.go:Worker` | Has the session changed anything where it works since it started? | herdr |
 | `UsageReader` | `internal/dispatch/usage.go:UsageReader` | What did a stopped session's agent use, in tokens? | herdr |
 
@@ -84,7 +85,7 @@ Each runner builds its handle in `Start`:
   `first_prompt` (`internal/runner/herdr/herdr_prompt.go:firstPrompt`) and
   `context_started_at` (`internal/runner/herdr/context.go:contextStartedAt`).
 
-The store names the keys it reads or writes itself where it declares the record: `pending_prompt` (`internal/store/routing.go:PendingPrompt`), `snooze_until` and `snooze_count` (`internal/store/routing.go:SnoozeUntil`, `internal/store/routing.go:SnoozeCount`), `count_due` (`internal/store/routing.go:CountDue`), `agent_session` and `kind` (`internal/store/crew.go:HandleAgentSession`, `internal/store/crew.go:HandleKind`), `harness_login` and `harness_login_ask` (`internal/store/crew.go:HarnessLoginKey`, `internal/store/crew.go:HarnessLoginAskKey`) and `herdr_session` (`internal/store/settings.go:HandleHerdrSession`). The dispatcher names the keys it writes in `internal/dispatch/dispatch.go`: `prompt_unconfirmed`, `prompt_started` and `prompt_look` (`internal/dispatch/dispatch.go:PromptUnconfirmed`, `internal/dispatch/dispatch.go:PromptStarted`, `internal/dispatch/dispatch.go:PromptLook`), and the keys of the harness passes that [harness.md](harness.md) lists.
+The store names the keys it reads or writes itself where it declares the record: `pending_prompt` (`internal/store/routing.go:PendingPrompt`), `snooze_until` and `snooze_count` (`internal/store/routing.go:SnoozeUntil`, `internal/store/routing.go:SnoozeCount`), `count_due` (`internal/store/routing.go:CountDue`), `agent_session` and `kind` (`internal/store/crew.go:HandleAgentSession`, `internal/store/crew.go:HandleKind`), `harness_login` and `harness_login_ask` (`internal/store/crew.go:HarnessLoginKey`, `internal/store/crew.go:HarnessLoginAskKey`) and `herdr_session` (`internal/store/settings.go:HandleHerdrSession`). The dispatcher names the keys it writes in `internal/dispatch/dispatch.go`: `prompt_unconfirmed`, `prompt_started` and `prompt_look` (`internal/dispatch/dispatch.go:PromptUnconfirmed`, `internal/dispatch/dispatch.go:PromptStarted`, `internal/dispatch/dispatch.go:PromptLook`), the keys of the harness passes that [harness.md](harness.md) lists, and `blocked_dialog_ask` (`internal/dispatch/crewdialog.go:blockedDialogAskKey`), the card put for a crew session blocked at a dialog.
 
 ## Rules
 

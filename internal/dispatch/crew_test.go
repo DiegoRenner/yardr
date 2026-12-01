@@ -64,6 +64,7 @@ type crewRunner struct {
 	busy            map[string]bool     // agents in whose workspace another agent runs now
 	closeErr        error               // a workspace cannot be closed
 	tail            string              // what the pane ends in
+	tailErr         error               // ... or why it cannot be read
 	first           string              // the first prompt a start gives, kept on the handle when set
 	atDialog        bool                // the agent is at a dialog: Nudge types nothing and says so
 	stalls          bool                // the agent starts on nothing it is typed: Nudge says so
@@ -140,13 +141,20 @@ func (f *crewRunner) FirstPrompt(h map[string]any) string {
 func (f *crewRunner) Tail(context.Context, map[string]any, int) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.tail, nil
+	return f.tail, f.tailErr
 }
 
 func (f *crewRunner) show(tail string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.tail = tail
+}
+
+// blindTail makes the pane unreadable for a tail, with err.
+func (f *crewRunner) blindTail(err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.tail, f.tailErr = "", err
 }
 
 // CloseLeft closes the workspace of a session that is gone, as herdr does:

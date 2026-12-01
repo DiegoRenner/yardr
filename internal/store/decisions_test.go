@@ -801,6 +801,14 @@ func TestJournalAnswerRefusedAfterItsSeatLeft(t *testing.T) {
 	if err := y.Store.AnswerAsk(y.ctx, r.Journal, other, 1, "", "mckean", false); err != nil {
 		t.Fatalf("answering another writer's card with no seat = %v, want it taken", err)
 	}
+	// The card the yard puts for a session blocked at a dialog is its ask on
+	// the journal too, and waits on no seat at the login screen.
+	dialog := linksAsk()
+	dialog.Question = "yardmaster" + BlockedDialogQuestion
+	blocked := y.askOn(t, r.Journal, dialog, "yard")
+	if err := y.Store.AnswerAsk(y.ctx, r.Journal, blocked, 1, "", "mckean", false); err != nil {
+		t.Fatalf("answering the yard's blocked-dialog card with no seat at the screen = %v, want it taken", err)
+	}
 	// The refused card stands open: seating the line session takes the
 	// same answer.
 	if err := y.Store.SetCrewHandle(y.ctx, "yardmaster", map[string]any{"agent": "ym", HarnessLoginKey: "Select login method:"}); err != nil {

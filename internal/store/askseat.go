@@ -10,6 +10,10 @@ import (
 // out of asks.go, which stands at the file-size ceiling the test gate holds
 // (.yardr/test), with the answer path it guards unchanged.
 
+// BlockedDialogQuestion ends the question of the yard's card for a session
+// blocked at a dialog (dispatch's crewdialog.go), which waits on no login seat.
+const BlockedDialogQuestion = " is at a question in its pane: what should the yard answer?"
+
 // seatLeftRefusal refuses an answer to the yard's login card on a crew
 // journal after its seat left the login screen: the answer made after the
 // leave, before the next pass takes the card back, would lead a login
@@ -38,7 +42,8 @@ func (s *Store) seatLeftRefusal(ctx context.Context, id string, ans Answer) (str
 	yard := false
 	for _, n := range notes {
 		if n.Seq == ans.Ask && n.Kind == NoteAsk && n.Author == "yard" {
-			yard = true
+			card, err := ParseAsk(n)
+			yard = err != nil || !strings.HasSuffix(card.Question, BlockedDialogQuestion)
 			break
 		}
 	}

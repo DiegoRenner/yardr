@@ -39,25 +39,46 @@ const crewTellLookback = 1000
 // on every pass that finds the session live, and judges in stall's shape:
 // the spell's start is the session's latest crew_status, and the tell goes
 // out once the spell is older than DefaultCrewBlockedLimit and carries no
-// tell yet. A spell that ends resets by construction: the next spell's
-// start stands past every earlier tell.
+// tell yet; older than DefaultCrewBlockedMailLimit where mail from a person
+// waits unread, since that person waits on the session. A spell that ends
+// resets by construction: the next spell's start stands past every earlier
+// tell.
 //
-// The tell is yard-mail to the operator, which he reads where he reads
-// his mail, beside a best-effort notification at this machine; then the
-// event on the member's journal that is the memory. No operator setting
-// means no mail to write: the pass logs and tells beside the machine
-// only. Nothing here fails the pass: a tell that could not go out is
-// tried again on the next.
+// The tell is yard-mail to the operator, which they read where they read
+// their mail, beside a best-effort notification at this machine and a card
+// among their decisions (crewdialog.go), which answers the dialog from
+// wherever they are; then the event on the member's journal that is the
+// memory. No operator setting means no mail to write and no card: the pass
+// logs and tells beside the machine only. Nothing here fails the pass: a
+// tell that could not go out is tried again on the next.
+//
+// A card, once put, is carried on every pass that finds the session live,
+// blocked or not, so a person's pick is acted on and a card whose dialog is
+// gone is taken back.
 func (d *Dispatcher) crewBlocked(ctx context.Context, runner Runner, s *memberSession, status string) {
+	mark := dialogMarkOf(s.st.Handle)
 	if status != "blocked" {
+		if mark != nil {
+			d.carryDialog(ctx, runner, s, mark, false, 0)
+		}
 		return
 	}
 	start, at, ok := d.blockedSpellStart(ctx, s)
+	if mark != nil {
+		spell := uint64(0)
+		if ok {
+			spell = start
+		}
+		if d.carryDialog(ctx, runner, s, mark, true, spell) {
+			return
+		}
+		mark = dialogMarkOf(s.st.Handle)
+	}
 	if !ok {
 		return
 	}
 	blockedFor := d.now().Sub(at)
-	if blockedFor < DefaultCrewBlockedLimit {
+	if blockedFor < DefaultCrewBlockedMailLimit {
 		return
 	}
 	told, err := d.blockedTold(ctx, s, start)
@@ -67,9 +88,27 @@ func (d *Dispatcher) crewBlocked(ctx context.Context, runner Runner, s *memberSe
 		}
 		return
 	}
+	waiting := d.mailWaiting(ctx, s)
+	if blockedFor < DefaultCrewBlockedLimit && waiting.seq == 0 {
+		return
+	}
+	tail, readErr := d.blockedTail(ctx, runner, s)
 	line := fmt.Sprintf("%s's %s has been blocked for %s; answer it in its pane, or run %s",
 		s.member.Name, s.what(), round(blockedFor), s.restartCmd())
-	if operator := d.operatorName(ctx); operator != "" {
+	operator := d.operatorName(ctx)
+	var card uint64
+	switch {
+	case operator == "":
+	case mark != nil && mark.spell == start:
+		// Put on an earlier pass of this spell, whose mail then failed.
+		card = mark.ask
+	default:
+		card = d.raiseDialogCard(ctx, runner, s, operator, blockedPane{spell: start, tail: tail, readErr: readErr, waiting: waiting})
+	}
+	if card != 0 {
+		line += "; a card waits among your decisions"
+	}
+	if operator != "" {
 		if err := d.Store.Mail(ctx, operator, line, actor); err != nil {
 			d.Log.Warn("tell of a blocked crew session", "crew", s.member.Name, "session", s.label(), "err", err)
 			return
@@ -82,7 +121,13 @@ func (d *Dispatcher) crewBlocked(ctx context.Context, runner Runner, s *memberSe
 			d.Log.Warn("blocked tell notification", "crew", s.member.Name, "session", s.label(), "err", err)
 		}
 	}
-	data := s.who(map[string]any{"blocked": round(blockedFor).String(), "tail": d.blockedTail(ctx, runner, s)})
+	if readErr != nil {
+		tail = "(pane not readable: " + readErr.Error() + ")"
+	}
+	data := s.who(map[string]any{"blocked": round(blockedFor).String(), "tail": tail})
+	if card != 0 {
+		data["ask"] = card
+	}
 	if err := d.Store.LogDispatch(ctx, s.member.Journal, crewNotified, actor, data); err != nil {
 		d.Log.Warn("blocked tell event", "crew", s.member.Name, "session", s.label(), "err", err)
 	}
@@ -136,17 +181,15 @@ func (d *Dispatcher) blockedTold(ctx context.Context, s *memberSession, start ui
 }
 
 // blockedTail is the end of the pane of s's agent, as the tell's event
-// carries it: "" where the runner has no pane to read.
-func (d *Dispatcher) blockedTail(ctx context.Context, runner Runner, s *memberSession) string {
+// carries it: "" where the runner has no pane to read, and the error where it
+// has one that could not be read.
+func (d *Dispatcher) blockedTail(ctx context.Context, runner Runner, s *memberSession) (string, error) {
 	t, ok := runner.(Tailer)
 	if !ok {
-		return ""
+		return "", nil
 	}
 	done := askTimer(ctx, askPane)
 	tail, err := t.Tail(ctx, s.st.Handle, stallTail)
 	done()
-	if err != nil {
-		return "(pane not readable: " + err.Error() + ")"
-	}
-	return tail
+	return tail, err
 }

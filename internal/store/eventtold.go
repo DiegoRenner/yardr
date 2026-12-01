@@ -100,6 +100,7 @@ var eventDataTold = map[string][]string{
 	"human_notified":           {"group", "session", "stage"},
 	"nudge_held":               {"crew", "user", "session", "waited"},
 	"login_led":                {"ask", "crew", "kind", "method", "proved", "restarted", "step"},
+	"blocked_dialog_answered":  {"ask", "by", "crew", "pick", "pressed", "user", "why"},
 	"train_branched":           {"branch", "child", "commit", "from"},
 
 	// What a stopped session's agent used: the counts, the time they were read,

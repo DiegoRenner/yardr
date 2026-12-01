@@ -295,13 +295,13 @@ func (d *Dispatcher) harnessLogins(ctx context.Context, rs []store.CrewMember) {
 	d.sweepOrphanedLoginAsks(ctx, rs, seats)
 }
 
-// sweepOrphanedLoginAsks takes back the led-login asks orphaned while no
-// daemon ran: a card whose seat was replaced with a fresh handle carries
-// no mark, so no lead is adopted for it and nothing else ever looks at it
-// again. Every daemon ask on a crew journal is a led-login ask, so
-// authorship names them whatever step they waited on. Journals with a seat
-// at the screen or a lead waiting on them are skipped before any read: a
-// live login is carried and adopted earlier in the pass, never swept.
+// sweepOrphanedLoginAsks takes back the daemon's asks orphaned while no
+// daemon ran: a led login's card whose seat was replaced with a fresh handle
+// carries no mark, so no lead is adopted for it and nothing else ever looks
+// at it again. The daemon's asks on a crew journal are a led login's, whatever
+// step they waited on, and a blocked-dialog card's (takeBackOrphan). Journals
+// with a seat at the screen or a lead waiting on them are skipped before any
+// read: a live login is carried and adopted earlier in the pass, never swept.
 func (d *Dispatcher) sweepOrphanedLoginAsks(ctx context.Context, rs []store.CrewMember, seats []loginSeat) {
 	seated := map[string]bool{}
 	for _, seat := range seats {
@@ -326,7 +326,7 @@ func (d *Dispatcher) sweepOrphanedLoginAsks(ctx context.Context, rs []store.Crew
 			if a.State != store.AskOpen && a.State != store.AskAside {
 				continue
 			}
-			_ = d.Store.TakeBackAsk(ctx, r.Journal, a.Note.Seq, daemonStoppedWhy, actor)
+			d.takeBackOrphan(ctx, r, a)
 		}
 	}
 }

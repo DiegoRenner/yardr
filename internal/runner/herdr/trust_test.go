@@ -1526,3 +1526,36 @@ func TestMarkOnboarded(t *testing.T) {
 		}
 	})
 }
+
+// PressKey presses the key in the pane the session's handle names: the digit
+// a person picked at a dialog the yard knows no answer to by name. A handle
+// with no pane has nowhere to press it, and a herdr that refuses is an error
+// the caller reads, not a key that was pressed.
+func TestPressKeyPressesInTheHandlesPane(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	log := filepath.Join(t.TempDir(), "calls")
+	h := &Herdr{Bin: fakeHerdrBin(t, `echo "$@" >> `+log+`
+case "$1 $2 $4" in
+  "pane send-keys 3") echo '{"error":{"code":"invalid_key","message":"unknown key"},"id":"x"}' >&2; exit 1 ;;
+  "pane send-keys"*) ;; # as herdr: nothing printed
+  *) echo '{"result":{"type":"ok"}}' ;;
+esac`)}
+	var _ dispatch.KeyPresser = h
+	if err := h.PressKey(ctx, map[string]any{"pane": "w1:p2"}, "2"); err != nil {
+		t.Fatalf("PressKey = %v, want the key pressed", err)
+	}
+	if got := readCalls(t, log); !strings.Contains(got, "pane send-keys w1:p2 2\n") {
+		t.Errorf("herdr was called with\n%s\nwant pane send-keys w1:p2 2", got)
+	}
+	if err := h.PressKey(ctx, map[string]any{"pane": "w1:p2"}, "3"); err == nil || !strings.Contains(err.Error(), "herdr pane send-keys") {
+		t.Errorf("PressKey of a key herdr refuses = %v, want the refusal", err)
+	}
+	before := readCalls(t, log)
+	if err := h.PressKey(ctx, map[string]any{"agent": "ym"}, "1"); err == nil || !strings.Contains(err.Error(), "no pane") {
+		t.Errorf("PressKey on a handle with no pane = %v, want the refusal", err)
+	}
+	if readCalls(t, log) != before {
+		t.Errorf("herdr was called for a handle with no pane")
+	}
+}

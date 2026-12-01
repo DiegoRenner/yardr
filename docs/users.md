@@ -1084,10 +1084,12 @@ and the yard then runs the one command that ask holds, as that device's
 operator. It approves a [setup
 ask](chat.md#setting-up-a-packs-sources) with the preset pick and the
 account together, and the yard then applies the pack, takes the account
-and grants the preset picked, as the operator. It reads every grant of the
-yard's sources, the whole of who may call what. It reads what `yardr
-telemetry show` prints and turns the telemetry switch on or off, as the
-terminal does. Approving is the only way
+and grants the preset picked, as the operator. It answers the card put for a
+crew member blocked at a dialog, and the yard then presses the pick in that
+crew member's pane ([crew.md](crew.md#a-crew-member-blocked-at-a-question)).
+It reads every grant of the yard's sources, the whole of who may call what.
+It reads what `yardr telemetry show` prints and turns the telemetry switch
+on or off, as the terminal does. Approving is the only way
 a command of the operator's is run through the listener, and the commands
 a run ask may hold are a fixed list, which the table below has whole. The
 giving is there too for a device of any user, for an ask with

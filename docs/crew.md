@@ -625,6 +625,67 @@ it (see [groups.md](groups.md)), waits for text in the input the same way,
 for a dialog of its harness there, and for its login screen, with
 `nudge_held` on the bead.
 
+## A crew member blocked at a question
+
+A harness can stop at a question only a person at its pane can answer: a
+permission, or a hook's "Do you want to proceed?". The crew member is then
+`blocked` ([chat.md](chat.md)) and reads no mail. The daemon tells the
+operator once for each block, when the session has stood blocked for five
+minutes, or for one minute when mail from a person waits unread in its
+inbox, since that person waits on the very session the question keeps from
+reading it:
+
+- yard-mail to the operator naming the crew member and its session, how
+  long it has been blocked and the command that restarts it (`yardr crew
+  restart <name>`, with `--for <user>` for a conversation session);
+- a notification at the machine where the runtime shows them;
+- a `human_notified` event on the crew member's journal with the pane's
+  last lines;
+- on a yard with an operator, a card among their decisions, in footplate
+  and the web view, and the mail says that it waits.
+
+The card asks `<name> is at a question in its pane: what should the yard
+answer?` and shows what the person needs to answer it: the line above the
+choices (`The pane asks: …`), the last fifteen lines of the pane behind `│`,
+and, where mail from a person waits unread, `mail <seq> from <user> waits
+unread`. Its options are:
+
+1. **One for each answer the screen numbers**, labelled with its words,
+   that presses its digit in the crew member's pane. The yard knows no
+   dialog by name: the last list of lines at the end of the pane numbered
+   1, 2, 3, … in order is read as the answers, and the nearest line above
+   it as the question. A list that does not begin at 1 (the top of the
+   screen cut it off) or has a digit out of order is not read, and nor is
+   a lone `1.`.
+2. **Restart `<name>`**, which asks for a fresh session as `yardr crew
+   restart` does: it starts once the agent is idle, or after the crew
+   member's handoff grace (`--handoff-grace`, 15 minutes by default), since
+   a blocked agent is never idle.
+
+The card recommends nothing: the yard does not know what you would answer.
+A pane with no numbered list (a text field, a question that wants `y` or
+`n`) and a runtime that cannot press a key give the card Restart alone.
+Where the yard has no operator there is no card.
+
+A pick of an answer is pressed once, and only into the pane the card was
+put for: the crew member must still be blocked in the same block, and its
+pane must still show the same answers. Where it does not (the question was
+answered at the terminal while the card waited, or another question has
+drawn the same digits), nothing is pressed, and the person who picked is
+mailed that their pick was not carried out and why, since an answered card
+cannot be taken back. A key herdr refuses is told the same way and not tried
+again: a digit pressed twice would land in the next question. Picking `You
+decide`, which the yard adds to every card, presses and restarts nothing.
+
+A card whose crew member is no longer at its question (it was answered in
+the pane, the session ended or a restart was asked for) is taken back
+with `<name> is no longer at the question`, and a new block is told afresh.
+The card is kept on the session's handle (`blocked_dialog_ask`), so a daemon
+that starts again carries it on. A `blocked_dialog_answered` event on the
+crew member's journal says what became of a pick: `ask`, `pick` (the digit,
+`restart` or `none`), `by`, and `pressed` with `why` where the key was not
+pressed.
+
 ## The yard leads a harness's login
 
 A crew member at its harness's login screen reads no mail, and on a

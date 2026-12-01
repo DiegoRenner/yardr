@@ -496,6 +496,19 @@ func (h *Herdr) sendKey(ctx context.Context, pane, key string) error {
 	return nil
 }
 
+var _ dispatch.KeyPresser = (*Herdr)(nil)
+
+// PressKey presses key in the pane of the session whose handle is given
+// (dispatch.KeyPresser): the digit a person picked at a dialog that yardr
+// knows no answer to by name.
+func (h *Herdr) PressKey(ctx context.Context, handle map[string]any, key string) error {
+	pane, _ := handle["pane"].(string)
+	if pane == "" {
+		return fmt.Errorf("handle has no pane")
+	}
+	return h.sendKey(ctx, pane, key)
+}
+
 // dropPane forgets the pass's snapshot of pane (see dispatch.PaneCache):
 // keys were typed into it. A context without a cache is nothing to forget.
 func dropPane(ctx context.Context, pane string) {
