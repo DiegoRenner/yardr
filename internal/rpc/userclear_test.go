@@ -114,6 +114,8 @@ func TestRefusalsGiveTheFixAfterOrInLowerCase(t *testing.T) {
 		{"SourceGrants", here + " (`yardr source grants`)."},
 		{"SessionScreen", here + "."},
 		{"Line", here + "."},
+		{"Providers", here + "."},
+		{"ProviderStatus", here + "."},
 		{"TelemetryShow", here + " (`yardr telemetry show`)."},
 		{"TelemetrySet", "change it on the yard's machine (`yardr telemetry on` or `yardr telemetry off`)."},
 	} {
@@ -135,6 +137,8 @@ func TestRefusalsGiveTheFixAfterOrInLowerCase(t *testing.T) {
 		{"UninviteTeammate", "file it on the yard's machine."},
 		{"IdentityHeldPayloads", "read them on the yard's machine."},
 		{"HookPayload", here + " (`yardr hook show <seq>`)."},
+		{"Providers", here + "."},
+		{"ProviderStatus", here + "."},
 	} {
 		t.Run(call.name+"/down the link behind a proxy that says plain", func(t *testing.T) {
 			got := inTheClear(clearRequest(linkRemoteAddr, "http"), call.name, "", false, false, false)
@@ -152,6 +156,49 @@ func TestRefusalsGiveTheFixAfterOrInLowerCase(t *testing.T) {
 			got := inTheClear(clearRequest(linkRemoteAddr, ""), call.name, "", false, false, false)
 			if want := "from the edge. " + call.sentence; !strings.Contains(got, want) {
 				t.Errorf("the refusal is %q, want it to say %q", got, want)
+			}
+		})
+	}
+}
+
+// Neither providers call carries a secret or approves anything, so each is
+// refused in words that name it and say nothing of a secret or an approval,
+// which are the words of an operator call that has no case of its own. A
+// device of the operator is served each down the link from the edge, as it is
+// a session's screen, since pairing is the grant there; the device of a
+// member is told there is no such method, there as anywhere.
+func TestProvidersCallsAreServedDownTheLinkInTheirOwnWords(t *testing.T) {
+	y := newWriteYard(t)
+	for _, call := range []struct{ name, what, key string }{
+		{"Providers", "the providers board", `"kinds"`},
+		{"ProviderStatus", "the providers' status", `"limits"`},
+	} {
+		t.Run(call.name, func(t *testing.T) {
+			if got := inTheClear(clearRequest(linkRemoteAddr, ""), call.name, "", false, false, false); got != "" {
+				t.Errorf("down the link the call is refused %q", got)
+			}
+			for _, c := range []struct{ name, remote, proto string }{
+				{"from another machine", "203.0.113.9:40000", ""},
+				{"behind a proxy that says plain", "127.0.0.1:40000", "http"},
+				{"down the link behind a proxy that says plain", linkRemoteAddr, "http"},
+			} {
+				got := inTheClear(clearRequest(c.remote, c.proto), call.name, "", false, false, false)
+				if !strings.HasPrefix(got, call.what+" is taken over https only") {
+					t.Errorf("%s the refusal is %q, want it to begin by naming %s", c.name, got, call.what)
+				}
+				for _, word := range []string{"secret", "approval"} {
+					if strings.Contains(got, word) {
+						t.Errorf("%s the refusal is %q, want it not to say %q", c.name, got, word)
+					}
+				}
+			}
+			result, refused := answer(t, y.post(linkRemoteAddr, y.jo, call.name, strings.NewReader(`{}`), ""))
+			if refused != "" || !strings.Contains(string(result), call.key) {
+				t.Errorf("a device of the operator down the link is answered %s, refused %q, want the call's result", result, refused)
+			}
+			none, _ := json.Marshal(noSuchMethod(call.name))
+			if got := strings.TrimSpace(y.post(linkRemoteAddr, y.sam, call.name, unread{t}, "").Body.String()); got != string(none) {
+				t.Errorf("a member's device down the link is answered %s, want %s", got, none)
 			}
 		})
 	}

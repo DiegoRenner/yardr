@@ -1407,8 +1407,8 @@ to this itself, as far as it can see.
 `HookPayload`](#for-the-operator-alone) are taken only from a request
 that reached the listener from the yard's own machine, where the proxy or
 tunnel that ends TLS stands (or a client on that machine) — the two
-approvals, `SessionScreen`, `Line`, the teammates calls, `IdentityHeldPayloads`
-and `HookPayload` also down the link from
+approvals, `SessionScreen`, `Line`, `Providers`, `ProviderStatus`, the teammates
+calls, `IdentityHeldPayloads` and `HookPayload` also down the link from
 the edge, `PutStageFile` and `CopyRepoFlows` there on a hosted yard and, on any
 other, when the call came sealed, and `GiveSecret` there for every secret on a
 hosted yard and, on any
@@ -1444,7 +1444,12 @@ plain lets the edge read the reply, with the token that made it; one that came
 sealed ([edge.md](edge.md#footplate-through-the-link)) the edge cannot read. A
 plain call there is taken all the same, as a session's screen is, so the
 operator reads a held message on a paired device through an edge they trust
-with it. A
+with it. `Providers` and `ProviderStatus` hold no secret and approve nothing
+either, and cross the link as a session's screen does: the board names the
+harness kinds, groups and models the yard runs, and the status holds the usage
+windows of the operator's subscriptions and the words of a limits command that
+failed, which begin with the command that was run. A plain call lets the edge
+read them with the token that made it; one that came sealed it cannot. A
 save of a stage file and a copy of a depot's flows hold no secret and approve
 nothing, but they write what every bead of a flow is then shown, and the
 operator's device token goes with the request. They are held to the rule for
@@ -8807,7 +8812,7 @@ POST /call/Providers
 
 ### `ProviderStatus`
 
-Reads what the store holds of the yard's providers: the usage windows the daemon last told of each, which source answers for each harness kind, the groups that are paused and the harness kinds whose sign-in was lost. It answers from the store alone and runs no agent and no limits command, so a client may ask as often as it likes, where `Providers` runs the installed agents and takes up to 20 seconds. It changes nothing. It is the operator's to read: on the socket the operator's alone, and on the listener there for a device of the operator and for no other caller, to whom it is a method the yard does not have. The words of a limits command that failed, which `unknown` carries, name its program and end with what it printed on stderr, so the listener takes it only over https or from the yard's own machine, like the other calls of this list. Every list is an array, empty where there is nothing to say.
+Reads what the store holds of the yard's providers: the usage windows the daemon last told of each, which source answers for each harness kind, the groups that are paused and the harness kinds whose sign-in was lost. It answers from the store alone and runs no agent and no limits command, so a client may ask as often as it likes, where `Providers` runs the installed agents and takes up to 20 seconds. It changes nothing. It is the operator's to read: on the socket the operator's alone, and on the listener there for a device of the operator and for no other caller, to whom it is a method the yard does not have. The words of a limits command that failed, which `unknown` carries, name its program and end with what it printed on stderr. The listener takes it over https or from the yard's own machine. A paired device of the operator can also read it down the edge link, as it can an approval ([edge.md](edge.md#footplate-through-the-link)); the listener refuses it when the proxy in front of the yard says the request came in plain. A call that came down the link plain lets the edge read those words; one that came sealed it cannot. Every list is an array, empty where there is nothing to say.
 
 ```
 POST /call/ProviderStatus

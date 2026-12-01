@@ -111,6 +111,16 @@ func inTheClear(r *http.Request, name, router string, crosses, member, google bo
 	if name == "HookPayload" {
 		return teammatesInTheClear(r, router, "a webhook delivery's body", "read it on the yard's machine (`yardr hook show <seq>`).")
 	}
+	// Neither providers call carries a secret or approves anything, but the
+	// status holds the words of a failed limits command, which begin with its
+	// own argv: both are read over https or on the yard's machine, and down the
+	// link by a paired device of the operator, as a session's screen is.
+	if name == "Providers" {
+		return teammatesInTheClear(r, router, "the providers board", "read it on the yard's machine.")
+	}
+	if name == "ProviderStatus" {
+		return teammatesInTheClear(r, router, "the providers' status", "read it on the yard's machine.")
+	}
 	if name == "TelemetryShow" {
 		return telemetryShowInTheClear(r, router)
 	}

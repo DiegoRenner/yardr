@@ -1264,7 +1264,8 @@ var apiOperatorCalls = []apiCall{
 		says: "Reads what the store holds of the yard's providers: the usage windows the daemon last told of each, which source answers for each harness kind, the groups that are paused and the harness kinds whose sign-in was lost. " +
 			"It answers from the store alone and runs no agent and no limits command, so a client may ask as often as it likes, where `Providers` runs the installed agents and takes up to 20 seconds. It changes nothing. " +
 			"It is the operator's to read: on the socket the operator's alone, and on the listener there for a device of the operator and for no other caller, to whom it is a method the yard does not have. " +
-			"The words of a limits command that failed, which `unknown` carries, name its program and end with what it printed on stderr, so the listener takes it only over https or from the yard's own machine, like the other calls of this list. " +
+			"The words of a limits command that failed, which `unknown` carries, name its program and end with what it printed on stderr. The listener takes it over https or from the yard's own machine. A paired device of the operator can also read it down the edge link, as it can an approval ([edge.md](edge.md#footplate-through-the-link)); the listener refuses it when the proxy in front of the yard says the request came in plain. " +
+			"A call that came down the link plain lets the edge read those words; one that came sealed it cannot. " +
 			"Every list is an array, empty where there is nothing to say.",
 		requests: []string{`{}`},
 		fields: []field{
