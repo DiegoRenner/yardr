@@ -267,6 +267,7 @@ var OperatorCalls = map[string][]string{
 	"SourceGrants":         {"source"},
 	"SessionScreen":        {"session"},
 	"Line":                 {"depot"},
+	"ReadyStages":          {"type"},
 	"Providers":            {},
 	"ProviderStatus":       {},
 	"Prime":                {"crew"},

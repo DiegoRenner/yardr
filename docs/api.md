@@ -1397,17 +1397,17 @@ address that is `http://` unless its host is loopback** (`127.0.0.1`, `::1`,
 reads (mode 0600) or in the system's key store, never in a settings file.
 
 A secret, an approval, the grant list, the teammates list, a removal
-filing, a session's screen, a depot's line, the yard's providers and what the daemon last read of their limits, the telemetry switch, a stage
+filing, a session's screen, a depot's line and the yard's ready stages, the yard's providers and what the daemon last read of their limits, the telemetry switch, a stage
 file's save, a copy of a depot's flows, the messages a mapping card holds and
 a webhook delivery's body are what the yard holds
 to this itself, as far as it can see.
 [`GiveSecret`, `ApproveAsk`, `ApproveSetup`, `SourceGrants`, `Teammates`,
-`UninviteTeammate`, `SessionScreen`, `Line`, `Providers`, `ProviderStatus`, `TelemetryShow`, `TelemetrySet`,
+`UninviteTeammate`, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, `TelemetryShow`, `TelemetrySet`,
 `PutStageFile`, `CopyRepoFlows`, `IdentityHeldPayloads` and
 `HookPayload`](#for-the-operator-alone) are taken only from a request
 that reached the listener from the yard's own machine, where the proxy or
 tunnel that ends TLS stands (or a client on that machine) — the two
-approvals, `SessionScreen`, `Line`, `Providers`, `ProviderStatus`, the teammates
+approvals, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, the teammates
 calls, `IdentityHeldPayloads` and `HookPayload` also down the link from
 the edge, `PutStageFile` and `CopyRepoFlows` there on a hosted yard and, on any
 other, when the call came sealed, and `GiveSecret` there for every secret on a
@@ -1434,7 +1434,9 @@ token goes with the request. A session's screen can show what an agent
 printed, a secret among it, so `SessionScreen` is held to the rule for what
 the screen carries, and crosses the link as an approval does. A depot's line
 carries a group's `cmd` and its prompts whole, so `Line` is held to the rule
-for what the line carries, and crosses the link as an approval does. The teammates
+for what the line carries, and crosses the link as an approval does. Ready stages
+carry their stage text and agent role text too, so `ReadyStages` is held to the
+same rule and crosses the link as an approval does. The teammates
 list and a removal filing hold none either and approve nothing; they are held
 to the rule for the same reason, and cross the link as an approval does. So do
 `IdentityHeldPayloads` and `HookPayload`: what they answer is a stranger's
@@ -9613,6 +9615,62 @@ POST /call/Line
 | `crew[].prompt.why` | string, may be absent | why a card cannot carry it, by the card's own rules; absent where it can |
 | `crew[].prompt.tried` | array of string, may be absent | the prompt path the crew read; present where that file could not be read |
 | `crew[].prompt.error` | string, may be absent | why the lookup could not read the prompt; absent where it could |
+
+### `ReadyStages`
+
+Lists every reusable, non-terminal stage of every line this yard knows, in name order. Each imported record of a line name stands once, with the most recently applied record winning, and each embedded line whose name no record imported stands after it. A record whose source directory cannot be read is listed with `error` and no stages. The optional `type` filters the mapped stage type: `ai` for herdr, `human` for manual or ungrouped, `script` for exec and `peer` for peer. `stage_file` is the stage's ask/template text; `group.prompt` is the separate role text of the line's group. `group.card` says whether a run ask's `group add` card can carry the group. It changes nothing and is the operator's to read.
+
+| argument | type | |
+|---|---|---|
+| `type` | string, may be absent | return only stages mapped to `ai`, `human`, `script`, or `peer`; left out for every type |
+
+```
+POST /call/ReadyStages
+{"type":"ai"}
+
+{
+  "result": [
+    {
+      "flow": "default",
+      "flow_type": "",
+      "group": {
+        "card": true,
+        "cmd": "",
+        "kind": "",
+        "name": "builders",
+        "prompt": "",
+        "prompt_error": "permission denied",
+        "runner": "herdr"
+      },
+      "line": "starter",
+      "outcomes": ["done", "question"],
+      "source": "embedded in yardr",
+      "stage": "new",
+      "stage_file": "A builder implements the bead here.\n",
+      "type": "ai"
+    }
+  ]
+}
+```
+
+| field of the result | type | |
+|---|---|---|
+| `[].line` | string | the line name |
+| `[].source` | string | the source text, as line list prints it |
+| `[].flow` | string | the flow name |
+| `[].flow_type` | string | the bead type of a typed flow, or empty |
+| `[].stage` | string | the non-terminal stage name |
+| `[].type` | string | `ai`, `human`, `script`, or `peer` |
+| `[].outcomes` | array of string | outcome names only |
+| `[].stage_file` | string | the stage's ask/template text, or empty |
+| `[].group` | object, may be absent | the line's group for the stage; absent for a stage with no group |
+| `[].group.name` | string | the group name |
+| `[].group.runner` | string | `herdr`, `manual`, `exec`, or `peer` |
+| `[].group.kind` | string | the herdr group's kind, falling back to the yard default; empty if neither is set |
+| `[].group.prompt` | string | the group's role text; empty where absent or unreadable |
+| `[].group.prompt_error` | string, may be absent | why the prompt could not be read; absent when it could or none is named |
+| `[].group.cmd` | string | the command for an exec group, or empty |
+| `[].group.card` | bool | whether `group add` as a run ask can carry the group |
 
 ### `Prime`
 

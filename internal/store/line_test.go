@@ -505,3 +505,23 @@ func TestLineUnreadableGroupPrompt(t *testing.T) {
 		t.Errorf("canceled base prompt read = %q, %v; want cancellation without the working-tree prompt", text, err)
 	}
 }
+
+func TestReadyStagesUsesPackReader(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	api, st := storetest.NewOwnedIn(t, t.TempDir())
+	want := []map[string]any{{"stage": "new", "type": "ai"}}
+	st.SetPackReader(func(_ context.Context, name, _ string, _ store.Mappings, _ store.API) (*store.PackReading, error) {
+		if name != "__ready_stages:ai" {
+			return nil, store.ErrNotEmbedded
+		}
+		return &store.PackReading{Ready: want}, nil
+	})
+	got, err := api.ReadyStages(ctx, "ai")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0]["stage"] != "new" || got[0]["type"] != "ai" {
+		t.Fatalf("ReadyStages = %+v, want the reader's AI stage", got)
+	}
+}

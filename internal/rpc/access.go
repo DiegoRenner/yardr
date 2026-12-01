@@ -253,6 +253,7 @@ var Access = map[string]Class{
 	"FailureCount":        Read,
 	"SessionScreen":       Operator, // a screen can show what an agent printed, a secret among it
 	"Line":                Operator, // a cmd and a prompt are the operator's to read
+	"ReadyStages":         Operator, // ready stages carry a line's commands and prompts
 	"Providers":           Operator, // model listers run the installed agents on the yard's machine
 	"ProviderStatus":      Operator, // the plan and usage of the operator's subscriptions, and the words of a limits command that failed
 	"Prime":               Operator, // a role and a depot's rules are the operator's to read, and on the socket alone

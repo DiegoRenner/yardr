@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"yardr.dev/yardr/internal/agents"
 	"yardr.dev/yardr/internal/pack"
@@ -27,6 +28,232 @@ func packReaderYard(t *testing.T) *store.Store {
 	}
 	t.Cleanup(func() { st.Close(context.Background()) })
 	return st
+}
+
+func TestReadyStagesReadsNewestImportedLineAndMapsGroups(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	writeLine := func(stage string) string {
+		t.Helper()
+		dir := t.TempDir()
+		for path, text := range map[string]string{
+			"pack.yaml":              "name: starter\nkind: git\nflows:\n  default:\n    stages:\n      " + stage + ":\n        group: remote\n        file: flows/" + stage + ".md\n        outcomes: { done: agent }\n      agent: { group: agent, outcomes: { done: script } }\n      script: { group: script, outcomes: { done: people } }\n      people: { group: people, outcomes: { done: free } }\n      free: { outcomes: { done: end } }\n      end: { end: true }\ngroups:\n  remote: { agent: roles/remote.md }\n  agent: { agent: roles/agent.md }\n  script: { run: scripts/run.sh }\n  people: { people: true }\n",
+			"flows/" + stage + ".md": "ask for " + stage + "\n",
+			"roles/remote.md":        "remote role\n",
+			"roles/agent.md":         "agent role\n",
+			"scripts/run.sh":         "#!/bin/sh\n",
+		} {
+			path := filepath.Join(dir, filepath.FromSlash(path))
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return dir
+	}
+
+	olderDir := writeLine("older")
+	newerDir := writeLine("handoff")
+	missingDir := filepath.Join(t.TempDir(), "missing")
+	commit := "1234567890abcdef1234567890abcdef12345678"
+	records := []store.PackImport{
+		{Pack: "starter", Depot: "a-newer", Source: newerDir, Commit: commit, Dirty: true,
+			At:     time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC),
+			Groups: map[string]string{"remote": "remote-yard", "agent": "missing-prompt", "script": "many-words", "people": "manual-group"}},
+		{Pack: "starter", Depot: "z-older", Source: olderDir,
+			At:     time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC),
+			Groups: map[string]string{"remote": "remote-yard", "agent": "missing-prompt", "script": "many-words", "people": "manual-group"}},
+		{Pack: "broken", Depot: "yard", Source: missingDir},
+		{Pack: "connector", Source: missingDir},
+	}
+	groups := []store.Group{
+		{Name: "remote-yard", Runner: store.PeerRunner, Config: map[string]any{store.GroupPeer: "north"}},
+		{Name: "missing-prompt", Runner: "herdr", Config: map[string]any{"kind": "codex", "prompt": filepath.Join(t.TempDir(), "missing.md")}},
+		{Name: "many-words", Runner: "exec", Config: map[string]any{"cmd": "make\tbuild"}},
+		{Name: "manual-group", Runner: "manual", Members: []string{"mckean"}},
+	}
+	embedded, err := readyStages("", nil, nil, "gemini")
+	if err != nil {
+		t.Fatal(err)
+	}
+	starterPack, err := fs.Sub(packs.FS, "starter")
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsedStarter, err := pack.Load(starterPack, "embedded in yardr")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantStarter := map[string]string{
+		"default/backlog": "human", "default/new": "ai", "default/review": "ai",
+		"default/review-security": "ai", "default/clear": "human", "default/approved": "script",
+		"default/decide": "human", "train/backlog": "human", "train/open": "ai",
+		"train/review": "ai", "train/review-security": "ai", "train/approved": "script",
+		"train/in-pr": "human", "train/land": "script", "train/merge": "human", "train/decide": "human",
+	}
+	seenStarter := map[string]bool{}
+	for _, row := range embedded {
+		if row["line"] != "starter" {
+			continue
+		}
+		key := row["flow"].(string) + "/" + row["stage"].(string)
+		wantType, ok := wantStarter[key]
+		if !ok {
+			t.Errorf("embedded starter returned an unexpected stage: %+v", row)
+			continue
+		}
+		seenStarter[key] = true
+		if row["type"] != wantType {
+			t.Errorf("embedded starter %s type = %v, want %s", key, row["type"], wantType)
+		}
+		var wantStage pack.Stage
+		var wantFlowType string
+		for _, flow := range parsedStarter.Flows {
+			if flow.Name != row["flow"] {
+				continue
+			}
+			wantFlowType = flow.Type
+			for _, stage := range flow.Stages {
+				if stage.Name == row["stage"] {
+					wantStage = stage
+				}
+			}
+		}
+		if row["flow_type"] != wantFlowType || row["source"] != "embedded in yardr" {
+			t.Errorf("embedded starter %s flow type/source = %v/%v, want %q/embedded in yardr", key, row["flow_type"], row["source"], wantFlowType)
+		}
+		wantFile := ""
+		if wantStage.File != "" {
+			text, err := parsedStarter.ReadFile(wantStage.File)
+			if err != nil {
+				t.Fatal(err)
+			}
+			wantFile = string(text)
+		}
+		if row["stage_file"] != wantFile {
+			t.Errorf("embedded starter %s stage file = %q, want %q", key, row["stage_file"], wantFile)
+		}
+		wantOutcomes := make([]string, 0, len(wantStage.Outcomes))
+		for _, outcome := range wantStage.Outcomes {
+			wantOutcomes = append(wantOutcomes, outcome.Name)
+		}
+		slices.Sort(wantOutcomes)
+		gotOutcomes, _ := row["outcomes"].([]string)
+		if !slices.Equal(gotOutcomes, wantOutcomes) {
+			t.Errorf("embedded starter %s outcomes = %v, want names %v", key, gotOutcomes, wantOutcomes)
+		}
+		group, _ := row["group"].(map[string]any)
+		if group == nil {
+			t.Errorf("embedded starter %s has no group", key)
+		} else if wantType == "ai" && group["kind"] != "gemini" {
+			t.Errorf("embedded starter %s group kind = %v, want the yard default", key, group["kind"])
+		}
+	}
+	if len(seenStarter) != len(wantStarter) {
+		t.Errorf("embedded starter stages = %v, want %v", seenStarter, wantStarter)
+	}
+
+	got, err := readyStages("", records, groups, "claude")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var starter []map[string]any
+	var broken map[string]any
+	brokenCount := 0
+	for _, row := range got {
+		switch row["line"] {
+		case "starter":
+			starter = append(starter, row)
+		case "broken":
+			broken = row
+			brokenCount++
+		case "connector":
+			t.Errorf("yard-level import was listed as a line: %+v", row)
+		}
+	}
+	if len(starter) != 5 {
+		t.Fatalf("starter stages = %+v, want only the five non-terminal stages of the newest record", starter)
+	}
+	wantSource := newerDir + " at 1234567890ab with uncommitted changes"
+	wantTypes := map[string]string{"handoff": "peer", "agent": "ai", "script": "script", "people": "human", "free": "human"}
+	for _, row := range starter {
+		stage := row["stage"].(string)
+		if row["source"] != wantSource || row["type"] != wantTypes[stage] {
+			t.Errorf("stage %s source/type = %v/%v, want %q/%q", stage, row["source"], row["type"], wantSource, wantTypes[stage])
+		}
+		if stage == "free" {
+			if row["group"] != nil {
+				t.Errorf("ungrouped stage carries a group: %+v", row)
+			}
+			continue
+		}
+		group, _ := row["group"].(map[string]any)
+		if group == nil {
+			t.Errorf("stage %s has no group", stage)
+			continue
+		}
+		for _, key := range []string{"name", "runner", "kind", "prompt", "cmd", "card"} {
+			if _, ok := group[key]; !ok {
+				t.Errorf("stage %s group lacks %q: %+v", stage, key, group)
+			}
+		}
+		switch stage {
+		case "handoff":
+			if group["card"] != false || group["runner"] != "peer" || row["stage_file"] != "ask for handoff\n" {
+				t.Errorf("peer stage = %+v, want an uncarryable peer group and its stage text", row)
+			}
+		case "agent":
+			if group["kind"] != "codex" || group["prompt"] != "" || group["prompt_error"] == nil || group["card"] != true {
+				t.Errorf("herdr stage = %+v, want kind, prompt error and a carryable group", row)
+			}
+		case "script":
+			if group["cmd"] != "make\tbuild" || group["card"] != false {
+				t.Errorf("exec stage = %+v, want its command and no card for a multiword command", row)
+			}
+		case "people":
+			if group["runner"] != "manual" || group["card"] != false {
+				t.Errorf("manual stage = %+v, want a non-carryable manual group", row)
+			}
+		}
+	}
+	if brokenCount != 1 || broken == nil || broken["error"] == nil || broken["stage"] != nil {
+		t.Errorf("unreadable line = %+v, count %d; want one error entry without stages", broken, brokenCount)
+	}
+
+	ai, err := readyStages("ai", records, groups, "claude")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range ai {
+		if row["error"] == nil && row["type"] != "ai" {
+			t.Errorf("AI filter returned a non-AI stage: %+v", row)
+		}
+	}
+
+	st := packReaderYard(t)
+	st.SetPackReader(packReaderFor(t.TempDir()))
+	if err := st.SetSetting(ctx, store.OperatorSetting, "mckean", "mckean"); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetSetting(ctx, store.DefaultKindSetting, "codex", "mckean"); err != nil {
+		t.Fatal(err)
+	}
+	fromStore, err := st.ReadyStages(ctx, "ai")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range fromStore {
+		if row["line"] == "starter" && row["stage"] == "new" {
+			group, _ := row["group"].(map[string]any)
+			if group == nil || group["kind"] != "codex" {
+				t.Errorf("ReadyStages through the store has group %+v, want the yard's default kind", group)
+			}
+			return
+		}
+	}
+	t.Error("ReadyStages through the store lacks the embedded starter new stage")
 }
 
 // The server's reading of an embedded source pack holds its declared

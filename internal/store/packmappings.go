@@ -376,7 +376,9 @@ type AskPackFile struct {
 // carries the pack's digest and the files of it that run. Nothing of it
 // is the asker's.
 type PackReading struct {
-	Name     string
+	Name string
+	// Ready holds the rows returned by a ReadyStages read.
+	Ready    []map[string]any
 	Kind     string // pack.KindSource ("source") for a yard pack, else a depot kind
 	Depot    string
 	Mappings Mappings // the mappings the plan was built with, echoed for the card
@@ -422,10 +424,16 @@ type PackReading struct {
 // storing nothing, in the reader's words.
 type PackReader func(ctx context.Context, name string, depot string, mappings Mappings, yard API) (*PackReading, error)
 
-// SetPackReader tells the store how its owning process reads the packs
-// yardr embeds, as SetYard tells it what only that process knows. A
-// store no server owns has none, and a pack ask of it is refused naming
-// the server.
+// ReadyStages asks the owning server's pack reader for the lines it knows.
+func (s *Store) ReadyStages(ctx context.Context, typ string) ([]map[string]any, error) {
+	reading, err := s.ReadPack(ctx, "__ready_stages:"+typ, "", Mappings{})
+	if err != nil {
+		return nil, err
+	}
+	return reading.Ready, nil
+}
+
+// SetPackReader tells the store how the owning process reads pack bytes.
 func (s *Store) SetPackReader(r PackReader) { s.packReader = r }
 
 // ReadPack reads the embedded pack of a name through the registered
@@ -439,20 +447,10 @@ func (s *Store) ReadPack(ctx context.Context, name string, depot string, mapping
 	return s.packReader(ctx, name, depot, mappings, s)
 }
 
-// ErrNotEmbedded is what the PackReader answers for a name the binary of
-// the process that owns the store embeds no pack of. Every pack card
-// refuses it, and a setup card alone goes on from it: to the pack the
-// operator applied from a directory (SetAppliedPackReader). A reader wraps
-// it with %w, so the words of its refusal stay its own.
+// ErrNotEmbedded reports a pack name absent from the embedded binary.
 var ErrNotEmbedded = errors.New("yardr embeds nothing of that name")
 
-// SetAppliedPackReader tells the store how its owning process reads the
-// pack the operator applied from a directory, as SetPackReader tells it how
-// it reads the packs yardr embeds. Only a setup card asks it, and only for
-// a name the embedded reading refused with ErrNotEmbedded: the store has
-// neither the pack package nor git, and a pack apply card stays pinned to
-// the binary. A store with none refuses such a setup as the embedded
-// reading does.
+// SetAppliedPackReader tells the store how to read an applied pack directory.
 func (s *Store) SetAppliedPackReader(r PackReader) { s.appliedReader = r }
 
 // setupReading is the server's reading of the pack a setup card is of: the

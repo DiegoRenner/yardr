@@ -27,6 +27,28 @@ import (
 // where a depot plan reads the installed files it would change.
 func packReaderFor(home string) store.PackReader {
 	return func(ctx context.Context, name string, depot string, mappings store.Mappings, yard store.API) (*store.PackReading, error) {
+		if strings.HasPrefix(name, "__ready_stages:") {
+			// The store has no pack dependency, so ReadyStages travels through
+			// the same reader that knows how to load the yard's pack sources.
+			recs, err := yard.Packs(ctx)
+			if err != nil {
+				return nil, err
+			}
+			groups, err := yard.Groups(ctx)
+			if err != nil {
+				return nil, err
+			}
+			settings, err := yard.Settings(ctx)
+			if err != nil {
+				return nil, err
+			}
+			typ := strings.TrimPrefix(name, "__ready_stages:")
+			rows, err := readyStages(typ, recs, groups, settings[store.DefaultKindSetting])
+			if err != nil {
+				return nil, err
+			}
+			return &store.PackReading{Ready: rows}, nil
+		}
 		return readEmbeddedPack(ctx, name, depot, mappings, yard, home)
 	}
 }

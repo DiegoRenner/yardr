@@ -181,6 +181,7 @@ type API interface {
 	FailureCount(ctx context.Context, bead, stage string) (int, error)
 	SessionScreen(ctx context.Context, session string) (*SessionScreen, error)
 	Line(ctx context.Context, depot string) (*Line, error)
+	ReadyStages(ctx context.Context, typ string) ([]map[string]any, error)
 
 	Events(ctx context.Context, bead string, limit int) ([]Event, error)
 	EventsOfKind(ctx context.Context, kind string, limit int) ([]Event, error)

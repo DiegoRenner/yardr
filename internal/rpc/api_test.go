@@ -1389,6 +1389,32 @@ var apiOperatorCalls = []apiCall{
 		},
 	},
 	{
+		method: "ReadyStages",
+		says:   "Lists every reusable, non-terminal stage of every line this yard knows, in name order. Each imported record of a line name stands once, with the most recently applied record winning, and each embedded line whose name no record imported stands after it. A record whose source directory cannot be read is listed with `error` and no stages. The optional `type` filters the mapped stage type: `ai` for herdr, `human` for manual or ungrouped, `script` for exec and `peer` for peer. `stage_file` is the stage's ask/template text; `group.prompt` is the separate role text of the line's group. `group.card` says whether a run ask's `group add` card can carry the group. It changes nothing and is the operator's to read.",
+		args: []field{
+			{"type", "string?", "return only stages mapped to `ai`, `human`, `script`, or `peer`; left out for every type"},
+		},
+		requests: []string{`{"type":"ai"}`},
+		fields: []field{
+			{"[].line", "string", "the line name"},
+			{"[].source", "string", "the source text, as line list prints it"},
+			{"[].flow", "string", "the flow name"},
+			{"[].flow_type", "string", "the bead type of a typed flow, or empty"},
+			{"[].stage", "string", "the non-terminal stage name"},
+			{"[].type", "string", "`ai`, `human`, `script`, or `peer`"},
+			{"[].outcomes", "array of string", "outcome names only"},
+			{"[].stage_file", "string", "the stage's ask/template text, or empty"},
+			{"[].group", "object?", "the line's group for the stage; absent for a stage with no group"},
+			{"[].group.name", "string", "the group name"},
+			{"[].group.runner", "string", "`herdr`, `manual`, `exec`, or `peer`"},
+			{"[].group.kind", "string", "the herdr group's kind, falling back to the yard default; empty if neither is set"},
+			{"[].group.prompt", "string", "the group's role text; empty where absent or unreadable"},
+			{"[].group.prompt_error", "string?", "why the prompt could not be read; absent when it could or none is named"},
+			{"[].group.cmd", "string", "the command for an exec group, or empty"},
+			{"[].group.card", "bool", "whether `group add` as a run ask can carry the group"},
+		},
+	},
+	{
 		method: "Prime",
 		says:   "Reads what a crew member's session is given at prime from files and settings, as `yardr prime --crew` prints it: the member's role file, whole, with the path it was read from (a relative `prompt` is read under the member's `dir`); what the prime says of the operator; the titles of the memories it lists; and, for each depot, the rules files its checkout carries. It changes nothing. The role is the file as the session reads it, trimmed, with a `## First run` section replaced by one line once the yard's setup is done, exactly as the prime has it; a member whose config names no `prompt` has no role, and a `prompt` that cannot be read fails the call as it fails the prime. The operator part is the prime's: the style the operator chose with what it asks of an agent, and their note, absent on a yard with neither. The memories are the member's own and the yard's, the 20 most recently written, newest first, with how many that leaves out: a title is shown and a memory's body never is, so what a memory keeps stays in the yard. A depot's rules are its `AGENTS.md` and then its `CLAUDE.md` where they stand at the root of its checkout as regular files, a link followed only while it stays inside the checkout, each at most 1 MiB; a depot with none, or whose checkout is gone, lists `rules` empty and is no error. `.yardr/depot.md` is not a rules file here: it describes how the yard works the depot, and a brief carries it. The session's own state (its handoff, inbox, timers and asks) is not here. A role and a rules file are the operator's to read, so on the socket it is the operator's alone, and no device is served it: the listener answers it as a method the yard does not have, to a device of the operator too, and down the yard link from the edge alike. A crew member the yard has not is `not-found`.",
 		args: []field{
@@ -1944,6 +1970,22 @@ func apiStore(t *testing.T) (*store.Store, string) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { st.Close(context.Background()) })
+	st.SetPackReader(func(_ context.Context, name string, _ string, _ store.Mappings, _ store.API) (*store.PackReading, error) {
+		typ := strings.TrimPrefix(name, "__ready_stages:")
+		if !strings.HasPrefix(name, "__ready_stages:") {
+			return nil, store.ErrNotEmbedded
+		}
+		if typ != "" && typ != "ai" {
+			return &store.PackReading{}, nil
+		}
+		return &store.PackReading{Ready: []map[string]any{{
+			"line": "starter", "source": "embedded in yardr", "flow": "default", "flow_type": "",
+			"stage": "new", "type": "ai", "outcomes": []string{"done", "question"},
+			"stage_file": "A builder implements the bead here.\n",
+			"group": map[string]any{"name": "builders", "runner": "herdr",
+				"kind": "", "prompt": "", "prompt_error": "permission denied", "cmd": "", "card": true},
+		}}}, nil
+	})
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
@@ -2358,6 +2400,19 @@ func apiStore(t *testing.T) (*store.Store, string) {
 			Sources: []store.AskSource{{Name: u.name, Text: u.now}}, Presets: presets(u.name)}
 	}
 	st.SetPackReader(func(ctx context.Context, name string, depot string, mappings store.Mappings, yard store.API) (*store.PackReading, error) {
+		if strings.HasPrefix(name, "__ready_stages:") {
+			typ := strings.TrimPrefix(name, "__ready_stages:")
+			if typ != "" && typ != "ai" {
+				return &store.PackReading{}, nil
+			}
+			return &store.PackReading{Ready: []map[string]any{{
+				"line": "starter", "source": "embedded in yardr", "flow": "default", "flow_type": "",
+				"stage": "new", "type": "ai", "outcomes": []string{"done", "question"},
+				"stage_file": "A builder implements the bead here.\n",
+				"group": map[string]any{"name": "builders", "runner": "herdr",
+					"kind": "", "prompt": "", "prompt_error": "permission denied", "cmd": "", "card": true},
+			}}}, nil
+		}
 		if reading, ok := packs[name]; ok {
 			return reading, nil
 		}

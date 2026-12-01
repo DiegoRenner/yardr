@@ -420,6 +420,9 @@ func (c *Client) SessionScreen(ctx context.Context, session string) (*store.Sess
 func (c *Client) Line(ctx context.Context, depot string) (*store.Line, error) {
 	return callV[*store.Line](c, ctx, "Line", depot)
 }
+func (c *Client) ReadyStages(ctx context.Context, typ string) ([]map[string]any, error) {
+	return callV[[]map[string]any](c, ctx, "ReadyStages", typ)
+}
 
 func (c *Client) Events(ctx context.Context, bead string, limit int) ([]store.Event, error) {
 	return callV[[]store.Event](c, ctx, "Events", bead, limit)
