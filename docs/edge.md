@@ -247,7 +247,9 @@ A session's screen crosses with the approvals: `SessionScreen` is taken from
 a paired device of the operator down the link, as from the yard's own
 machine. On a plain call the edge reads the screen with the device's
 token, as it reads every plain call; over a sealed channel the screen
-crosses as ciphertext and no token crosses with it. A member's device
+crosses as ciphertext and no token crosses with it. `Line`, a depot's line,
+and `Providers` and `ProviderStatus`, the providers board and what the daemon
+last read of their limits, cross the same way. A member's device
 is answered as for a method the yard does not have.
 Teammates cross with them too: `Teammates` and `UninviteTeammate` are taken
 from a paired device of the operator down the link, as from the yard's own

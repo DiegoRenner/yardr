@@ -17,8 +17,17 @@ type AskRan struct {
 	Failed bool `json:"failed,omitempty"`
 }
 
-// Command is the command that ran, whole.
-func (r AskRan) Command() string { return runCommandLine(r.Argv) }
+// CommandOf is the command that ran, whole, as its card says it: a pack command
+// is stored as pack, said with the noun its card opens with, else as stored.
+func (r AskRan) CommandOf(run *AskRun) string {
+	argv := r.Argv
+	if run != nil && len(argv) > 1 && argv[0] == "pack" && len(run.Does) > 0 {
+		if noun, _, _ := strings.Cut(run.Does[0], " "); noun == "line" || noun == "connector" {
+			argv = append([]string{noun}, argv[1:]...)
+		}
+	}
+	return runCommandLine(argv)
+}
 
 func (r AskRan) resultLines() []string {
 	result := r.Result

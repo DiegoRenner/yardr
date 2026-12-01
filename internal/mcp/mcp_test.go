@@ -1215,6 +1215,9 @@ func TestRunApprovalAsOperator(t *testing.T) {
 		}
 	}
 	plain(t, res.Text)
+	if !strings.Contains(res.Text, "The yard ran it: yardr user add grace") {
+		t.Errorf("the approval does not say what ran:\n%s", res.Text)
+	}
 	if _, err := y.st.GetUser(y.ctx, "grace"); err != nil {
 		t.Fatalf("the approved command did not run: %v", err)
 	}

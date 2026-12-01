@@ -892,5 +892,5 @@ func (w *wtx) approveAsk(ctx context.Context, id string, seq uint64, actor strin
 	if _, err := w.addWitnessed(row, string(text), actor, r.Ask.Weight); err != nil {
 		return nil, err
 	}
-	return &AskApproved{Bead: row.ID, Ask: seq, Asker: r.Note.Author, Argv: argv, Does: was.Does, Result: result}, nil
+	return &AskApproved{Bead: row.ID, Ask: seq, Asker: r.Note.Author, Argv: argv, Does: was.Does, Result: result, Command: AskRan{Argv: argv}.CommandOf(&was)}, nil
 }

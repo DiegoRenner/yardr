@@ -592,8 +592,7 @@ func (s *Service) Answer(ctx context.Context, in AnswerInput, weighed bool) (*Re
 		if err != nil {
 			return nil, err
 		}
-		ran := store.AskRan{Argv: done.Argv}
-		text := fmt.Sprintf("Approved: question %d on %q. The yard ran it: %s", in.Question, view.Title, ran.Command())
+		text := fmt.Sprintf("Approved: question %d on %q. The yard ran it: %s", in.Question, view.Title, done.Command)
 		if done.Result != "" {
 			text += "\n" + done.Result
 		}

@@ -60,9 +60,9 @@ Claude Code's documentation of channels, which is where the flag your version
 takes is named. It does not register one that connects on MCP revision
 2026-07-28, so this speaks the handshake revisions 2025-11-25 and earlier, and
 refuses that one.`,
-		Example: `  In the client's MCP configuration (the name is what the event's source says):
-    {"mcpServers": {"yardr-channel": {"command": "yardr", "args": ["mcp-channel"]}}}
-  While channels are a research preview, Claude Code is started with the channel named:
+		Example: `  Add it to Claude Code once (the name is what the event's source says):
+    claude mcp add yardr-channel -s user -- yardr mcp-channel
+  While channels are a research preview, start Claude Code with the channel named, on every start:
     claude --dangerously-load-development-channels server:yardr-channel`,
 		Args: cobra.NoArgs,
 		RunE: func(c *cobra.Command, _ []string) error {

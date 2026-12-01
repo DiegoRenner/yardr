@@ -824,7 +824,7 @@ func (w *wtx) approveDepotPush(ctx context.Context, row *beadRow, r *ResolvedAsk
 	if _, err := w.addNoted(row, NoteAnswer, string(text), actor); err != nil {
 		return nil, err
 	}
-	return &AskApproved{Bead: row.ID, Ask: seq, Asker: r.Note.Author, Argv: argv, Does: was.Does, Result: CarryPending}, nil
+	return &AskApproved{Bead: row.ID, Ask: seq, Asker: r.Note.Author, Argv: argv, Does: was.Does, Result: CarryPending, Command: AskRan{Argv: argv}.CommandOf(nil)}, nil
 }
 
 // SetAssemblyCmd makes the cmd half of a depot-push of depot as off

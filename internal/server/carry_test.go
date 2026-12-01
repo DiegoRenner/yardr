@@ -212,7 +212,7 @@ func TestCarryPackApplyTelegram(t *testing.T) {
 		t.Fatalf("the record = %+v", rec)
 	}
 	lines := resolvedLines(t, st, bead, seq)
-	if !strings.Contains(lines, "approved, ran: yardr pack apply telegram") || !strings.Contains(lines, "declared source telegram") {
+	if !strings.Contains(lines, "approved, ran: yardr connector apply telegram") || !strings.Contains(lines, "declared source telegram") {
 		t.Fatalf("the carried-out card reads:\n%s", lines)
 	}
 	evs, err := st.EventsOfKind(ctx, "pack_applied", 10)
@@ -1007,7 +1007,7 @@ func TestCarryDepotPack(t *testing.T) {
 			t.Fatalf("the installed %s = %q, %v", name, data, err)
 		}
 	}
-	if lines := resolvedLines(t, st, bead, seq); !strings.Contains(lines, "approved, ran: yardr pack apply mini --replace roles/builder.md --replace roles/reviewer.md") {
+	if lines := resolvedLines(t, st, bead, seq); !strings.Contains(lines, "approved, ran: yardr line apply mini --replace roles/builder.md --replace roles/reviewer.md") {
 		t.Fatalf("the carried-out card reads:\n%s", lines)
 	}
 
@@ -1062,7 +1062,7 @@ func carryStrayFiles(t *testing.T) {
 	if rec := carryState(t, st, bead, seq); rec.State != store.CarryDone {
 		t.Fatalf("the carrying record = %+v", rec)
 	}
-	if lines := resolvedLines(t, st, bead, seq); !strings.Contains(lines, "approved, ran: yardr pack apply mini") || !strings.Contains(lines, "1 created") {
+	if lines := resolvedLines(t, st, bead, seq); !strings.Contains(lines, "approved, ran: yardr line apply mini") || !strings.Contains(lines, "1 created") {
 		t.Fatalf("the carried-out card reads:\n%s", lines)
 	}
 	if data, err := os.ReadFile(stage); err != nil || string(data) != "the new stage, v1\n" {

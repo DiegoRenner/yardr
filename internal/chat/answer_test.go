@@ -57,7 +57,7 @@ func (r *replies) ApproveAsk(_ context.Context, id string, ask uint64, actor str
 	if r.fail != nil {
 		return nil, r.fail
 	}
-	return &store.AskApproved{Bead: id, Ask: ask, Argv: []string{"user", "add", "grace"}, Pairing: r.pairing}, nil
+	return &store.AskApproved{Bead: id, Ask: ask, Argv: []string{"user", "add", "grace"}, Command: "yardr user add grace", Pairing: r.pairing}, nil
 }
 
 func ctrlR() tea.Msg { return tea.KeyMsg{Type: tea.KeyCtrlR} }

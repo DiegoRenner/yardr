@@ -215,7 +215,9 @@ func TestPackApplyAskStoresServerBytes(t *testing.T) {
 
 // A card says its command and the way back in the noun of what it names, a
 // connector or a line, though the ask stores its argv as pack: the store keys
-// its rows on those words, and a person types and reads the others.
+// its rows on those words, and a person types and reads the others. So does
+// its approval, to the approver, on the ask's thread and in the yardr source's
+// sentence, over an answer that keeps the argv as pack.
 func TestPackApplyCardNamesItsNoun(t *testing.T) {
 	t.Parallel()
 	plan := &AskPlan{Objects: []AskPlanObject{{Kind: "file", Name: "roles/a.md", Action: "create",
@@ -237,7 +239,8 @@ func TestPackApplyCardNamesItsNoun(t *testing.T) {
 			y.setPack(tc.pack)
 			ask := packAsk()
 			ask.Run.Argv = []string{tc.argv}
-			run := y.asked(t, y.ask(t, ask, "yardmaster")).Ask.Run
+			seq := y.ask(t, ask, "yardmaster")
+			run := y.asked(t, seq).Ask.Run
 			if got := run.Command(); got != tc.command {
 				t.Errorf("the card's command = %q, want %q", got, tc.command)
 			}
@@ -250,6 +253,22 @@ func TestPackApplyCardNamesItsNoun(t *testing.T) {
 			q, err := y.UserAsks(y.ctx, "mckean", "mckean")
 			if err != nil || len(q.Open) != 1 || q.Open[0].Run == nil || q.Open[0].Run.Command != tc.command {
 				t.Fatalf("the queue's row = %+v, %v, want the command %q", q, err, tc.command)
+			}
+			done, err := y.ApproveAsk(y.ctx, y.bead, seq, "mckean", true, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if done.Command != tc.command {
+				t.Errorf("the approval says it ran %q, want %q", done.Command, tc.command)
+			}
+			if lines := strings.Join(y.asked(t, seq).Lines(testCatalogue()), "\n"); !strings.Contains(lines, "approved, being carried out: "+tc.command+"\n") {
+				t.Errorf("the ask's thread reads:\n%s\nwant it to say %q", lines, tc.command)
+			}
+			if told, _ := lastAnswer(t, y).Data["answer"].(string); !strings.HasSuffix(told, ", and the yard ran: "+tc.command) {
+				t.Errorf("the yardr source's sentence is %q, want it to end with %q", told, tc.command)
+			}
+			if ran := y.asked(t, seq).Current.Answer.Ran; ran == nil || !slices.Equal(ran.Argv[:2], []string{"pack", "apply"}) {
+				t.Errorf("the stored answer = %+v, want its argv kept as pack", ran)
 			}
 		})
 	}

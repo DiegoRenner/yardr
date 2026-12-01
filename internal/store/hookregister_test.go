@@ -183,6 +183,11 @@ func TestHookRegisterMakesSecretAndCalls(t *testing.T) {
 	if !strings.Contains(done.Result, "hook bot saved: POST /hooks/bot (bot); registered with POST /setWebhook") {
 		t.Errorf("approval = %q", done.Result)
 	}
+	// The last write of a phased approval says what ran as an approval made in
+	// one write does.
+	if done.Command != "yardr hook add bot --source bot" {
+		t.Errorf("the approval says it ran %q", done.Command)
+	}
 	notes, err := y.Notes(y.ctx, y.bead)
 	if err != nil {
 		t.Fatal(err)

@@ -14,17 +14,7 @@ import (
 func (r AskRun) TakenBack() string { return or(r.BackBy, "anyone") + " can take it back: " + r.Back }
 
 // Command is the command whole, as typed in a terminal; no view shortens it.
-// A pack command is stored as pack and said with the noun its card opens with;
-// a card that opens with none (a general card's) says it as stored.
-func (r AskRun) Command() string {
-	argv := r.Argv
-	if len(argv) > 1 && argv[0] == "pack" && len(r.Does) > 0 {
-		if noun, _, _ := strings.Cut(r.Does[0], " "); noun == "line" || noun == "connector" {
-			argv = append([]string{noun}, argv[1:]...)
-		}
-	}
-	return runCommandLine(argv)
-}
+func (r AskRun) Command() string { return AskRan{Argv: r.Argv}.CommandOf(&r) }
 
 // packKindNoun is what a card calls a pack of the kind: a connector for kind
 // source, else a line, as a frame alone is (package pack tells it, not the store).
@@ -116,6 +106,7 @@ type AskApproved struct {
 	// the approver alone and stored nowhere (AskPairing); absent on
 	// every other approval.
 	Pairing *AskPairing `json:"pairing,omitempty"`
+	Command string      `json:"command,omitempty"` // Command is what ran in the card's words; it is returned but not stored.
 }
 
 // approvedOn is the ask a change was approved on, as the change's own event

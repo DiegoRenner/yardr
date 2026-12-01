@@ -413,8 +413,37 @@ nothing is told of no work. There is no second kind of subscription for the
 channel, and what happened before it started is not told: that is what
 `read_my_mail` and `what_waits_for_me` read. A question that asks for a secret
 is told as waiting, with its number and where it is given, and never with its
-words. `yardr
-mcp-channel --help` says how a client is set up to take it.
+words.
+
+To set it up, add the channel to Claude Code once:
+
+```
+claude mcp add yardr-channel -s user -- yardr mcp-channel
+```
+
+and start Claude Code with the channel named:
+
+```
+claude --dangerously-load-development-channels server:yardr-channel
+```
+
+The second line is needed on every start while channels are a research
+preview: without it Claude Code connects the server and drops its events
+silently. This was tried with Claude Code 2.1.319, and the flag's name is
+Claude Code's to change, so its documentation of channels names the one your
+version takes. `yardr mcp-channel --help` shows the same two lines.
+
+The channel acts as one person, resolved as every yardr command resolves who
+is acting: `--actor` (given after `mcp-channel` in the first line), else
+`$YARDR_ACTOR`, else the login name, looked up as a person of the yard. Added
+at user scope, the server also loads in sessions that are no person of the
+yard, such as a crew member's own Claude Code session, where `YARDR_ACTOR`
+names the crew member. There it says in its introduction that nothing will
+arrive, and tells nothing. That is as built and harmless, not a fault.
+
+To see it work, leave the session idle and have someone else send you a mail
+(`yardr mail <you> -`, the words on stdin; a mail from yourself is no news to
+you): it appears in the session by itself.
 
 **The upgrade's failures.** `install_failed` and `rolled_back` are about no
 bead, and match a yardr subscription on kind alone ([below](#the-class-attention)).

@@ -345,7 +345,7 @@ func (m *Model) approveWith(r store.ResolvedAsk) tea.Cmd {
 		}
 		text := fmt.Sprintf("%s approved ask %d", me, r.Note.Seq)
 		if done != nil {
-			text += ", and the yard ran it: " + store.AskRan{Argv: done.Argv}.Command()
+			text += ", and the yard ran it: " + done.Command
 		}
 		if done != nil && done.Pairing != nil {
 			// The pairing's code, answered once in this sitting and kept

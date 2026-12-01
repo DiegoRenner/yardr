@@ -78,7 +78,7 @@ func TestCarryPackApplyTelegram(t *testing.T) {
 	deadline = time.Now().Add(testload.Scale(60 * time.Second))
 	for {
 		got, err := runIn(d, "env", "YARDR_ACTOR=mckean", "yardr", "prime", "--bead", bead)
-		if err == nil && strings.Contains(got, "approved, ran: yardr pack apply telegram") {
+		if err == nil && strings.Contains(got, "approved, ran: yardr connector apply telegram") {
 			break
 		}
 		if time.Now().After(deadline) {

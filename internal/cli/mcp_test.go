@@ -74,7 +74,7 @@ func TestMCPChannelHelpSaysWhatItTellsAndHowToSetItUp(t *testing.T) {
 		"always told", "whether or not you have", "subscribed to them.",
 		"yardr subscribe", "--done", "never with its words", "never through MCP",
 		"--actor", "$YARDR_ACTOR", "2025-11-25", "2026-07-28",
-		`"mcpServers"`, `"yardr-channel"`, `"args": ["mcp-channel"]`, "--dangerously-load-development-channels server:yardr-channel",
+		"claude mcp add yardr-channel -s user -- yardr mcp-channel", "--dangerously-load-development-channels server:yardr-channel",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("yardr mcp-channel --help lacks %q:\n%s", want, out)

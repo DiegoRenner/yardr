@@ -54,7 +54,7 @@ func (w *wtx) finishPhasedRun(ctx context.Context, id string, seq uint64, actor,
 	if _, err := w.addWitnessed(row, string(text), actor, ask.Ask.Weight); err != nil {
 		return nil, err
 	}
-	return &AskApproved{Bead: row.ID, Ask: seq, Asker: asker, Argv: argv, Does: does, Result: result}, nil
+	return &AskApproved{Bead: row.ID, Ask: seq, Asker: asker, Argv: argv, Does: does, Result: result, Command: AskRan{Argv: argv}.CommandOf(ask.Ask.Run)}, nil
 }
 
 func sameMap(a, b map[string]string) bool {

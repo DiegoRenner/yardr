@@ -258,8 +258,7 @@ options go as mail to the asker instead (yardr mail <asker>@<peer>).`,
 					return err
 				}
 				return a.out(c.OutOrStdout(), done, func(w io.Writer) {
-					ran := store.AskRan{Argv: done.Argv}
-					fmt.Fprintf(w, "ask %d, asked by %s: %s\n", done.Ask, done.Asker, ran.Command())
+					fmt.Fprintf(w, "ask %d, asked by %s: %s\n", done.Ask, done.Asker, done.Command)
 					for _, does := range done.Does {
 						fmt.Fprintln(w, does)
 					}

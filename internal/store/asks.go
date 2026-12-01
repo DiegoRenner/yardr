@@ -1478,11 +1478,11 @@ func (r ResolvedAsk) lines(cat Catalogue, mark func(string) string) []string {
 			// failed: the three readings of a run ask (yardr-bht9 3.5).
 			switch {
 			case c.Answer.Ran.Failed:
-				out = append(out, fmt.Sprintf("  %s approved, failed: %s", by, strings.ReplaceAll(NoteLetters(c.Answer.Ran.Command()), "\n", "\n  ")))
+				out = append(out, fmt.Sprintf("  %s approved, failed: %s", by, strings.ReplaceAll(NoteLetters(c.Answer.Ran.CommandOf(r.Ask.Run)), "\n", "\n  ")))
 			case c.Answer.Ran.Result == CarryPending:
-				out = append(out, fmt.Sprintf("  %s approved, being carried out: %s", by, strings.ReplaceAll(NoteLetters(c.Answer.Ran.Command()), "\n", "\n  ")))
+				out = append(out, fmt.Sprintf("  %s approved, being carried out: %s", by, strings.ReplaceAll(NoteLetters(c.Answer.Ran.CommandOf(r.Ask.Run)), "\n", "\n  ")))
 			default:
-				out = append(out, fmt.Sprintf("  %s approved, ran: %s", by, strings.ReplaceAll(NoteLetters(c.Answer.Ran.Command()), "\n", "\n  ")))
+				out = append(out, fmt.Sprintf("  %s approved, ran: %s", by, strings.ReplaceAll(NoteLetters(c.Answer.Ran.CommandOf(r.Ask.Run)), "\n", "\n  ")))
 			}
 			out = append(out, c.Answer.Ran.resultLines()...)
 			out = append(out, "  "+strings.ReplaceAll(NoteLetters(r.Ask.Run.TakenBack()), "\n", "\n  "))

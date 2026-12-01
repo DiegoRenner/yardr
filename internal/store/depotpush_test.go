@@ -168,8 +168,8 @@ func TestDepotPushCardAndApprovalDefersToCarrier(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if done.Result != CarryPending {
-		t.Fatalf("the approval records %q, want CarryPending", done.Result)
+	if done.Result != CarryPending || done.Command != "yardr depot-push web" {
+		t.Fatalf("the approval records %q and says it ran %q, want CarryPending and the stored words", done.Result, done.Command)
 	}
 	ev := lastAnswer(t, y)
 	if held, _ := ev.Data["answer_held"].(bool); !held {

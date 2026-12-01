@@ -1139,6 +1139,7 @@ var apiOperatorCalls = []apiCall{
 			{"argv", "array of string", "the command as it ran, in words, without the leading `yardr`: the one the ask proposed"},
 			{"does", "array of string", "what the command changed, in the yard's words, as the card had them"},
 			{"result", "string", "what the command printed, made by the yard: a line for each thing it changed, with a line break between them"},
+			{"command", "string", "the command as it ran, whole, in the words its card says it: `yardr` and `argv`, with `connector` or `line` in place of a leading `pack` where the card names which it is. It is what `yardr bead answer --approve` prints, and a return value of this call alone: the stored answer keeps `argv` as it ran, and the ask's thread and the yard's inbox line say these words from the card"},
 			{"pairing", "object?", "a pairing just opened, on the approval of a `user device pair` ask alone: beside the fields below it carries `yard`, this yard's name at the edge where the address is the edge's, and `channel_key`, the yard's channel public key where it has one, each absent where there is none. It is the direct return of this call alone: it stands in no note, answer, event or later read, the recorded `result` keeps only that a pairing was opened and that the code was shown to the approver alone, and a client that logs its calls drops this field as it drops a secret's values"},
 			{"pairing.user", "string", "the user the pairing is for"},
 			{"pairing.device", "string", "the device's name"},
@@ -3518,8 +3519,8 @@ func TestCallsAreTheDocs(t *testing.T) {
 	t.Run("Calls", func(t *testing.T) { callsAreTheDocs(t, "Calls", Calls, apiCalls) })
 	t.Run("OperatorCalls", func(t *testing.T) { callsAreTheDocs(t, "OperatorCalls", OperatorCalls, apiOperatorCalls) })
 	// What the listener serves every device is Calls, as it was before
-	// there was a second list, and a device of the operator fourteen of the
-	// eighteen calls of OperatorCalls besides; the socket's own four it
+	// there was a second list, and a device of the operator sixteen of the
+	// twenty calls of OperatorCalls besides; the socket's own four it
 	// answers as no method at all, and the socket answers so the one call
 	// of Calls a device's token alone makes (listenerOnly): a call is
 	// added to either on purpose, here too.

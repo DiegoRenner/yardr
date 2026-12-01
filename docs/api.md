@@ -7987,7 +7987,7 @@ operator's alone to make. An operator is a user whose role is `operator`
 there may be several, and each of them makes these calls. The `operator`
 setting names one of them, the one an ask with no `--to` goes to; any
 operator approves or answers it. In yardr's code the list is `OperatorCalls`, and
-it has eighteen calls: `GiveSecret`, which gives the credential a secret ask
+it has twenty calls: `GiveSecret`, which gives the credential a secret ask
 asks for, `ApproveAsk`, which approves a run ask so that the yard runs
 the command it holds, carrying the approval's values to a hook's register
 call where the card asks for any, `ApproveSetup`, which approves a setup ask with
@@ -7995,8 +7995,11 @@ the preset pick and the account together: typed, taken from a candidate, or
 kept as it stands, `SourceGrants`, which reads every grant of the
 yard's sources, the whole of who may call what, `SessionScreen`,
 which reads what a running session's pane shows, its visible screen with
-the ANSI styling, `Line`, which reads one depot's line, `Prime`, which
-reads what a crew member's session is given at prime from files and
+the ANSI styling, `Line`, which reads one depot's line, `Providers`, which
+lists the yard's harness kinds with where each is used and the installed
+agents' models, `ProviderStatus`, which reads what the store holds of the
+providers' usage windows, sources, paused groups and lost sign-ins, `Prime`,
+which reads what a crew member's session is given at prime from files and
 settings, `Teammates`, which reads the yard's teammates, one row
 per mapped address with its user and devices, and `UninviteTeammate`,
 which files a teammate's removal as a run ask on a new bead; `TelemetryShow`,
@@ -8384,7 +8387,8 @@ POST /call/ApproveAsk
     "asker": "yardmaster",
     "argv": ["peer", "allow", "north", "--mail-limit", "300"],
     "does": ["the link with north (key 6lHks9_z…) takes 300 mails and asks an hour from it. It takes 100 now."],
-    "result": "peer north: takes 300 mails and asks an hour, and 19200 files"
+    "result": "peer north: takes 300 mails and asks an hour, and 19200 files",
+    "command": "yardr peer allow north --mail-limit 300"
   }
 }
 ```
@@ -8408,7 +8412,8 @@ POST /call/ApproveAsk
       "address": "https://mac.example.net",
       "expires": "2026-10-08T09:30:00Z",
       "qr": "https://mac.example.net#K7QM-2XPD"
-    }
+    },
+    "command": "yardr user device pair jo watch --url https://mac.example.net"
   }
 }
 ```
@@ -8421,6 +8426,7 @@ POST /call/ApproveAsk
 | `argv` | array of string | the command as it ran, in words, without the leading `yardr`: the one the ask proposed |
 | `does` | array of string | what the command changed, in the yard's words, as the card had them |
 | `result` | string | what the command printed, made by the yard: a line for each thing it changed, with a line break between them |
+| `command` | string | the command as it ran, whole, in the words its card says it: `yardr` and `argv`, with `connector` or `line` in place of a leading `pack` where the card names which it is. It is what `yardr bead answer --approve` prints, and a return value of this call alone: the stored answer keeps `argv` as it ran, and the ask's thread and the yard's inbox line say these words from the card |
 | `pairing` | object, may be absent | a pairing just opened, on the approval of a `user device pair` ask alone: beside the fields below it carries `yard`, this yard's name at the edge where the address is the edge's, and `channel_key`, the yard's channel public key where it has one, each absent where there is none. It is the direct return of this call alone: it stands in no note, answer, event or later read, the recorded `result` keeps only that a pairing was opened and that the code was shown to the approver alone, and a client that logs its calls drops this field as it drops a secret's values |
 | `pairing.user` | string | the user the pairing is for |
 | `pairing.device` | string | the device's name |

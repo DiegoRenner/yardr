@@ -402,7 +402,7 @@ func answerSentence(cat Catalogue, actor, bead, asker string, askSeq uint64, ask
 		return oneLine(fmt.Sprintf("%s approved ask %d on %s: setup of connector %s, preset %s to %s; gave %s", actor, askSeq, bead,
 			ask.Setup.Pack, label(ans.Option), ask.Setup.Grantees(), strings.Join(ans.Given, " and ")))
 	case ans.Ran != nil:
-		return oneLine(fmt.Sprintf("%s approved ask %d on %s, and the yard ran: %s", actor, askSeq, bead, ans.Ran.Command()))
+		return oneLine(fmt.Sprintf("%s approved ask %d on %s, and the yard ran: %s", actor, askSeq, bead, ans.Ran.CommandOf(ask.Run)))
 	case len(ans.Given) > 0 && ask.Secret != nil && ask.Secret.User != "":
 		return oneLine(fmt.Sprintf("%s gave %s, %s's own address in the source %s (ask %d on %s)", actor, strings.Join(ans.Given, " and "), ask.Secret.User, ask.Secret.Source, askSeq, bead))
 	case len(ans.Given) > 0 && ask.Secret != nil && ask.Secret.Harness != "":

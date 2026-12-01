@@ -84,7 +84,7 @@ func (f *fakeYard) ApproveAsk(_ context.Context, _ string, _ uint64, _ string, w
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.approved = append(f.approved, weighed)
-	return &store.AskApproved{Argv: []string{"user", "add", "grace"}, Result: "user grace added"}, nil
+	return &store.AskApproved{Argv: []string{"user", "add", "grace"}, Command: "yardr user add grace", Result: "user grace added"}, nil
 }
 func (f *fakeYard) Mail(context.Context, string, string, string, ...store.BlobFile) error {
 	return nil

@@ -26,7 +26,7 @@ func TestCarryRecordClaimAndComplete(t *testing.T) {
 	if err != nil || rec == nil || rec.State != CarryApproved || rec.Actor != "mckean" {
 		t.Fatalf("the approved ask's record = %+v, %v", rec, err)
 	}
-	if !strings.Contains(strings.Join(y.asked(t, seq).Lines(testCatalogue()), "\n"), "approved, being carried out: yardr pack apply wired") {
+	if !strings.Contains(strings.Join(y.asked(t, seq).Lines(testCatalogue()), "\n"), "approved, being carried out: yardr connector apply wired") {
 		t.Fatalf("the card does not read as being carried out:\n%s", strings.Join(y.asked(t, seq).Lines(testCatalogue()), "\n"))
 	}
 	claimed, err := y.ClaimCarry(y.ctx, "boot-one", y.now)
@@ -48,7 +48,7 @@ func TestCarryRecordClaimAndComplete(t *testing.T) {
 		t.Fatalf("the completed record = %+v, %v", rec, err)
 	}
 	lines := strings.Join(y.asked(t, seq).Lines(testCatalogue()), "\n")
-	if !strings.Contains(lines, "approved, ran: yardr pack apply wired") || !strings.Contains(lines, "applied pack wired to the yard: 1 created") {
+	if !strings.Contains(lines, "approved, ran: yardr connector apply wired") || !strings.Contains(lines, "applied pack wired to the yard: 1 created") {
 		t.Fatalf("the completed card reads:\n%s", lines)
 	}
 	if q, err := y.UserAsks(y.ctx, "mckean", "mckean"); err != nil || len(q.Decided) != 1 || q.Decided[0].Ran == nil ||
@@ -85,7 +85,7 @@ func TestCarryResumeAndFail(t *testing.T) {
 		t.Fatal(err)
 	}
 	lines := strings.Join(y.asked(t, seq).Lines(testCatalogue()), "\n")
-	if !strings.Contains(lines, "approved, failed: yardr pack apply wired") || !strings.Contains(lines, "boom: nothing further was applied") {
+	if !strings.Contains(lines, "approved, failed: yardr connector apply wired") || !strings.Contains(lines, "boom: nothing further was applied") {
 		t.Fatalf("the failed card reads:\n%s", lines)
 	}
 	if n, err := y.ResumeCarry(y.ctx, "boot-three"); err != nil || n != 0 {
