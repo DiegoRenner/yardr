@@ -640,9 +640,6 @@ func TestRunAskStrongSetRefusals(t *testing.T) {
 		{"group set builders model=opus", `unknown config key "model": nothing reads it. A group of the exec runner takes:`},
 		{"group set builders preset=bypass", "args"},
 		{"group set reviewers prompt=/etc/hosts", "the ask carries no prompt text"},
-		{"crew set clerk preset=bypass kind=claude", "kind is on this card for the yardmaster's own entry alone, which the delegated leg never carries: " + strongApart},
-		{"crew set clerk model=opus", "model is on this card for the yardmaster's own entry alone"},
-		{"crew set clerk dir=/yard", "dir is on this card for the yardmaster's own entry alone"},
 		{"crew set yardmaster preset=bypass peers=airy", "--run takes " + crewSetUse + ": peers is no part of this card, which carries prompt, preset, kind, model, dir and nothing else"},
 		{"crew set yardmaster kind=nosuch", `kind "nosuch" is no harness kind the yard knows`},
 		{"crew set yardmaster kind=pi preset=auto", `pi has no permission preset "auto" (it has: none)`},
@@ -673,9 +670,9 @@ func TestRunAskStrongSetRefusals(t *testing.T) {
 }
 
 // A crew set of a member's prompt and a preset that never asks is a weighty
-// code card, and the yardmaster's own entry is proposable on it: the leg of
-// delegation never carries that entry, so this card is the only way it is
-// proposed. Approving sets exactly what the card showed, as a terminal's
+// code card, for the yardmaster's own entry and every other member: the leg
+// of delegation never carries the yardmaster's own entry, while cards carry
+// kind, model and directory for every member. Approving sets exactly what the card showed, as a terminal's
 // crew set would, and the prompt it sets is a file the yard writes from that
 // text: a write to the file the ask named reaches no session, and a prompt
 // file rewritten in place is not one to propose again.
@@ -787,10 +784,10 @@ func TestRunAskCrewSetCardsTheYardmastersOwnEntry(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "is one the yard wrote when it approved a prompt") {
 		t.Errorf("a proposal naming the rewritten prompt file = %v, want it refused", err)
 	}
-	// The rest of the own entry rides the same row, which the leg never
-	// carries for it: its kind, its model, its directory and a preset that
-	// asks as it did, which another member's card refuses. The preset is one
-	// of the kind the agents will be, not of the one they are.
+	// The card carries kind, model and directory for every member. The
+	// yardmaster's own entry may also use a preset that asks, while another
+	// member's card accepts only strong presets. A preset is of the kind the
+	// agents will be, not the one they are.
 	elsewhere := filepath.Join(y.Store.home, "elsewhere")
 	if err := os.MkdirAll(elsewhere, 0o700); err != nil {
 		t.Fatal(err)
@@ -824,13 +821,10 @@ func TestRunAskCrewSetCardsTheYardmastersOwnEntry(t *testing.T) {
 	if !RunArgvHeld(r.Ask.Run.Argv) || !RunArgvHeld([]string{"crew", "set", "yardmaster", "dir=/yard/x"}) || RunArgvHeld([]string{"crew", "set", "yardmaster", "kind=codex", "model=opus"}) {
 		t.Error("RunArgvHeld holds the wrong crew set: a directory is a path of the yard's machine, a kind and a model are not")
 	}
-	// The member as it stands is not asked about again: the kind lines say
-	// the flags stay where the card sets no preset.
-	if kindOnly := y.ask(t, listAsk("mckean", "crew", "set", "yardmaster", "kind=pi"), "yardmaster"); kindOnly == seq {
-		t.Fatal("two asks share a seq")
-	} else {
-		strongHas(t, y.asked(t, kindOnly).Ask.Run.Does, "It will start pi (pi) agents.",
-			`It starts them with "--dangerously-skip-permissions", and this card does not change those flags.`)
+	// A kind swap with stored args is refused without a preset, even on
+	// the yardmaster's own entry.
+	if _, err := y.AddAsk(y.ctx, y.bead, listAsk("mckean", "crew", "set", "yardmaster", "kind=pi"), "yardmaster"); err == nil || !strings.Contains(err.Error(), "preset=<label-of-the-new-kind>") {
+		t.Errorf("a kind swap without a preset = %v, want the kind-swap guard", err)
 	}
 	done, err = y.ApproveAsk(y.ctx, y.bead, seq, "mckean", true, nil)
 	if err != nil {
@@ -851,9 +845,55 @@ func TestRunAskCrewSetCardsTheYardmastersOwnEntry(t *testing.T) {
 	if _, err := y.AddAsk(y.ctx, y.bead, listAsk("mckean", "crew", "set", "yardmaster", "model=sonnet"), "yardmaster"); err == nil || !strings.Contains(err.Error(), "needs no approval: run it yourself") {
 		t.Errorf("a model on its own = %v, want it to need no approval", err)
 	}
-	// Another member's are the leg's or the operator's, on this card too.
-	if _, err := y.AddAsk(y.ctx, y.bead, listAsk("mckean", "crew", "set", "typed", "kind=codex", "preset=bypass"), "yardmaster"); err == nil || !strings.Contains(err.Error(), "kind is on this card for the yardmaster's own entry alone") {
-		t.Errorf("another member's kind = %v, want it refused", err)
+	// Every member takes kind, model and dir cards. A kind swap with
+	// stored args refuses without a preset, while a preset beside it
+	// resolves against the kind it swaps to.
+	if _, err := y.AddAsk(y.ctx, y.bead, listAsk("mckean", "crew", "set", "typed", "kind=codex"), "yardmaster"); err == nil || !strings.Contains(err.Error(), "preset=<label-of-the-new-kind>") {
+		t.Errorf("another member's kind without a preset = %v, want the kind-swap guard", err)
+	}
+	kindSeq := y.ask(t, listAsk("mckean", "crew", "set", "typed", "kind=kimi", "preset=auto", "model=kimi-code/k3", "dir="+elsewhere), "yardmaster")
+	kindPlan := y.asked(t, kindSeq).Ask.Run.Plan
+	wantKindChanges := []PlanChange{
+		{Field: "args", Before: `["--dangerously-skip-permissions"]`, After: `["--auto"]`},
+		{Field: "kind", Before: "claude", After: "kimi"},
+		{Field: "model", After: "kimi-code/k3"},
+		{Field: "--dir", Before: "/yard", After: resolved},
+	}
+	if kindPlan == nil || !reflect.DeepEqual(kindPlan.Changes, wantKindChanges) {
+		t.Errorf("another member's kind card plan = %+v, want %+v", kindPlan, wantKindChanges)
+	}
+	kindAsk := y.asked(t, kindSeq).Ask.Run
+	strongHas(t, kindAsk.Does,
+		"changes the crew member typed",
+		"It starts claude (Claude Code) agents now.", "It will start kimi (Kimi) agents.",
+		"It starts them with the agent's own default model now.", "It will start them with the model kimi-code/k3.",
+		"It works in /yard now.", "It will work in "+resolved,
+		`It starts claude (Claude Code) agents with "--dangerously-skip-permissions" (the bypass preset) now.`,
+		`It will start kimi (Kimi) agents with "--auto": the auto preset`)
+	dirSeq := y.ask(t, listAsk("mckean", "crew", "set", "typed", "dir="+elsewhere), "yardmaster")
+	if plan := y.asked(t, dirSeq).Ask.Run.Plan; plan == nil || plan.Of != "crew member typed" {
+		t.Errorf("another member's dir card = %+v", plan)
+	}
+	if _, err := y.AddAsk(y.ctx, y.bead, listAsk("mckean", "crew", "set", "typed", "model=sonnet"), "yardmaster"); err == nil || !strings.Contains(err.Error(), "needs no approval: run it yourself") {
+		t.Errorf("another member's model on its own = %v, want no-approval refusal", err)
+	}
+	if _, err := y.PutCrew(y.ctx, CrewMember{Name: "clear", Runner: "herdr", Dir: "/yard", Config: map[string]any{"kind": "claude"}}, "mckean"); err != nil {
+		t.Fatal(err)
+	}
+	clearSeq := y.ask(t, listAsk("mckean", "crew", "set", "clear", "kind=codex"), "yardmaster")
+	if plan := y.asked(t, clearSeq).Ask.Run.Plan; plan == nil ||
+		!reflect.DeepEqual(plan.Changes, []PlanChange{{Field: "kind", Before: "claude", After: "codex"}}) {
+		t.Errorf("a kind swap with no stored args = %+v, want only the kind changed", plan)
+	}
+	done, err = y.ApproveAsk(y.ctx, y.bead, kindSeq, "mckean", true, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	strongHas(t, strings.Split(done.Result, "\n"), "crew member typed saved", "  --dir: /yard -> "+resolved,
+		`  args: ["--dangerously-skip-permissions"] -> ["--auto"]`, "  kind: claude -> kimi", "  model: (not set) -> kimi-code/k3")
+	if typed, err := y.GetCrew(y.ctx, "typed"); err != nil || typed.Dir != resolved || typed.Config["kind"] != "kimi" ||
+		typed.Config["model"] != "kimi-code/k3" || fmt.Sprint(typed.Config["args"]) != "[--auto]" {
+		t.Errorf("approved other-member card = %+v, %v", typed, err)
 	}
 }
 

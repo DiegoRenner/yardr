@@ -471,11 +471,15 @@ func TestCrewSetDryRunPrintsTheCardsPlan(t *testing.T) {
 	if out := mustAs(t, st, "jo", "crew", "set", "clerk", "preset=bypass", "--dry-run", "--json"); !strings.Contains(out, `"of": "crew member clerk"`) || !strings.Contains(out, `"field": "args"`) {
 		t.Fatalf("dry run as JSON = %s", out)
 	}
+	out = mustAs(t, st, "jo", "crew", "set", "clerk", "kind=codex", "preset=bypass", "--dry-run")
+	if !strings.Contains(out, "kind: claude -> codex") || !strings.Contains(out, "bypass") {
+		t.Fatalf("kind and preset dry run = %q", out)
+	}
 	for want, args := range map[string][]string{
-		"kind is on this card for the yardmaster's own entry alone": {"clerk", "kind=codex"},
-		"--max-age is none of it":                                   {"clerk", "preset=bypass", "--max-age", "2h"},
-		"has no plan":                                               {"clerk", "set_state=acme"},
-		"crew member nobody: not found":                             {"nobody", "preset=bypass"},
+		"preset=<label-of-the-new-kind>": {"clerk", "kind=codex"},
+		"--max-age is none of it":        {"clerk", "preset=bypass", "--max-age", "2h"},
+		"has no plan":                    {"clerk", "set_state=acme"},
+		"crew member nobody: not found":  {"nobody", "preset=bypass"},
 	} {
 		refusedAs(t, st, "jo", want, append(append([]string{"crew", "set"}, args...), "--dry-run")...)
 	}

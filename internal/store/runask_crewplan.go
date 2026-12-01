@@ -8,16 +8,13 @@
 //
 // It is the second row to begin with crew set: the first is a member's
 // grants (runask_crewgrant.go), which answers errNotRow for words that name
-// a prompt, a preset or one of crewOwnKeys, and this row for words that name
-// none of them. The yardmaster's own entry is proposable here, and nowhere
-// else: its prompt is the instructions it obeys and its preset what it may
-// do without asking, which no telling after the run can police, since the
-// teller is the changed party (3.3). The delegated leg never carries that
-// entry; a card shown to the operator is the door, and so it is the door to
-// the rest of that entry too, which the leg carries for every other member:
-// its kind, model and directory, and any preset of its kind (the strong ones
-// are the card's for every member). Words that name those for another member
-// are refused where the yard's records are read.
+// a prompt, a preset or kind, model or dir, and this row for words that name
+// none of them. A crew set card carries the member's kind, model and
+// directory for every member, including the yardmaster's own entry. The
+// delegated leg carries kind, model and directory for every member except
+// the yardmaster's own entry; the card is the operator-approved door to all
+// of them. Every card carrying kind, model or dir is weighty, and the store
+// gate decides who may file and approve it.
 //
 // A prompt rides as a crew add's does, beside argv (AskRun.Role), but as a
 // group set's names it: a file under the yard's home, held to the text at
@@ -39,11 +36,6 @@ const crewSetUse = "yardr crew set <name> prompt=<file> | preset=<preset> | kind
 // crewSetKeys are the settings the row carries, in the order its stored form
 // writes them.
 var crewSetKeys = []string{"prompt", "preset", "kind", "model", "dir"}
-
-// crewOwnKeys are the settings of the row that only the yardmaster's own
-// entry carries: the delegated leg carries them for any other member
-// (crewDelegates) and never for that entry (3.3).
-var crewOwnKeys = []string{"kind", "model", "dir"}
 
 func init() {
 	runList = append(runList, setRow[crewSetSpec]{
@@ -122,10 +114,9 @@ type crewSetSpec struct {
 // is there, a prompt is a file under the yard's home that holds the text the
 // ask carries, a kind is one the yard has a harness for, a model is no flag,
 // a directory is under a place the yard knows, a preset is one of the kind
-// the agents will start as (that of any other member's that never asks, any
+// the agents will start as (a strong preset for another member, any preset
 // of the yardmaster's own entry), and the config that results is one the
-// store would save (configProblems, as putCrew holds it). Kind, model and
-// directory are the yardmaster's own entry's alone.
+// store would save (configProblems, as putCrew holds it).
 //
 // The plan changes the prompt, the args a preset names, the kind, the model
 // and the directory, each where it stands otherwise now, and holds what the
@@ -146,11 +137,6 @@ func (w *wtx) crewSetPlan(run AskRun) (RunPlan, crewSetSpec, error) {
 	if err != nil {
 		return RunPlan{}, spec, err
 	}
-	for _, key := range crewOwnKeys {
-		if _, ok := sets[key]; ok && !own {
-			return RunPlan{}, spec, fmt.Errorf("%s: %s is on this card for the yardmaster's own entry alone, which the delegated leg never carries: %s", subject, key, strongApart)
-		}
-	}
 	spec.want = spec.have
 	if path, ok := sets["prompt"]; ok {
 		saved, err := w.heldPrompt(name, subject, path, run.Role, promptWords{
@@ -170,6 +156,13 @@ func (w *wtx) crewSetPlan(run AskRun) (RunPlan, crewSetSpec, error) {
 	if k, ok := sets["kind"]; ok {
 		if err := checkHarnessKind(w.catalogue(), subject, k); err != nil {
 			return RunPlan{}, spec, err
+		}
+		if k != was {
+			if _, preset := sets["preset"]; !preset {
+				if words := argWords(spec.have.Config["args"]); len(words) > 0 {
+					return RunPlan{}, spec, fmt.Errorf("%s: kind=%s changes the harness while stored args stand; name preset=<label-of-the-new-kind> on the same card", subject, k)
+				}
+			}
 		}
 		spec.set["kind"], kind = k, k
 	}

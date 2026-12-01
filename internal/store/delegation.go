@@ -251,9 +251,9 @@ func (w *wtx) crewDelegate(name, key string) bool {
 }
 
 // ownEntry says whether name is the yardmaster's own crew entry, the one the
-// delegated leg never carries (crewDelegate). The card of crew set is the only
-// door to its kind, model and directory, and asks the same question of the
-// same setting, so that the two cannot name different entries.
+// delegated leg never carries (crewDelegate). Both the delegated leg and the
+// crew set card carry kind, model and directory through their existing
+// member-specific rules, without making the card conditional on delegation.
 func (w *wtx) ownEntry(name string) (bool, error) {
 	ym, err := yardmasterIn(w.Tx)
 	return err == nil && name == ym, err
