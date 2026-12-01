@@ -211,6 +211,96 @@ stage, so it moves nothing in turn.
 `YARDR_LINEAR_API` and `YARDR_GITHUB_API` in the daemon's environment send
 these calls elsewhere, as they do for `yardr thread state`.
 
+## A question the bead asks is commented on its issue
+
+A person who asks for work often lives in the issue and not in the yard. So
+when a bead that tracks an issue asks its person a question, the question is
+put on the issue as a comment as well, and the person who reads the issue sees
+what the yard is waiting for. It uses the hook of the issue's source that acts
+as a crew member (`hook add --as`), with or without a map:
+
+```sh
+# Once, by the operator: the crew member the hook acts as may comment in the
+# source, as an agent that comments through `yardr call` does.
+yardr source grant linear comment --crew yardmaster
+
+yardr bead note webapp-k3f9 - <<'NOTE'
+Suggest backlog: the issue names no team.
+Which team should own this?
+NOTE
+yardr bead done webapp-k3f9 --outcome question   # YRD-12 gets the comment
+yardr hook show linear                           # a comment still to post is "to say"
+yardr events --bead webapp-k3f9                  # thread_comment, thread_comment_skipped
+```
+
+**When.** The bead comes to a stage by the outcome `question`, and a person
+has the stage's card there (the operator, where the stage has no person to
+ask). The bead must have a `tracks` link to an issue of a source with a hook
+that acts as a crew member, and the source must declare a `comment` call.
+Where the stage's group asks a crew member first (`ask_crew_first`,
+[groups.md](groups.md#a-crew-member-asked-first)), the card is the crew
+member's and nothing is commented until the ask falls through to the group's
+people, by the crew member's pass-up or its silence. Nothing is commented for a
+bead sent to the stage by another outcome, such as `failed`, whose notes are
+the yard's own, or moved by hand; for a bead with no `tracks` link; or for a
+`relates` link. The card a bead gets on coming to review is not commented
+either: the issue's own move answers it.
+
+**What it says.** The card's question, with the bead's id and title; the lines
+under it, which are the builder's own first lines of its question and the
+stage's; each option with what picking it does; and where to answer: the
+yard's card, with `yardr review` at the yard or in footplate. A reply on the
+issue does not answer the question, and the comment says so. It is written as
+the card is put and says what the card does however long it waits to be
+posted.
+
+**As the crew member.** The comment is posted with the credential in the
+`--as` crew member's `env_file`, as a move is, and only when that crew member
+holds the grant of the source's `comment` call (`yardr source grant <source>
+comment --crew <crew member>`), which only the operator gives. Without it
+nothing is sent, and the `thread_comment_skipped` event names the command that
+gives it.
+
+**How it is posted.** A source whose pack says how the yard replies in its
+threads (`thread.reply`, `thread.posted` and `thread.read`,
+[integrations.md](integrations.md#reply-open-a-thread-set-a-threads-status)) is
+commented in the way `yardr reply` does it. Any other source with a `comment`
+call is commented in by that call, the way an agent that is granted it makes
+it: the call takes the three things the yard posts with, `issue` (what the
+source's `link.thread` makes of the issue's URL), `body` and `key`, and the
+service takes the key as the comment's own id, as Linear's does. The call is
+made with the credential the source names for its updates
+(`credential.update_env` where it has one), minted with the issue as its scope
+where it is minted, and the key goes in the header the declaration's
+`idempotency` names as well. A service that answers 2xx took the comment. A
+`comment` call that does not take all three cannot be posted through, and the
+`thread_comment_skipped` event says so.
+
+**After the event, and once.** The comment is kept with the card, in the same
+write, under a key chosen then; the daemon posts it afterwards, outside the
+write. Every try is sent with that key. Where the pack can say which comment a
+key left (`thread.posted`), the daemon asks it before it posts, so a comment the
+source took and whose answer was lost is found and posted no second time.
+Where it cannot, the try sends the same call with the same key again, and a
+service that takes the key as the comment's own id writes the comment once
+however often it is sent. When the source fails, it is tried again on the same
+schedule as a move, and `yardr hook show <name>` lists the comments still to
+say with the last error. A comment is gone with the event that says how it
+ended.
+
+**The comment's id.** A posted comment's id stands on the bead as a note by
+`hook:<name>` whose first line is `comment <id>`: the id the source gave the
+comment, or, for a comment posted by the call, its key, which is the comment's
+own id. Whoever copies the issue's comments back to the bead can leave the
+yard's own out by the ids in such notes.
+
+**Events**, both on the bead, with `hook:<name>` as the actor:
+
+| event | when | data |
+|---|---|---|
+| `thread_comment` | the comment was posted | `hook`, `crew` (acted as), `source`, `url`, `thread`, `stage` (the question was asked in), `comment` (its id), `comment_url`, `cause` (the seq of the bead's event) |
+| `thread_comment_skipped` | it was not | the same without `comment`, and `reason` with `detail` in words: `no_grant` (the crew member lacks the grant, or is gone), `stale` (the bead left the stay the question was asked in before the comment was posted, or the hook was removed: a question already answered is not put to the issue), `failed` (the source declares no `comment` call, or one that does not take `issue`, `body` and `key`, or its link names no issue; or it failed for good: given up after `attempts` tries) |
+
 ## The source's events move the bead
 
 The other way round, a hook can carry a table of what its source's events

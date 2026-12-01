@@ -803,3 +803,83 @@ func TestHookShowPrintsAMessageWholeAndSafely(t *testing.T) {
 		t.Errorf("show %s = %q, want the forged line without its mark, then the one files line the yard prints", withFiles, out)
 	}
 }
+
+// hook show lists the questions a hook has still to put on an issue as it
+// lists its moves, with the last error of a try that failed, and in --json.
+func TestHookShowListsCommentsToSay(t *testing.T) {
+	t.Parallel()
+	home := t.TempDir()
+	stages := store.HomeStageDir(home, "yard")
+	if err := os.MkdirAll(stages, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	decide := "A bead here waits for a person.\n\n## Ask\nkind: moves\nquestion: Where next?\ncontext:\n- It waits.\n"
+	if err := os.WriteFile(filepath.Join(stages, "decide.md"), []byte(decide), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	st, _ := storetest.NewOwnedIn(t, home)
+	ctx := context.Background()
+	a := &app{st: st, actor: "jo"}
+	declareGitHubPack(t, st, "", "", "me")
+	flow, err := store.ParseFlow("backlog -> new\nnew -> decide on question | backlog\ndecide -> new | backlog\n")
+	if err != nil {
+		t.Fatal(err)
+	}
+	flow.Name = "yard"
+	if _, err := st.PutFlow(ctx, *flow, "me"); err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range []func() error{
+		func() error { return st.PutDepot(ctx, store.Depot{Name: "yard", Base: "origin/main"}, "me") },
+		func() error { return st.SetFlowPointer(ctx, "yard", "", "yard", "me") },
+		func() error { return st.SetSetting(ctx, store.OperatorSetting, "jo", "jo") },
+		func() error { _, err := st.AddUser(ctx, "ada", "jo"); return err },
+		func() error {
+			return st.PutGroup(ctx, store.Group{Name: "decide-people", Runner: "manual", Members: []string{"ada"}}, "jo")
+		},
+		func() error {
+			_, err := st.AddRoute(ctx, store.Route{Stage: "decide", Group: "decide-people"}, "jo")
+			return err
+		},
+		func() error {
+			_, err := st.PutCrew(ctx, store.CrewMember{Name: "yardmaster", Runner: "herdr", Config: map[string]any{}}, "jo")
+			return err
+		},
+		func() error {
+			return st.SetIdentity(ctx, "yardmaster", "github", store.Identity{ID: "yardmaster-bot"}, "jo")
+		},
+		func() error {
+			_, err := st.PutHook(ctx, store.Hook{Name: "gh", Source: "github", SecretFile: "/s", As: "yardmaster"}, "jo")
+			return err
+		},
+		func() error {
+			_, err := st.CreateBead(ctx, store.NewBead{ID: "yard-a", Title: "x", Depot: "yard", Stage: "new", Links: []store.NewLink{
+				{Kind: store.LinkTracks, Source: "github", URL: "https://github.com/acme/webapp/issues/7"}}}, "jo")
+			return err
+		},
+		func() error { return st.AddNote(ctx, "yard-a", "Who owns this?", "jo") },
+		func() error { _, err := st.Done(ctx, "yard-a", "question", "", store.Expect{}, "jo"); return err },
+	} {
+		if err := step(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cs, err := st.IssueComments(ctx)
+	if err != nil || len(cs) != 1 {
+		t.Fatalf("comments %+v, %v", cs, err)
+	}
+	out, err := run(t, a.hookCmd(), "show", "gh")
+	want := "  to say: yard-a (in decide) -> https://github.com/acme/webapp/issues/7\n"
+	if err != nil || !strings.Contains(out, want) {
+		t.Fatalf("show: %q, %v; want %q", out, err, want)
+	}
+	if err := st.IssueCommentFailed(ctx, cs[0].ID, "github: 503", time.Now().Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	out, err = run(t, a.hookCmd(), "show", "gh")
+	for _, want := range []string{"  to say: yard-a (in decide) -> https://github.com/acme/webapp/issues/7; tried 1 times, next at ", ": github: 503\n"} {
+		if err != nil || !strings.Contains(out, want) {
+			t.Fatalf("show after a failed try: %q, %v; want %q", out, err, want)
+		}
+	}
+}

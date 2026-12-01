@@ -120,6 +120,37 @@ func TestRunCallHandsTypedParamsAndCredentialAndAnswersWithTheObject(t *testing.
 	}
 }
 
+// MakeCall answers a call the way its declaration says: by the command of a
+// call that runs one, by the request of a call that has only that, sending the
+// key in the header the declaration names, and not at all for a name the source
+// has not.
+func TestMakeCallAnswersAsTheCallDeclares(t *testing.T) {
+	var key, auth atomic.Value
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		key.Store(r.Header.Get("Idempotency-Key"))
+		auth.Store(r.Header.Get("Authorization"))
+		fmt.Fprint(w, `{"pong":true}`)
+	}))
+	t.Cleanup(srv.Close)
+	text := strings.NewReplacer("base: http://127.0.0.1:1143", "base: "+srv.URL,
+		"credential:\n  env: MAIL_PASSWORD\n", "credential:\n  env: MAIL_PASSWORD\n  header: \"Authorization: Bearer {credential}\"\nidempotency: Idempotency-Key\n",
+		"ping: { kind: read,", "ping: { kind: update,").Replace(runTestDeclaration)
+	d, home, write := runDeclaration(t, text)
+	write(`printf '%s' '{"messages":[]}'`)
+	ctx := context.Background()
+	res, err := MakeCall(ctx, d, "search", map[string]string{"folder": "INBOX"}, "mail-password", "key-1", home, noSecrets)
+	if err != nil || string(res.Answer) != `{"messages":[]}` || key.Load() != nil {
+		t.Fatalf("a call that runs a command = %+v, %v (key %v)", res, err, key.Load())
+	}
+	res, err = MakeCall(ctx, d, "ping", nil, "mail-password", "key-2", home, noSecrets)
+	if err != nil || !res.OK() || string(res.Answer) != `{"pong":true}` || key.Load() != "key-2" || auth.Load() != "Bearer mail-password" {
+		t.Fatalf("a call that has a request = %+v, %v (key %v, credential %v)", res, err, key.Load(), auth.Load())
+	}
+	if _, err = MakeCall(ctx, d, "nothing", nil, "mail-password", "", home, noSecrets); reason(err) != NoCall {
+		t.Fatalf("a call the source has not = %v", err)
+	}
+}
+
 func TestRunCallRefusalIsOnlyTheCommandsWords(t *testing.T) {
 	d, home, write := runDeclaration(t, runTestDeclaration)
 	write(`printf '%s' 'stdout-must-not-leak'; echo 'no folder INBOX2; try one of: INBOX, Sent' >&2; exit 1`)

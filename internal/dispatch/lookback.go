@@ -110,7 +110,7 @@ func (d *Dispatcher) lookbackCredential(ctx context.Context, h *store.Hook, decl
 	if held := src.CredentialHeld(decl); held != "" {
 		return "", fmt.Errorf("source %s: %s", decl.Name, held)
 	}
-	cred, err := d.credential(ctx, h.As, h.Source, decl, hooks.Declared{D: decl})
+	cred, err := d.credential(ctx, h.As, h.Source, decl, hooks.Declared{D: decl}.CredentialFrom)
 	if err != nil {
 		return "", err
 	}

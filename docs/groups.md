@@ -1748,6 +1748,11 @@ again for that stay; leaving the stage and coming back asks the crew
 member first again. A group with no crew member among its members, and a
 group that does not set the key, asks its people as it always did.
 
+A question a bead's agent asked, on a bead that tracks an issue, is put on the
+issue as a comment where the people are asked
+([links.md](links.md#a-question-the-bead-asks-is-commented-on-its-issue)):
+here that is when the ask falls through, and not while the crew member holds it.
+
 Set it only where a crew member's answer is worth as much as a person's
 try: never on a group that serves a merge, release or commit stage, where
 the pick is a person's to give.

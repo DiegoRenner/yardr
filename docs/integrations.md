@@ -419,7 +419,12 @@ with the bead's event and made by the daemon afterwards, with the
 credential in that crew member's `env_file`, and only when the crew member has
 `set_state` for the source. It is retried when the service fails, and ends
 in a `thread_state` or `thread_state_skipped` event on the bead
-([links.md](links.md#a-beads-stage-moves-the-issue)).
+([links.md](links.md#a-beads-stage-moves-the-issue)). The same hook also puts a
+question the bead asks its person on the issue as a comment, through the
+source's `thread.reply` and `thread.posted` where it has them and through its
+`comment` call where it has not, and only when the crew member holds the grant
+of that call
+([links.md](links.md#a-question-the-bead-asks-is-commented-on-its-issue)).
 
 *Where a user sees it.* `yardr hook add --as <crew member> --map
 <type>:<stage>=<state>`, `yardr hook list`, `yardr hook show <name>` (the

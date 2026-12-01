@@ -912,7 +912,7 @@ func (s *Server) linear(w http.ResponseWriter, r *http.Request) {
 		}
 		s.calls = append(s.calls, "linear comment "+i.Key+" "+c.ID)
 		node := commentNode(i, *c)
-		node["issue"] = map[string]any{"id": i.ID}
+		node["issue"] = map[string]any{"id": i.ID, "identifier": i.Key}
 		data = map[string]any{"comment": node}
 	case strings.Contains(req.Query, "teams("):
 		// The teams listed, or the one a filter by key or name names.

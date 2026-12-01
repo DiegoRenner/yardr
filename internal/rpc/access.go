@@ -435,6 +435,13 @@ var Access = map[string]Class{
 	"IssueMoved":        Admin,
 	"IssueMoveSkipped":  Admin,
 
+	// What a bead asks its person is put on the issue it tracks.
+	"IssueComments":       Read,
+	"IssueCommentAllowed": Read,
+	"IssueCommentFailed":  Admin,
+	"IssueCommented":      Admin,
+	"IssueCommentSkipped": Admin,
+
 	// Linked yards. A bead at a peer is read and noted by its agent.
 	"AddPeer":            Operator,
 	"Peers":              Read,

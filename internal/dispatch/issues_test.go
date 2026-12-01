@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -50,15 +51,23 @@ type issueYard struct {
 	src   *standin.Server
 	down  atomic.Bool  // the stand-in answers 503
 	asked atomic.Int64 // requests that reached the stand-in or its outage
-	now   time.Time
-	env   string // the yardmaster's env_file
-	home  string // the yard's home, which a declared source's commands run from
-	base  string // the stand-in's address, which a declared pack is pointed at
+	// creates counts the comments the stand-in was asked to create, and lose
+	// has it take each and lose the answer, as a source that timed out does.
+	creates atomic.Int64
+	lose    atomic.Bool
+	now     time.Time
+	env     string // the yardmaster's env_file
+	home    string // the yard's home, which a declared source's commands run from
+	base    string // the stand-in's address, which a declared pack is pointed at
 }
 
-func newIssueYard(t *testing.T) *issueYard {
+func newIssueYard(t *testing.T) *issueYard { return newIssueYardIn(t, t.TempDir()) }
+
+// newIssueYardIn is newIssueYard whose store is in home, for a test that
+// writes the yard's stage files there.
+func newIssueYardIn(t *testing.T, home string) *issueYard {
 	t.Helper()
-	api := storetest.New(t)
+	api := storetest.NewIn(t, home)
 	ctx := context.Background()
 	y := &issueYard{api: api, now: time.Date(2026, 10, 5, 12, 0, 0, 0, time.UTC),
 		src: &standin.Server{LinearKey: "lin_api_yardmaster", GitHubToken: "gh-yardmaster"},
@@ -69,6 +78,16 @@ func newIssueYard(t *testing.T) *issueYard {
 		if y.down.Load() {
 			http.Error(w, "down for maintenance", http.StatusServiceUnavailable)
 			return
+		}
+		body, _ := io.ReadAll(r.Body)
+		r.Body = io.NopCloser(bytes.NewReader(body))
+		if bytes.Contains(body, []byte("commentCreate")) {
+			y.creates.Add(1)
+			if y.lose.Load() {
+				inner.ServeHTTP(httptest.NewRecorder(), r)
+				http.Error(w, "gateway timeout", http.StatusGatewayTimeout)
+				return
+			}
 		}
 		inner.ServeHTTP(w, r)
 	}))

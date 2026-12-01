@@ -140,7 +140,14 @@ func finalIfRefused(err error) error {
 // its credential.env names. The core hands the value to every thread
 // command; the commands look nothing up themselves.
 func (d Declared) CredentialFrom(get func(string) string) (string, error) {
-	return declaredCredential(d.D, get)
+	return declaredCredential(d.D, source.Read, get)
+}
+
+// UpdateCredentialFrom is CredentialFrom for a call of kind update, which a
+// declared source may send with a credential of its own (credential.update_env):
+// the daemon's post of a comment by the source's comment call is one.
+func (d Declared) UpdateCredentialFrom(get func(string) string) (string, error) {
+	return declaredCredential(d.D, source.Update, get)
 }
 
 // Places reports whether the source has a status for state at all: one of

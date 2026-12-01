@@ -274,6 +274,15 @@ func (s *Store) FallThroughStageAsk(ctx context.Context, id string, at time.Time
 				return err
 			}
 		}
+		// The people have the card now, the first to read it, so the issue is
+		// told of it as it is where the people were asked on entry.
+		if by, err := questionEntry(w.Tx, entry); err != nil {
+			return err
+		} else if by != "" {
+			if err := w.queueAskComments(row, entry, row.Stage, base); err != nil {
+				return err
+			}
+		}
 		placed = true
 		return nil
 	})

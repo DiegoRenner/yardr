@@ -233,13 +233,14 @@ func CredentialNames(source string, d *source.Declaration) string {
 	return strings.Join(ways, ", or ")
 }
 
-// declaredCredential is the credential get sets for the declared source d:
-// the static value, or the mint's inputs as a reference for the call to
-// resolve with the caller's scope, by the precedence Select keeps. A name
-// nothing sets fails with a *MissingCredential, for the caller to say
-// where.
-func declaredCredential(d *source.Declaration, get func(string) string) (string, error) {
-	value, inputs, err := d.Credential.Select(d.Credential.Env, get)
+// declaredCredential is the credential get sets for the declared source d, for
+// a call of kind (source.Read, or source.Update, which a source may send with
+// a credential of its own): the static value, or the mint's inputs as a
+// reference for the call to resolve with the caller's scope, by the
+// precedence Select keeps. A name nothing sets fails with a *MissingCredential,
+// for the caller to say where.
+func declaredCredential(d *source.Declaration, kind string, get func(string) string) (string, error) {
+	value, inputs, err := d.Credential.Select(d.Credential.EnvOf(kind), get)
 	if err != nil {
 		var missing *source.Missing
 		if errors.As(err, &missing) {
@@ -264,7 +265,7 @@ func sortMessages(ms []Message) {
 // variable its credential.env names. The core hands the value to every
 // thread command; the commands look nothing up themselves.
 func (d Declared) Credential(context.Context) (string, error) {
-	cred, err := declaredCredential(d.D, os.Getenv)
+	cred, err := declaredCredential(d.D, source.Read, os.Getenv)
 	if err != nil {
 		var missing *MissingCredential
 		if errors.As(err, &missing) {

@@ -167,9 +167,12 @@ reply)   # the key is the comment's own id: Linear takes ours, so a retry finds 
     | jq -c 'if .commentCreate.success then .commentCreate.comment else error("commentCreate did not succeed") end' ;;
 
 posted)  # {} for none: a retry asks before it posts, so nothing is posted twice
-  resp=$(raw 'query($id: String!) { comment(id: $id) { id url issue { id } } }' "$(jq -c '{id: .key}' <<<"$in")")
+  # The thread is the issue's id where a delivery named it and its identifier
+  # (YRD-12) where a link was made from the issue's URL alone: either is the
+  # issue the comment must be on.
+  resp=$(raw 'query($id: String!) { comment(id: $id) { id url issue { id identifier } } }' "$(jq -c '{id: .key}' <<<"$in")")
   if jq -e '.errors | not' <<<"$resp" >/dev/null; then
-    jq -c --arg t "$(arg thread)" '.data.comment | if . != null and .issue.id == $t then {id, url} else {} end' <<<"$resp"
+    jq -c --arg t "$(arg thread)" '.data.comment | if . != null and (.issue.id == $t or .issue.identifier == $t) then {id, url} else {} end' <<<"$resp"
   elif missing <<<"$resp"; then
     printf '%s' '{}'
   else

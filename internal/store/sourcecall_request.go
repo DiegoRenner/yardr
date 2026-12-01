@@ -22,18 +22,8 @@ func (s *Store) sourceCallRequest(ctx context.Context, d *source.Declaration, ca
 	// A command is handed a file parameter's path and reads the file
 	// itself, as a build is, so the bytes a card read are not its to hold
 	// to; and a read has no key.
-	if len(call.Run) > 0 {
-		return source.RunCall(ctx, d, call.Name, params, credential, s.home, ReadSecretFile)
-	}
-	if len(call.Build) > 0 {
-		body, err := source.BuildBody(ctx, d, call.Name, params, credential, s.home, ReadSecretFile)
-		if err != nil {
-			return nil, err
-		}
-		return source.DoKeyedBody(ctx, d, call.Name, params, credential, key, body, ReadSecretFile)
-	}
-	if inputs != nil {
+	if inputs != nil && len(call.Run) == 0 && len(call.Build) == 0 {
 		return source.DoKeyedWithInputs(ctx, d, call.Name, params, credential, key, inputs, ReadSecretFile)
 	}
-	return source.DoKeyed(ctx, d, call.Name, params, credential, key, ReadSecretFile)
+	return source.MakeCall(ctx, d, call.Name, params, credential, key, s.home, ReadSecretFile)
 }

@@ -576,8 +576,8 @@ func mapLines(m map[string]string) []string {
 	return out
 }
 
-// showHook prints the hook's definition and the issue moves it has still to
-// make.
+// showHook prints the hook's definition, the issue moves it has still to make
+// and the questions it has still to comment on an issue.
 func (a *app) showHook(w io.Writer, ctx context.Context, name string) error {
 	st, err := a.store(ctx)
 	if err != nil {
@@ -597,7 +597,17 @@ func (a *app) showHook(w io.Writer, ctx context.Context, name string) error {
 			moves = append(moves, m)
 		}
 	}
-	return a.out(w, map[string]any{"hook": h, "issue_moves": moves}, func(w io.Writer) {
+	allComments, err := st.IssueComments(ctx)
+	if err != nil {
+		return err
+	}
+	comments := []store.IssueComment{}
+	for _, c := range allComments {
+		if c.Hook == name {
+			comments = append(comments, c)
+		}
+	}
+	return a.out(w, map[string]any{"hook": h, "issue_moves": moves, "issue_comments": comments}, func(w io.Writer) {
 		fmt.Fprintf(w, "%s  %s  POST /hooks/%s\n", h.Name, h.Source, h.Name)
 		fmt.Fprintf(w, "  secret file %s\n", h.SecretFile)
 		if h.Blocked != "" {
@@ -625,6 +635,13 @@ func (a *app) showHook(w io.Writer, ctx context.Context, name string) error {
 			line := fmt.Sprintf("  to do: %s (%s in %s) -> %s %s", m.Bead, m.Type, m.Stage, m.URL, m.State)
 			if m.Attempts > 0 {
 				line += fmt.Sprintf("; tried %d times, next at %s: %s", m.Attempts, m.RetryAt.Local().Format("15:04:05"), m.Error)
+			}
+			fmt.Fprintln(w, line)
+		}
+		for _, c := range comments {
+			line := fmt.Sprintf("  to say: %s (in %s) -> %s", c.Bead, c.Stage, c.URL)
+			if c.Attempts > 0 {
+				line += fmt.Sprintf("; tried %d times, next at %s: %s", c.Attempts, c.RetryAt.Local().Format("15:04:05"), c.Error)
 			}
 			fmt.Fprintln(w, line)
 		}

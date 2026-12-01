@@ -428,15 +428,14 @@ func (w *wtx) putStageAsks(row *beadRow, stage string, entry uint64, f *Flow, tm
 	// question entry quotes the sending session's question note instead
 	// of the finish line (framed): the entry event carries the outcome
 	// and who reported it, and any other entry quotes as before.
-	questionBy := ""
-	var entryEvent Event
-	if ok, err := get(w.Tx, bEvents, seqKey(entry), &entryEvent); err != nil {
+	questionBy, err := questionEntry(w.Tx, entry)
+	if err != nil {
 		return err
-	} else if ok {
-		if outcome, _ := entryEvent.Data["outcome"].(string); outcome == "question" {
-			questionBy = entryEvent.Actor
-		}
 	}
+	// A question asked of the person is put on the issue the bead tracks too
+	// (queueAskComments), once a person has the card. An own question below
+	// clears questionBy for the quote, not the fact that it was one.
+	asked := questionBy != ""
 	// The depot's kind decides whether the header names a branch (framed).
 	// A bead with no depot, or one the store no longer has, reads as a git
 	// depot's, as its header always did.
@@ -456,6 +455,9 @@ func (w *wtx) putStageAsks(row *beadRow, stage string, entry uint64, f *Flow, tm
 		}
 	}
 	card := tmpl.framed(row, notes, questionBy, depot.IsDir())
+	// Whether a card went to a person: a crew member's is not the person's
+	// question yet, and FallThroughStageAsk tells the issue when it is.
+	person := false
 	if crew, ok := w.firstCrewMember(g); ok && g.AskCrewFirst() {
 		if err := w.putLocalStageAsk(row, card.stageAsk(crew, stage, entry)); err != nil {
 			return err
@@ -467,6 +469,7 @@ func (w *wtx) putStageAsks(row *beadRow, stage string, entry uint64, f *Flow, tm
 		if err != nil {
 			return err
 		}
+		person = got > 0
 		if got == 0 {
 			operator, err := operatorIn(w.Tx)
 			if err != nil || operator == "" {
@@ -477,6 +480,12 @@ func (w *wtx) putStageAsks(row *beadRow, stage string, entry uint64, f *Flow, tm
 			if err := w.putLocalStageAsk(row, ask); err != nil {
 				return err
 			}
+			person = true
+		}
+	}
+	if asked && person {
+		if err := w.queueAskComments(row, entry, stage, card.stageAsk("", stage, entry)); err != nil {
+			return err
 		}
 	}
 	// The question the cards took over is theirs now, and answerable once,

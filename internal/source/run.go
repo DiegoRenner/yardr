@@ -81,6 +81,30 @@ func RunCall(ctx context.Context, d *Declaration, name string, params map[string
 	return &Result{Status: http.StatusOK, Answer: answer, Bytes: len(out), Took: time.Since(start)}, nil
 }
 
+// MakeCall makes the call name of d as a caller's call (yardr call) is made:
+// by the command it names (RunCall), by its request with the body its build
+// command prints (BuildBody, DoKeyedBody), or by its request alone (DoKeyed).
+// key is what an update sends in the header d.Idempotency names, "" for none,
+// and credential the value of the variable d names for the call's kind. A
+// caller that holds file inputs a card checked (DoKeyedWithInputs) is not
+// served here. home and readSecret are RunCall's.
+func MakeCall(ctx context.Context, d *Declaration, name string, params map[string]string, credential, key, home string, readSecret func(path string) (secret []byte, resolved string, err error)) (*Result, error) {
+	c, ok := d.Call(name)
+	switch {
+	case !ok:
+		return nil, &CallError{Source: d.Name, Call: name, Reason: NoCall, msg: "the source has no call of that name"}
+	case len(c.Run) > 0:
+		return RunCall(ctx, d, name, params, credential, home, readSecret)
+	case len(c.Build) > 0:
+		body, err := BuildBody(ctx, d, name, params, credential, home, readSecret)
+		if err != nil {
+			return nil, err
+		}
+		return DoKeyedBody(ctx, d, name, params, credential, key, body, readSecret)
+	}
+	return DoKeyed(ctx, d, name, params, credential, key, readSecret)
+}
+
 // DoCheck makes the check call of d, the one call a declaration names for
 // yardr source check, yardr doctor --try and a setup card to try, without
 // parameters: as RunCall where it names run, its program's copy found under

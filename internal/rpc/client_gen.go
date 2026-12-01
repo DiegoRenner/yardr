@@ -859,6 +859,21 @@ func (c *Client) IssueMoved(ctx context.Context, id string, ts store.ThreadState
 func (c *Client) IssueMoveSkipped(ctx context.Context, id string, skip store.IssueSkip) error {
 	return c.call(ctx, "IssueMoveSkipped", nil, id, skip)
 }
+func (c *Client) IssueComments(ctx context.Context) ([]store.IssueComment, error) {
+	return callV[[]store.IssueComment](c, ctx, "IssueComments")
+}
+func (c *Client) IssueCommentAllowed(ctx context.Context, id string) (store.IssueSkip, error) {
+	return callV[store.IssueSkip](c, ctx, "IssueCommentAllowed", id)
+}
+func (c *Client) IssueCommentFailed(ctx context.Context, id, reason string, retryAt time.Time) error {
+	return c.call(ctx, "IssueCommentFailed", nil, id, reason, retryAt)
+}
+func (c *Client) IssueCommented(ctx context.Context, id string, posted store.PostedComment) error {
+	return c.call(ctx, "IssueCommented", nil, id, posted)
+}
+func (c *Client) IssueCommentSkipped(ctx context.Context, id string, skip store.IssueSkip) error {
+	return c.call(ctx, "IssueCommentSkipped", nil, id, skip)
+}
 
 func (c *Client) AddPeer(ctx context.Context, p store.Peer, actor string) (*store.Peer, error) {
 	return callV[*store.Peer](c, ctx, "AddPeer", p, actor)

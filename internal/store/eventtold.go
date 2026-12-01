@@ -157,6 +157,8 @@ var eventDataTold = map[string][]string{
 	"replied":                {"crew", "in", "seq", "source", "thread", "title"},
 	"thread_state":           {"cause", "crew", "hook", "instead", "source", "stage", "state", "status", "thread", "title", "was"},
 	"thread_state_skipped":   {"attempts", "cause", "crew", "hook", "reason", "source", "stage", "state", "status", "thread", "title"},
+	"thread_comment":         {"cause", "comment", "crew", "hook", "source", "stage", "thread"},
+	"thread_comment_skipped": {"attempts", "cause", "crew", "hook", "reason", "source", "stage", "thread"},
 
 	// Users and their devices. The file a user's address is read from is the
 	// operator's configuration, though the user is the one told through it, and

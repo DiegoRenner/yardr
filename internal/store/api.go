@@ -343,6 +343,11 @@ type API interface {
 	IssueMoveFailed(ctx context.Context, id, reason string, retryAt time.Time) error
 	IssueMoved(ctx context.Context, id string, ts ThreadState) error
 	IssueMoveSkipped(ctx context.Context, id string, skip IssueSkip) error
+	IssueComments(ctx context.Context) ([]IssueComment, error)
+	IssueCommentAllowed(ctx context.Context, id string) (IssueSkip, error)
+	IssueCommentFailed(ctx context.Context, id, reason string, retryAt time.Time) error
+	IssueCommented(ctx context.Context, id string, posted PostedComment) error
+	IssueCommentSkipped(ctx context.Context, id string, skip IssueSkip) error
 
 	AddPeer(ctx context.Context, p Peer, actor string) (*Peer, error)
 	Peers(ctx context.Context) ([]Peer, error)

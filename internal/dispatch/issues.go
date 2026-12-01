@@ -34,7 +34,7 @@ import (
 // routing while it waits.
 const issueTimeout = 30 * time.Second
 
-// issues makes the issue moves that are due.
+// issues makes the issue moves that are due, then posts the comments that are.
 func (d *Dispatcher) issues(ctx context.Context) error {
 	moves, err := d.Store.IssueMoves(ctx)
 	if err != nil {
@@ -44,17 +44,29 @@ func (d *Dispatcher) issues(ctx context.Context) error {
 		d.issueWait = map[string]time.Time{}
 	}
 	for _, m := range moves {
-		if m.RetryAt != nil && d.now().Before(*m.RetryAt) {
-			continue
+		if d.issueDue(m.Source, m.RetryAt) {
+			d.issueMove(ctx, m)
 		}
-		// A source that just failed one move is not asked for the next in
-		// the same breath: each would wait out its own timeout.
-		if until, ok := d.issueWait[m.Source]; ok && d.now().Before(until) {
-			continue
-		}
-		d.issueMove(ctx, m)
 	}
-	return nil
+	return d.issueComments(ctx)
+}
+
+// issueDue reports whether what a source is to be asked is due: its own retry
+// has come, and the source has not just failed another call. A source that
+// failed one is not asked for the next in the same breath: each would wait out
+// its own timeout.
+func (d *Dispatcher) issueDue(source string, retryAt *time.Time) bool {
+	if retryAt != nil && d.now().Before(*retryAt) {
+		return false
+	}
+	until, waiting := d.issueWait[source]
+	return !waiting || !d.now().Before(until)
+}
+
+// issueRetry is when a call that has failed tries times is tried again: after
+// a wait that doubles from Backoff up to BackoffMax.
+func (d *Dispatcher) issueRetry(tries int) time.Time {
+	return d.now().Add(min(d.Backoff<<min(tries-1, 30), d.BackoffMax))
 }
 
 // issueMove makes one move and records how it ended, or that it is to be
@@ -111,7 +123,7 @@ func (d *Dispatcher) issueMove(ctx context.Context, m store.IssueMove) {
 	if m.Thread != "" {
 		thread = m.Thread
 	}
-	cred, err := d.credential(ctx, m.As, m.Source, decl, f)
+	cred, err := d.credential(ctx, m.As, m.Source, decl, f.CredentialFrom)
 	if err != nil {
 		d.issueFailed(ctx, m, err, skip)
 		return
@@ -148,12 +160,11 @@ func (d *Dispatcher) issueMove(ctx context.Context, m store.IssueMove) {
 // IssueTries times.
 func (d *Dispatcher) issueFailed(ctx context.Context, m store.IssueMove, cause error, skip func(string, string, hooks.Forwarded)) {
 	tries := m.Attempts + 1
-	retry := d.now().Add(min(d.Backoff<<min(tries-1, 30), d.BackoffMax))
 	if m.Attempts == 0 {
 		d.Log.Warn("issue move failed; trying again", "bead", m.Bead, "hook", m.Hook, "issue", m.URL, "state", m.State, "err", cause)
 	}
 	// Recorded also when it is the last, so the event counts every try.
-	if err := d.Store.IssueMoveFailed(ctx, m.ID, cause.Error(), retry); err != nil {
+	if err := d.Store.IssueMoveFailed(ctx, m.ID, cause.Error(), d.issueRetry(tries)); err != nil {
 		if !errors.Is(err, store.ErrNotFound) {
 			d.Log.Warn("issue move: recording the failure", "move", m.ID, "err", err)
 		}
@@ -168,8 +179,10 @@ func (d *Dispatcher) issueFailed(ctx context.Context, m store.IssueMove, cause e
 // and env_command set for it (config.ReadCrewEnv), the one its own pane
 // would use, asked for again at each move. Nothing else is tried: the
 // daemon's environment is the operator's. decl is the yard's declared
-// source of that name, nil when the yard declares none.
-func (d *Dispatcher) credential(ctx context.Context, member, source string, decl *source.Declaration, f hooks.Forwarder) (string, error) {
+// source of that name, nil when the yard declares none. from reads the
+// credential out of what the member sets: the source's CredentialFrom, or the
+// one of an update (hooks.Declared.UpdateCredentialFrom).
+func (d *Dispatcher) credential(ctx context.Context, member, source string, decl *source.Declaration, from func(get func(name string) string) (string, error)) (string, error) {
 	r, err := d.Store.GetCrew(ctx, member)
 	if err != nil {
 		return "", err
@@ -182,7 +195,7 @@ func (d *Dispatcher) credential(ctx context.Context, member, source string, decl
 	if err != nil {
 		return "", err
 	}
-	cred, err := f.CredentialFrom(env.Get)
+	cred, err := from(env.Get)
 	if missing := (*hooks.MissingCredential)(nil); errors.As(err, &missing) {
 		return "", fmt.Errorf("crew member %s's %s does not set %s", member, env.From(), names)
 	}
