@@ -746,3 +746,224 @@ func TestExecTimeoutEndsTheSession(t *testing.T) {
 	}
 	second = *secondBead.Session
 }
+
+// A group with exit=outcome has its session's exit left in a file beside the
+// log when its process ends, for dispatch to read (Exiter): by the reaper
+// Start runs, and, once a daemon replaced itself and no reaper is left, by
+// Alive as it reaps the zombie. Once Alive calls the process gone its exit is
+// there to read, with the end of the log, whichever of the two left it. A
+// group without the setting leaves no file, and its sessions have no exit to
+// read.
+func TestExecLeavesItsExitForTheYardToRead(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	for _, c := range []struct {
+		name      string
+		cmd       string
+		setting   bool
+		adopted   bool // started without a reaper, as after a daemon replace
+		removeLog bool
+		want      int // the status read
+		tail      string
+	}{
+		{name: "status 0", cmd: "echo built; exit 0", setting: true, want: 0, tail: "built"},
+		{name: "another status", cmd: "echo one; echo two >&2; exit 3", setting: true, want: 3, tail: "one\ntwo"},
+		{name: "a process a signal ended", cmd: "echo gone; kill -9 $$", setting: true, want: 128 + int(syscall.SIGKILL), tail: "gone"},
+		{name: "log unavailable", cmd: "exit 0", setting: true, removeLog: true, want: 0, tail: "(log not readable)"},
+		{name: "adopted, status 0", cmd: "echo built; exit 0", setting: true, adopted: true, want: 0, tail: "built"},
+		{name: "adopted, another status", cmd: "echo one; exit 4", setting: true, adopted: true, want: 4, tail: "one"},
+		{name: "no setting, no exit", cmd: "exit 3"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			e := &Exec{Home: filepath.Join(t.TempDir(), "home"), noReap: c.adopted}
+			cfg := map[string]any{"cmd": c.cmd, "dir": t.TempDir()}
+			if c.setting {
+				cfg["exit"] = "outcome"
+			}
+			h, err := e.Start(ctx, dispatch.Job{
+				Bead:    store.Bead{ID: "b-1"},
+				Session: store.Session{ID: "s-1"},
+				Group:   store.Group{Name: "gate", Runner: "exec", Config: cfg},
+			})
+			mustT(t, err)
+			log, _ := h["log"].(string)
+			if got, _ := h["exit"].(string); c.setting && got != log+".exit" || !c.setting && got != "" {
+				t.Fatalf("handle's exit = %q beside the log %s, want %v", got, log, c.setting)
+			}
+			// What the daemon's pass does: ask until the process is gone, and
+			// then, at once, for its exit. The exit asked for a session that is
+			// still running would be the reaper's to wait for.
+			for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+				if alive, err := e.Alive(ctx, h); err != nil {
+					t.Fatal(err)
+				} else if !alive {
+					break
+				}
+				if time.Now().After(deadline) {
+					t.Fatal("the process never ended")
+				}
+			}
+			if c.removeLog {
+				if err := os.Remove(log); err != nil {
+					t.Fatal(err)
+				}
+			}
+			x, ok := e.Exit(ctx, h, 20)
+			if ok != c.setting || x.Code != c.want || x.Tail != c.tail {
+				t.Errorf("Exit = %+v, %v; want status %d with the log's end %q, %v", x, ok, c.want, c.tail, c.setting)
+			}
+			if _, err := os.Stat(log + ".exit"); c.setting == errors.Is(err, fs.ErrNotExist) {
+				t.Errorf("the exit file's state = %v, want it to exist: %v", err, c.setting)
+			}
+		})
+	}
+}
+
+// One file holds the exits of a group's sessions that share a log, and a
+// line is found by the process it names, its pid and start time: another
+// session's line, a reused pid's and a line that is cut or not one are never
+// taken for it, and the last of two for one process stands.
+func TestExitLineIsFoundByItsProcess(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "gate.log.exit")
+	mustT(t, os.WriteFile(path, []byte("100 5 0\n200 7 3\nnot a line\n300 9\n100 6 1\n200 7 4\n"), 0o600))
+	for _, c := range []struct {
+		pid   int
+		start uint64
+		want  int
+		ok    bool
+	}{
+		{100, 5, 0, true},
+		{100, 6, 1, true}, // the pid again, a later process
+		{100, 7, 0, false},
+		{200, 7, 4, true}, // the last line for it
+		{300, 9, 0, false},
+		{400, 1, 0, false},
+	} {
+		if got, ok := exitLine(path, c.pid, c.start); got != c.want || ok != c.ok {
+			t.Errorf("exitLine(%d, %d) = %d, %v; want %d, %v", c.pid, c.start, got, ok, c.want, c.ok)
+		}
+	}
+	if _, ok := exitLine(filepath.Join(t.TempDir(), "none"), 100, 5); ok {
+		t.Error("a file that does not exist holds an exit")
+	}
+}
+
+// Alive may call a process gone in the moment between its reaper's wait
+// returning and its line being written, so Exit waits for a reaper of this
+// daemon that has not finished (and for none that has, nor one of another
+// process with its pid): without it that pass would find no exit and end the
+// session as died, though the process ended with one.
+func TestExitWaitsForTheReaperLeavingIt(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	e := &Exec{}
+	path := filepath.Join(t.TempDir(), "gate.log.exit")
+	h := map[string]any{"pid": 77, "start": uint64(5), "exit": path}
+	// A later process with the pid has a reaper of its own, which this
+	// session's exit does not wait for.
+	e.reaping.Store(reapKey{77, 6}, make(chan struct{}))
+	done := make(chan struct{})
+	e.reaping.Store(reapKey{77, 5}, done)
+	answered := make(chan dispatch.Exit, 1)
+	go func() {
+		x, _ := e.Exit(ctx, h, 20)
+		answered <- x
+	}()
+	select {
+	case x := <-answered:
+		t.Fatalf("Exit answered %+v while the reaper had not left its line", x)
+	case <-time.After(50 * time.Millisecond):
+	}
+	mustT(t, os.WriteFile(path, []byte("77 5 2\n"), 0o600))
+	close(done)
+	select {
+	case x := <-answered:
+		if x.Code != 2 {
+			t.Errorf("Exit = %+v, want the status the reaper left", x)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("Exit did not answer once the reaper had finished")
+	}
+}
+
+// The gate script a card can add: an exec group with exit=outcome, whose
+// script moves nothing, has its bead moved by its exit under a real
+// dispatcher and store, with the end of its log as the note, whichever waited
+// for the process: the reaper Start runs, or Alive once a daemon replaced
+// itself. The dispatcher finds the runner's Exit by an interface assertion
+// that no compiler checks, so this is also what holds Exec to dispatch.Exiter.
+func TestExecGateScriptEndsByItsExit(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	for _, c := range []struct {
+		name    string
+		cmd     string
+		adopted bool // started without a reaper, as after a daemon replace
+		stage   string
+		note    string // what the yard's note says of the exit
+		tail    string // and of the end of the log
+	}{
+		{"status 0", "echo staging is up; exit 0", false, "staged", "status 0, so the yard reported done", "staging is up"},
+		{"another status", "echo staging said no; exit 3", false, "rejected", "status 3, so the yard reported failed", "staging said no"},
+		{"adopted, status 0", "echo staging is up; exit 0", true, "staged", "status 0, so the yard reported done", "staging is up"},
+		{"adopted, another status", "echo staging said no; exit 3", true, "rejected", "status 3, so the yard reported failed", "staging said no"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			st := storetest.New(t)
+			mustT(t, st.PutDepot(ctx, store.Depot{Name: "web", Path: t.TempDir()}, "me"))
+			flow, err := store.ParseFlow("gate -> staged on done | rejected on failed\nstaged terminal\nrejected terminal\n")
+			mustT(t, err)
+			flow.Name = "web"
+			_, err = st.PutFlow(ctx, *flow, "me")
+			mustT(t, err)
+			mustT(t, st.SetFlowPointer(ctx, "web", "", "web", "me"))
+			mustT(t, st.PutGroup(ctx, store.Group{Name: "stager", Runner: "exec", Limit: 1,
+				Config: map[string]any{"cmd": c.cmd, "exit": "outcome"}}, "me"))
+			_, err = st.AddRoute(ctx, store.Route{Stage: "gate", Group: "stager"}, "me")
+			mustT(t, err)
+			bead, err := st.CreateBead(ctx, store.NewBead{Title: "stage it", Stage: "gate", Depot: "web"}, "me")
+			mustT(t, err)
+			d := &dispatch.Dispatcher{Store: st, Runners: map[string]dispatch.Runner{
+				"exec": &Exec{Home: filepath.Join(t.TempDir(), "home"), noReap: c.adopted}}, Backoff: time.Hour}
+
+			// A pass starts the script, and each later one that finds its
+			// process gone ends the session by the exit.
+			var got *store.Bead
+			for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+				mustT(t, d.Reconcile(ctx))
+				got, err = st.GetBead(ctx, bead.ID)
+				mustT(t, err)
+				if got.Stage != "gate" {
+					break
+				}
+				if time.Now().After(deadline) {
+					t.Fatalf("the bead is still in gate, its session %v", got.Session)
+				}
+			}
+			if got.Stage != c.stage || got.Session != nil {
+				t.Fatalf("bead at %s with session %v, want %s with none", got.Stage, got.Session, c.stage)
+			}
+			notes, err := st.Notes(ctx, bead.ID)
+			mustT(t, err)
+			var yard []string
+			for _, n := range notes {
+				if n.Author == "yard" {
+					yard = append(yard, n.Text)
+				}
+			}
+			if len(yard) != 1 || !strings.Contains(yard[0], c.note) || !strings.Contains(yard[0], c.tail) {
+				t.Errorf("the yard's notes = %q, want one saying %q and carrying the log's end %q", yard, c.note, c.tail)
+			}
+			evs, err := st.Events(ctx, bead.ID, 1000)
+			mustT(t, err)
+			for _, e := range evs {
+				if e.Kind == "session_died" || e.Kind == "session_failed" {
+					t.Errorf("the session ended as %s: %v", e.Kind, e.Data)
+				}
+			}
+		})
+	}
+}

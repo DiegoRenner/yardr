@@ -3,6 +3,7 @@ package dispatch
 import (
 	"context"
 	"maps"
+	"strings"
 	"time"
 
 	"yardr.dev/yardr/internal/store"
@@ -54,6 +55,27 @@ const stallTail = 20
 // reader sees the agent's own error.
 type Tailer interface {
 	Tail(ctx context.Context, handle map[string]any, lines int) (string, error)
+}
+
+// CutTail is the last n lines of what a session printed that say something,
+// cut to what an event has room for: a pane's text and the end of an exec
+// session's log are cut alike, so that an event carries either.
+func CutTail(text string, n int) string {
+	var lines []string
+	for _, l := range strings.Split(text, "\n") {
+		// Blank lines and trailing space are dropped: a TUI's screen is
+		// mostly both.
+		if l = strings.TrimRight(l, " \t\r"); strings.TrimSpace(l) != "" {
+			lines = append(lines, l)
+		}
+	}
+	tail := strings.Join(lines[max(len(lines)-n, 0):], "\n")
+	// An event is no place for a screenful of one long line.
+	const maxTail = 4000
+	if len(tail) > maxTail {
+		tail = "…" + strings.ToValidUTF8(tail[len(tail)-maxTail:], "")
+	}
+	return tail
 }
 
 // KeyPresser is implemented by runners that can press a key in a session's

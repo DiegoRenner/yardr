@@ -119,8 +119,9 @@ it lists every exported name with its comment, faster than grepping.
   the client is generated from `store.API`.
 - `runner`: starts work: manual, exec and peer sessions, and what the herdr
   runner shares with them (the brief, a session's environment, the commit
-  hook). The runner list is built in one place, `builtinRunners` in
-  `internal/cli/runners.go`.
+  hook). An exec group with `exit=outcome` has its script's exit kept for the
+  daemon to read (`exec_exit.go`). The runner list is built in one place,
+  `builtinRunners` in `internal/cli/runners.go`.
 - `runner/herdr`: the herdr runner: herdr agents in worktrees at
   `<root>/<depot>/<bead>`. It imports `runner`, never the other way.
 - `scripttest`: stand-in scripts for tests (one launcher, symlinks to it), and

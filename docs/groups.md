@@ -83,8 +83,8 @@ yardr group add reviewers --runner herdr --set kind=codex --set preset=read-only
 
 The group keeps the flags and not the label.
 
-The `cmd`, `dir`, `env_file`, `kind`, `args`, `prompt`, `worktrees` and
-`effort` settings, and a change of runner to or from `exec` by `group add`
+The `cmd`, `dir`, `env_file`, `kind`, `args`, `prompt`, `worktrees`, `effort`
+and `exit` settings, and a change of runner to or from `exec` by `group add`
 whole, are the operator's alone, but for what the yardmaster runs for them on
 their mail (below): the store refuses each from anyone else, a crew
 member's pane included, and no `group set` run ask proposes one but `cmd`,
@@ -95,19 +95,21 @@ proposes one on a weighty (`code`) card that shows the
 runner and limit, the command of an `exec` group or the agent kind and
 arguments of a `herdr` one, and the whole text of its prompt; approving adds
 the group as `group add` does. The `--set` words carry `cmd`, `args`, `dir`,
-`kind`, `prompt` and `worktrees`: `cmd` and `args` are one word each, since a
+`kind`, `prompt`, `worktrees` and `exit`: `cmd` and `args` are one word each, since a
 `--run` line is split at spaces and quotes nothing (a longer `cmd` is filed as
 a general card, described below with `group set`); `dir` and `worktrees` are a
 directory under the yard's home or a depot; `kind` is one the yard knows;
 and `prompt` is the absolute path of a file under the yard's home, whose text
 `yardr bead ask` reads from the file and carries beside the command, and the
-approval is refused if that file holds other text by then. Approving writes
+approval is refused if that file holds other text by then. `exit` is the word
+`outcome` ([A script's exit as its outcome](#a-scripts-exit-as-its-outcome)),
+and the card says what it does. Approving writes
 that text to a read-only file of the yard's own, `roles/<name>.<digest>.md`
 under the home (the digest is the text's SHA-256), which is the group's
 prompt: a later change to the file the ask named reaches no session, and a
 file the yard wrote is not one to name, since a new prompt is a new file.
-`env_file` and `log` stay out of that card and are set once the group
-stands, in a terminal, with `group set`; a peer group needs no card; and a
+`env_file`, `log`, `timeout` and `nice` stay out of that card and are set once
+the group stands, in a terminal, with `group set`; a peer group needs no card; and a
 name in use is refused, since the card adds and never replaces. A crew
 member that needs any other of those asks the operator for it, with the
 command whole in the ask, except what the yardmaster may run for the
@@ -1479,7 +1481,7 @@ key sets them.
 | runner | starts | config |
 |---|---|---|
 | `manual` | nothing; the bead waits on the group | `notify`, `wait` ([below](#a-bead-that-waits-long)), `ask_crew_first` ([below](#a-crew-member-asked-first)), `fold`, `fold_after`, `fold_max` ([below](#a-siding)) |
-| `exec` | `sh -c cmd` in the depot, with `YARDR_BEAD`, `YARDR_SESSION`, `YARDR_STAGE`, `YARDR_GROUP`, `YARDR_ACTOR` (the group), `YARDR_KIND` (`exec`), `YARDR_MODEL` and `YARDR_GIT_SYSTEM_CLEAN`; for a bead with a depot also `YARDR_DEPOT`, `YARDR_DEPOT_PATH`, `YARDR_BASE` (what the bead lands on: the depot's base, or its train's branch, see [line.md](line.md#trains); for a bead from a linked yard that named where its work starts, that commit, see [peers.md](peers.md#code-that-comes-back)), `YARDR_BRANCH` (`yard/<bead>`), `YARDR_WORKTREE` (where herdr groups check that branch out); `YARDR_TEST` (the depot's test command, unset when it has none, see [configuration.md](configuration.md#registering-a-depot)); `YARDR_TYPE` (the bead's type) and `YARDR_TRAIN` (the train it is a child of, empty for none), by which merge-local knows a wagon of a train ([line.md](line.md#wagons)); and `YARDR_BIN`, `YARDR_HOME` for the script's own `yardr` commands; `YARDR_DEPOT_KIND` is `git`, or `dir` for a dir depot, whose beads get no base, branch or worktree. An assembly is one ([line.md](line.md#4-approved-the-assembly-lands-it-on-main)), and so is an integrator such as `yardr-integrators`, which integrates a train's branch once its children have landed ([line.md](line.md#the-trains-own-flow)) | `cmd`, `dir`, `log`, `worktrees`, `env_file`, `timeout`, `nice` ([below](#sessions-that-give-way)) |
+| `exec` | `sh -c cmd` in the depot, with `YARDR_BEAD`, `YARDR_SESSION`, `YARDR_STAGE`, `YARDR_GROUP`, `YARDR_ACTOR` (the group), `YARDR_KIND` (`exec`), `YARDR_MODEL` and `YARDR_GIT_SYSTEM_CLEAN`; for a bead with a depot also `YARDR_DEPOT`, `YARDR_DEPOT_PATH`, `YARDR_BASE` (what the bead lands on: the depot's base, or its train's branch, see [line.md](line.md#trains); for a bead from a linked yard that named where its work starts, that commit, see [peers.md](peers.md#code-that-comes-back)), `YARDR_BRANCH` (`yard/<bead>`), `YARDR_WORKTREE` (where herdr groups check that branch out); `YARDR_TEST` (the depot's test command, unset when it has none, see [configuration.md](configuration.md#registering-a-depot)); `YARDR_TYPE` (the bead's type) and `YARDR_TRAIN` (the train it is a child of, empty for none), by which merge-local knows a wagon of a train ([line.md](line.md#wagons)); and `YARDR_BIN`, `YARDR_HOME` for the script's own `yardr` commands; `YARDR_DEPOT_KIND` is `git`, or `dir` for a dir depot, whose beads get no base, branch or worktree. An assembly is one ([line.md](line.md#4-approved-the-assembly-lands-it-on-main)), and so is an integrator such as `yardr-integrators`, which integrates a train's branch once its children have landed ([line.md](line.md#the-trains-own-flow)) | `cmd`, `dir`, `log`, `worktrees`, `env_file`, `timeout`, `exit` ([below](#a-scripts-exit-as-its-outcome)), `nice` ([below](#sessions-that-give-way)) |
 | `herdr` | a herdr worktree workspace on branch `yard/<bead>` (from the bead's base) at `~/.yardr/worktrees/<depot>/<bead>` (reopened for later stages, one tab per stage), an agent in it, in a tab of its own with `YARDR_ACTOR` (the agent), `YARDR_BEAD`, `YARDR_SESSION`, `YARDR_STAGE`, `YARDR_GROUP`, `YARDR_KIND` (its harness kind), `YARDR_MODEL`, `YARDR_GIT_SYSTEM_CLEAN`, `YARDR_BASE` (what it branches from: the depot's base, or its train's branch), `YARDR_HOME`, `YARDR_BIN` and `GIT_EDITOR=true` (no editor opens in a pane, so a `git rebase --continue` takes the message git prepared) in its environment, prompted with a brief in the worktree's git dir (`git rev-parse --git-path yardr`); a dir depot's bead works in the directory itself (see [Dir depots](#dir-depots)) | `kind`, `prompt`, `args`, `model`, `keep`, `worktrees`, `idle`, `max_age`, `grace`, `stall`, `still`, `label`, `env_file`, `trust`, `nice` ([below](#sessions-that-give-way)) |
 | `peer` | nothing here: the bead is sent to a linked yard, which works it in a flow of its own and returns how it ended ([Peer groups](#peer-groups)) | `peer`, `tries`, `remote`, `max_age` |
 
@@ -1562,6 +1564,53 @@ and after three such failures it is held like any other repeat failure. A
 group without `timeout` waits as before. `max_age` still applies where the
 group sets it, but the timeout is the one that names the script: where both
 would end the session on one pass, the timeout's reason is the one kept.
+
+### A script's exit as its outcome
+
+An exec script is expected to move its bead itself, with `yardr bead done`
+and the outcome it came to. A gate script that only checks something, or
+waits for it, has no reason to know yardr, and a command a card carries is
+never passed through a shell, so no card could add a group whose command
+wraps the script in one. `exit=outcome` has the yard make the move from the
+script's exit status:
+
+```sh
+yardr group add stager --runner exec --limit 1 --set cmd=scripts/stage --set exit=outcome
+```
+
+When the script's process ends and its bead has not been moved, the yard
+reports its status through the bead's flow, as the script's own `yardr bead
+done` would have: `done` on status 0, `failed` on any other (a process a
+signal ended has the status `sh` gives it, 128 plus the signal). The move is
+the yard's and ends the session with it. Its note on the bead names the
+session and the status and carries the last 20 lines of the session's log, so
+a script that prints a secret prints it onto the bead as well. The stage's flow
+says where each outcome goes; a stage whose flow has no `failed` outcome, or a
+bead no flow governs, cannot take the move, and the session ends as `died` as
+it always has, with the flow's refusal in its reason.
+
+A script that moves its own bead keeps its move: the yard acts only for a
+session whose bead is still its own when the process is found gone. A group
+without `exit` ends such a session as `died`: the bead is routed again after
+a backoff and held after 3 failures in one stage. So does a session whose exit
+the yard has no record of: one started before the group had the setting, and
+one whose process ended where the daemon could not wait for it, a daemon
+started again under another process id, which leaves its children to the
+system's init. A daemon that replaces itself in place keeps its children, and
+finds the exit of a script that ended meanwhile.
+
+The exit is kept in a file beside the session's log, with `.exit` added to its
+name, one line for each process that ended; a group that sets `log` shares one
+between its sessions. The session's handle names it, as it names the log
+(`yardr --json session list --all`, `handle.exit`). Nothing prunes it, as
+nothing prunes the logs.
+
+`exit` takes the one word `outcome`, and is the operator's alone, as `cmd` is:
+it has the yard move a bead on a status the script's author may not have meant
+as a move. The operator types it (`yardr group set <name> exit=outcome`) or
+approves it on the card of a `group add`, which says what the setting does.
+`timeout` and `nice` bound a script and are typed in a terminal; they are not
+on the card.
 
 ### The limit a group starts with
 
@@ -1868,7 +1917,9 @@ control, so set it to 1 where their files could collide.
 A session ends when the bead is advanced, closed or released. If the runner
 reports the work gone (process exited, herdr agent gone) the session is marked
 `died` and the bead is routed again after a backoff; after 3 failures in one
-stage the bead is held (`yardr bead unhold` grants fresh attempts).
+stage the bead is held (`yardr bead unhold` grants fresh attempts). An exec
+group with `exit=outcome` moves the bead of a session whose process exited by
+its status instead ([A script's exit as its outcome](#a-scripts-exit-as-its-outcome)).
 
 A session that ended with its agent possibly still at work — the yard ended it
 as `failed` (it sat idle or ran past its limits, its first prompt was given up

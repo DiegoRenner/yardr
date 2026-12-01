@@ -93,12 +93,12 @@ func TestRunAskGroupAddExecApproves(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The flags in the order a terminal takes them and the yard stores them.
-	seq := y.ask(t, groupAddAsk("", "group", "add", "--set", "dir="+dir, "yardr-post", "--set=cmd=/srv/bin/post-runner", "--limit=2", "--runner=exec"), "yardmaster")
+	seq := y.ask(t, groupAddAsk("", "group", "add", "--set", "exit=outcome", "--set", "dir="+dir, "yardr-post", "--set=cmd=/srv/bin/post-runner", "--limit=2", "--runner=exec"), "yardmaster")
 	r := y.asked(t, seq)
 	if r.Ask.Run == nil {
 		t.Fatal("the ask holds no run")
 	}
-	want := []string{"group", "add", "yardr-post", "--runner", "exec", "--limit", "2", "--set", "cmd=/srv/bin/post-runner", "--set", "dir=" + dir}
+	want := []string{"group", "add", "yardr-post", "--runner", "exec", "--limit", "2", "--set", "cmd=/srv/bin/post-runner", "--set", "dir=" + dir, "--set", "exit=outcome"}
 	if !reflect.DeepEqual(r.Ask.Run.Argv, want) {
 		t.Errorf("stored command = %q, want %q", r.Ask.Run.Argv, want)
 	}
@@ -106,7 +106,8 @@ func TestRunAskGroupAddExecApproves(t *testing.T) {
 		t.Fatalf("weight = %+v, want one code line", r.Ask.Weight)
 	}
 	joined := strings.Join(r.Ask.Run.Does, "\n")
-	for _, want := range []string{"adds the group yardr-post on the exec runner, with limit 2.", `runs sh -c with "/srv/bin/post-runner", as its program stands when the session starts.`, "The command runs in " + dir, "It sets no env_file"} {
+	for _, want := range []string{"adds the group yardr-post on the exec runner, with limit 2.", `runs sh -c with "/srv/bin/post-runner", as its program stands when the session starts.`, "The command runs in " + dir,
+		"When the command exits without moving the bead, the yard moves it by the exit: done on status 0, failed on any other", "It sets no env_file"} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("card does not say %q:\n%s", want, joined)
 		}
@@ -141,11 +142,11 @@ func TestRunAskGroupAddExecApproves(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if g.Runner != "exec" || g.Limit != 2 || !reflect.DeepEqual(g.Config, map[string]any{"cmd": "/srv/bin/post-runner", "dir": dir}) {
+	if g.Runner != "exec" || g.Limit != 2 || !reflect.DeepEqual(g.Config, map[string]any{"cmd": "/srv/bin/post-runner", "dir": dir, "exit": "outcome"}) {
 		t.Errorf("group = %+v", g)
 	}
 	// The group is as the terminal's group add saves it.
-	typed := Group{Name: "typed", Runner: "exec", Limit: 2, Config: map[string]any{"cmd": "/srv/bin/post-runner", "dir": dir}}
+	typed := Group{Name: "typed", Runner: "exec", Limit: 2, Config: map[string]any{"cmd": "/srv/bin/post-runner", "dir": dir, "exit": "outcome"}}
 	if err := y.PutGroup(y.ctx, typed, "mckean"); err != nil {
 		t.Fatal(err)
 	}
@@ -308,6 +309,10 @@ func TestRunAskGroupAddRefusesLeftOutKeys(t *testing.T) {
 		{"tries key", []string{"group", "add", "post", "--runner", "herdr", "--set", "tries=3"}, "a peer group's"},
 		{"another setting", []string{"group", "add", "post", "--runner", "herdr", "--set", "max_age=2h"}, "yardr group set <name> max_age=<value>"},
 		{"model", []string{"group", "add", "post", "--runner", "herdr", "--set", "model=opus"}, "no setting of this card"},
+		// Bounds, not what the yard runs: both stay the operator's, typed in a
+		// terminal, though exit rides the card beside them.
+		{"timeout", []string{"group", "add", "post", "--runner", "exec", "--set", "cmd=/srv/bin/post", "--set", "timeout=2h"}, "timeout is no setting of this card"},
+		{"nice", []string{"group", "add", "post", "--runner", "exec", "--set", "cmd=/srv/bin/post", "--set", "nice=10"}, "nice is no setting of this card"},
 		{"members", []string{"group", "add", "post", "--runner", "manual", "--members", "ada"}, "run it directly"},
 		{"another flag", []string{"group", "add", "post", "--runner", "exec", "--actor", "mckean"}, "the operator's to type in a terminal"},
 		{"a setting beside the name", []string{"group", "add", "post", "cmd=/srv/bin/post", "--runner", "exec"}, "is no group name"},
@@ -324,6 +329,7 @@ func TestRunAskGroupAddRefusesLeftOutKeys(t *testing.T) {
 		{"flag without a value", []string{"group", "add", "post", "--runner"}, "--runner needs its value"},
 		{"empty value", []string{"group", "add", "post", "--runner", "exec", "--set", "cmd="}, "cmd needs its value"},
 		{"value that reads as JSON", []string{"group", "add", "post", "--runner", "exec", "--set", "cmd=true"}, "reads as JSON"},
+		{"exit that reads as JSON", []string{"group", "add", "post", "--runner", "exec", "--set", "cmd=/srv/bin/post", "--set", "exit=true"}, "exit=true reads as JSON"},
 		{"setting without a value", []string{"group", "add", "post", "--runner", "exec", "--set", "cmd"}, "want key=value"},
 		// The run-ask line splits at spaces and quotes nothing.
 		{"command of several words", []string{"group", "add post --runner exec --set cmd=make merge-bead"}, "one group, not post and merge-bead"},
@@ -412,6 +418,8 @@ func TestRunAskGroupAddRefusals(t *testing.T) {
 		{"exec with no command", "", []string{"group", "add", "post2", "--runner", "exec"}, "exec runner needs config.cmd"},
 		{"a key the runner does not read", "", with(exec, "--set", "kind=claude"), "nothing reads it"},
 		{"a command on a herdr group", "", with(herdr, "--set", "cmd=/srv/bin/post"), "nothing reads it"},
+		{"an exit on a herdr group", "", with(herdr, "--set", "exit=outcome"), "nothing reads it"},
+		{"an exit that is no word it takes", "", with(exec, "--set", "exit=outcom"), `exit "outcom" is no word exit takes`},
 		{"a prompt on a manual group", x, []string{"group", "add", "post2", "--runner", "manual", "--set", "prompt=" + any}, "nothing reads it"},
 		{"unknown kind", "", []string{"group", "add", "post2", "--runner", "herdr", "--set", "kind=nosuch"}, "no harness kind the yard knows"},
 		{"dir outside", "", with(exec, "--set", "dir=/etc"), "known places"},

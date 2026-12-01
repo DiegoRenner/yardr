@@ -7,6 +7,7 @@ import (
 	"sync"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"yardr.dev/yardr/internal/dispatch"
 	"yardr.dev/yardr/internal/store"
@@ -371,4 +372,30 @@ func TestBlockedSessionWithoutAPane(t *testing.T) {
 		}
 	}
 	t.Fatal("no session_blocked event")
+}
+
+// A tail is the last lines of what a session printed that say something,
+// cut to what an event has room for: blank lines and trailing space go, and a
+// line too long for the event is cut from its front, at a character's edge.
+func TestCutTail(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name, text string
+		n          int
+		want       string
+	}{
+		{"blank lines and trailing space go", "a  \n\n\t\nb\r\n\n", 5, "a\nb"},
+		{"the last n lines", "1\n2\n3\n4\n", 2, "3\n4"},
+		{"fewer lines than asked for", "1\n2\n", 20, "1\n2"},
+		{"nothing said", "\n \n", 5, ""},
+	} {
+		if got := dispatch.CutTail(c.text, c.n); got != c.want {
+			t.Errorf("%s: CutTail(%q, %d) = %q, want %q", c.name, c.text, c.n, got, c.want)
+		}
+	}
+	// 6001 bytes of one line: the 4000 kept begin inside a character.
+	got := dispatch.CutTail("first\n"+strings.Repeat("é", 3000)+"x", 20)
+	if !strings.HasPrefix(got, "…") || !strings.HasSuffix(got, "éx") || len(got) > len("…")+4000 || !utf8.ValidString(got) {
+		t.Errorf("CutTail of a long line = %d bytes, valid %v, from %.8q to %.8q", len(got), utf8.ValidString(got), got, got[len(got)-8:])
+	}
 }

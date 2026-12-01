@@ -343,7 +343,7 @@ func (h *Herdr) Tail(ctx context.Context, handle map[string]any, lines int) (str
 	if err != nil {
 		return "", err
 	}
-	return cutTail(text, lines), nil
+	return dispatch.CutTail(text, lines), nil
 }
 
 // History is Tail with the agent's history fetched: herdr scrolls the
@@ -360,34 +360,7 @@ func (h *Herdr) History(ctx context.Context, handle map[string]any, lines int) (
 	if err != nil {
 		return "", err
 	}
-	return cutTail(text, lines), nil
-}
-
-// cutTail is the last n lines of a pane's text that say something, cut to
-// what an event has room for.
-func cutTail(text string, lines int) string {
-	tail := lastLines(text, lines)
-	// An event is no place for a screenful of one long line.
-	const maxTail = 4000
-	if len(tail) > maxTail {
-		tail = "…" + strings.ToValidUTF8(tail[len(tail)-maxTail:], "")
-	}
-	return tail
-}
-
-// lastLines is the last n lines of text that say something: blank lines and
-// trailing space are dropped, since a TUI's screen is mostly both.
-func lastLines(text string, n int) string {
-	var lines []string
-	for _, l := range strings.Split(text, "\n") {
-		if l = strings.TrimRight(l, " \t\r"); strings.TrimSpace(l) != "" {
-			lines = append(lines, l)
-		}
-	}
-	if len(lines) > n {
-		lines = lines[len(lines)-n:]
-	}
-	return strings.Join(lines, "\n")
+	return dispatch.CutTail(text, lines), nil
 }
 
 // Worked reports whether the session changed anything in its worktree: a

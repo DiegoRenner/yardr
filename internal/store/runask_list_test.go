@@ -1133,6 +1133,8 @@ func TestRunAskListRefusals(t *testing.T) {
 		{"group set builders --unset prompt", "group set with --unset prompt defines what the yard runs: " + alone},
 		{"group set builders worktrees=/tmp/wt", "group set with worktrees=/tmp/wt defines what the yard runs: " + alone},
 		{"group set builders --unset worktrees", "group set with --unset worktrees defines what the yard runs: " + alone},
+		{"group set builders exit=outcome", "group set with exit=outcome defines what the yard runs: " + alone},
+		{"group set builders --unset exit", "group set with --unset exit defines what the yard runs: " + alone},
 		{"group set builders runner=exec", "group set with runner=exec defines what the yard runs: " + alone},
 		{"crew set yardmaster env_file=/tmp/yardmaster.env", "env_file is the operator's alone, typed in a terminal and never proposed as a run ask"},
 		{"crew set yardmaster env_command=op inject", "env_command is the operator's alone, typed in a terminal and never proposed as a run ask"},

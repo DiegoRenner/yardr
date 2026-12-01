@@ -58,7 +58,7 @@ type aloneCommand struct {
 //
 // aloneGroupKeys are those settings: group set refuses one in words,
 // before any stored group is read.
-var aloneGroupKeys = []string{"cmd", "dir", "env_file", "kind", "args", "prompt", "worktrees"}
+var aloneGroupKeys = []string{"cmd", "dir", "env_file", "kind", "args", "prompt", "worktrees", GroupExit}
 
 var aloneList = []aloneCommand{{
 	words: []string{"source", "add"},

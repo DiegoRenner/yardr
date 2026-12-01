@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 
 	"yardr.dev/yardr/internal/agents"
@@ -25,7 +26,8 @@ import (
 
 // Exec runs config.cmd with sh -c, detached, logging to config.log or
 // <Home>/logs/sessions/yard-<session>.log (see logPath). The command is expected to advance or close
-// the bead itself; exiting without doing so ends the session as died.
+// the bead itself; exiting without doing so ends the session as died, unless
+// the group has config.exit=outcome (see exitKey).
 //
 // Besides Env, the command gets what a script needs to land or test a bead's
 // work without hard-coding the depot (see contrib/assembly/merge-local):
@@ -71,11 +73,19 @@ import (
 //
 // With config.nice the command, and everything it starts, runs at that
 // niceness (see underNice).
+//
+// With config.exit=outcome a command that exits without moving its bead has
+// the yard move it by the exit: see exitKey.
 type Exec struct {
 	Home string // state directory; bead worktrees default to <Home>/worktrees
 	Bin  string // this yardr's executable
 	// Log, if set, gets the key names (never the values) an env_file loads.
 	Log *slog.Logger
+
+	// reaping is, for the process of each session this daemon started and its
+	// reaper still waits for, the channel the reaper closes once it has left
+	// the exit (see reap). Only a session whose group has exit=outcome has one.
+	reaping sync.Map // reapKey -> chan struct{}
 
 	noReap bool // tests: start without the reaper, as after a daemon replace
 	// describe and kill are a fake process table and kill for tests; nil
@@ -152,10 +162,16 @@ func (e *Exec) Start(ctx context.Context, job dispatch.Job) (map[string]any, err
 	if st, err := procStat(pid); err == nil {
 		h["start"] = st.start
 	}
+	// What has the yard read the command's exit (see exitKey): named on the
+	// handle, which is what Alive and Exit read it by, so that a session
+	// started before the group had the setting is ended as it always was.
+	if str(job.Group.Config, store.GroupExit, "") == store.ExitOutcome {
+		h[exitKey] = logPath + ".exit"
+	}
 	// Reap in the background so the child does not linger as a zombie. This
 	// goroutine dies when the daemon replaces itself; Alive reaps then.
 	if !e.noReap {
-		go func() { _ = cmd.Wait() }()
+		e.reap(cmd, h)
 	}
 	return h, nil
 }
@@ -309,15 +325,17 @@ func (e *Exec) env(job dispatch.Job, hookEnv []string) []string {
 
 // Alive reports whether the session's process still runs. A zombie is
 // reaped and counts as gone: after a daemon replace nothing else waits for
-// it, and kill(pid, 0) alone would call it running forever. A pid that now
-// belongs to a process started later than the session's is gone too.
+// it, and kill(pid, 0) alone would call it running forever, so the exit it
+// had is left where Exit reads it, as the reaper Start runs would have left
+// it. A pid that now belongs to a process started later than the session's is
+// gone too.
 func (e *Exec) Alive(_ context.Context, h map[string]any) (bool, error) {
 	pid, err := pidOf(h)
 	if err != nil {
 		return false, err
 	}
 	if !e.canStat() {
-		if wpid, _ := syscall.Wait4(pid, nil, syscall.WNOHANG, nil); wpid == pid {
+		if e.reapExited(h, pid) {
 			return false, nil
 		}
 		// Without process state only the signal tells: EPERM is another
@@ -339,7 +357,7 @@ func (e *Exec) Alive(_ context.Context, h map[string]any) (bool, error) {
 		// Checked before waiting so a reused pid's exit status, which some
 		// other cmd.Wait in this daemon expects, is never taken. ECHILD
 		// means it is not our child; it is gone either way.
-		_, _ = syscall.Wait4(pid, nil, syscall.WNOHANG, nil)
+		e.reapExited(h, pid)
 		return false, nil
 	}
 	return true, nil

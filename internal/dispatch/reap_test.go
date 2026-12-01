@@ -2,8 +2,10 @@ package dispatch_test
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"sort"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -173,5 +175,147 @@ func TestReapJudgesSessionsSideBySide(t *testing.T) {
 		if n := len(eventKinds(t, s, bead, "session_blocked")); n != 1 {
 			t.Fatalf("session_blocked for %s after another pass = %d, want still 1", bead, n)
 		}
+	}
+}
+
+// exitRunner is a fakeRunner that records how its sessions' processes
+// ended, as an exec session's reaper does: exits is what Exit answers per
+// session, absent for none recorded, and onExit runs as it is asked, where a
+// test has the script move its own bead as it exits.
+type exitRunner struct {
+	*fakeRunner
+	mu     sync.Mutex
+	exits  map[string]dispatch.Exit
+	onExit func(session string)
+}
+
+func (r *exitRunner) Exit(_ context.Context, h map[string]any, lines int) (dispatch.Exit, bool) {
+	id, _ := h["session"].(string)
+	if r.onExit != nil {
+		r.onExit(id)
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	x, ok := r.exits[id]
+	return x, ok
+}
+
+// A group that has its sessions ended by their exit moves the bead of one
+// whose process is gone without a move: done on status 0, failed on any
+// other, with the end of its log as the note, and the session ends with the
+// move. Without the setting, with no exit recorded (a process nothing could
+// wait for), or with a move the stage's flow has no edge for, the session
+// ends as died, as it always did; a script that moved its own bead as it
+// exited keeps its move, with no refusal logged against it.
+func TestReapEndsASessionByItsExit(t *testing.T) {
+	t.Parallel()
+	const tail = "pushed 4 commits\nstaging answered 502"
+	for _, c := range []struct {
+		name      string
+		stage     string         // the stage the bead is in; gate has a failed edge, plain none
+		setting   bool           // the group has exit=outcome
+		exit      *dispatch.Exit // what the runner recorded; nil for nothing
+		moves     bool           // the script moves its own bead as it exits
+		wantStage string
+		wantDied  string // the reason of the session_died the bead has, "" for none
+		wantNote  string // what the yard's note on the bead says, "" for none
+	}{
+		{name: "status 0 is done", stage: "gate", setting: true, exit: &dispatch.Exit{Code: 0, Tail: tail},
+			wantStage: "staged", wantNote: "exited with status 0, so the yard reported done"},
+		{name: "any other status is failed", stage: "gate", setting: true, exit: &dispatch.Exit{Code: 3, Tail: tail},
+			wantStage: "rejected", wantNote: "exited with status 3, so the yard reported failed"},
+		{name: "a signal's status is failed", stage: "gate", setting: true, exit: &dispatch.Exit{Code: 137},
+			wantStage: "rejected", wantNote: "exited with status 137, so the yard reported failed"},
+		{name: "without the setting it died", stage: "gate", exit: &dispatch.Exit{Code: 0, Tail: tail},
+			wantStage: "gate", wantDied: "runner reports the work is gone"},
+		{name: "with no exit recorded it died", stage: "gate", setting: true,
+			wantStage: "gate", wantDied: "runner reports the work is gone"},
+		{name: "a move the flow has no edge for died", stage: "plain", setting: true, exit: &dispatch.Exit{Code: 1, Tail: tail},
+			wantStage: "plain", wantDied: "exit status 1 could not move the bead"},
+		{name: "a script's own move stands", stage: "gate", setting: true, exit: &dispatch.Exit{Code: 3, Tail: tail}, moves: true,
+			wantStage: "staged"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			ctx := context.Background()
+			s := storetest.New(t)
+			r := &exitRunner{fakeRunner: &fakeRunner{dead: map[string]bool{}}, exits: map[string]dispatch.Exit{}}
+			d := &dispatch.Dispatcher{Store: s, Runners: map[string]dispatch.Runner{"exec": r}, Backoff: time.Hour, MaxAttempts: 5}
+			must(t, s.PutDepot(ctx, store.Depot{Name: "web", Path: t.TempDir()}, "me"))
+			flow, err := store.ParseFlow("gate -> staged on done | rejected on failed\nplain -> staged on done\nstaged terminal\nrejected terminal\n")
+			must(t, err)
+			flow.Name = "web"
+			_, err = s.PutFlow(ctx, *flow, "me")
+			must(t, err)
+			must(t, s.SetFlowPointer(ctx, "web", "", "web", "me"))
+			cfg := map[string]any{"cmd": "scripts/stage"}
+			if c.setting {
+				cfg[store.GroupExit] = store.ExitOutcome
+			}
+			must(t, s.PutGroup(ctx, store.Group{Name: "stager", Runner: "exec", Limit: 1, Config: cfg}, "me"))
+			for _, stage := range []string{"gate", "plain"} {
+				_, err = s.AddRoute(ctx, store.Route{Stage: stage, Group: "stager"}, "me")
+				must(t, err)
+			}
+			bead, err := s.CreateBead(ctx, store.NewBead{Title: "stage it", Stage: c.stage, Depot: "web"}, "me")
+			must(t, err)
+			must(t, d.Reconcile(ctx))
+			dispatch.WaitStartsIdle(d)
+			running, err := s.ListSessions(ctx, store.SessionFilter{Running: true})
+			must(t, err)
+			if len(running) != 1 {
+				t.Fatalf("running sessions = %d, want 1", len(running))
+			}
+			sess := running[0].ID
+			if c.exit != nil {
+				r.exits[sess] = *c.exit
+			}
+			if c.moves {
+				r.onExit = func(string) {
+					_, err := s.Done(ctx, bead.ID, "done", "the script's own move", store.Expect{Stage: c.stage}, "stager")
+					must(t, err)
+				}
+			}
+			r.mu.Lock()
+			r.dead[sess] = true
+			r.mu.Unlock()
+			must(t, d.Reconcile(ctx))
+
+			got, err := s.GetBead(ctx, bead.ID)
+			must(t, err)
+			if got.Stage != c.wantStage || got.Session != nil {
+				t.Fatalf("bead at %s with session %v, want %s with none", got.Stage, got.Session, c.wantStage)
+			}
+			ended, err := s.GetSession(ctx, sess)
+			must(t, err)
+			died := eventKinds(t, s, bead.ID, "session_died")
+			switch {
+			case c.wantDied == "":
+				if len(died) != 0 || ended.State != "done" {
+					t.Errorf("session %s with %d session_died events, want done with none", ended.State, len(died))
+				}
+			case len(died) != 1 || !strings.Contains(fmt.Sprint(died[0].Data["reason"]), c.wantDied) || ended.State != "died":
+				t.Errorf("session %s with session_died %v, want died saying %q", ended.State, died, c.wantDied)
+			}
+			if refused := eventKinds(t, s, bead.ID, store.MoveRefused); len(refused) != 0 {
+				t.Errorf("the exit's move was logged as refused: %v", refused)
+			}
+			notes, err := s.Notes(ctx, bead.ID)
+			must(t, err)
+			var yard []string
+			for _, n := range notes {
+				if n.Author == "yard" {
+					yard = append(yard, n.Text)
+				}
+			}
+			switch {
+			case c.wantNote == "":
+				if len(yard) != 0 {
+					t.Errorf("the yard noted %q, want no note", yard)
+				}
+			case len(yard) != 1 || !strings.Contains(yard[0], c.wantNote) || !strings.Contains(yard[0], c.exit.Tail):
+				t.Errorf("the yard's notes = %q, want one saying %q and carrying the log's end %q", yard, c.wantNote, c.exit.Tail)
+			}
+		})
 	}
 }

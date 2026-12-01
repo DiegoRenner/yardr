@@ -56,6 +56,14 @@ const (
 	ConfigWord = "a word"
 )
 
+// GroupExit is the exec group setting that has the yard move the bead of a
+// session whose script exited without moving it, by the exit (dispatch.Exiter),
+// and ExitOutcome the one word it takes.
+const (
+	GroupExit   = "exit"
+	ExitOutcome = "outcome"
+)
+
 // ConfigKey is one key of a group's or a crew member's config: what its
 // value is stored as, who reads it and what it means.
 type ConfigKey struct {
@@ -88,6 +96,7 @@ var ConfigKeys = []ConfigKey{
 	{"env_file", ConfigString, []string{"herdr"}, "", "a file of KEY=VALUE lines (mode 0600) that join the session's environment"},
 	{"env_file", ConfigString, []string{"exec"}, GroupConfig, "a file of KEY=VALUE lines (mode 0600) that join the session's environment"},
 	{"timeout", ConfigSpan, []string{"exec"}, GroupConfig, "how long a session's script may run before the yard stops it and fails the session; unset: no timeout"},
+	{GroupExit, ConfigString, []string{"exec"}, GroupConfig, "outcome: a session whose script exited without moving its bead moves it by the exit, done on status 0 and failed on any other, with the end of the log as its note; unset: the session ends as died"},
 	{"login_for", ConfigString, []string{"herdr"}, GroupConfig, "the user whose login the group's env_file carries; unset: the operator's"},
 	{"env_command", ConfigWords, []string{"herdr"}, CrewConfig, "a command that prints KEY=VALUE lines for the session's environment, run at each start"},
 	{CrewForKey, ConfigNames, nil, CrewConfig, "the users the crew member serves; unset: everyone"},
@@ -208,6 +217,9 @@ func configProblems(cat Catalogue, of ConfigOf, name, runner string, cfg, old ma
 		typed = append(typed, effortProblems(cat, subject, cfg, old)...)
 		typed = append(typed, modelProblems(cat, subject, cfg, old)...)
 	}
+	if runner == "exec" && of == GroupConfig {
+		typed = append(typed, exitProblems(subject, cfg, old)...)
+	}
 	if runner == "herdr" && of == CrewConfig {
 		typed = append(typed, fallbackProblems(cat, subject, cfg, old)...)
 	}
@@ -216,6 +228,20 @@ func configProblems(cat Catalogue, of ConfigOf, name, runner string, cfg, old ma
 		out = append(out, fmt.Errorf("%s: exec runner needs config.cmd", subject))
 	}
 	return out
+}
+
+// exitProblems holds the exit of an exec group's config cfg to the one word
+// it takes: a typo would end the group's sessions as died while its operator
+// believes the yard reads their exits. A write that leaves exit as old holds
+// it is not judged, as configProblems has it, and a value that is no string
+// is the type check's.
+func exitProblems(subject string, cfg, old map[string]any) []error {
+	word, ok := cfg[GroupExit].(string)
+	if !ok || word == ExitOutcome || old[GroupExit] == word {
+		return nil
+	}
+	return []error{fmt.Errorf("%s: exit %q is no word exit takes: it takes %s, which has the yard move the bead of a session whose script exited without moving it, done on status 0 and failed on any other. Unset exit to end such a session as died",
+		subject, word, ExitOutcome)}
 }
 
 func sortedConfig(cfg map[string]any) []string {

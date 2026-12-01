@@ -1,9 +1,10 @@
 // The settings of a group or a crew member that are held to the operator
 // when a definition is saved: what sessions run, how hard they think (a
 // group's effort, which was a flag of its args and the operator's with them),
-// where their environment comes from, and which user's login they burn. A
-// setting the stored definition already holds, with the same value, is kept
-// unasked, as a depot re-put is; everything else stays anyone's. Each check
+// where their environment comes from, which user's login they burn, and what
+// the yard does with an exec script's exit (a group's exit). A setting the
+// stored definition already holds, with the same value, is kept unasked, as a
+// depot re-put is; everything else stays anyone's. Each check
 // here is Alone: no run ask proposes these except the group-add card, which
 // proposes a new group's, and the group-set card, which proposes the few it
 // carries (runask_groupadd.go and runask_groupset.go change the mark to
@@ -20,7 +21,7 @@ import (
 )
 
 // checkGroupDefine holds a group's cmd, dir, env_file, kind, args, prompt,
-// worktrees, effort and model settings, and a change of its runner to or
+// worktrees, effort, model and exit settings, and a change of its runner to or
 // from exec, to the operator. Under a delegated pack apply every write of a group,
 // SetGroup's as well as PutGroup's, is first held to the record's values
 // (packGroupWrite): the record lets the deed through below, so its values
@@ -32,7 +33,7 @@ func checkGroupDefine(ctx context.Context, w *wtx, old, want Group, actor string
 		}
 	}
 	before, after := asStored(old.Config), asStored(want.Config)
-	for _, key := range []string{"cmd", "dir", "env_file", "kind", "args", "prompt", "worktrees", "effort", "model"} {
+	for _, key := range []string{"cmd", "dir", "env_file", "kind", "args", "prompt", "worktrees", "effort", "model", GroupExit} {
 		was, had := before[key]
 		is, has := after[key]
 		if had == has && reflect.DeepEqual(was, is) {

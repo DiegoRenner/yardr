@@ -8,7 +8,7 @@ A runner is how a session starts. What crosses the core's edge here is the `Runn
 
 **The registry.** The runners are built in one place, `internal/cli/runners.go:builtinRunners`, which returns them by the name a group refers to them by: `manual`, `exec`, `herdr` and `store.PeerRunner`, which is `peer`. The daemon's start (`internal/cli/ops.go:daemonRunners`), `yardr down`, which asks each runner about its agent (`internal/cli/updown.go:yardRunners`), and `yardr group add`'s check of a runner's name all call it. Adding a runner implementation to that map is a package beside `internal/runner/herdr` and one entry there; a usable second runner still needs the store's and dispatch's runner-name literals widened, which this page names as open under Planned.
 
-**The optional interfaces.** A runner implements any of the interfaces below that it can answer, and the dispatcher asks each question only of a runner that does; one that implements none is a complete runner. The interfaces are the exported interface types of the non-test files of `internal/dispatch`, 30 with `Runner`. The herdr runner implements all of them but `Waiter`, which the peer runner implements; `manual` and `exec` implement `Runner` alone.
+**The optional interfaces.** A runner implements any of the interfaces below that it can answer, and the dispatcher asks each question only of a runner that does; one that implements none is a complete runner. The interfaces are the exported interface types of the non-test files of `internal/dispatch`, 31 with `Runner`. The herdr runner implements all of them but `Waiter` and `Exiter`: the peer runner implements the first and the exec runner the second; `manual` implements `Runner` alone.
 
 | interface | declared in `internal/dispatch/` | the question it answers | implemented by |
 |---|---|---|---|
@@ -41,6 +41,7 @@ A runner is how a session starts. What crosses the core's edge here is the `Runn
 | `Tailer` | `internal/dispatch/stall.go:Tailer` | What did the agent last print? | herdr |
 | `KeyPresser` | `internal/dispatch/stall.go:KeyPresser` | Press a key in the session's pane, as a person's pick of a numbered answer? | herdr |
 | `Worker` | `internal/dispatch/stall.go:Worker` | Has the session changed anything where it works since it started? | herdr |
+| `Exiter` | `internal/dispatch/exit.go:Exiter` | How did the session's process end, once it is gone, and what did it print last? | exec |
 | `UsageReader` | `internal/dispatch/usage.go:UsageReader` | What did a stopped session's agent use, in tokens? | herdr |
 
 **The session handle.** `Session.Handle` (`internal/store/routing.go:Session`) and `CrewSession.Handle` (`internal/store/crew.go:CrewSession`) hold the map. What is in it is the runner's, except for the few keys that the store and the dispatcher read or write besides (see Stored data).
@@ -66,7 +67,7 @@ Sessions and their handles. Live sessions survive a restart of the server and an
 Each runner builds its handle in `Start`:
 
 - `manual` (`internal/runner/notify.go:Manual.Start`) writes `manual`, and `notify` and `session` when it shows a notification.
-- `exec` (`internal/runner/exec.go:Exec.Start`) writes `pid`, `log` and `start`, the start time that tells the process from a later one with its pid.
+- `exec` (`internal/runner/exec.go:Exec.Start`) writes `pid`, `log` and `start`, the start time that tells the process from a later one with its pid, and, for a group with `exit=outcome`, `exit`, the file its process's exit is left in (`internal/runner/exec_exit.go:exitKey`).
 - `peer` (`internal/runner/peer.go:Peer.Start`) writes `peer`, `bead` and, once the message is sent, `message`.
 - `herdr` writes for a bead's session `agent`, `branch`, `repo`, `workspace`,
   `worktree`, `tab`, `pane`, `brief`, and `pull` and `pull_head` or `head` for
@@ -102,6 +103,7 @@ The store names the keys it reads or writes itself where it declares the record:
 | 9 | A new optional interface declared in `internal/dispatch` has a line in the table under Form, with the one question it answers. | unchecked |
 | 10 | A new handle key is listed under Stored data with the runner that writes it. | unchecked |
 | 11 | A handle key that the old build wrote is read by the new one, or the upgrade ends the sessions that hold it. | unchecked |
+| 12 | A session of an exec group with `exit=outcome` whose process is gone with its bead unmoved moves the bead by the exit, `done` on status 0 and `failed` on any other, with the end of its log as the note; without the setting, with no exit recorded, or with a move its flow refuses, it ends as `died`, and a script's own move stands. | `TestReapEndsASessionByItsExit`, `TestExecLeavesItsExitForTheYardToRead` |
 
 ## Planned
 

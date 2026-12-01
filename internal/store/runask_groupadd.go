@@ -1,8 +1,8 @@
 // The group add row of the run list (runList): a new group, proposed on a
 // card and added only on the operator's approval. What the group is rides
 // argv as the terminal's own words, so the card's command pastes into a
-// terminal: its runner and limit, and cmd, dir, kind, args, prompt and
-// worktrees as --set key=value. The run-ask line splits at spaces and
+// terminal: its runner and limit, and cmd, dir, kind, args, prompt, worktrees
+// and exit as --set key=value. The run-ask line splits at spaces and
 // quotes nothing, so cmd and args are one word each; a longer command is
 // the operator's to type. A prompt is a file under the yard's home: its
 // path rides argv and its text rides beside it (AskRun.Role), read by the
@@ -37,7 +37,7 @@ const groupAddUse = "yardr group add <name> --runner <runner> [--limit <n>] [--s
 
 // groupAddKeys are the settings the row carries as --set key=value, in the
 // order its stored form writes them.
-var groupAddKeys = []string{"cmd", "dir", "kind", "args", "prompt", "worktrees"}
+var groupAddKeys = []string{"cmd", "dir", "kind", "args", "prompt", "worktrees", GroupExit}
 
 // groupAddSpec is a group add proposal as the yard holds it: the group to
 // add, with its limit and config resolved as group add resolves them, and
@@ -72,7 +72,7 @@ func parseGroupAdd(rest []string) ([]string, error) {
 			return fmt.Errorf("--run takes %s: %s is set twice", groupAddUse, k)
 		}
 		switch k {
-		case "cmd", "dir", "kind", "args", "prompt", "worktrees":
+		case "cmd", "dir", "kind", "args", "prompt", "worktrees", GroupExit:
 			var js any
 			switch {
 			case v == "":
@@ -393,6 +393,9 @@ func (w *wtx) groupAddCard(run AskRun, _ bool) (AskRun, error) {
 			does = append(does, "The command runs in "+dir+".")
 		} else {
 			does = append(does, "The command runs in the depot of the bead.")
+		}
+		if str(GroupExit) == ExitOutcome {
+			does = append(does, "When the command exits without moving the bead, the yard moves it by the exit: done on status 0, failed on any other, with the end of the command's log as the note.")
 		}
 	case "herdr":
 		kind := str("kind")

@@ -193,17 +193,20 @@ const askRunList = `  peer add <name> <invite>
       a new group on the runner manual, herdr or exec, with its limit and
       as --set cmd and args (one word each: the line is split at spaces;
       a longer one: a general card, G:), dir and worktrees (a directory
-      under the yard's home or a depot), kind (one the yard knows) and
+      under the yard's home or a depot), kind (one the yard knows),
+      exit (an exec group's, and only the word outcome: a bead whose
+      script exits without moving it is moved by the exit, done on
+      status 0 and failed on any other, which the card says) and
       prompt (an absolute path of a file under the yard's home) whose text
       the ask carries, read from that file; the card shows the command and
       the prompt text whole (weighty, code), and approving is refused when
       the file holds other text by then, and writes that text to a
       read-only file of the yard's own, roles/<name>.<digest>.md, which is
       the group's prompt: a later change to the file named reaches no
-      session, and a file the yard wrote is not one to name. env_file, log
-      and a peer group stay out (yardr group set <name> env_file=<file> in
-      a terminal), and a name in use is refused, since this adds and never
-      replaces
+      session, and a file the yard wrote is not one to name. env_file, log,
+      timeout, nice and a peer group stay out (yardr group set <name>
+      env_file=<file> in a terminal), and a name in use is refused, since
+      this adds and never replaces
   crew set <name> open_threads=<sources> | set_state=<sources> | peers=<peers>
       a crew member may open threads or set the status of threads in the
       sources, or mail crew members of the peers

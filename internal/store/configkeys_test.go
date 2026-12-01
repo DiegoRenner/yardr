@@ -26,7 +26,7 @@ func TestStoreRefusesAConfigKeyNothingReads(t *testing.T) {
 	}
 	for want, err := range map[string]error{
 		`group g: unknown config key "idel": nothing reads it. A group of the herdr runner takes: args, cleanup, effort, env_file, grace, idle, keep, kind, label, login_for, max_age, model, nice, prompt, provider, stall, still, trust, worktrees`: put("herdr", map[string]any{"kind": "claude", "idel": "5m"}),
-		`group g: unknown config key "max-age": nothing reads it. A group of the exec runner takes: cleanup, cmd, dir, env_file, grace, idle, keep, log, max_age, nice, stall, still, timeout, worktrees`:                                             put("exec", map[string]any{"cmd": "true", "max-age": "6h"}),
+		`group g: unknown config key "max-age": nothing reads it. A group of the exec runner takes: cleanup, cmd, dir, env_file, exit, grace, idle, keep, log, max_age, nice, stall, still, timeout, worktrees`:                                       put("exec", map[string]any{"cmd": "true", "max-age": "6h"}),
 		// A key of another runner, or of a crew member, is read by nothing here.
 		`group g: unknown config key "kind": nothing reads it. A group of the manual runner takes: ask_crew_first, cleanup, fold, fold_after, fold_max, grace, idle, keep, max_age, notify, stall, still, wait`: put("manual", map[string]any{"kind": "claude"}),
 		`group g: unknown config key "greet"`:       put("herdr", map[string]any{"greet": "jo"}),
@@ -43,6 +43,14 @@ func TestStoreRefusesAConfigKeyNothingReads(t *testing.T) {
 		`group g: manual runner needs config.ask_crew_first as true or false (or the word true, 1, yes, false, 0, no), got the JSON number 2`: put("manual", map[string]any{"ask_crew_first": 2}),
 		`group g: exec runner needs config.timeout as a duration such as 40m, 12h or 7d, got the JSON string "soon"`:                          put("exec", map[string]any{"cmd": "true", "timeout": "soon"}),
 		`group g: exec runner needs config.timeout as a duration such as 40m, 12h or 7d, got the JSON number 3600`:                            put("exec", map[string]any{"cmd": "true", "timeout": 3600}),
+		// An exec group's exit takes the one word, outcome: a typo is refused
+		// where it is written, not left to end every session of the group as
+		// died while its operator believes the yard reads their exits.
+		`group g: exit "outcom" is no word exit takes: it takes outcome, which`:                                    put("exec", map[string]any{"cmd": "true", "exit": "outcom"}),
+		`group g: exit "" is no word exit takes`:                                                                   put("exec", map[string]any{"cmd": "true", "exit": ""}),
+		`group g: exec runner needs config.exit as a string, got the JSON boolean true; write --set 'exit="true"'`: put("exec", map[string]any{"cmd": "true", "exit": true}),
+		// An exec group's alone: only a script has an exit to read.
+		`group g: unknown config key "exit"`: put("herdr", map[string]any{"kind": "claude", "exit": "outcome"}),
 		// A manual group's alone: nothing waits for a person in another.
 		`group g: unknown config key "wait"`: put("herdr", map[string]any{"kind": "claude", "wait": "1h"}),
 		// An exec group's alone: nothing else runs a script to bound.
@@ -104,7 +112,7 @@ func TestStoreRefusesAConfigKeyNothingReads(t *testing.T) {
 		"herdr": {"kind": "claude", "args": []string{"--model", "opus"}, "idle": "off", "max_age": 3600, "grace": "0",
 			"stall": "2m", "keep": true, "cleanup": false, "trust": false, "label": "builders", "worktrees": "/srv/wt", "nice": 19, "effort": "xhigh"},
 		"manual": {"notify": "yes", "ask_crew_first": true, "max_age": 90.5, "wait": "1d", "fold": 4, "fold_after": "1d", "fold_max": 6},
-		"exec":   {"cmd": "make", "dir": "/srv", "log": "/srv/log", "idle": "10m", "env_file": "/srv/deploy.env", "timeout": "2h", "nice": 0},
+		"exec":   {"cmd": "make", "dir": "/srv", "log": "/srv/log", "idle": "10m", "env_file": "/srv/deploy.env", "timeout": "2h", "nice": 0, "exit": "outcome"},
 		// A runner the table does not know is asked nothing.
 		"fake": {"whatever": 1},
 	} {
@@ -231,7 +239,7 @@ func TestStoreTakesProviderAndEffortOnHerdr(t *testing.T) {
 		return s.PutGroup(ctx, store.Group{Name: "o", Runner: runner, Config: cfg}, "me")
 	}
 	for want, err := range map[string]error{
-		`group o: unknown config key "provider": nothing reads it. A group of the exec runner takes: cleanup, cmd, dir, env_file, grace, idle, keep, log, max_age, nice, stall, still, timeout, worktrees`:          put("exec", map[string]any{"cmd": "true", "provider": "zai"}),
+		`group o: unknown config key "provider": nothing reads it. A group of the exec runner takes: cleanup, cmd, dir, env_file, exit, grace, idle, keep, log, max_age, nice, stall, still, timeout, worktrees`:    put("exec", map[string]any{"cmd": "true", "provider": "zai"}),
 		`group o: unknown config key "provider": nothing reads it. A group of the manual runner takes: ask_crew_first, cleanup, fold, fold_after, fold_max, grace, idle, keep, max_age, notify, stall, still, wait`: put("manual", map[string]any{"provider": "zai"}),
 		`group o: unknown config key "provider": nothing reads it. A group of the peer runner takes: cleanup, grace, idle, keep, max_age, peer, remote, stall, still, tries`:                                        put("peer", map[string]any{"peer": "north", "provider": "zai"}),
 		`group o: herdr runner needs config.provider as a string, got the JSON boolean true; write --set 'provider="true"'`:                                                                                         put("herdr", map[string]any{"provider": true}),

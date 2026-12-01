@@ -43,6 +43,12 @@ type reapOutcome struct {
 	tail     string
 	tailRead bool
 
+	// exit is how the process ended, read in the worker where the runner
+	// reports the work gone and its group ends such a session by the exit
+	// (see exitOf); exited is false where nothing of it is asked or known.
+	exit   Exit
+	exited bool
+
 	calls []callTime // each runner ask's kind and time, in the order made
 }
 
@@ -364,6 +370,10 @@ func (d *Dispatcher) reap(ctx context.Context, groups map[string]store.Group) (m
 			if alive {
 				continue // stopped by limits, which ended it
 			}
+			if out.exited {
+				d.endByExit(ctx, s, out.exit)
+				continue
+			}
 			d.end(ctx, s, "died", "runner reports the work is gone")
 		}
 	}
@@ -402,6 +412,9 @@ func (d *Dispatcher) judgeSession(ctx context.Context, s store.Session, r Runner
 		alive, err := r.Alive(ctx, s.Handle)
 		done()
 		out.alive, out.err = alive, err
+		if err == nil && !alive {
+			out.exit, out.exited = d.exitOf(ctx, r, s, cfg)
+		}
 		return out
 	}
 	done := log.timer(askStatus)

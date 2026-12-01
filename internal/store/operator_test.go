@@ -1309,6 +1309,13 @@ func TestGroupAndCrewDefineAreTheOperators(t *testing.T) {
 		_, err := api.SetGroup(ctx, "builders", store.GroupEdit{Set: map[string]any{"model": "sonnet"}}, "jo")
 		return err
 	}())
+	// An exec group's exit has the yard move a bead on a script's status,
+	// which only the script's author could do before: the operator's too.
+	refused("change exit on group tick", setGroup("tick", store.GroupEdit{Set: map[string]any{"exit": "outcome"}}), "change exit on group tick")
+	must(func() error {
+		_, err := api.SetGroup(ctx, "tick", store.GroupEdit{Set: map[string]any{"exit": "outcome"}}, "jo")
+		return err
+	}())
 	// A new exec group, and a runner change to exec, name what runs too.
 	refused("add an exec group", func(st store.API, actor string) error {
 		return st.PutGroup(ctx, store.Group{Name: "script", Runner: "exec", Config: map[string]any{"cmd": "true"}}, actor)
