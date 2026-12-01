@@ -51,10 +51,13 @@ func TestProvidersListsGroupsCrewAndModels(t *testing.T) {
 	t.Cleanup(func() {
 		providersModels, providersHasModelLister = oldModels, oldLister
 	})
-	providersHasModelLister = func(kind string) bool { return kind == "claude" }
+	providersHasModelLister = func(kind string) bool { return kind == "claude" || kind == "codex" }
 	providersModels = func(h store.Harness, ctx context.Context) ([]string, error) {
 		if h.Kind == "claude" {
 			return []string{"opus", "sonnet"}, nil
+		}
+		if h.Kind == "codex" {
+			return nil, errors.New("codex models unavailable")
 		}
 		return nil, nil
 	}
@@ -89,9 +92,32 @@ func TestProvidersListsGroupsCrewAndModels(t *testing.T) {
 		}
 	}
 	if codex == nil || !codex.InUse || len(codex.Crew) != 1 || codex.Crew[0].Name != "coder" ||
-		codex.Crew[0].Model != "" || codex.ModelsUnknown != "no model lister" {
+		codex.Crew[0].Model != "" || codex.ModelsUnknown != "codex models unavailable" {
 		t.Fatalf("codex row = %+v", codex)
 	}
+	data, err := json.Marshal(board)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var encoded struct {
+		Kinds []struct {
+			Kind          string          `json:"kind"`
+			Models        json.RawMessage `json:"models"`
+			ModelsUnknown string          `json:"models_unknown"`
+		} `json:"kinds"`
+	}
+	if err := json.Unmarshal(data, &encoded); err != nil {
+		t.Fatal(err)
+	}
+	for _, row := range encoded.Kinds {
+		if row.Kind == "codex" {
+			if string(row.Models) != `[]` || row.ModelsUnknown != "codex models unavailable" {
+				t.Fatalf("codex JSON row = %s", data)
+			}
+			return
+		}
+	}
+	t.Fatalf("codex JSON row absent: %s", data)
 }
 
 // Only the process that owns the store records webhook deliveries or logs

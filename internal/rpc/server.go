@@ -285,7 +285,9 @@ func providersBoard(ctx context.Context, st *store.Store) (*ProvidersBoard, erro
 	}()
 	for result := range results {
 		row := &board.Kinds[result.index]
-		row.Models = result.models
+		if result.models != nil {
+			row.Models = result.models
+		}
 		if result.err != nil {
 			row.ModelsUnknown = result.err.Error()
 		}

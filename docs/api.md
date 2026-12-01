@@ -8667,7 +8667,7 @@ POST /call/Providers
             "model": "opus"
           }
         ],
-        "models": ["fable", "opus", "sonnet"],
+        "models": ["opus", "sonnet"],
         "models_unknown": ""
       },
       {

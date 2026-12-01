@@ -3125,6 +3125,17 @@ func socketRefusal(method string) (want string, ok bool) {
 // network through the listener's handler as jo's device.
 func runAPI(t *testing.T, network bool) *apiRun {
 	t.Helper()
+	oldModels, oldLister := providersModels, providersHasModelLister
+	t.Cleanup(func() {
+		providersModels, providersHasModelLister = oldModels, oldLister
+	})
+	providersHasModelLister = func(kind string) bool { return kind == "claude" }
+	providersModels = func(h store.Harness, ctx context.Context) ([]string, error) {
+		if h.Kind == "claude" {
+			return []string{"opus", "sonnet"}, nil
+		}
+		return nil, nil
+	}
 	var hc *http.Client
 	var st *store.Store
 	if network {
