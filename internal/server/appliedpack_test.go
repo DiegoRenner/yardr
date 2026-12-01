@@ -117,6 +117,16 @@ func applyDir(t *testing.T, st *store.Store, home, dir string) {
 	}
 }
 
+// onlyPackRecord is the yard's record of the one import it holds.
+func onlyPackRecord(t *testing.T, st *store.Store) store.PackImport {
+	t.Helper()
+	recs, err := st.Packs(context.Background())
+	if err != nil || len(recs) != 1 {
+		t.Fatalf("the records = %+v, %v", recs, err)
+	}
+	return recs[0]
+}
+
 // setupOf is the setup card an ask stores.
 func setupOf(t *testing.T, st *store.Store, bead string, seq uint64) *store.AskSetup {
 	t.Helper()
@@ -327,6 +337,70 @@ func TestSetupOfAnAppliedDirectoryIsHeldToItsCommit(t *testing.T) {
 		_, err = st.ApproveSetup(ctx, bead, seq, 1, map[string]string{"DIRMAIL_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "")
 		if err == nil || !strings.Contains(err.Error(), "is at the commit") {
 			t.Fatalf("the approval = %v", err)
+		}
+	})
+
+	// The refusal's own road: the operator applies the directory again, and
+	// the apply of a pack that is the same file for file still brings the
+	// record to the commit the directory is at, under the time and actor of
+	// the apply that did something.
+	t.Run("after the operator applies it again", func(t *testing.T) {
+		st, home, bead := appliedYard(t)
+		dir := dirPackRepo(t)
+		applyDir(t, st, home, dir)
+		first := onlyPackRecord(t, st)
+		dirGit(t, dir, "commit", "-q", "--allow-empty", "-m", "later")
+		commit := dirGit(t, dir, "rev-parse", "HEAD")
+		if _, err := st.AddAsk(ctx, bead, setupAskOf("dirmail", to), "yardmaster"); err == nil || !strings.Contains(err.Error(), "is at the commit") {
+			t.Fatalf("the ask before the apply = %v", err)
+		}
+		applyDir(t, st, home, dir)
+		if rec := onlyPackRecord(t, st); rec.Commit != commit || rec.Source != dir || rec.Dirty || !rec.At.Equal(first.At) || rec.By != first.By {
+			t.Fatalf("the record after an apply that changed nothing = %+v, want the commit %s under the first apply's time and actor %+v", rec, commit, first)
+		}
+
+		seq := askSetupApprove(t, st, bead, "dirmail", 1, map[string]string{"DIRMAIL_ACCOUNT": "ops@example.com"}, to)
+		if label := setupOf(t, st, bead, seq).Label; label != dir+" at "+commit[:12] {
+			t.Fatalf("the card is of %q", label)
+		}
+		drain(t, st, home, "boot-one")
+		if rec := carryState(t, st, bead, seq); rec.State != store.CarryDone {
+			t.Fatalf("the record = %+v", rec)
+		}
+		grantHeld(t, st, "dirmail", to, "read")
+	})
+
+	// A card is of the commit it was asked at: one asked before the
+	// operator applied the directory again is of the commit the record named
+	// then, and is not approved at the commit it names now, nor carried out
+	// there once approved, though the pack is the same file for file.
+	t.Run("a card of the commit before the apply again", func(t *testing.T) {
+		values := map[string]string{"DIRMAIL_ACCOUNT": "ops@example.com"}
+		st, home, bead := appliedYard(t)
+		dir := dirPackRepo(t)
+		applyDir(t, st, home, dir)
+		unapproved, err := st.AddAsk(ctx, bead, setupAskOf("dirmail", to), "yardmaster")
+		if err != nil {
+			t.Fatal(err)
+		}
+		approved := askSetupApprove(t, st, bead, "dirmail", 1, values, to)
+		dirGit(t, dir, "commit", "-q", "--allow-empty", "-m", "later")
+		applyDir(t, st, home, dir)
+
+		_, err = st.ApproveSetup(ctx, bead, unapproved, 1, values, "", "mckean", true, "", "")
+		if err == nil || !strings.Contains(err.Error(), "whose connector differs") {
+			t.Fatalf("the approval = %v", err)
+		}
+		drain(t, st, home, "boot-one")
+		rec := carryState(t, st, bead, approved)
+		if rec.State != store.CarryFailed || !strings.Contains(rec.Result, "whose connector differs") {
+			t.Fatalf("the record = %+v", rec)
+		}
+		if _, err := os.Stat(filepath.Join(home, "sources", "dirmail.env")); !os.IsNotExist(err) {
+			t.Fatalf("a refused carrying out wrote the account: %v", err)
+		}
+		if grants, err := st.SourceGrants(ctx, "dirmail"); err != nil || len(grants) != 0 {
+			t.Fatalf("a refused carrying out granted: %+v, %v", grants, err)
 		}
 	})
 

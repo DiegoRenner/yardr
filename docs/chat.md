@@ -673,7 +673,10 @@ them whole as it does an embedded pack's. It is refused, naming the
 terminal command, for a pack never applied, one applied from a URL or
 from a directory in no git repository or with uncommitted changes, and
 one whose directory is at another commit or has uncommitted changes
-now; the operator applies it again first. The yard holds the directory
+now; the operator applies it again first, which brings the record to the
+commit the directory is at even where the pack itself changed nothing. A
+card asked before that is of the commit it was asked at, and is refused when
+approved or carried out: ask it again. The yard holds the directory
 to that commit again when the card is approved and when it is carried
 out, and a pack that is not of kind source stays a terminal apply.
 Where yardr embeds a pack of the name, that pack is the card's, whatever

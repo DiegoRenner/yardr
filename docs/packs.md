@@ -1550,11 +1550,14 @@ starter in depot web  2026-10-03 18:40 by mckean
 | `calls` | the answers about the calls of declared sources: the yard's group or crew member (`group web-builders`, `crew member boss`) -> `<source>:<read or a call's name>` -> `true` or `false`; absent when nothing was answered. `yardr pack list` prints them as `may call   group web-builders: crm:read yes`. A yes whose grant was revoked since is forgotten, so the next import asks |
 | `needs` | the line's needs list as JSON text, copied from `pack.yaml`'s `needs` on the first apply (or when empty) and left as the yard holds it on later applies; edited with `yardr pack needs <line> add` and `rm` |
 
-An import that changes nothing leaves the record as it is, its commit and
-time included: it is the record of the last import that did something. The
-import is logged as `pack_applied` when the record was written and
-`pack_unchanged` when not, with pack, depot, source and commit. Removing a depot
-removes its records.
+An import that changes nothing leaves the record's time and actor as they
+are, since nothing was applied, and moves its `source`, `commit` and `dirty`
+to where the pack was read now. So applying a connector again, after the
+checkout it was applied from has moved on, brings the record to the commit
+the directory is at, which a [setup card](chat.md#setting-up-a-packs-sources)
+of it is held to. The import is logged as `pack_applied` when it wrote
+something or the record says something new, and `pack_unchanged` when not,
+with pack, depot, source and commit. Removing a depot removes its records.
 
 The record is the operator's to write, or the yardmaster's in a run for the
 operator, under the record that run started: its source is where the next

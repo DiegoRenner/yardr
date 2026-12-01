@@ -13,8 +13,8 @@ import (
 
 // The record of an import is written when the import changed something or
 // says something new, under the time and actor of that import; an import
-// that changed nothing leaves it as it is and logs pack_unchanged. It goes
-// with its depot.
+// that changed nothing logs pack_unchanged, leaves its time and actor and
+// moves it to where the pack was read now. It goes with its depot.
 func TestRecordPack(t *testing.T) {
 	t.Parallel()
 	st := storetest.New(t)
@@ -52,18 +52,35 @@ func TestRecordPack(t *testing.T) {
 		t.Fatalf("records = %+v, %v", recs, err)
 	}
 
-	// Nothing changed, and from another commit of the same content: the
-	// record is the last import that did something.
+	// Nothing changed, and from another commit of the same content, another
+	// directory, or a directory holding changes its commit does not: the
+	// record keeps the time and actor of the last import that did something
+	// and moves to where the pack was read now, which a setup card of a pack
+	// in a directory is held to. Read from where it was already, it stays as
+	// it is.
 	again := rec
-	again.Commit = "def"
-	if wrote, err := st.RecordPack(ctx, again, false, "bob"); err != nil || wrote {
-		t.Fatalf("unchanged record: %v, %v", wrote, err)
-	}
-	if e := last(); e.Kind != "pack_unchanged" || e.Actor != "bob" || e.Data["commit"] != "def" {
-		t.Fatalf("event = %+v", e)
-	}
-	if got, _ := st.Packs(ctx); !reflect.DeepEqual(got, recs) {
-		t.Fatalf("the record changed: %+v", got)
+	for _, c := range []struct {
+		name  string
+		moves func(*store.PackImport)
+	}{
+		{"another commit", func(p *store.PackImport) { p.Commit = "def" }},
+		{"another directory", func(p *store.PackImport) { p.Source = "/clone/starter" }},
+		{"uncommitted changes", func(p *store.PackImport) { p.Dirty = true }},
+		{"the same again", func(*store.PackImport) {}},
+		{"clean again", func(p *store.PackImport) { p.Dirty = false }},
+	} {
+		c.moves(&again)
+		if wrote, err := st.RecordPack(ctx, again, false, "bob"); err != nil || wrote {
+			t.Fatalf("%s: unchanged record: %v, %v", c.name, wrote, err)
+		}
+		if e := last(); e.Kind != "pack_unchanged" || e.Actor != "bob" || e.Data["commit"] != again.Commit || e.Data["source"] != again.Source {
+			t.Fatalf("%s: event = %+v", c.name, e)
+		}
+		want := recs[0]
+		want.Source, want.Commit, want.Dirty = again.Source, again.Commit, again.Dirty
+		if got, _ := st.Packs(ctx); !reflect.DeepEqual(got, []store.PackImport{want}) {
+			t.Fatalf("%s: the record = %+v, want %+v", c.name, got, want)
+		}
 	}
 
 	// No object written, but the record says something new (a crew member

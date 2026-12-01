@@ -225,16 +225,17 @@ func answered(by map[string]map[string]bool) map[string]map[string]bool {
 // imported into the yard itself, and into no depot. changed says whether
 // the import wrote anything. One that did, or whose record differs from the
 // stored one, is recorded under the time and actor of this call and logged
-// as pack_applied. One that changed nothing leaves the record as it is and
-// logs pack_unchanged, the only trace such an import leaves. It reports
-// whether the record was written. From a session's or a crew member's pane
-// the write is recorded as that session's actor or that crew member,
-// whatever actor says; from anywhere else, as given (paneAuthor). It is
-// the operator's to write, or a delegated run's under its started record
-// (packRecordWrite): a later apply by name loads the pack from the source
-// the record names, and plans from its hashes and answers (Packs), so a
-// record that a crew member's pane could write would steer the operator's
-// next run.
+// as pack_applied. One that changed nothing logs pack_unchanged, the only
+// trace such an import leaves, and moves the record to where the pack was
+// read now, keeping its time and actor: a setup card of a pack in a
+// directory is held to that commit. It reports whether pack_applied was
+// logged. From a session's or a crew member's pane the write is recorded as
+// that session's actor or that crew member, whatever actor says; from
+// anywhere else, as given (paneAuthor). It is the operator's to write, or a
+// delegated run's under its started record (packRecordWrite): a later apply
+// by name loads the pack from the source the record names, and plans from
+// its hashes and answers (Packs), so a record that a crew member's pane
+// could write would steer the operator's next run.
 func (s *Store) RecordPack(ctx context.Context, rec PackImport, changed bool, actor string) (bool, error) {
 	if rec.Pack == "" {
 		return false, fmt.Errorf("pack record: pack is required")
@@ -281,6 +282,12 @@ func (s *Store) RecordPack(ctx context.Context, rec PackImport, changed bool, ac
 			data["approved"] = &approvedOn{Bead: rec.ApprovedBead, Ask: rec.ApprovedAsk}
 		}
 		if had && !changed && old.same(rec) {
+			if old.Source != rec.Source || old.Commit != rec.Commit || old.Dirty != rec.Dirty {
+				old.Source, old.Commit, old.Dirty = rec.Source, rec.Commit, rec.Dirty
+				if err := put(w.Tx, bPacks, key, old); err != nil {
+					return err
+				}
+			}
 			return w.event("", "pack_unchanged", actor, data)
 		}
 		// The frame choice is written, never inferred from At: an import

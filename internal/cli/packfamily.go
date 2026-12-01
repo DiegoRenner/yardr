@@ -77,7 +77,9 @@ filled in, asks for what a line or connector cannot say, then sets the yard to
 its state. Everything is matched by name, so an object the yard has is overwritten
 in what is carried, never added a second time, and keeps what is not carried
 (a group's agent, model, arguments and members; a crew member's identity and
-directory). Applying the same one again changes nothing and logs one pack_unchanged event.
+directory). Applying the same one again changes nothing and logs one pack_unchanged event,
+and moves the yard's record of it to where and at which commit the pack was read
+(yardr pack list shows both).
 
 New groups use the line's role, unless --depot-roles selects the depot's
 .yardr/roles/<name>.md. New crew members use the line's role; existing prompts
