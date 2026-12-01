@@ -638,8 +638,8 @@ what the person asked does, and this is the asker's own.`,
 				return fmt.Errorf("--run-word gives a general card's words whole: --run-test, --run-role, --run-says, --run-makes and --run-flow go beside --run, not beside it")
 			case c.Flags().Changed("run-flow") && c.Flags().Changed("run-flow-line"):
 				return fmt.Errorf("--run-flow reads a flow file and --run-flow-line gives its lines: one of the two")
-			case c.Flags().Changed("run-flow") && (!c.Flags().Changed("run") || !flowSetCommand(askRun) && !flowSetStageCommand(askRun)):
-				return fmt.Errorf("--run-flow is the flow the run ask flow set <name> proposes, or the stage file text flow set-stage <flow> <stage> proposes: it goes with one of those commands")
+			case c.Flags().Changed("run-flow") && (!c.Flags().Changed("run") || !flowSetCommand(askRun) && !flowSetStageCommand(askRun) && !flowCopyRepoCommand(askRun)):
+				return fmt.Errorf("--run-flow is the flow the run ask flow set <name> or flow copy-repo <depot> <place> proposes, or the stage file text flow set-stage <flow> <stage> proposes: it goes with one of those commands")
 			case c.Flags().Changed("run-flow-line") && (!c.Flags().Changed("run") || !flowSetCommand(askRun)):
 				return fmt.Errorf("--run-flow-line is a line of the flow the run ask flow set <name> proposes: it goes with that command")
 			case c.Flags().Changed("run-test") && (!c.Flags().Changed("run") || !depotTestCommand(askRun) && !depotAddCommand(askRun)):

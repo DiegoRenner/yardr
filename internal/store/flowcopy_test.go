@@ -1015,6 +1015,132 @@ func copyAsk(words ...string) Ask {
 		Run: &AskRun{Argv: append([]string{"flow", "copy-repo"}, words...)}}
 }
 
+// A copy ask can replace one repository place while copying both governing
+// flows, with the proposed flow and retained stage files written atomically.
+func TestRunAskFlowCopyRepoReplacesOnePlace(t *testing.T) {
+	t.Parallel()
+	y := listYard(t)
+	y.dirDepotWith(t, "web", map[string]string{
+		"default.flow":         copyDefault,
+		"type/issue.flow":      "open -> work\nwork -> review\nreview -> done\ndone terminal\n",
+		"default/new.md":       "Build it.\n",
+		"type/issue/work.md":   "Work it.\n",
+		"type/issue/review.md": "Review it.\n",
+		"type/issue/done.md":   "Done it.\n",
+	})
+	proposed := "open -> work\nwork -> done\ndone terminal\n"
+	ask := copyAsk("web", "type/issue")
+	ask.Run.Flow = proposed
+	seq := y.ask(t, ask, "yardmaster")
+	run := y.asked(t, seq).Ask.Run
+	strongHas(t, run.Does,
+		"the flow of type/issue is not copied as the repository has it: it is changed as below",
+		"Stages removed: review.",
+		"The proposed flow, whole:",
+		"open -> work",
+		"Stage files left behind for removed stages: review.")
+	done, err := y.ApproveAsk(y.ctx, y.bead, seq, "mckean", true, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(done.Result, "with type/issue changed") {
+		t.Errorf("approval result = %q, want changed place", done.Result)
+	}
+	got, err := y.GetFlow(y.ctx, "web.issue")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"open", "work", "done"}; !slices.Equal(got.Stages, want) {
+		t.Errorf("proposed flow stages = %v, want %v", got.Stages, want)
+	}
+	if sf, _ := y.homeFile(t, "web.issue", "work"); sf != "Work it.\n" {
+		t.Errorf("kept stage file = %q", sf)
+	}
+	if sf, _ := y.homeFile(t, "web.issue", "review"); sf != "" {
+		t.Errorf("dropped stage file remains with %q", sf)
+	}
+	ptrs, err := y.FlowPointers(y.ctx)
+	if err != nil || !slices.Equal(ptrs, []FlowPointer{{Depot: "web", Flow: "web.default"}, {Depot: "web", Type: "issue", Flow: "web.issue"}}) {
+		t.Errorf("pointers = %+v, %v", ptrs, err)
+	}
+	t.Run("proposal repairs repository drift", func(t *testing.T) {
+		y := listYard(t)
+		dir := y.dirDepotWith(t, "web", map[string]string{"default.flow": copyDefault, "default/review.md": "Review it.\n"})
+		b, err := y.CreateBead(y.ctx, NewBead{Title: "in review", Depot: "web", Stage: "review"}, "mckean")
+		if err != nil {
+			t.Fatal(err)
+		}
+		writeFlowFiles(t, dir, map[string]string{"default.flow": "backlog -> new\nnew -> done\ndone terminal\n"})
+		ask := copyAsk("web", "default")
+		ask.Run.Flow = copyDefault
+		seq := y.ask(t, ask, "yardmaster")
+		if _, err := y.ApproveAsk(y.ctx, y.bead, seq, "mckean", true, nil); err != nil {
+			t.Fatalf("proposal repairing %s's stage was refused: %v", b.ID, err)
+		}
+		got, err := y.GetFlow(y.ctx, "web.default")
+		if err != nil || !slices.Contains(got.Stages, "review") {
+			t.Errorf("replacement flow = %+v, %v; want the repaired review stage", got, err)
+		}
+	})
+	t.Run("default replacement leaves typed beads to their flow", func(t *testing.T) {
+		y := listYard(t)
+		y.dirDepotWith(t, "web", map[string]string{
+			"default.flow":    copyDefault,
+			"type/issue.flow": "open -> review\nreview -> done\ndone terminal\n",
+		})
+		if _, err := y.CreateBead(y.ctx, NewBead{Title: "issue in review", Depot: "web", Type: "issue", Stage: "review"}, "mckean"); err != nil {
+			t.Fatal(err)
+		}
+		ask := copyAsk("web", "default")
+		ask.Run.Flow = copyRelease
+		seq := y.ask(t, ask, "yardmaster")
+		if _, err := y.ApproveAsk(y.ctx, y.bead, seq, "mckean", true, nil); err != nil {
+			t.Fatalf("default replacement was confused by a typed bead: %v", err)
+		}
+	})
+	t.Run("removed open stage is refused", func(t *testing.T) {
+		y := listYard(t)
+		y.dirDepotWith(t, "web", map[string]string{"default.flow": copyDefault})
+		b, err := y.CreateBead(y.ctx, NewBead{Title: "in review", Depot: "web", Stage: "review"}, "mckean")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ask := copyAsk("web", "default")
+		ask.Run.Flow = copyRelease
+		before := y.copyState(t)
+		if _, err := y.AddAsk(y.ctx, y.bead, ask, "yardmaster"); err == nil || !strings.Contains(err.Error(), "the new flow web.default lacks the stage of open beads "+b.ID+" (review)") {
+			t.Fatalf("proposal stranded %s: %v", b.ID, err)
+		}
+		if after := y.copyState(t); after != before {
+			t.Errorf("refused proposal changed the yard:\n%s\n%s", before, after)
+		}
+	})
+	t.Run("retained stage without repository file removes the old copy file", func(t *testing.T) {
+		y := listYard(t)
+		flow := "open -> review\nreview -> done\ndone terminal\n"
+		y.dirDepotWith(t, "web", map[string]string{"type/issue.flow": flow})
+		old, err := ReadFlow("web.issue", flow)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := y.PutFlow(y.ctx, *old, "mckean"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := y.PutStageFile(y.ctx, "web.issue", "review", "Old copy.\n", "", "mckean", true); err != nil {
+			t.Fatal(err)
+		}
+		ask := copyAsk("web", "type/issue")
+		ask.Run.Flow = flow
+		seq := y.ask(t, ask, "yardmaster")
+		if _, err := y.ApproveAsk(y.ctx, y.bead, seq, "mckean", true, nil); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := y.homeFile(t, "web.issue", "review"); got != "" {
+			t.Errorf("old stage file remains after copying no repository file: %q", got)
+		}
+	})
+}
+
 // A flow copy-repo card is weighty code: it says which file becomes which
 // store flow, with how many stage files, for whose beads, what stays as it is,
 // that the repository's files stop governing, and the commands that point
@@ -1239,7 +1365,7 @@ func TestRunAskFlowCopyRepoRefusals(t *testing.T) {
 		want  string
 	}{
 		{nil, "--run takes yardr flow copy-repo <depot>: one depot, not 0 words"},
-		{[]string{"web", "empty"}, "one depot, not 2 words"},
+		{[]string{"web", "empty"}, "neither default nor type/<type>"},
 		{[]string{"web", "--force"}, "--force"},
 		{[]string{"ghost"}, "depot ghost: not found"},
 		{[]string{"empty"}, "depot empty has no flow in its repository"},
@@ -1247,6 +1373,33 @@ func TestRunAskFlowCopyRepoRefusals(t *testing.T) {
 		if _, err := y.AddAsk(y.ctx, y.bead, copyAsk(c.words...), "yardmaster"); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("AddAsk(%q) = %v, want it refused with %q", c.words, err, c.want)
 		}
+	}
+	noPlace := copyAsk("web")
+	noPlace.Run.Flow = copyDefault
+	if _, err := y.AddAsk(y.ctx, y.bead, noPlace, "yardmaster"); err == nil || !strings.Contains(err.Error(), "carries a flow without a place") {
+		t.Errorf("flow without a place = %v, want it refused", err)
+	}
+	noFlow := copyAsk("web", "default")
+	if _, err := y.AddAsk(y.ctx, y.bead, noFlow, "yardmaster"); err == nil || !strings.Contains(err.Error(), "carries no flow") {
+		t.Errorf("place without a carried flow = %v, want it refused", err)
+	}
+	noPlaceInRepo := copyAsk("web", "type/issue")
+	noPlaceInRepo.Run.Flow = copyDefault
+	if _, err := y.AddAsk(y.ctx, y.bead, noPlaceInRepo, "yardmaster"); err == nil || !strings.Contains(err.Error(), "place type/issue is not governed by depot web; it has default") {
+		t.Errorf("place with no repository flow = %v, want it refused naming the available place", err)
+	}
+	y.dirDepotWith(t, "mixed", map[string]string{"default.flow": copyDefault, "outbox.issue.flow": copyRelease})
+	y.copyFlow(t, "mixed.default", copyDefault)
+	if err := y.SetFlowPointer(y.ctx, "mixed", "", "mixed.default", "mckean"); err != nil {
+		t.Fatal(err)
+	}
+	if err := y.SetFlowPointer(y.ctx, "mixed", "issue", "outbox.issue", "mckean"); err != nil {
+		t.Fatal(err)
+	}
+	alreadyKept := copyAsk("mixed", "default")
+	alreadyKept.Run.Flow = copyRelease
+	if _, err := y.AddAsk(y.ctx, y.bead, alreadyKept, "yardmaster"); err == nil || !strings.Contains(err.Error(), "default of depot mixed governs from the store already (flow mixed.default): change it with flow set mixed.default") {
+		t.Errorf("place already in the store = %v, want it refused naming flow set", err)
 	}
 	// A copy somebody follows is refused where it is asked.
 	if _, err := y.CopyRepoFlows(y.ctx, "web", "mckean", true); err != nil {

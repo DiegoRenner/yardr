@@ -114,8 +114,10 @@ type copyItem struct {
 	// file for, as the stage names they stand under (strayHomeStageFiles), less
 	// any that is the file of a stage it keeps (withoutKeptFiles): they are
 	// removed, so that none of the old copy is read as the new one's.
-	stale []string
-	back  string // the command that points the pointer back at the repository
+	stale   []string
+	back    string   // the command that points the pointer back at the repository
+	want    *Flow    // when a copy ask replaces this repository flow
+	dropped []string // stage names removed from this item's repository flow
 }
 
 // copyPlan is what a copy would do, read from the yard as it stands: the
@@ -216,9 +218,6 @@ func (w *wtx) planCopy(repo *RepoFlows) (*copyPlan, error) {
 	}
 	switch {
 	case len(plan.items) > 0:
-		if err := w.copyRepoStrays(plan); err != nil {
-			return nil, err
-		}
 		return plan, nil
 	case len(plan.keptWords) > 0:
 		return nil, fmt.Errorf("every flow that governs depot %s is in the store already (%s), so there is no repository flow to copy", depot, strings.Join(plan.keptWords, ", "))
@@ -338,19 +337,23 @@ func (w *wtx) copyTargetFree(target string, exists bool) error {
 	return nil
 }
 
-// copyRepoStrays checks the flows a copy would leave in place before either
-// a terminal write or an ask card is made. Copying preserves each governing
-// repository flow's stages, so the current resolution has the same stages as
-// the pointers after the copy; a pre-existing bead stranded by repository
-// drift therefore refuses the proposal instead of making a card approval
-// fail later.
+// copyRepoStrays makes a card refuse beads its approval would strand.
 func (w *wtx) copyRepoStrays(plan *copyPlan) error {
 	for _, it := range plan.items {
-		strays, err := strayBeads(w.Tx, plan.repo.Depot, it.df.Type, false, plan.repo, nil)
+		var strays []string
+		var err error
+		if it.want != nil {
+			strays, err = w.strayBeadsForPlace(plan, it.df.Type, it.want)
+		} else {
+			strays, err = strayBeads(w.Tx, plan.repo.Depot, it.df.Type, false, plan.repo, nil)
+		}
 		if err != nil {
 			return err
 		}
 		if len(strays) > 0 {
+			if it.want != nil {
+				return fmt.Errorf("the new flow %s lacks the stage of open beads %s; advance them to a stage it has, or pin them to another flow (yardr bead update <id> --meta flow=<name>), then set the flow again", it.want.Name, strings.Join(strays, "; "))
+			}
 			p := FlowPointer{Depot: plan.repo.Depot, Type: it.df.Type, Flow: it.target}
 			return fmt.Errorf("%s: %s; advance them to a stage the flow has, or pin them to the flow they follow now (yardr bead update <id> --meta flow=<name>), then copy again",
 				p.change(), strings.Join(strays, ", "))
@@ -497,14 +500,24 @@ func (w *wtx) copyRepoFlows(ctx context.Context, repo *RepoFlows, actor string) 
 	if err != nil {
 		return nil, err
 	}
+	return w.copyRepoFlowsPlan(ctx, plan, actor)
+}
+
+// copyRepoFlowsPlan makes a planned copy, including any flow proposal from
+// a flow copy-repo card, in one store transaction.
+func (w *wtx) copyRepoFlowsPlan(ctx context.Context, plan *copyPlan, actor string) (*CopiedFlows, error) {
 	for _, it := range plan.items {
 		if err := w.may(ctx, actor, ActChangeFlow, Object{Kind: KindFlow, Name: it.target}); err != nil {
 			return nil, err
 		}
 	}
-	depot := repo.Depot
+	depot := plan.repo.Depot
+	repo := plan.repo
 	for _, it := range plan.items {
 		f := *it.df.Flow
+		if it.want != nil {
+			f = *it.want
+		}
 		f.Name = it.target
 		if err := w.packPutFlow(ctx, f, actor); err != nil {
 			return nil, err

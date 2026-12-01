@@ -110,6 +110,13 @@ func askRunCarried(command string, words []string, test string, testSet bool, ro
 			return nil, err
 		}
 	}
+	// Flow copy-repo carries a proposed replacement for one place beside
+	// its depot and optional place.
+	if flowCopyRepoCommand(command) {
+		if run.Flow, err = flowCopyRepoCarried(flow, flowSet); err != nil {
+			return nil, err
+		}
+	}
 	// Flow set-stage carries a stage file's text the same way, from the
 	// file alone: F: lines are trimmed and lose their blank lines, which
 	// a stage file's text does not.
@@ -175,6 +182,25 @@ func flowSetCarried(flow string, flowSet bool, flowLines []string) (string, erro
 		return strings.Join(flowLines, "\n"), nil
 	case !flowSet:
 		return "", fmt.Errorf("the run ask flow set <name> carries its flow beside the ask, in --run-flow <file> (F: on stdin)")
+	}
+	data, err := readFlowFile(flow)
+	if err != nil {
+		return "", err
+	}
+	return string(data), nil
+}
+
+func flowCopyRepoCommand(command string) bool {
+	words := strings.Fields(command)
+	if len(words) > 0 && words[0] == "yardr" {
+		words = words[1:]
+	}
+	return len(words) >= 3 && words[0] == "flow" && words[1] == "copy-repo"
+}
+
+func flowCopyRepoCarried(flow string, flowSet bool) (string, error) {
+	if !flowSet {
+		return "", nil
 	}
 	data, err := readFlowFile(flow)
 	if err != nil {

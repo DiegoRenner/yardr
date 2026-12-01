@@ -15,10 +15,12 @@ package store
 import (
 	"context"
 	"fmt"
+	"path/filepath"
+	"slices"
 	"strings"
 )
 
-const flowCopyUse = "yardr flow copy-repo <depot>"
+const flowCopyUse = "yardr flow copy-repo <depot> [<place>]"
 
 func init() {
 	runList = append(runList, runCommand{
@@ -35,16 +37,22 @@ func init() {
 	})
 }
 
-// parseFlowCopy reads the words of flow copy-repo <depot>: the depot alone.
+// parseFlowCopy reads flow copy-repo <depot> [<place>].
 func parseFlowCopy(rest []string) ([]string, error) {
 	args, _, err := runWords(flowCopyUse, "flow copy-repo", "the operator's", rest, nil)
 	if err != nil {
 		return nil, err
 	}
-	if len(args) != 1 {
-		return nil, fmt.Errorf("--run takes %s: one depot, not %d words", flowCopyUse, len(args))
+	if len(args) < 1 || len(args) > 2 {
+		if len(args) == 0 {
+			return nil, fmt.Errorf("--run takes yardr flow copy-repo <depot>: one depot, not 0 words")
+		}
+		return nil, fmt.Errorf("--run takes %s: one depot and an optional place, not %d words", flowCopyUse, len(args))
 	}
-	return []string{args[0]}, nil
+	if len(args) == 2 && args[1] != "default" && !strings.HasPrefix(args[1], "type/") {
+		return nil, fmt.Errorf("flow copy-repo place %s is neither default nor type/<type>", args[1])
+	}
+	return args, nil
 }
 
 // readyFlowCopy reads, before the write, the depot's repository flows, which
@@ -67,7 +75,116 @@ func (w *wtx) flowCopyPlan(run AskRun) (*copyPlan, error) {
 	if repo == nil {
 		return nil, fmt.Errorf("the flows of depot %s's repository were not read for this card: ask again", depot)
 	}
-	return w.planCopy(repo)
+	plan, err := w.planCopy(repo)
+	if err != nil {
+		return nil, err
+	}
+	if len(run.Argv) == 3 && run.Flow != "" {
+		return nil, fmt.Errorf("flow copy-repo %s carries a flow without a place: give default or type/<type>", depot)
+	}
+	if len(run.Argv) == 4 {
+		place := run.Argv[3]
+		if run.Flow == "" {
+			return nil, fmt.Errorf("flow copy-repo %s %s carries no flow: the flow goes beside --run, in --run-flow <file>", depot, place)
+		}
+		if len(run.Flow) > MaxRunFlow {
+			return nil, fmt.Errorf("flow copy-repo %s %s: the flow it carries is %d bytes: a card shows it whole and holds at most %d", depot, place, len(run.Flow), MaxRunFlow)
+		}
+		if slices.Contains(plan.kept, place) {
+			var name string
+			for _, it := range plan.keptWords {
+				if strings.HasPrefix(it, place+" ") {
+					if _, rest, ok := strings.Cut(it, "(flow "); ok {
+						name = strings.TrimSuffix(rest, ")")
+					}
+				}
+			}
+			return nil, fmt.Errorf("%s of depot %s governs from the store already (flow %s): change it with flow set %s", place, depot, name, name)
+		}
+		var found bool
+		for i := range plan.items {
+			it := &plan.items[i]
+			if copyPlace(it.df.Type) != place {
+				continue
+			}
+			found = true
+			want, err := ParseFlow(run.Flow)
+			if err != nil {
+				return nil, err
+			}
+			want.Name = it.target
+			if err := want.normalize(); err != nil {
+				return nil, err
+			}
+			it.want = want
+			it.files = it.files[:0]
+			for _, stage := range want.Stages {
+				sf := repo.StageFile(it.df.Flow.Name, stage)
+				if sf == nil {
+					continue
+				}
+				st, err := standStage(w.home, it.target, stage)
+				if err != nil {
+					return nil, err
+				}
+				it.files = append(it.files, copyFile{stage: stage, text: sf.Text, st: st})
+			}
+			keep := map[string]bool{}
+			for _, f := range it.files {
+				keep[f.stage] = true
+			}
+			it.dropped = nil
+			for _, stage := range it.df.Flow.Stages {
+				if !slices.Contains(want.Stages, stage) {
+					it.dropped = append(it.dropped, stage)
+				}
+			}
+			if it.stale, err = strayHomeStageFiles(filepath.Join(w.home, "flows", it.target), "", keep); err != nil {
+				return nil, fmt.Errorf("flow %s: %w", it.target, err)
+			}
+			if it.stale, err = withoutKeptFiles(filepath.Join(w.home, "flows", it.target), it.stale, it.files); err != nil {
+				return nil, err
+			}
+			break
+		}
+		if !found {
+			places := make([]string, 0, len(plan.items)+len(plan.kept))
+			for _, it := range plan.items {
+				places = append(places, copyPlace(it.df.Type))
+			}
+			places = append(places, plan.kept...)
+			slices.Sort(places)
+			places = slices.Compact(places)
+			return nil, fmt.Errorf("place %s is not governed by depot %s; it has %s", place, depot, strings.Join(places, ", "))
+		}
+	}
+	if err := w.copyRepoStrays(plan); err != nil {
+		return nil, err
+	}
+	return plan, nil
+}
+
+// strayBeadsForPlace catches beads stranded by a proposed replacement.
+func (w *wtx) strayBeadsForPlace(plan *copyPlan, typ string, want *Flow) ([]string, error) {
+	depot := plan.repo.Depot
+	var out []string
+	err := each(w.Tx, bBeads, "", func(_ []byte, r *beadRow) error {
+		if r.Status == "closed" || r.Depot == nil || *r.Depot != depot || NotWork[r.Type] || PinnedFlow(&r.Bead) != "" {
+			return nil
+		}
+		if typ != "" && r.Type != typ {
+			return nil
+		}
+		if typ == "" && (w.Bucket(bFlowPtrs).Get([]byte(join(depot, r.Type))) != nil ||
+			r.Type != "" && slices.ContainsFunc(plan.items, func(it copyItem) bool { return it.df.Type == r.Type })) {
+			return nil
+		}
+		if !slices.Contains(want.Stages, r.Stage) {
+			out = append(out, fmt.Sprintf("%s (%s)", r.ID, r.Stage))
+		}
+		return nil
+	})
+	return out, err
 }
 
 // checkFlowCopy is copying the flows as the asker: what names what runs on
@@ -123,6 +240,17 @@ func (w *wtx) flowCopyCard(run AskRun, _ bool) (AskRun, error) {
 			line += " A store flow of that name stands in no use, the leftover of an earlier copy: it is replaced whole, and so are its stage files, any of which the repository has no file for being removed."
 		}
 		does = append(does, line)
+		if it.want != nil {
+			does = append(does, fmt.Sprintf("the flow of %s is not copied as the repository has it: it is changed as below", copyPlace(it.df.Type)))
+			does = append(does, flowDiffLines(*it.df.Flow, *it.want)...)
+			does = append(does, "The proposed flow, whole:")
+			does = append(does, textLines(strings.TrimSpace(it.want.String()))...)
+			if len(it.dropped) > 0 {
+				does = append(does, "Stage files left behind for removed stages: "+strings.Join(it.dropped, ", ")+".")
+			} else {
+				does = append(does, "No stage files are left behind.")
+			}
+		}
 		backs = append(backs, it.back)
 	}
 	if len(plan.keptWords) > 0 {
@@ -139,6 +267,7 @@ func (w *wtx) flowCopyCard(run AskRun, _ bool) (AskRun, error) {
 		Back:   strings.Join(backs, "; "),
 		BackBy: "only the operator",
 		Seen:   map[string]string{"repo " + depot: repoSeen(plan.repo), "copy " + depot: copyKey},
+		Flow:   run.Flow,
 	}, nil
 }
 
@@ -182,10 +311,12 @@ func (w *wtx) copySeen(plan *copyPlan) (string, error) {
 		Replaced                    bool
 		Flow                        *Flow
 		Files                       [][2]string
+		Want                        *Flow
+		Dropped                     []string
 	}
 	var items []itemSeen
 	for _, it := range plan.items {
-		is := itemSeen{it.df.Type, it.df.Source.Path, it.pointer, it.target, it.replaced, it.df.Flow, nil}
+		is := itemSeen{it.df.Type, it.df.Source.Path, it.pointer, it.target, it.replaced, it.df.Flow, nil, it.want, it.dropped}
 		for _, f := range it.files {
 			is.Files = append(is.Files, [2]string{f.stage, stageDigest([]byte(f.text))})
 		}
@@ -234,7 +365,11 @@ func runFlowCopy(ctx context.Context, w *wtx, run AskRun, actor string, _ *appro
 	if repo == nil {
 		return "", fmt.Errorf("the flows of depot %s's repository were not read for this approval: approve again", depot)
 	}
-	res, err := w.copyRepoFlows(ctx, repo, actor)
+	plan, err := w.flowCopyPlan(run)
+	if err != nil {
+		return "", err
+	}
+	res, err := w.copyRepoFlowsPlan(ctx, plan, actor)
 	if err != nil {
 		return "", err
 	}
@@ -246,5 +381,9 @@ func runFlowCopy(ctx context.Context, w *wtx, run AskRun, actor string, _ *appro
 	if len(names) == 1 {
 		noun = "flow"
 	}
-	return fmt.Sprintf("depot %s: copied %d %s from %s into the store: %s", depot, len(names), noun, res.Source, strings.Join(names, ", ")), nil
+	changed := ""
+	if len(run.Argv) == 4 {
+		changed = " with " + run.Argv[3] + " changed"
+	}
+	return fmt.Sprintf("depot %s: copied %d %s from %s into the store: %s%s", depot, len(names), noun, res.Source, strings.Join(names, ", "), changed), nil
 }

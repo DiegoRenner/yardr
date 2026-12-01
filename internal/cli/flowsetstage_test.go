@@ -255,6 +255,22 @@ func TestBeadAskRunFlowSetStage(t *testing.T) {
 	if got, err := os.ReadFile(path); err != nil || string(got) != next {
 		t.Fatalf("the second approval wrote %q, %v; want %q", got, err, next)
 	}
+	repo := copyRepoFiles(t, map[string]string{"default.flow": "in -> review\nreview -> done\ndone terminal\n"})
+	if err := y.st.PutDepot(ctx, store.Depot{Name: "web", Kind: store.DepotDir, Path: repo}, "jo"); err != nil {
+		t.Fatal(err)
+	}
+	proposal := write("proposal.flow", []byte("in -> done\ndone terminal\n"))
+	out, err = y.as(t, "yardmaster", "ask", b.ID, "Replace the default flow?", "--context", "keep the type flow", "--run", "flow copy-repo web default", "--run-flow", proposal)
+	if err != nil {
+		t.Fatalf("a flow copy-repo ask with a proposed flow: %v", err)
+	}
+	var copySeq int
+	if _, err := fmt.Sscanf(out, "ask %d", &copySeq); err != nil {
+		t.Fatalf("the flow copy-repo ask printed %q: %v", out, err)
+	}
+	if copyRun, err := askedRun(ctx, y.st, b.ID, uint64(copySeq)); err != nil || copyRun.Flow != "in -> done\ndone terminal\n" {
+		t.Fatalf("the flow copy-repo ask carries %+v, %v", copyRun, err)
+	}
 
 	// Refused where it is asked.
 	before := len(beadNotes(t, y, b.ID))

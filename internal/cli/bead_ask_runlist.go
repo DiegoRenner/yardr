@@ -298,7 +298,7 @@ const askRunList = `  peer add <name> <invite>
       card saying that yardr pack apply never overwrites an existing
       stage file; a flow of a depot's repository is refused, naming the
       file to change on its branch (weighty, code)
-  flow copy-repo <depot>
+  flow copy-repo <depot> [<place>]
       the flows of the depot's repository that govern its beads (its
       default.flow, each type's file, and a named flow a pointer leads
       to) are copied into the store with their stage files, and the depot

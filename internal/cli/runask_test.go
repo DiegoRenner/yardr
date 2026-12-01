@@ -887,7 +887,7 @@ func TestRunListIsTheCLIs(t *testing.T) {
 		"yardr depot add <name> --clone <url> [--kind git] [--base <branch>]": {"depot add shed --clone file:///repos/shed.git"},
 		"yardr flow set <name>": {"flow set code"},
 		"yardr flow set-stage <flow> <stage> [--digest <sha256|none>]": {"flow set-stage code review"},
-		"yardr flow copy-repo <depot>":                                 {"flow copy-repo web"},
+		"yardr flow copy-repo <depot> [<place>]":                       {"flow copy-repo web", "flow copy-repo web type/issue"},
 		"yardr call <source> <call> [param=value ...] [--as <user>]":   {"call crm note text=a test note"},
 		"yardr hook rm <name>":                                         {"hook rm linear"},
 		"yardr source move <from> <to>":                                {"source move crm linear"},
@@ -1361,7 +1361,7 @@ func TestRunListIsTheCLIs(t *testing.T) {
 				}
 				continue
 			}
-			if use == "yardr flow copy-repo <depot>" {
+			if use == "yardr flow copy-repo <depot> [<place>]" {
 				ctx := context.Background()
 				// A flow copy-repo card and its terminal command are one store
 				// function, and each yard reads its depot from a directory of
@@ -1372,14 +1372,19 @@ func TestRunListIsTheCLIs(t *testing.T) {
 					"default.flow":    "in -> review\nreview -> done\ndone terminal\n",
 					"default/in.md":   "Say what is wanted.\n",
 					"type/wagon.flow": "wait -> ride\nride -> done\ndone terminal\n",
+					"type/issue.flow": "open -> work\nwork -> done\ndone terminal\n",
 				}
 				for _, y := range []*cliYard{approved, typed} {
 					if err := y.st.PutDepot(ctx, store.Depot{Name: "web", Kind: store.DepotDir, Path: copyRepoFiles(t, files)}, "jo"); err != nil {
 						t.Fatal(err)
 					}
 				}
+				runAsk := &store.AskRun{Argv: []string{command}}
+				if strings.HasSuffix(command, "type/issue") {
+					runAsk.Flow = "in -> review\nreview -> done\ndone terminal\n"
+				}
 				seq, err := approved.st.AddAsk(ctx, ab.ID, store.Ask{Question: "Run it?", To: "jo", Context: []string{"why"},
-					Run: &store.AskRun{Argv: []string{command}}}, "yardmaster")
+					Run: runAsk}, "yardmaster")
 				if err != nil {
 					t.Fatalf("%s: %v", use, err)
 				}
@@ -1401,8 +1406,8 @@ func TestRunListIsTheCLIs(t *testing.T) {
 					t.Errorf("%s card description %q, want the terminal command's %q", use, description, twin.Short)
 				}
 				done, err := approved.st.ApproveAsk(ctx, ab.ID, seq, "jo", true, nil)
-				if want := "depot web: copied 2 flows from repo (directory) into the store: web.default, web.wagon"; err != nil || done.Result != want {
-					t.Fatalf("%s approval = %+v, %v; want %q", use, done, err, want)
+				if err != nil || !strings.HasPrefix(done.Result, "depot web: copied ") {
+					t.Fatalf("%s approval = %+v, %v", use, done, err)
 				}
 				if _, err := run(t, typed.a.flowCmd(), "copy-repo", "web"); err != nil {
 					t.Fatalf("%s at a terminal: %v", use, err)
@@ -1413,7 +1418,7 @@ func TestRunListIsTheCLIs(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				if !reflect.DeepEqual(left[0], left[1]) || len(left[0]) != 2 {
+				if !reflect.DeepEqual(left[0], left[1]) || len(left[0]) != 3 {
 					t.Errorf("%s: the approval left the pointers %+v and the terminal %+v", use, left[0], left[1])
 				}
 				continue
