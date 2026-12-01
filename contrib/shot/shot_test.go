@@ -2244,6 +2244,82 @@ func TestShotRefusesAURLThatIsNotAWebPage(t *testing.T) {
 	}
 }
 
+// A #fragment that names a place in the page is refused: headless Chrome
+// shoots the page as it loads and cannot be told to scroll, so a shot of
+// <url>#delete would be the page's top, a blank frame or one caught in a smooth
+// scroll, and exit 0 all the same. The refusal exits 2 before the page is
+// fetched (the page is missing in one row, which a fetch would refuse with exit
+// 1) and before Chrome runs or the file is touched, and names the agent-browser
+// steps that do shoot the place, with the page's address, the fragment, the
+// file and the shot's width in them. The eval reads the fragment from the
+// page's location, so quotes and percent-encoded IDs do not become part of its
+// JavaScript. A route the page renders and an empty fragment name no place, and
+// are shot with the URL as given.
+func TestShotRefusesAFragment(t *testing.T) {
+	s := page(t)
+	quote := func(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
+	for _, c := range []struct {
+		name  string
+		path  string // appended to the page server's address
+		id    string // the text after the first #
+		width string // SHOT_WIDTH, unset where empty
+		view  string // the width the recipe sets
+	}{
+		{"a section id", "/privacy/#delete", "delete", "", "1280"},
+		{"after a query", "/page?a=b#top", "top", "", "1280"},
+		{"a later # is part of it", "/page#delete#/x", "delete#/x", "", "1280"},
+		{"a quoted id", "/page#it's", "it's", "", "1280"},
+		{"a percent-encoded id", "/page#privacy%20policy", "privacy%20policy", "", "1280"},
+		{"at the width set for the shot", "/page#delete", "delete", "390", "390"},
+	} {
+		t.Run("refuses "+c.name, func(t *testing.T) {
+			env, argsFile := standin(t, "shot", 0)
+			if c.width != "" {
+				env = append(env, "SHOT_WIDTH="+c.width)
+			}
+			url := s.URL + c.path
+			out := filepath.Join(t.TempDir(), "shot.png")
+			rc, text := runShot(shotCtx(t), t, []string{url, out}, env...)
+			want := "shot: " + url + ": a #" + c.id + " is a place in the page, and headless Chrome shoots the page as it loads, not that place; " +
+				"drive the page with agent-browser (set viewport " + c.view + " 800, open " + quote(url) + ", " +
+				`eval "document.getElementById(decodeURIComponent(location.hash.slice(1))).scrollIntoView({behavior:'instant',block:'start'})", screenshot ` + quote(out) + ")"
+			if rc != 2 || !strings.Contains(text, want) {
+				t.Errorf("shot %q: exit %d, %q, want exit 2 with %q", url, rc, text, want)
+			}
+			if _, err := os.Stat(argsFile); !os.IsNotExist(err) {
+				t.Error("Chrome ran for a fragment that names a place in the page")
+			}
+			if _, err := os.Stat(out); !os.IsNotExist(err) {
+				t.Errorf("a shot of it is at %s", out)
+			}
+		})
+	}
+	for _, c := range []struct{ name, fragment string }{
+		{"a route", "#/settings"},
+		{"a hash-bang route", "#!/x"},
+		{"a route with a later #", "#/a#b"},
+		{"an empty fragment", "#"},
+	} {
+		t.Run("shoots "+c.name, func(t *testing.T) {
+			if _, err := exec.LookPath("curl"); err != nil {
+				t.Skip("no curl: it checks the page before the shot")
+			}
+			env, argsFile := standin(t, "shot", 0)
+			url := s.URL + "/page" + c.fragment
+			out := filepath.Join(t.TempDir(), "shot.png")
+			if rc, text := runShot(shotCtx(t), t, []string{url, out}, env...); rc != 0 {
+				t.Errorf("shot %q: exit %d, %q, want a shot", url, rc, text)
+			}
+			if args, err := os.ReadFile(argsFile); err != nil || !strings.Contains(string(args), url) {
+				t.Errorf("Chrome was given %q, %v, want %s with its fragment", args, err, url)
+			}
+			if got, err := os.ReadFile(out); err != nil || string(got) != "shot" {
+				t.Errorf("the shot is %q, %v, want what Chrome wrote", got, err)
+			}
+		})
+	}
+}
+
 // The file is not followed through a symbolic link: a link planted at a
 // path a builder is known to shoot to (the role's /tmp/shot-<bead>.png)
 // must not have its target emptied and overwritten.

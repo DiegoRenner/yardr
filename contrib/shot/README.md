@@ -32,6 +32,19 @@ own. Chrome gets `SHOT_TIMEOUT` seconds to finish, a minute when that is
 unset; a slower shot fails with `shot: chrome did not finish within ...` and
 what Chrome printed so far.
 
+A URL with a `#fragment` that names a place in the page (`<url>#delete`) is
+refused, with exit 2 and before the page is fetched: headless Chrome shoots the
+page as it loads and cannot be told to scroll, so its picture would be the
+page's top, a blank frame or one caught in a smooth scroll, and the shot would
+exit 0 all the same. The refusal names the `agent-browser` steps that do shoot
+the place: set the viewport to the shot's size (its own default is not
+1280x800), open the URL with its fragment, `eval` a `scrollIntoView` with
+`behavior:'instant'` (a page's own smooth scrolling would still be moving when
+the shot is taken), and take the `screenshot`. The eval reads and decodes the
+fragment from the page's location, so it works with quoted and percent-encoded
+IDs. A fragment that is a route the page renders (`<url>#/settings`,
+`<url>#!/settings`) and an empty one (`<url>#`) are shot as they are.
+
 A page whose assets arrive late can be shot before they do: headless
 Chrome shoots as the page finishes loading, so a CDN typeface still on
 its way shows as its fallback face, or as no text at all. `SHOT_WAIT`
@@ -56,5 +69,6 @@ The builder's role (`packs/starter/roles/builder.md`, and the same text in the
 design, website and contributors packs) quotes the script's flags and its
 `SHOT_ANY_STATUS=1` switch; a test fails when the two drift
 (`TestBuilderRoleQuotesTheShotFlags`). Where the page needs driving first (a
-click, a scroll), the role names `agent-browser screenshot` instead; a depot
-may carry its own shot script, named by its README or `.yardr/depot.md`.
+click, a scroll or a `#fragment`, which shot refuses), the role names
+`agent-browser screenshot` instead; a depot may carry its own shot script,
+named by its README or `.yardr/depot.md`.

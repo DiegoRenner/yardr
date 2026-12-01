@@ -10,6 +10,16 @@
 # on macOS lays every narrower window out 500 wide; a page that forbids
 # framing is refused instead, naming the header.
 #
+# A URL with a #fragment that names a place in the page (<url>#delete) is
+# refused, with exit 2 and before the page is fetched: headless Chrome shoots
+# the page as it loads and cannot be told to scroll, so its picture would be
+# the page's top, a blank frame or one caught in a smooth scroll, and the shot
+# would exit 0 all the same. The refusal names the agent-browser steps that do
+# shoot the place. They read the fragment from the page's location, so IDs
+# containing quotes or percent-encoded characters do not become JavaScript.
+# A fragment that is a route the page renders (#/settings, #!/settings) and an
+# empty one are shot as they are.
+#
 # A page that answers 4xx or 5xx is a page that is not there, whatever it
 # sends: an error page and a missing route can answer alike, so only the
 # person shooting can say the page is meant to. SHOT_ANY_STATUS=1 says so: a
@@ -44,6 +54,46 @@ out=$2
 case "$url" in
   http://*|https://*) ;;
   *) echo "shot: $url: the URL must start with http:// or https://" >&2; exit 2 ;;
+esac
+# A #fragment that names a place in the page is refused too, before the page
+# is fetched (the header says why). The fragment is the text after the first
+# #: an empty one and a route the page renders (#/settings, #!/settings) name
+# no place, and are shot as given. The steps the refusal names open the URL
+# with its fragment and read it from the page's location, so it does not have
+# to be interpolated into JavaScript. They set the viewport, since
+# agent-browser's default is not this window's, and scroll instantly, since a
+# page's own smooth scrolling would still be moving when the shot is taken.
+case "$url" in
+  *#*)
+    fragment=${url#*#}
+    case "$fragment" in
+      ""|/*|!*) ;;
+      *)
+        # Keep caller-supplied arguments as one shell word in the recipe.
+        quote_recipe_arg() {
+          quote_value=$1
+          printf "'"
+          while :; do
+            case $quote_value in
+              *"'"*)
+                quote_prefix=${quote_value%%"'"*}
+                printf '%s' "$quote_prefix"
+                printf '%s' "'\\''"
+                quote_value=${quote_value#*"'"}
+                ;;
+              *)
+                printf '%s' "$quote_value"
+                break
+                ;;
+            esac
+          done
+          printf "'"
+        }
+        recipe_url=$(quote_recipe_arg "$url")
+        recipe_out=$(quote_recipe_arg "$out")
+        echo "shot: $url: a #$fragment is a place in the page, and headless Chrome shoots the page as it loads, not that place; drive the page with agent-browser (set viewport ${SHOT_WIDTH:-1280} 800, open $recipe_url, eval \"document.getElementById(decodeURIComponent(location.hash.slice(1))).scrollIntoView({behavior:'instant',block:'start'})\", screenshot $recipe_out)" >&2
+        exit 2 ;;
+    esac ;;
 esac
 
 # The file first: it is decided on this machine, and the page may hang.
