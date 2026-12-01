@@ -1,11 +1,10 @@
 # Setting up GitHub
 
-The pack wires GitHub into the yard as the declared source
+The connector wires GitHub into the yard as the declared source
 `github`: its webhooks are verified and read, the yard
-replies, opens issues and sets their status through the commands the pack
+replies, opens issues and sets their status through the commands the connector
 carries, and a pull request's whole text is read for its reviewer through
-its calls. What a stage means in GitHub is a flow pack's to say, not this
-file's.
+its calls. The line defines what a stage means in GitHub, not this connector.
 
 1. **The webhook, on the repository.** Settings → Webhooks → Add webhook:
    the URL `https://<public host>/hooks/<hook name>` — the path ends in
@@ -135,7 +134,7 @@ file's.
    yardr crew set <name> open_threads=github set_state=github
    ```
    The reviewer of a pull request from outside reads its whole text
-   through the pack's `pr-review` preset, which `yardr pack show github`
+   through the connector's `pr-review` preset, which `yardr connector show github`
    prints: the three read calls `pr_body`, `pr_reviews` and
    `pr_comments`, and nothing else. Grant it to that group (the imported
    group is named for its depot), or the reviewer reviews from the
@@ -178,7 +177,7 @@ file's.
    ```
 8. **Pushing the depot's landings.** A depot whose origin is on github.com
    pushes its landings because git itself is handed the source's token.
-   The pack brings the credential helper; the depot's git is pointed at
+   The connector brings the credential helper; the depot's git is pointed at
    the copy the import made, in that depot's own config alone:
    ```sh
    git -C <depot> config credential."https://github.com".helper ~/.yardr/sources/github/github/git-credential
@@ -192,4 +191,4 @@ file's.
    source mints from a GitHub App instead of a static token, add a
    `GITHUB_TOKEN` with that permission to the source's env file for pushes
    (the yard keeps minting for its own calls). Whether the depot pushes at
-   all is the assembly group's `YARDR_PUSH`, not the pack's.
+   all is the assembly group's `YARDR_PUSH`, not the connector's.

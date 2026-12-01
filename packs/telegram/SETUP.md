@@ -1,6 +1,6 @@
 # Setting up Telegram
 
-The pack wires Telegram into the yard as the declared source `telegram`:
+The connector wires Telegram into the yard as the declared source `telegram`:
 one message to one chat through the Bot API's sendMessage; chats from
 users with the operator role are heard back and answered with `yardr
 reply`. What lands in a user's inbox then reaches their phone, through
@@ -20,11 +20,11 @@ inbox.
    send it anything. Until that user
    has written to it there is no chat, and the yard's messages have
    nowhere to go.
-3. **Apply the pack.** As an operator. The steps use `mckean` as the
+3. **Apply the connector.** As an operator. The steps use `mckean` as the
    user named by the `operator` setting; replace it with that user's
    name in this yard.
    ```sh
-   yardr pack apply telegram --notify mckean=telegram
+   yardr connector apply telegram --notify mckean=telegram
    # source telegram is declared: 4 calls under https://api.telegram.org (yardr source show telegram)
    # user mckean: told outside the yard: through telegram, which is not set up: user mckean has no env_file: yardr user key mckean telegram gives TELEGRAM_CHAT_ID
    ```
@@ -33,7 +33,7 @@ inbox.
    user's env file (step 6), whatever tells them. To keep being
    told through pushover and chat through telegram, apply without it:
    ```sh
-   yardr pack apply telegram
+   yardr connector apply telegram
    # source telegram is declared: 4 calls under https://api.telegram.org (yardr source show telegram)
    ```
 4. **Give the yard the bot's token.** No file is written by hand: the
@@ -52,7 +52,7 @@ inbox.
    @BotFather answered /newbot with it.
    ASK
    ```
-   The secret goes nowhere else: not into mail, chat, a bead or a pack.
+   The secret goes nowhere else: not into mail, chat, a bead or a connector.
 5. **The chat id: write to the bot, and confirm it is you.** No
    number is looked up and none is pasted. Once hearing is set up
    (steps 9 to 12 below: the webhook secret, the hook and Telegram
@@ -123,7 +123,7 @@ yardr user list
 
 ## Hearing operator chats
 
-The pack hears chats belonging to users whose role is `operator`. A
+The connector hears chats belonging to users whose role is `operator`. A
 message from a member's chat is dropped — answered 200, recorded nowhere,
 never answered — even where that member's env file sets the address.
 Telling a member through telegram tells them, but hears nothing back.

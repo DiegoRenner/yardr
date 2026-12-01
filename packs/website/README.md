@@ -1,25 +1,25 @@
-# yardr website pack
+# yardr website line
 
-The pack yardr ships for a website the yard builds and deploys: the
+The line yardr ships for a website the yard builds and deploys: the
 starter's line, from backlog to merged, with a deploy stage after landing.
 A landed change is deployed to the site's project on the user's own Void
 platform, and the bead closes when the site is live.
 
 It is for a git depot, instead of the [starter](../starter): its one flow
 is the depot's, and it has no train flow — a train follows the depot's flow
-and deploys as it lands. `yardr pack check website --depot <depot>` shows
-what importing it would change, and `yardr pack apply website --depot
-<depot>` imports it. yardr carries this pack in its binary, so the name is
+and deploys as it lands. `yardr line check website --depot <depot>` shows
+what importing it would change, and `yardr line apply website --depot
+<depot>` imports it. yardr carries this line in its binary, so the name is
 enough; `packs/website`, with the separator, is this directory in a
-checkout. The format and how a pack maps to a yard are in
+checkout. The format and how a line maps to a yard are in
 [docs/packs.md](../../docs/packs.md).
 
 - `pack.yaml`: the flow, the groups that work it, and the crew.
 - `roles/`, `flows/default/` except `merged.md`, and `scripts/merge-local`
-  are the starter's, copied: a pack names a group together with the role or
+  are the starter's, copied: a line names a group together with the role or
   the script it runs, and these are the starter's groups. A test fails when a
   copy drifts.
-- `sections/yardmaster.md`: this pack's yardmaster section, which prime
+- `sections/yardmaster.md`: this line's yardmaster section, which prime
   prints after the base role. It says what the deploy adds to the
   yardmaster's job: a landed bead is not live, a failed deploy goes to
   `decide`, and the rollback and the token are the operator's.
@@ -61,7 +61,7 @@ deploy failed on. What an outside source hears is the starter's: the issue
 a task tracks moves to started, in review and done as the task enters
 `new`, `review` (or `review-security`) and `merged`, and stays done at
 `live`. There is no `github` says: the starter's lines report a train's
-pull request, and this pack has no train flow.
+pull request, and this line has no train flow.
 
 ## Limits on rounds
 
@@ -74,9 +74,9 @@ the starter's, copied, so its reasons are too; the
 deploy stage has no limit: a deploy that fails goes to `decide` at once.
 
 `yardr flow show` prints a limit as `max 3 then decide`. A yard that wants
-other numbers changes them in its copy of the pack, or in the flow it keeps
-(`yardr flow set`). Importing the pack again gives a yard these limits, and
-`yardr pack check` shows them as a change to the flow first.
+other numbers changes them in its copy of the line, or in the flow it keeps
+(`yardr flow set`). Importing the line again gives a yard these limits, and
+`yardr line check` shows them as a change to the flow first.
 [docs/flows.md](../../docs/flows.md#a-limit-on-rounds) says how rounds are
 counted and what the move to `then` writes to the log.
 
@@ -92,7 +92,7 @@ yardr group set <site>-deploy env_file=$HOME/.yardr/deploy/<site>.env
 ```
 
 The assignments before the script and the `env_file` are the yard's, so a
-later `pack apply` keeps them: the pack owns only the script word. One
+later `line apply` keeps them: the line owns only the script word. One
 deploy runs at a time, and what is deployed is the base as it stands, not
 the bead's own commit, so queued landings go out together.
 
@@ -136,4 +136,4 @@ As the starter's: the agents of the groups it makes (`--bind
 builders=<kind>`, `--bind reviewers=<kind>`), the members of `backlog` and
 `decisions` (`--members`), which crew member takes `yardmaster` (`--crew`),
 and whether the yardmaster may open threads in Linear. The deploy group
-needs nothing answered: it runs the pack's script.
+needs nothing answered: it runs the line's script.

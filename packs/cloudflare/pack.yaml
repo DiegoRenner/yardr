@@ -1,4 +1,4 @@
-# Cloudflare as a pack of kind source: the integration, imported into
+# Cloudflare as a connector of kind source: the integration, imported into
 # the yard and into no depot. What Cloudflare is here: the declared
 # source cloudflare, which lists the account, its zones, its Workers
 # scripts and its Email Routing rules and addresses as wrangler reads
@@ -6,9 +6,9 @@
 # Email Routing rules as wrangler writes them, each write on its own
 # card.
 #
-#   yardr pack apply cloudflare
+#   yardr connector apply cloudflare
 #
-# The source is named cloudflare: yardr knows Cloudflare as this pack
+# The source is named cloudflare: yardr knows Cloudflare as this connector
 # alone.
 name: cloudflare
 api: 2
@@ -20,8 +20,8 @@ sources:
     declaration: cloudflare.yaml
 
 # Suggested grants: named sets of the source's calls, printed numbered
-# by pack show. Suggesting grants nothing: the operator grants them,
-# and terminal pack apply ignores them.
+# by connector show. Suggesting grants nothing: the operator grants them,
+# and terminal connector apply ignores them.
 presets:
   read:
     about: List accounts, zones, Workers scripts and Email Routing rules and addresses; change nothing

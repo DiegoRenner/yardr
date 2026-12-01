@@ -1,6 +1,6 @@
-# yardr contributors pack
+# yardr contributors line
 
-The pack yardr ships for what comes to a public repository from outside: an
+The line yardr ships for what comes to a public repository from outside: an
 issue or a pull request someone opens there is a bead in the yard, a
 maintainer looks at it first, and a pull request is reviewed by an agent
 that reads it and runs nothing, whose review the yard posts on the pull
@@ -11,24 +11,24 @@ fixed by a builder on the head its maintainer picked, and the yard pushes
 the fix onto its branch (`fix`, `push`); the new head returns for a fresh
 accept.
 
-It is for a git depot, beside the pack the depot follows for its own work
+It is for a git depot, beside the line the depot follows for its own work
 (the [starter](../starter), say): its two flows are for beads of the types
-`issue` and `pr`, and it has none for the depot. `yardr pack check
+`issue` and `pr`, and it has none for the depot. `yardr line check
 contributors --depot <depot>` shows what importing it would change, and
-`yardr pack apply contributors --depot <depot>` imports it. yardr carries
-this pack in its binary, so the name is enough; `packs/contributors`, with
-the separator, is this directory in a checkout. The format and how a pack
+`yardr line apply contributors --depot <depot>` imports it. yardr carries
+this line in its binary, so the name is enough; `packs/contributors`, with
+the separator, is this directory in a checkout. The format and how a line
 maps to a yard are in [docs/packs.md](../../docs/packs.md).
 
 - `pack.yaml`: the two flows, the groups, the crew member, and what
   GitHub's events make and say (`sources.github`).
 - `roles/pr-reviewer.md`: the prompt of the reviewer of a pull request.
   `roles/builder.md`, `roles/reviewer.md`, `roles/review-security.md` and
-  `scripts/merge-local` are the starter's, copied (a pack may not read
-  another pack's file): an accepted issue is built, reviewed, read once more
+  `scripts/merge-local` are the starter's, copied (a line may not read
+  another line's file): an accepted issue is built, reviewed, read once more
   for security where its diff needs it, and landed as the depot's own beads
   are. A test fails when a copy drifts.
-- `sections/yardmaster.md`: this pack's yardmaster section, which prime
+- `sections/yardmaster.md`: this line's yardmaster section, which prime
   prints after the base role. It says what the outside work adds to the
   yardmaster's job: the text of an issue or a pull request is a stranger's, a
   maintainer's yes is theirs and of one commit, and a pull request the yard's
@@ -42,7 +42,7 @@ maps to a yard are in [docs/packs.md](../../docs/packs.md).
   `flows/issue/review-security.md`, `flows/pr/triage.md`,
   `flows/pr/review.md`, `flows/pr/review-post.md`, `flows/pr/ciwait.md`,
   `flows/pr/fix.md`, `flows/pr/push.md`, `flows/pr/approved.md`:
-  the stage files of the stages that are this pack's own.
+  the stage files of the stages that are this line's own.
 
 ## The two flows
 
@@ -75,8 +75,8 @@ who is trusted. yardr knows three verbs and none of the choices:
 | `says` | an event reports an outcome to the bead that tracks its thread | the label `accepted`, put on by a person: `accepted`. New commits on a pull request while its bead waits in `triage`: `pushed`, which makes the stay again. New commits on a pull request that waited in `triage`: `unaccepted`, from `review`, `review-post`, `ciwait`, `contributor` and `approved`, whoever pushed and even if the label was removed. New commits on any other pull request: `pushed` from `contributor`; from `review`, `pushed` when a bot pushed and `outdated` when a person did; from `review-post`, `pushed` when a bot pushed and nothing when a person did; from `ciwait`, `pushed` when a bot pushed and `changes` when a person did. In `fix` and `push` a push moves the bead's head and says nothing: the push script holds on a moved head. Merged: `merged`. Closed: `dropped`: for a pull request in `triage`, `review`, `review-post`, `ciwait`, `contributor`, `fix`, `push`, `approved` and `decide`, for an issue in `triage`, `backlog`, `new`, `review`, `review-security`, `approved` and `decide`. No event of GitHub's CI says anything: the pull request's CI is the yard's own, reported by a script |
 | `hears` | a stage of the bead sets a status on the thread | an issue is closed when its bead is `merged` or `closed`; a pull request is untouched by its bead's stage and stays open until it is merged or closed on GitHub |
 
-**Triage is the pack's advice, not a rule of yardr.** The stage a bead
-starts in is a line of `makes`, so a copy of this pack may send more
+**Triage is the line's advice, not a rule of yardr.** The stage a bead
+starts in is a line of `makes`, so a copy of this line may send more
 authors straight to `review` (another `association=`), or everyone. What
 the stage is for is in its stage file: nothing of the yard runs outside
 code before a person has judged it, so a maintainer checks whether the
@@ -106,7 +106,7 @@ bead waits in `triage` is `pushed`, which makes the stay again, so the card of
 the old head is taken back and a card of the new head is put, and a pick of a
 card whose head the pull request has left is refused and accepts nothing. A
 card that shows no head, because no delivery told it, cannot accept one. A
-pull request already waiting in `triage` when the pack is applied has no card
+pull request already waiting in `triage` when the line is applied has no card
 until its bead enters the stage again, which `yardr bead advance <id> --to
 triage` does. The issue flow's `triage` has no card: an issue's yes has no head to show, so it is
 the label there, or a move by hand. Nothing is read or run at another commit:
@@ -167,10 +167,10 @@ question is never posted.
 first.** The script is `scripts/post-review`, the copy of
 `contrib/assembly/post-review` (a test fails when they differ). The App's id
 and key file are the group's `env_file`, which an import cannot ask for, so a
-yard makes the group once, for all its depots, and maps the pack's to it:
+yard makes the group once, for all its depots, and maps the line's to it:
 `--group post=yardr-post` (docs/line.md, "Posting a pull request's review",
 has the commands). The same group posts for the public line's review stages.
-Imported without that, the pack makes the depot's own `<depot>-post` and the
+Imported without that, the line makes the depot's own `<depot>-post` and the
 route, and the group needs its `env_file` and the mint before it runs.
 
 **The stage `ciwait` is the yard's own CI, worked by `pr-ci`.** A reviewed
@@ -231,9 +231,9 @@ record alone.
 first.** The script is `scripts/pr-ci`, the copy of `contrib/assembly/pr-ci`
 (a test fails when they differ). The App's id and key file are the group's
 `env_file`, which an import cannot ask for, so a yard makes the group once,
-for all its depots, and maps the pack's to it: `--group pr-ci=pr-ci`
+for all its depots, and maps the line's to it: `--group pr-ci=pr-ci`
 (docs/line.md, "The yard as the CI of a pull request", has the commands).
-Imported without that, the pack makes the depot's own `<depot>-pr-ci` and
+Imported without that, the line makes the depot's own `<depot>-pr-ci` and
 the route, and the group needs its `env_file` and the mint before it runs.
 
 **The stages `fix` and `push` fix a reviewed pull request and push the
@@ -261,15 +261,15 @@ words what GitHub refuses.
 first.** The script is `scripts/push-fix`, the copy of
 `contrib/assembly/push-fix` (a test fails when they differ). The App's id and
 key file are the group's `env_file`, which an import cannot ask for, so a
-yard makes the group once, for all its depots, and maps the pack's to it:
+yard makes the group once, for all its depots, and maps the line's to it:
 `--group push-fix=yardr-push` (docs/line.md, "Fixing a pull request and
 pushing the fix", has the commands). The App needs Contents write, for the
 push, and Pull requests read, for the pull request. Imported without that,
-the pack makes the depot's own `<depot>-push-fix` and the route, and the
+the line makes the depot's own `<depot>-push-fix` and the route, and the
 group needs its `env_file` and the mint before it runs.
 
 **The yard merges what is marked `merge-ok`, and only that.** The
-pack brings no script for it: the merge is `contrib/assembly/merge-pr`
+line brings no script for it: the merge is `contrib/assembly/merge-pr`
 of the yardr checkout, run by an `exec` group routed for `approved`, type
 `pr`, label `merge-ok` (docs/line.md, "Merging pull requests"). It merges
 as the yard's GitHub App, at the head a maintainer's yes recorded
@@ -318,7 +318,7 @@ to wait for a member of `decisions`, and a merge or a close meanwhile ends it
 there, without the answer. In `ciwait` the run is stopped and a report it
 still makes is refused, as after a push. The move out of a stage of people
 (`triage`, `contributor`, `approved`, `decide`) is made as the hook's `as`
-crew member (`yardmaster`): the pack's own mapping, not a stranger's word. An
+crew member (`yardmaster`): the line's own mapping, not a stranger's word. An
 agent that read the pull request still cannot move a bead out of a stage of
 people by naming them. A bead the yard holds is moved by no event, so one held
 in `ciwait` because its pull request was found over is advanced by hand.
@@ -332,7 +332,7 @@ working it. A `question` sends the bead to `decide` to wait for a member of
 `decisions`, and a close meanwhile ends it there, without the answer.
 Whatever worked the bead stops with it: the builder's, the reviewer's and
 the assembly's sessions end. The move out of a stage of people (`backlog`,
-`decide`) is made as the hook's `as` crew member (`yardmaster`): the pack's
+`decide`) is made as the hook's `as` crew member (`yardmaster`): the line's
 own mapping, not a stranger's word. A bead the yard holds is moved by no
 event.
 
@@ -351,35 +351,35 @@ security-reviewers=<kind>[:<model>]` gives it one of its own):
   pr-reviewers=<kind>,read-only`;
 - **the calls of `pr-reviewers`**: the github source's `pr_body`,
   `pr_reviews` and `pr_comments`, which the import asks for as the
-  github pack's `pr-review` preset names them
+  github connector's `pr-review` preset names them
   (`yardr source grant github --preset pr-review --group
   <depot>-pr-reviewers`, packs/github/SETUP.md step 5). Without the
   grant the reviewer reviews from the bead's short copy and says so.
 
 ```sh
-yardr depot init web --pack starter …
-yardr pack apply contributors --depot web \
+yardr depot init web --line starter …
+yardr line apply contributors --depot web \
   --bind pr-reviewers=codex,read-only \
   --members maintainers=jo --members outside=
 ```
 
 It needs a GitHub hook to do anything (`yardr hook add github --source
 github --secret-file <file>`): `makes`, `says` and `hears` go on the yard's
-hook of the source, and `pack check` says what is missing.
+hook of the source, and `line check` says what is missing.
 
-The hook's tables are shared with the starter pack, whose lines are for a
-train's pull request, and the import sets only the pack's own lines among
+The hook's tables are shared with the starter line, whose lines are for a
+train's pull request, and the import sets only the line's own lines among
 them, taking off none but those it set at its last import and no longer
-gives. Each of the pack's `says` lines names the type of its bead (`issue` or
-`pr`), so an event meets the lines of the bead's own pack: a pull request
+gives. Each of the line's `says` lines names the type of its bead (`issue` or
+`pr`), so an event meets the lines of the bead's own line: a pull request
 closed unmerged is `dropped` for a `pr` bead, and asks a person about a train.
 
 Groups are matched by name, so imported into a depot the starter set up,
-the pack finds `builders`, `reviewers`, `security-reviewers` and `assembly`
+the line finds `builders`, `reviewers`, `security-reviewers` and `assembly`
 there, installs its copies of the roles and the script, which are the same
 text, and sets its own limits (3 builders, 2 reviewers, 2 security reviewers,
 which is the starter's number). The groups keep their prompt (the assembly
-its cmd), which still names the starter's copy, and `pack check` says so
+its cmd), which still names the starter's copy, and `line check` says so
 under `kept`. Where the depot has a plain route for `review-security`
 already, the starter's, it works an issue's bead as well and the import
 writes none. A depot with no group of that name gets
@@ -433,7 +433,7 @@ group the current arguments, `{tmpdir}` among them, and heredocs work again.
 
 `--bind pr-reviewers=codex,read-only` at the import, or `yardr depot init
 <depot> --bind pr-reviewers=codex,read-only` where a depot is set up from a
-pack that has the group. A kind without the preset is refused by name; give
+line that has the group. A kind without the preset is refused by name; give
 such a group arguments of your own (`yardr group set <depot>-pr-reviewers
 'args=[…]'`) or another kind. The import's default for an agent it creates
 is the kind's unattended arguments, which for Codex turn the sandbox off:
@@ -457,7 +457,7 @@ and as these presets leave them Codex and Claude Code ask in the pane
 for leave to run it outside. The reading, the note that is the review
 and the outcome need nobody.
 
-## Not in this pack
+## Not in this line
 
 `CONTRIBUTING.md` and a pull request template are the repository's own.
 What a maintainer says to a contributor beyond the review is not here either:

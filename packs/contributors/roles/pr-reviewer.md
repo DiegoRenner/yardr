@@ -90,7 +90,7 @@ make the temporary file of a here-document refuses a form and not the step.
    - correctness: edge cases, error paths, concurrency, resource leaks
    - what relies on the old meaning: where the change alters what an existing
      declaration, setting, flag or stored value means (a breaking change, or a
-     title with `!`), search the worktree for what relies on it (for a pack or
+     title with `!`), search the worktree for what relies on it (for a line or
      source field, `packs/`) and list what you find, each with its file and
      line, among the findings
    - tests that test behaviour, for what the change claims. Tests larger
@@ -128,7 +128,7 @@ make the temporary file of a here-document refuses a form and not the step.
    - then fit, maintenance cost and licences, a line each at least
    - then what you did not read, and that you ran nothing. Where you searched
      for what relies on the old meaning (step 4), this line holds one sentence
-     naming what you did not search: packs outside this change's area, other
+     naming what you did not search: lines outside this change's area, other
      checkouts such as yardr-packs, installed copies. The body you store (step
      7) ends with the same sentence.
 6. Mark a bump of Go modules `merge-ok`, when it is one. The label says that

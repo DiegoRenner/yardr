@@ -1,9 +1,9 @@
 # Setting up Linear
 
-The pack wires Linear into the yard as the declared source `linear`: its
+The connector wires Linear into the yard as the declared source `linear`: its
 webhooks are verified and read, and the yard replies, opens issues and
-sets their status through the commands the pack carries. What a stage
-means in Linear is a flow pack's to say, not this file's.
+sets their status through the commands the connector carries. The line defines
+what a stage means in Linear, not this connector.
 
 1. **The webhook, in Linear.** Settings → API → Webhooks: add one with the
    URL `https://<public host>/hooks/<hook name>` — the path ends in the
@@ -83,7 +83,7 @@ means in Linear is a flow pack's to say, not this file's.
    and secret, which the yard mints this token from, are under The OAuth
    application, below.
    Linear takes an OAuth token as `Authorization: Bearer <token>`, and the
-   pack sends it that way. A personal key makes the crew member speak as
+   connector sends it that way. A personal key makes the crew member speak as
    that person. Linear's docs (https://linear.app/developers/graphql) show
    one sent bare, as `Authorization: <key>`, and do not say that Bearer
    takes it too. The thread commands send a `lin_api_` key bare, so they
@@ -182,7 +182,7 @@ instead of making another.
   ```
   https://linear.app/oauth/authorize?response_type=code&client_id=<client id>&redirect_uri=<redirect url>&state=<any random value>&actor=app&scope=read,issues:create,comments:create,app:mentionable,app:assignable
   ```
-  The first three are what the pack's calls need. The last two are Linear's
+  The first three are what the connector's calls need. The last two are Linear's
   agent scopes (https://linear.app/developers/agents). `app:mentionable`
   lets people mention the application in issues and documents, and
   `app:assignable` lets them assign it issues as the delegate.

@@ -1,11 +1,11 @@
-# Pushover as a pack of kind source: the integration, imported into the
+# Pushover as a connector of kind source: the integration, imported into the
 # yard and into no depot. What Pushover is here: one push to one person,
 # which the yard sends through the call the declaration names, to the
 # user key of the person told.
 #
-#   yardr pack apply pushover --source-env pushover=<file> --notify <user>=pushover,<file>
+#   yardr connector apply pushover --source-env pushover=<file> --notify <user>=pushover,<file>
 #
-# The source is named pushover: yardr knows Pushover as this pack alone.
+# The source is named pushover: yardr knows Pushover as this connector alone.
 # The declaration is the file docs/pushover.md has, to the byte, with one
 # line more: notify's image, which names the command beside it that sends
 # a picture (the page's file has none, for there is no command by hand).

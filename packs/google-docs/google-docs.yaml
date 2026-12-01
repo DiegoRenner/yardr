@@ -29,7 +29,7 @@
 # which is the end of the body or of a header or footer; the uri must be
 # publicly accessible, at most 2 kB, and a PNG, JPEG or GIF under 50 MB
 # and 25 megapixels. documents.batchUpdate lists the documents scope
-# among its own, so the scope this pack asks for covers it. The image
+# among its own, so the scope this connector asks for covers it. The image
 # call's build script finds the one place its placeholder stands, as the
 # replace call counts, and prints a deleteContentRange of the placeholder
 # and an insertInlineImage at its index, pinned to the revision read; with

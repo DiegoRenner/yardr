@@ -1,10 +1,10 @@
-# Starter pack for yardr: one yard's way of working, as one file.
+# Starter line for yardr: one yard's way of working, as one file.
 # It names no agent product, model, depot, person or secret. Those are asked
-# for when the pack is imported and stay in the yard.
+# for when the line is imported and stay in the yard.
 
 name: starter
 
-# The kind of depot the pack is for: its flow lands a bead on a base branch.
+# The kind of depot the line is for: its flow lands a bead on a base branch.
 kind: git
 
 # Flows, by name. A depot uses one of them; the import asks which, and the first
@@ -25,7 +25,7 @@ kind: git
 # The reviewer sends a bead past the second review, for security alone, with
 # the outcome done-safe. A depot may list in .yardr/security_paths, a file of its
 # repository, the paths whose change must always have it: the yard then refuses
-# done-safe for a diff that touches one. The pack ships no list, since the
+# done-safe for a diff that touches one. The line ships no list, since the
 # paths are the depot's, and without one done-safe is taken as it stands. See
 # the README.
 #
@@ -112,13 +112,13 @@ groups:
 #               involved (mentioned, assigned, or already in the thread),
 #               mentions, or all
 #   open_threads: the outside sources it should be able to open a thread in
-#               of its own accord (linear, github). A pack only asks: the
+#               of its own accord (linear, github). A line only asks: the
 #               import puts the question to the yard's operator, and only for
 #               a source the yard is set up for
 crew:
   # No role: the yardmaster's prompt is the yard's own file
   # (<home>/roles/yardmaster.md), seeded by yardr init from the base yardr
-  # carries, whose text this pack's yardmaster role was. A pack sets it no
+  # carries, whose text this line's yardmaster role was. A line sets it no
   # more; it only names who hears what, below.
   yardmaster:
     hears:
@@ -164,12 +164,10 @@ crew:
 # else moves nothing. CI green or red in in-pr is read as state and put to
 # the same table.
 #
-# Every line is for trains alone (type=train). The yard has one hook of the
-# source, and another pack's lines for its pull requests (the contributors
-# pack's) stand in its table beside these: the import sets only its own lines
-# among them, and the lines of two packs are told apart by the type of the
-# bead, so that a pull request closed unmerged asks a person about a train
-# and drops a contributor's.
+# Each entry here handles train beads alone (type=train). The yard has one
+# hook table for the source; the contributors line adds its pull-request
+# entries beside these. Each import sets only its own entries, and the bead
+# type distinguishes train and pull-request events regardless of import order.
 #
 # The import sets this on the yard's hook of the source too. The event=ci
 # lines read CI back through the source's ci command, which runs with a

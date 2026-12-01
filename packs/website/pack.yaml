@@ -1,25 +1,25 @@
-# Website pack for yardr: the starter's line with a deploy stage, for a
+# Website line for yardr: the starter's line with a deploy stage, for a
 # website the yard builds and deploys to the user's own Void platform.
-# Like the starter pack it names no agent product, model, depot, person or
+# Like the starter line it names no agent product, model, depot, person or
 # secret: the import asks, and they stay in the yard. The format is the
 # starter's (packs/starter/pack.yaml, docs/packs.md).
 #
 # The roles, the stage files but merged.md's, and scripts/merge-local are
-# the starter's, copied: a pack names a group together with the role or the
+# the starter's, copied: a line names a group together with the role or the
 # script it runs, and these are the starter's groups. scripts/deploy-void is
 # a copy of contrib/deploy/deploy-void. A test fails when a copy drifts. The
-# yardmaster has no role here: the pack's section (sections/yardmaster.md)
+# yardmaster has no role here: the line's section (sections/yardmaster.md)
 # says what the deploy adds to the yardmaster's work, and prime prints it
 # after the base role.
 
 name: website
 
-# The kind of depot the pack is for: its flow lands a bead on a base branch,
+# The kind of depot the line is for: its flow lands a bead on a base branch,
 # then deploys that commit.
 kind: git
 
 # The setup notes, for the person whose website it is: what the platform,
-# the token and the first deploy take. pack check and pack apply print them.
+# the token and the first deploy take. line check and line apply print them.
 setup: SETUP.md
 
 # One flow, the depot's: the starter's default with deploy after landing.
@@ -74,7 +74,7 @@ crew:
 # What an outside source hears of the flow above: the starter's map, with
 # live: done beside merged: done, so the issue a task tracks is done when
 # the site is live. There is no github says: the starter's lines report a
-# train's pull request, and this pack has no train flow, so no flow has an
+# train's pull request, and this line has no train flow, so no flow has an
 # edge for what they say.
 sources:
   linear:

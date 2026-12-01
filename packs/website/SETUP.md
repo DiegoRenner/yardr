@@ -36,8 +36,8 @@ hiding place. Where each secret lives is below.
    carries it too, so an old Node is seen at once.
 5. **The site.** A git repository made by `void init` (or an existing Void
    app), with `void` in its `package.json` and its lockfile committed;
-   added to the yard as a depot (`yardr depot add`), with this pack applied
-   to it (`yardr pack apply website --depot <site>`).
+   added to the yard as a depot (`yardr depot add`), with this line applied
+   to it (`yardr line apply website --depot <site>`).
 6. **The first, linking deploy, by you.** In a checkout of the site:
    `void connect <api url>`, signing in, then
    `void deploy --platform void --project <site>`, confirming project

@@ -1,13 +1,13 @@
-# Linear as a pack of kind source: the integration, imported into the yard
+# Linear as a connector of kind source: the integration, imported into the yard
 # and into no depot. What Linear is: how its webhooks are verified and
 # read, and how the yard replies, opens a thread and sets a status in it.
-# What a stage means there is the flow pack's to say (sources.<name>:
-# hears); until the yard has this source, an import of that pack skips the
-# lines, and the next apply sets them.
+# What a stage means there is set by the line's sources.<name>.hears table;
+# until the yard has this source, an import of this connector skips the table,
+# and the next apply sets it.
 #
-#   yardr pack apply linear
+#   yardr connector apply linear
 #
-# The source is named linear: yardr knows Linear as this pack alone. The
+# The source is named linear: yardr knows Linear as this connector alone. The
 # apply folds what the yard recorded under linear-declared into linear.
 name: linear
 kind: source

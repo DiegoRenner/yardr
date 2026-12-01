@@ -1,9 +1,9 @@
 # Setting up acme
 
-The pack wires the service into the yard as the declared source `acme`: its
+The connector wires the service into the yard as the declared source `acme`: its
 webhooks are verified and read, and the yard replies, opens issues and sets
-their status through the commands the pack carries. What a stage means in
-the service is a flow pack's to say, not this file's.
+their status through the commands the connector carries. The line defines what
+a stage means in the service, not this connector.
 
 1. **The webhook, in the service.** Make one with the URL
    `https://<public host>/hooks/<hook name>` — the path ends in the hook's

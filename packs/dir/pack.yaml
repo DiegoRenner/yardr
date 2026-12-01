@@ -1,14 +1,14 @@
-# The dir pack for yardr: a way of working for a depot that is a plain
+# The dir line for yardr: a way of working for a depot that is a plain
 # directory and no repository (docs/dir-depots.md). Beads are worked in the
 # directory itself, nothing is committed and nothing merges, so a reviewed
-# bead is done. Like the starter pack it names no agent product, model,
-# depot, person or secret: those are asked for when the pack is imported and
+# bead is done. Like the starter line it names no agent product, model,
+# depot, person or secret: those are asked for when the line is imported and
 # stay in the yard. The format is the starter's (packs/starter/pack.yaml,
 # docs/packs.md).
 
 name: dir
 
-# The kind of depot the pack is for: nothing here commits or merges.
+# The kind of depot the line is for: nothing here commits or merges.
 kind: dir
 
 # Two flows: the depot's own, and its trains'. No agent works backlog or
@@ -40,10 +40,10 @@ flows:
 # keeps two of them out of each other's files. No limit is given here, so a
 # new group works one bead at a time and a limit the yard sets later stays
 # through the next import: raise the builders' only where beads touch
-# separate files. No group lands anything, and the pack has no crew.
+# separate files. No group lands anything, and the line has no crew.
 #
 # The two people groups are the yard's, not the depot's: they keep their
-# names, and a yard that has them (from the starter pack, say) keeps them as
+# names, and a yard that has them (from the starter line, say) keeps them as
 # they are, members included.
 groups:
   builders:  { agent: roles/builder.md }

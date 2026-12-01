@@ -1,6 +1,6 @@
 # Setting up Docs and Slides
 
-The pack wires Google Docs and Slides into the yard as the declared
+The connector wires Google Docs and Slides into the yard as the declared
 sources `google-docs` (documents read, appended to, replaced in
 place, given a picture, and laid out with a table and styled text)
 and `google-slides` (decks read, slides with title and body
@@ -8,19 +8,19 @@ appended).
 Each call goes out with a short-lived token minted from a gws login
 on this machine, so no new copy of a secret is stored anywhere.
 The login, the account, the mint and calling as a user are the four
-google packs' shared setup, said once in `yardr docs google`.
+google connectors' shared setup, said once in `yardr docs google`.
 
 1. **The gws login.** It needs the Docs and Slides scopes,
    `https://www.googleapis.com/auth/documents` and
    `https://www.googleapis.com/auth/presentations`, else the calls
    come back 403. The shared login instructions in `yardr docs google`
    start from a machine with no gws, and show how to check and add
-   the `docs,slides` services while keeping the other applied packs'
+   the `docs,slides` services while keeping the other applied connectors'
    scopes.
-2. **The setup card.** One card carries the pack's whole setup: the
-   pack, the account and the grants. Have a crew member ask for it,
+2. **The setup card.** One card carries the connector's whole setup: the
+   connector, the account and the grants. Have a crew member ask for it,
    and approve it, in footplate or in `yardr chat` (`ctrl+o`); a
-   person sets up the packs they want, one card each:
+   person sets up the connectors they want, one card each:
    ```sh
    yardr bead ask <bead> - --setup google-docs --crew yardmaster --recommend 1 <<'ASK'
    Q: Set up Docs and Slides for the yardmaster?
@@ -32,25 +32,25 @@ google packs' shared setup, said once in `yardr docs google`.
    account to type or take (step 3), and one option per preset
    (step 5).
    By hand it is the operator's to type, step by step, starting
-   with the pack:
+   with the connector:
    ```sh
-   yardr pack apply google-docs
-   # applied pack google-docs to the yard: 2 created, 0 changed, 0 unchanged
+   yardr connector apply google-docs
+   # applied connector google-docs to the yard: 2 created, 0 changed, 0 unchanged
    # source google-docs is declared: 7 calls under https://docs.googleapis.com (yardr source show google-docs)
    # source google-slides is declared: 2 calls under https://slides.googleapis.com (yardr source show google-slides)
    ```
 3. **The account.** The yard's Google account for `google-docs`
    and `google-slides` is answered on the setup card, as described
-   in `yardr docs google` (step 3): typed unseen on the first pack,
+   in `yardr docs google` (step 3): typed unseen on the first connector,
    then picked, one typed value serving both sources.
-4. **The mint.** Nothing to type: the pack brings `google-mint`
+4. **The mint.** Nothing to type: the connector brings `google-mint`
    beside its declaration, and applying it (step 2) copies it for
    `google-docs` and `google-slides`, its sha256 on the card. What it needs and refuses,
    and how a mint of the operator's own replaces it, are in
    `yardr docs google`.
-5. **The grants.** A pack of kind source asks none at import, so what
+5. **The grants.** A connector of kind source asks none at import, so what
    a crew member may call is picked on the setup card as one preset.
-   The pack's presets, as `yardr pack show google-docs` prints them
+   The connector's presets, as `yardr connector show google-docs` prints them
    numbered, grant both sources together:
    1. `read`: every read call of `google-docs` and `google-slides`,
       and it covers any read call either source is later given;
@@ -118,8 +118,8 @@ google packs' shared setup, said once in `yardr docs google`.
    # google-docs: its file names no check call (check: <a read call without parameters>), so nothing was sent
    ```
 7. **Try it.** As the operator, who may make any call. A doc is an
-   empty file the drive source makes, whose id this pack's docs
-   source then fills, so the google-drive pack is applied first and
+   empty file the drive source makes, whose id this connector's docs
+   source then fills, so the google-drive connector is applied first and
    tried up to its own step 7. One write appends several paragraphs
    in one call, each with its style: the call reads the doc for its
    end index itself and works out each paragraph's range, and the
@@ -219,14 +219,14 @@ Calling as a user — the yard reading another person's documents
 with their own credential — is the shared setup too:
 `yardr docs google` has it.
 
-What is not there, on purpose: Sheets, which joins this pack when a
-sheets source exists; Tasks, which is no source yet, so no pack
-wires it in (Calendar is the google-calendar pack); paging past the
+What is not there, on purpose: Sheets, which joins this connector when a
+sheets source exists; Tasks, which is no source yet, so no connector
+wires it in (Calendar is the google-calendar connector); paging past the
 first page; a picture in a slide, or sent up from a file on the
 yard's machine; resizing or moving a picture already placed; and no
-call the pack does not list. Header and footer content, column
+call the connector does not list. Header and footer content, column
 widths, merged cells, rows or columns added to a table that stands,
 and bullets are edit's: no narrow call does them, and edit places
 them by the caller's own indices. The yard's source
-format cannot express what is not listed, and the pack does not
+format cannot express what is not listed, and the connector does not
 change yardr.

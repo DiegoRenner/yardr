@@ -22,7 +22,7 @@
 #
 # GET /accounts is the one call whose reference page names no
 # API-token security and no permission group: that page is
-# incomplete, and the contract is wrangler, which this pack reads
+# incomplete, and the contract is wrangler, which this connector reads
 # as. Wrangler's whoami and its account picker call GET /accounts
 # with the active OAuth or API token, sent as Bearer, and /accounts
 # is the listing its Account API Tokens fall back to when

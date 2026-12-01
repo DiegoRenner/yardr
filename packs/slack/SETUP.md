@@ -1,6 +1,6 @@
 # Setting up Slack
 
-The pack wires Slack into the yard as the declared source `slack`: the
+The connector wires Slack into the yard as the declared source `slack`: the
 mentions of a bot in a workspace and its one-to-one direct messages,
 heard through the Events API and answered in their threads with `yardr
 reply`. A mention in a channel the bot is invited into lands in the
@@ -18,10 +18,10 @@ and the networking that reaches the yard. The steps use `mckean` as the
 operator's user name; replace it with the operator's user name in this
 yard if it differs.
 
-1. **The app, from the pack's manifest, in a browser.** At
+1. **The app, from the connector's manifest, in a browser.** At
    api.slack.com/apps, Create New App, From a manifest: paste
    `packs/slack/app-manifest.yaml` from a checkout of yardr (or from the
-   pack as the yard installed it). The manifest names the bot user and
+   connector as the yard installed it). The manifest names the bot user and
    the scopes (`app_mentions:read`, `channels:history`,
    `groups:history`, `im:history`, `mpim:history`, `chat:write` — the
    four histories are bot scopes, and they are what
@@ -47,13 +47,13 @@ yard if it differs.
    and installing it are the operator's in Slack's pages; no terminal is
    involved, and no card can do them, since the yard holds no Slack
    credential yet by which it could act.
-2. **Apply the pack, on a card.** A crew member proposes it and the
+2. **Apply the connector, on a card.** A crew member proposes it and the
    operator approves:
    ```sh
    yardr bead ask <bead> - <<'ASK'
    Q: Add Slack to the yard?
    C: The yard hears the workspace's mentions and direct messages through it.
-   R: pack apply slack
+   R: connector apply slack
    ASK
    ```
    The card shows the declaration whole, as the apply card renders every
@@ -211,7 +211,7 @@ yard if it differs.
    live trial.
 
 Who is heard is what the subscriptions above carry, and who each
-speaker is. The pack hears mapped members as themselves: a delivery
+speaker is. The connector hears mapped members as themselves: a delivery
 whose sender is a user's `slack` identity arrives named as them, and a
 subscription may filter with `--where speaker=<user>`. An unmapped
 sender is what the hook's word says: under step 6's `unknown` their

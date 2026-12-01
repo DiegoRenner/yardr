@@ -1,19 +1,19 @@
-# yardr design pack
+# yardr design line
 
-The pack yardr ships for a question of direction: what to build and how,
+The line yardr ships for a question of direction: what to build and how,
 before anything is built. A bead of type `design` asks for a document and
 no code. An agent drafts it on the bead's branch, an agent that did not
 write it argues against it, a person decides, and the document lands on the
 base as any change does.
 
-It is for a git depot, beside the pack the depot follows for its own work
+It is for a git depot, beside the line the depot follows for its own work
 (the [starter](../starter), say): its one flow is for beads of the type
 `design`, and it has none for the depot. A yard takes it when it wants
-designs. `yardr pack check design --depot <depot>` shows what importing it
-would change, and `yardr pack apply design --depot <depot>` imports it.
-yardr carries this pack in its binary, so the name is enough;
+designs. `yardr line check design --depot <depot>` shows what importing it
+would change, and `yardr line apply design --depot <depot>` imports it.
+yardr carries this line in its binary, so the name is enough;
 `packs/design`, with the separator, is this directory in a checkout. The
-format and how a pack maps to a yard are in
+format and how a line maps to a yard are in
 [docs/packs.md](../../docs/packs.md).
 
 - `pack.yaml`: the flow, the groups that work it, and the crew member its
@@ -22,7 +22,7 @@ format and how a pack maps to a yard are in
   in. What a design asks of a builder and a reviewer is here, not in their
   roles.
 - `roles/builder.md`, `roles/reviewer.md` and `scripts/merge-local` are
-  the starter's, copied: a pack names a group together with the role or the
+  the starter's, copied: a line names a group together with the role or the
   script it runs, and these groups are the starter's. A test fails when a
   copy drifts.
 
@@ -61,41 +61,41 @@ anyway, so a design that arrives there a round early costs little.
 
 `yardr flow show` prints the limits as `max 2 then decide` and
 `max 3 then decide`. A yard that wants other numbers changes them in its copy
-of the pack, or in the flow it keeps (`yardr flow set`). Importing the pack
-again gives a yard these limits, and `yardr pack check` shows them as a change
+of the line, or in the flow it keeps (`yardr flow set`). Importing the line
+again gives a yard these limits, and `yardr line check` shows them as a change
 to the flow first. [docs/flows.md](../../docs/flows.md#a-limit-on-rounds) says
 how rounds are counted and what the move to `then` writes to the log.
 
 ## What it needs to be there already
 
 A depot that already lands its own work: an agent group that builds, one
-that reviews, and whatever lands a branch on the base. The pack brings no
+that reviews, and whatever lands a branch on the base. The line brings no
 agents of its own. Its `builders`, `reviewers` and `assembly` are the
 starter's groups by the starter's names, and `backlog` and `decisions` are
 the yard's two people groups.
 
 - **In a depot the starter set up**, the import finds `<depot>-builders`,
   `<depot>-reviewers` and `<depot>-assembly` by name and routes the lane to
-  them. It installs this pack's copies of the roles and the script, which
+  them. It installs this line's copies of the roles and the script, which
   are the same text, and leaves the groups as they are: their limits,
   agents and arguments, and their prompt (the assembly's cmd), which keeps
-  naming the starter's copy. A group another pack made keeps its prompt,
-  and `pack check` says so under `kept`.
+  naming the starter's copy. A group another line made keeps its prompt,
+  and `line check` says so under `kept`.
 - **In a depot whose groups have other names or roles of their own**, say
   which group of the yard takes each, and nothing of those groups is
   changed:
 
   ```sh
-  yardr pack apply design --depot web \
+  yardr line apply design --depot web \
     --group builders=web-writers --group reviewers=web-critics \
     --group assembly=web-refinery
   ```
 
   Without `--group`, a group the depot lacks is made, and a group it has
-  under the pack's name keeps its prompt, whoever set it: `pack check`
+  under the line's name keeps its prompt, whoever set it: `line check`
   shows either before anything is written.
 
-The pack names the crew member `yardmaster`, because the copied roles tell
+The line names the crew member `yardmaster`, because the copied roles tell
 an agent to mail it. It carries no role for it, so the yardmaster keeps the
 prompt it has, and it hears what the starter has it hear: the kinds of
 event that need someone, a bead entering `decide`, a bead closing.
@@ -103,7 +103,7 @@ event that need someone, a bead entering `decide`, a bead closing.
 ## What the import asks
 
 Beside a depot the starter set up, with a crew member called `yardmaster`:
-nothing. Otherwise what any pack asks for what the yard lacks:
+nothing. Otherwise what any line asks for what the yard lacks:
 
 - **the agent of a group it makes** (`--bind builders=<kind>`, `--bind
   reviewers=<kind>`), or the group of the yard that takes it (`--group`);
@@ -112,7 +112,7 @@ nothing. Otherwise what any pack asks for what the yard lacks:
 - **which crew member takes `yardmaster`**, when the yard has none of that
   name (`--crew yardmaster=<name>`).
 
-## Not in this pack
+## Not in this line
 
 A role of its own: who drafts and who critiques are the depot's builders
 and reviewers, and the stage files say what a design asks of them. Shaping

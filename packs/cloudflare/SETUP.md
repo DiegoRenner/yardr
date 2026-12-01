@@ -1,6 +1,6 @@
 # Setting up Cloudflare
 
-The pack wires Cloudflare into the yard as the declared source
+The connector wires Cloudflare into the yard as the declared source
 `cloudflare`: the user's own account read as wrangler reads it —
 accounts, zones, Workers scripts, Email Routing rules and destination
 addresses — and written to as wrangler writes it: a Worker uploaded
@@ -29,10 +29,10 @@ write proposed and approved on its own card (step 5).
    setup, from the token itself (step 4): a scope it lacks shows
    there, beside this list. Copy the
    token once: Cloudflare shows it once.
-2. **The setup card.** One card carries the pack's whole setup: the
-   pack, the token and the grants. Have a crew member ask for it,
+2. **The setup card.** One card carries the connector's whole setup: the
+   connector, the token and the grants. Have a crew member ask for it,
    and approve it, in footplate or in `yardr chat` (`ctrl+o`); a
-   person sets up the packs they want, one card each:
+   person sets up the connectors they want, one card each:
    ```sh
    yardr bead ask <bead> - --setup cloudflare --crew yardmaster --recommend 1 <<'ASK'
    Q: Set up Cloudflare for the yardmaster?
@@ -41,21 +41,21 @@ write proposed and approved on its own card (step 5).
    ASK
    ```
    The card shows the declaration whole, the token to type unseen,
-   and one option per preset. Approving it applies the pack, keeps
+   and one option per preset. Approving it applies the connector, keeps
    the token as the source's secret in
    `~/.yardr/sources/cloudflare.env` (mode 0600, named in the
    answer, never the value), and grants the preset picked. The
    token is in no call's arguments, then or later.
-   By hand it is the operator's to type, starting with the pack:
+   By hand it is the operator's to type, starting with the connector:
    ```sh
-   yardr pack apply cloudflare
-   # applied pack cloudflare to the yard: 1 created, 0 changed, 0 unchanged
+   yardr connector apply cloudflare
+   # applied connector cloudflare to the yard: 1 created, 0 changed, 0 unchanged
    # source cloudflare is declared: 11 calls under https://api.cloudflare.com/client/v4 (yardr source show cloudflare)
    yardr source key cloudflare           # CLOUDFLARE_API_TOKEN, typed unseen
    ```
-3. **The grants.** A pack of kind source asks none at import, so
+3. **The grants.** A connector of kind source asks none at import, so
    what a crew member may call is picked on the setup card as one
-   preset. The pack's preset, as `yardr pack show cloudflare`
+   preset. The connector's preset, as `yardr connector show cloudflare`
    prints it numbered:
    1. `read`: every read call — the token verified and read with
       its scopes, accounts and zones listed, Workers scripts,

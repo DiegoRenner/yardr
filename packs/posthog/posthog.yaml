@@ -4,7 +4,7 @@
 # observations), what it sends in (a new error issue), and what the yard
 # sets in it (an error issue's status, resolved when the bead fixing it
 # lands). Two calls write: the destination, made once by the hook card,
-# and the thread's state; the pack has no notify key, so the yard writes
+# and the thread's state; the connector has no notify key, so the yard writes
 # nothing else to PostHog. Its link key names an error issue's page for
 # a bead's link, and writes nothing: a link is made from the URL alone.
 #
@@ -149,7 +149,7 @@ link:
 # show, the team id the /api/projects/ routes take.
 
 # The cloud the calls go to: the US base, unless the yard set the EU one
-# (`yardr source set posthog base=eu`, or `yardr pack apply posthog
+# (`yardr source set posthog base=eu`, or `yardr connector apply posthog
 # --source-base posthog=eu`, which a re-apply keeps). The hook needs no
 # such setting: the issue's URL is built from the project.url the
 # delivery carries, on whichever host sent it.

@@ -1,21 +1,21 @@
-# Gmail as a pack of kind source: the integration, imported into the
+# Gmail as a connector of kind source: the integration, imported into the
 # yard and into no depot. What Gmail is here: the declared source
 # google-mail, which reads mail and threads, lists drafts, and writes
 # and edits drafts, and sends nothing. Its credential mints from a gws
 # login on this machine, by
-# google-mint, the mint command the pack brings beside its declaration:
-# applying the pack sets it, with no command typed, and a mint_command
+# google-mint, the mint command the connector brings beside its declaration:
+# applying the connector sets it, with no command typed, and a mint_command
 # the operator sets on a source wins over it. One command mints every
 # account, choosing the login by the account it is given: the yard's
 # login for the yard's calls, that account's own login beside it for a
 # call --as a user. The login, the account, the mint and calling as a
-# user are the four google packs' shared setup, said once in
+# user are the four google connectors' shared setup, said once in
 # docs/google.md.
 #
-#   yardr pack apply google-mail
+#   yardr connector apply google-mail
 #
-# A person applies the packs they want, each by one card or typed. A
-# pack of kind source asks no grants at import, so what a crew member
+# A person applies the connectors they want, each by one card or typed. A
+# connector of kind source asks no grants at import, so what a crew member
 # may call is granted afterwards, by the setup notes: read for the
 # reads, each update by its name, plain by the operator and as a user
 # by that user alone.
@@ -28,8 +28,8 @@ sources:
     declaration: google-mail.yaml
 
 # Suggested grants: named sets of the source's calls, printed numbered by
-# pack show. Suggesting grants nothing: the operator grants them, and
-# terminal pack apply ignores them.
+# connector show. Suggesting grants nothing: the operator grants them, and
+# terminal connector apply ignores them.
 presets:
   read:
     about: Read mail, threads and drafts; write nothing

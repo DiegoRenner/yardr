@@ -1,16 +1,16 @@
-# ci-red pack for yardr: a failed CI run on the depot's base, as a bead. A
+# ci-red line for yardr: a failed CI run on the depot's base, as a bead. A
 # run that fails on the base branch makes one task bead, as a person watching
 # the runs would file it, and the bead is worked as the depot's own beads
-# are, on the flow the depot follows: this pack carries no flow, only the
+# are, on the flow the depot follows: this line carries no flow, only the
 # line that makes the bead.
-# Like the starter pack it names no agent product, model, depot, person or
+# Like the starter line it names no agent product, model, depot, person or
 # secret: the import asks nothing, and they stay in the yard. The format is
 # the starter's (packs/starter/pack.yaml, docs/packs.md).
 
 name: ci-red
 api: 1
 
-# The kind of depot the pack is for: a CI run is a repository's, on a base
+# The kind of depot the line is for: a CI run is a repository's, on a base
 # branch.
 kind: git
 

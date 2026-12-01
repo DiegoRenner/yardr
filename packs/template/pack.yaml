@@ -1,7 +1,7 @@
-# acme as a pack of kind source: the skeleton a new source pack starts
+# acme as a connector of kind source: the skeleton a new source connector starts
 # from. Copy this directory, rename acme to the service's name in the
 # files' names and text, and drop the keys the service does not need.
-# What stays must read: the pack loads, and applies in a scratch yard, as
+# What stays must read: the connector loads, and applies in a scratch yard, as
 # it stands, and a test holds it so (internal/pack/template_test.go).
 # docs/integrations.md#adding-a-service walks the rest.
 #

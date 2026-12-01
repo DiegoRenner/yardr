@@ -1,22 +1,22 @@
 # Setting up Gmail
 
-The pack wires Gmail into the yard as the declared source
+The connector wires Gmail into the yard as the declared source
 `google-mail`: mail searched and read, attachments read, threads read,
 drafts listed, written and edited, nothing sent. Each call goes out
 with a short-lived token minted from
 a gws login on this machine, so no new copy of a secret is stored
 anywhere. The login, the account, the mint and calling as a user are
-the four google packs' shared setup, said once in `yardr docs google`.
+the four google connectors' shared setup, said once in `yardr docs google`.
 
 1. **The gws login.** It needs the Gmail scope,
    `https://www.googleapis.com/auth/gmail.modify`, else the calls
    come back 403. The shared login instructions in `yardr docs google`
    start from a machine with no gws, and show how to check and add
-   the `gmail` service while keeping the other applied packs' scopes.
-2. **The setup card.** One card carries the pack's whole setup: the
-   pack, the account and the grants. Have a crew member ask for it,
+   the `gmail` service while keeping the other applied connectors' scopes.
+2. **The setup card.** One card carries the connector's whole setup: the
+   connector, the account and the grants. Have a crew member ask for it,
    and approve it, in footplate or in `yardr chat` (`ctrl+o`); a
-   person sets up the packs they want, one card each:
+   person sets up the connectors they want, one card each:
    ```sh
    yardr bead ask <bead> - --setup google-mail --crew yardmaster --recommend 1 <<'ASK'
    Q: Set up Gmail for the yardmaster?
@@ -27,23 +27,23 @@ the four google packs' shared setup, said once in `yardr docs google`.
    The card shows the declaration whole with its mint, the account
    to type or take (step 3), and one option per preset (step 5).
    By hand it is the operator's to type, step by step, starting
-   with the pack:
+   with the connector:
    ```sh
-   yardr pack apply google-mail
-   # applied pack google-mail to the yard: 1 created, 0 changed, 0 unchanged
+   yardr connector apply google-mail
+   # applied connector google-mail to the yard: 1 created, 0 changed, 0 unchanged
    # source google-mail is declared: 7 calls under https://gmail.googleapis.com (yardr source show google-mail)
    ```
 3. **The account.** The yard's Google account for `google-mail` is
    answered on the setup card, as described in `yardr docs google`
-   (step 3): typed unseen on the first pack, then picked.
-4. **The mint.** Nothing to type: the pack brings `google-mint`
+   (step 3): typed unseen on the first connector, then picked.
+4. **The mint.** Nothing to type: the connector brings `google-mint`
    beside its declaration, and applying it (step 2) copies it for
    `google-mail`, its sha256 on the card. What it needs and refuses,
    and how a mint of the operator's own replaces it, are in
    `yardr docs google`.
-5. **The grants.** A pack of kind source asks none at import, so what
+5. **The grants.** A connector of kind source asks none at import, so what
    a crew member may call is picked on the setup card as one preset.
-   The pack's presets, as `yardr pack show google-mail` prints them
+   The connector's presets, as `yardr connector show google-mail` prints them
    numbered:
    1. `read`: every read call — mail searched, mail and attachments
       read, threads read, drafts listed — and it covers any read call
@@ -124,6 +124,6 @@ Calling as a user — the yard reading another person's mail with their
 own credential — is the shared setup too: `yardr docs google` has it.
 
 What is not there, on purpose: sending mail (no messages.send, no
-drafts.send); labels, trash and delete; and no call the pack does not
+drafts.send); labels, trash and delete; and no call the connector does not
 list. The yard's source format cannot express what is not listed, and
-the pack does not change yardr.
+the connector does not change yardr.

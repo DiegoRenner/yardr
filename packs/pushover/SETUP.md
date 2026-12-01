@@ -1,6 +1,6 @@
 # Setting up Pushover
 
-The pack wires Pushover into the yard as the declared source `pushover`:
+The connector wires Pushover into the yard as the declared source `pushover`:
 one push to one person. What lands in a user's inbox then reaches their
 phone. Docs has the longer telling: `yardr docs pushover`.
 
@@ -11,10 +11,10 @@ phone. Docs has the longer telling: `yardr docs pushover`.
    (pushover.net/apps/build), with any name, say `yardr` — it is the
    *yard's*. Pushover's free allowance is 10,000 messages a month for
    an account; yardr sends one user at most 20 an hour.
-2. **Apply the pack.** As the operator, with the user told through it.
+2. **Apply the connector.** As the operator, with the user told through it.
    The steps use `mckean` as the user; put the told person's name there.
    ```sh
-   yardr pack apply pushover --notify mckean=pushover
+   yardr connector apply pushover --notify mckean=pushover
    # source pushover is declared: 1 call under https://api.pushover.net/1 (yardr source show pushover)
    # user mckean: told outside the yard: through pushover, which is not set up: user mckean has no env_file: yardr user key mckean pushover gives PUSHOVER_USER
    ```
@@ -39,7 +39,7 @@ phone. Docs has the longer telling: `yardr docs pushover`.
    The first page of pushover.net after login.
    ASK
    ```
-   The keys go nowhere else: not into mail, chat, a bead or a pack.
+   The keys go nowhere else: not into mail, chat, a bead or a connector.
 4. **One test message.**
    ```sh
    yardr source check pushover --user mckean

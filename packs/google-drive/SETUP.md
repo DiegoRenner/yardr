@@ -1,25 +1,25 @@
 # Setting up Drive
 
-The pack wires Drive into the yard as the declared source
+The connector wires Drive into the yard as the declared source
 `google-drive`: files listed, read and shared with one address, a
 file copied whole under a new name, folders made, empty Docs and
-Slides made for the google-docs pack's sources to fill, and a file's
+Slides made for the google-docs connector's sources to fill, and a file's
 comments listed and replied to.
 Each call goes out with a short-lived token minted
 from a gws login on this machine, so no new copy of a secret is
 stored anywhere. The login, the
-account, the mint and calling as a user are the four google packs'
+account, the mint and calling as a user are the four google connectors'
 shared setup, said once in `yardr docs google`.
 
 1. **The gws login.** It needs the Drive scope,
    `https://www.googleapis.com/auth/drive`, else the calls come back
    403. The shared login instructions in `yardr docs google` start
    from a machine with no gws, and show how to check and add the
-   `drive` service while keeping the other applied packs' scopes.
-2. **The setup card.** One card carries the pack's whole setup: the
-   pack, the account and the grants. Have a crew member ask for it,
+   `drive` service while keeping the other applied connectors' scopes.
+2. **The setup card.** One card carries the connector's whole setup: the
+   connector, the account and the grants. Have a crew member ask for it,
    and approve it, in footplate or in `yardr chat` (`ctrl+o`); a
-   person sets up the packs they want, one card each:
+   person sets up the connectors they want, one card each:
    ```sh
    yardr bead ask <bead> - --setup google-drive --crew yardmaster --recommend 1 <<'ASK'
    Q: Set up Drive for the yardmaster?
@@ -30,30 +30,30 @@ shared setup, said once in `yardr docs google`.
    The card shows the declaration whole with its mint, the account
    to type or take (step 3), and one option per preset (step 5).
    By hand it is the operator's to type, step by step, starting
-   with the pack:
+   with the connector:
    ```sh
-   yardr pack apply google-drive
-   # applied pack google-drive to the yard: 1 created, 0 changed, 0 unchanged
+   yardr connector apply google-drive
+   # applied connector google-drive to the yard: 1 created, 0 changed, 0 unchanged
    # source google-drive is declared: 9 calls under https://www.googleapis.com (yardr source show google-drive)
    ```
 3. **The account.** The yard's Google account for `google-drive` is
    answered on the setup card, as described in `yardr docs google`
-   (step 3): typed unseen on the first pack, then picked.
-4. **The mint.** Nothing to type: the pack brings `google-mint`
+   (step 3): typed unseen on the first connector, then picked.
+4. **The mint.** Nothing to type: the connector brings `google-mint`
    beside its declaration, and applying it (step 2) copies it for
    `google-drive`, its sha256 on the card. What it needs and refuses,
    and how a mint of the operator's own replaces it, are in
    `yardr docs google`.
-5. **The grants.** A pack of kind source asks none at import, so what
+5. **The grants.** A connector of kind source asks none at import, so what
    a crew member may call is picked on the setup card as one preset.
-   The pack's presets, as `yardr pack show google-drive` prints them
+   The connector's presets, as `yardr connector show google-drive` prints them
    numbered:
    1. `read`: every read call — files and comments listed and read —
       and it covers any read call the source is later given; changes
       nothing.
    2. `make`: every read call, `folder`, `doc`, `slides` and `reply`:
       folders made, empty Docs and Slides made for the google-docs
-      pack's sources to fill, replies in a file's comments; shares
+      connector's sources to fill, replies in a file's comments; shares
       nothing.
    3. `everything`: every read call, `folder`, `doc`, `slides`,
       `copy`, `share` and `reply`: what `make` grants, copies of a
@@ -104,7 +104,7 @@ shared setup, said once in `yardr docs google`.
    # google-drive: check call files (GET /drive/v3/files): 200 in 412ms, 1834 bytes
    ```
 7. **Try it.** As the operator, who may make any call: a folder with
-   an empty doc in it, which the google-docs pack's sources then
+   an empty doc in it, which the google-docs connector's sources then
    fill:
    ```sh
    yardr call google-drive folder name="notes" parent=<a folder id>
@@ -145,6 +145,6 @@ declared source cannot say); exporting file content (a media download,
 not JSON); paging past the first page; writer or owner shares, domain
 or anyone-with-link shares, and unsharing; new top-level anchored
 comments (anchors are fragile), deleting comments or replies,
-reopening, and hearing comments as events; and no call the pack
+reopening, and hearing comments as events; and no call the connector
 does not list. The yard's source format cannot express what is not
-listed, and the pack does not change yardr.
+listed, and the connector does not change yardr.

@@ -1,17 +1,17 @@
-# Slack as a pack of kind source: the integration, imported into the
+# Slack as a connector of kind source: the integration, imported into the
 # yard and into no depot. What Slack is here: the mentions of a bot in a
 # workspace and its one-to-one direct messages, heard through the Events
 # API and answered in their threads with yardr reply.
 #
-#   yardr pack apply slack
+#   yardr connector apply slack
 #
-# The source is named slack: yardr knows Slack as this pack alone.
+# The source is named slack: yardr knows Slack as this connector alone.
 # app-manifest.yaml is the Slack app as one document, for the operator to
 # paste where Slack creates an app from a manifest; it is no declaration
 # and yardr never reads it.
-# No stored checksum covers this pack: the digest `pack check` prints is
+# No stored checksum covers this connector: the digest `connector check` prints is
 # computed at apply time over pack.yaml and the files it names alone
-# (docs/packs.md, Pinning a pack), and app-manifest.yaml is none of them.
+# (docs/packs.md, Pinning a connector), and app-manifest.yaml is none of them.
 name: slack
 kind: source
 setup: SETUP.md

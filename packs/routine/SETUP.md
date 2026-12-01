@@ -1,6 +1,6 @@
 # Setting up a routine
 
-The pack wires a person's routine into the yard beside their phone: what
+The connector wires a person's routine into the yard beside their phone: what
 lands in their inbox is POSTed, once per batch, to a URL of theirs —
 below, an n8n workflow — with the words of the phone push and, beside
 them, what the batch is about as numbers. The phone is told as before;
@@ -28,10 +28,10 @@ you write by hand, and in no error, event or log of the yard.
    `{"kind":"notification","seq":413,"bead":"yardr-example","note":"closed","source":"github"}` for a notification of a bead. A secret ask is told by its
    number alone on both tellings: the title `A question waits` and the
    text `Question <ask> waits for you.`, with no question and no asker.
-2. **Apply the pack.** As the operator:
+2. **Apply the connector.** As the operator:
 
    ```sh
-   yardr pack apply routine
+   yardr connector apply routine
    # source routine is declared: the URL in ROUTINE_URL of each person told (yardr source show routine)
    ```
 

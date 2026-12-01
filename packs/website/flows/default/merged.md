@@ -1,7 +1,7 @@
 summary: The landed change is deployed to the site's platform from here; a failure goes to a person.
 
 The bead landed on the base from `approved`; the deploy group now deploys
-that commit to the site's Void platform with the pack's script. No agent
+that commit to the site's Void platform with the line's script. No agent
 works this stage. The bead carries the deploy's note when it leaves.
 
 Outcomes:
@@ -24,5 +24,5 @@ person may instead roll the live site back first (`void project rollback`,
 run by them, from a directory linked to the project), then file the revert
 bead; until it lands the deploy group is paused
 (`yardr group set <site>-deploy --limit 0`, back to 1 after) so no landing
-goes live over the rollback. The pack's setup notes say the same under
-"The way back" (`yardr pack show website`).
+goes live over the rollback. The line's setup notes say the same under
+"The way back" (`yardr line show website`).

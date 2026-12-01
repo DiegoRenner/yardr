@@ -24,7 +24,7 @@
 # the account (an address, no secret), and google-mint, the file beside
 # this one, turns it into a token from the gws login on this machine:
 # run with {inputs, scope} on stdin for a {token, expires_at}. The
-# pack brings it (credential.mint_command), so applying the pack sets
+# connector brings it (credential.mint_command), so applying the connector sets
 # the mint with no command typed; the card shows its sha256, and a
 # mint_command the operator sets on google-calendar wins over it. The token
 # is handed to each call under GOOGLE_TOKEN, and kept in memory alone.

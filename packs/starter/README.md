@@ -1,37 +1,37 @@
-# yardr starter pack
+# yardr starter line
 
-The pack yardr ships: the way of working of the yard that builds yardr
+The line yardr ships: the way of working of the yard that builds yardr
 itself, in a git depot. Its roles and stage files are here and nowhere
 else in yardr: no code names one, and what a directory depot asks of a role
-is the [dir pack](../dir)'s to say. Its `scripts/merge-local` is a copy of
+is the [dir line](../dir)'s to say. Its `scripts/merge-local` is a copy of
 `contrib/assembly/merge-local`; a test fails when the two drift. It is the
-default pack of a yard that names none: `yardr depot init
+default line of a yard that names none: `yardr depot init
 <depot>` sets a git depot up from it. It carries no yardmaster role: the
 yardmaster's prompt is the yard's own file, which `yardr init` seeds from
-the base yardr carries — this pack's former yardmaster text, now in the
-binary, which `yardr pack show starter` prints. Where they say `{{operator}}` and `{{yardmaster}}`, an
+the base yardr carries — this line's former yardmaster text, now in the
+binary, which `yardr line show starter` prints. Where they say `{{operator}}` and `{{yardmaster}}`, an
 import puts the yard's operator and the crew member that takes `yardmaster`. The
-format and how a pack maps to a yard are in [docs/packs.md](../../docs/packs.md).
+format and how a line maps to a yard are in [docs/packs.md](../../docs/packs.md).
 
-`yardr pack check starter --depot <depot>` shows what importing it would
-change, and `yardr pack apply starter --depot <depot>` imports it. yardr
-carries this pack in its binary, so the name is enough; `packs/starter`, with
+`yardr line check starter --depot <depot>` shows what importing it would
+change, and `yardr line apply starter --depot <depot>` imports it. yardr
+carries this line in its binary, so the name is enough; `packs/starter`, with
 the separator, is this directory in a checkout.
 
 - `pack.yaml`: the flows (stages), the groups that work them, and the crew.
-- `roles/`: the prompts. `merger.md` belongs to no group of the pack: it is
+- `roles/`: the prompts. `merger.md` belongs to no group of the line: it is
   for a flow with a `merge` stage, and a group is given it with
   `yardr group set <group> prompt=roles/<name>.md` once the file is in the
   yard's `roles/`.
 - `scripts/`: what a script group runs.
 - `flows/default/`: a stage file for every stage a bead is worked in.
 
-Not in a pack: agent products and models, depot paths, people, secrets, source
+Not in a line: agent products and models, depot paths, people, secrets, source
 identities, the hook address. What tests a depot belongs to the depot: its
 test command (`yardr depot add --test`), which may name a script in its
 repository.
 
-The pack's opinion on testing is in its roles and its script, not in yardr:
+The line's opinion on testing is in its roles and its script, not in yardr:
 builders and reviewers run the depot's test command in their worktree before
 they hand on, and end their note with `test: <command> @ <commit>: pass`;
 `scripts/merge-local` brings the base up to the remote it pushes to,
@@ -53,18 +53,18 @@ roles ask for what that wants: the yardmaster labels a bead's kind, a builder
 or a reviewer titles it for what the change does, and a change that breaks a
 user carries a `BREAKING CHANGE:` line.
 
-This pack lands by squash: `assembly` has `env: { YARDR_LAND: squash }` in
+This line lands by squash: `assembly` has `env: { YARDR_LAND: squash }` in
 `pack.yaml`, and the import writes it before the script in the cmd of the
-group it creates, so a depot set up from the pack gets `YARDR_LAND=squash
+group it creates, so a depot set up from the line gets `YARDR_LAND=squash
 <script>`. A group the yard has is never changed by it: once a group is made
 the assignments before its script are the operator's, so an import of this
-pack again, or of a version with another `env`, leaves the cmd as it is and
-says in a line what it lacks (`yardr pack check`). A depot whose group
+line again, or of a version with another `env`, leaves the cmd as it is and
+says in a line what it lacks (`yardr line check`). A depot whose group
 predates this opts in by hand (`yardr group show <depot>-assembly` shows the
 cmd; `yardr group set <depot>-assembly 'cmd=YARDR_LAND=squash <the rest of the
 cmd>'` sets it), and a depot that wants rebase sets the cmd to the script
 alone (`YARDR_LAND=rebase` says it in words). The design, contributors and
-website packs set nothing, so they land by rebase (docs/packs.md).
+website lines set nothing, so they land by rebase (docs/packs.md).
 
 Importing sets the yard to this state: what exists under the same name is
 overwritten, nothing is added twice, and what the yard chose locally (agent,
@@ -108,7 +108,7 @@ pattern a line, as globs from the repository's root (`**` crosses directories,
 a bead's branch, and refuses a `done-safe` for a bead whose diff against its
 base (a child of a train: against the train's branch) touches a file that
 matches. The refusal names the files, and the reviewer reports `done`. The
-pack ships no list: the paths belong to the depot, and a pack writes nothing
+line ships no list: the paths belong to the depot, and a line writes nothing
 into a repository. Without the file, `done-safe` is taken as the flow says.
 To start:
 
@@ -147,8 +147,8 @@ choose a number for them.
 
 The limits are `max` and `then` on the outcomes in `pack.yaml`, and
 `yardr flow show` prints them as `max 3 then decide`. A yard that wants other
-numbers changes them in its copy of the pack, or in the flow it keeps
-(`yardr flow set`). Importing the pack again gives a yard these limits, and
-`yardr pack check` shows them as a change to the flow first.
+numbers changes them in its copy of the line, or in the flow it keeps
+(`yardr flow set`). Importing the line again gives a yard these limits, and
+`yardr line check` shows them as a change to the flow first.
 [docs/flows.md](../../docs/flows.md#a-limit-on-rounds) says how rounds are
 counted and what the move to `then` writes to the log.

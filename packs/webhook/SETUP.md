@@ -1,6 +1,6 @@
 # Setting up a generic webhook
 
-The pack adds one source, `webhook`, for any service that can POST to a URL
+The connector adds one source, `webhook`, for any service that can POST to a URL
 or hand you a URL to POST to. Zapier, Make and n8n are the three it was
 written for, and the steps below name each. The two directions are
 separate, and you can set up either without the other.
@@ -13,9 +13,9 @@ separate, and you can set up either without the other.
   services make its path hard to guess, so anyone who holds it can start
   what it starts. The yard keeps it the way it keeps a key.
 
-1. **Apply the pack.** As the operator:
+1. **Apply the connector.** As the operator:
    ```sh
-   yardr pack apply webhook
+   yardr connector apply webhook
    # source webhook is declared: 1 call under the URL in WEBHOOK_URL (yardr source show webhook)
    ```
    The commands that read a body and print one are written in `jq`, so the
@@ -127,10 +127,10 @@ separate, and you can set up either without the other.
    Webhooks by Zapier, Catch Hook, the Test tab.
    ASK
    ```
-   The URL goes nowhere else. It is not in mail, chat, a bead or a pack, and
+   The URL goes nowhere else. It is not in mail, chat, a bead or a connector, and
    no error, event or command of the yard repeats it. A yard has one URL,
-   because the pack declares one source and one variable. A second URL is a
-   second source. Copy the pack's directory from a yardr checkout, rename the
+   because the connector declares one source and one variable. A second URL is a
+   second source. Copy the connector's directory from a yardr checkout, rename the
    source and the variable in the copy's `webhook.yaml`, and add it with
    `yardr source add <copy>/webhook.yaml`, which copies the commands in the
    `webhook/` directory beside it.

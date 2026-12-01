@@ -1,6 +1,6 @@
 # Setting up PostHog
 
-The pack wires PostHog into the yard as the declared source `posthog`:
+The connector wires PostHog into the yard as the declared source `posthog`:
 an agent reads it through `yardr call` (HogQL queries, error tracking
 issues, session recordings, a session's Replay Vision observations),
 and webhooks hear a new error issue, and footplate feedback. Two calls
@@ -25,9 +25,9 @@ stays in PostHog's pages.
    (`https://us.posthog.com/settings/project#variables`, or
    `https://eu.posthog.com/settings/project#variables` on EU Cloud):
    the number, which every call below takes as `project`.
-3. **Apply the pack.** As the operator:
+3. **Apply the connector.** As the operator:
    ```sh
-   yardr pack apply posthog
+   yardr connector apply posthog
    # source posthog is declared: 9 calls under https://us.posthog.com (yardr source show posthog)
    ```
 4. **Give the yard the key.** No file is written by hand: the command
@@ -45,7 +45,7 @@ stays in PostHog's pages.
    Settings → Personal API keys, scopes query:read, error_tracking:read, error_tracking:write, user:read, session_recording:read, replay_scanner:read, hog_function:read, hog_function:write.
    ASK
    ```
-   The key goes nowhere else: not into mail, chat, a bead or a pack.
+   The key goes nowhere else: not into mail, chat, a bead or a connector.
 5. **Grant the calls and test them.** Reading is the operator's to
    grant, every read call with `read`:
    ```sh
@@ -85,7 +85,7 @@ stays in PostHog's pages.
    (`?t=<seconds>` starts the replay at an offset.) Observations exist
    only for sessions a Replay Vision scanner has run on: a summarizer
    scanner is set up in PostHog, where running it costs PostHog
-   credits, and reading what it wrote costs nothing here. The pack
+   credits, and reading what it wrote costs nothing here. The connector
    never asks PostHog to run one.
 6. **The hook and its destination.** The yard registers the destination
    itself: a crew member asks for the hook, and the operator approves the
@@ -298,7 +298,7 @@ stays in PostHog's pages.
    Each feedback delivery is heard through a subscription on its
    type and its survey, delivering to the yardmaster's inbox, with
    the feedback survey's id in the survey field — for this yard,
-   the one mckean's mail names; it lives here, never in pack code:
+   the one mckean's mail names; it lives here, never in connector code:
    ```sh
    yardr subscribe yardmaster posthog --scope all --where type=feedback --where survey=<the feedback survey's id>
    ```
@@ -311,8 +311,8 @@ stays in PostHog's pages.
    from it.
 
 On EU Cloud the calls go to `https://eu.posthog.com` instead of
-`https://us.posthog.com`: the pack declares both bases, and the yard
-picks one by name, in step 3 (`yardr pack apply posthog --source-base
+`https://us.posthog.com`: the connector declares both bases, and the yard
+picks one by name, in step 3 (`yardr connector apply posthog --source-base
 posthog=eu`, which a re-apply keeps) or any time after (`yardr source
 set posthog base=eu`). The hook needs no such setting: the issue's and
 the replay's URLs are built from the `project.url` the delivery carries,

@@ -1,7 +1,7 @@
-# acme as a declared source: the skeleton a new source pack starts from.
-# Copy the pack's directory, rename acme to the service's name in the
+# acme as a declared source: the skeleton a new source connector starts from.
+# Copy the connector's directory, rename acme to the service's name in the
 # files' names and text, and drop the keys the service does not need.
-# Every promised key a declaration in a pack of kind source may bring
+# Every promised key a declaration in a connector of kind source may bring
 # is here, each with when it stays; what stays must read. A test holds
 # the skeleton to the reader: it copies this directory, renames it, and
 # applies the copy in a scratch yard.
@@ -13,7 +13,7 @@
 # the yard.
 name: acme
 # What this source does, printed by `yardr source show`; rewrite for the
-# service this pack is for.
+# service this connector is for.
 about: Issues and comments of the service. Hears its webhooks and speaks in its threads.
 
 # Drop this whole key when the source's calls and thread commands need no
@@ -51,12 +51,12 @@ credential:
   # over it. Drop it where the operator sets the mint command instead,
   # or with mint above where the token does not expire.
   mint_command: [acme/mint]
-  # Drop login where signing in needs no words of the pack's: it is the
-  # pack's sign-in for this credential, the shell lines a person runs on
+  # Drop login where signing in needs no words of the connector's: it is the
+  # connector's sign-in for this credential, the shell lines a person runs on
   # their own machine to make the login, in order, and the one line that
   # says what to paste into which card. The setup card shows them at its
   # account step and a secret card for this credential shows them above
-  # its field, marked as the pack's and as shown only: the yard never
+  # its field, marked as the connector's and as shown only: the yard never
   # runs them, and the value still travels the secret path alone.
   # login:
   #   run: [acme auth login, acme auth export]
@@ -208,7 +208,7 @@ bases:
 # Drop base_template where the service is only run by its maker. Where
 # the operator may run it on a machine of their own, it is the address
 # such a server's calls go to, with {host} where the operator's host
-# goes, once and straight after https://, and the path the pack's:
+# goes, once and straight after https://, and the path the connector's:
 # `yardr source set acme host=acme.example.net` then sends every call to
 # https://acme.example.net, and the setup card asks cloud or self-hosted
 # above the key. base stays the default. Only the host is the operator's
@@ -260,7 +260,7 @@ calls:
 # program is a file beside this one, carried and shown whole as every
 # command file is; an absolute one stays in a terminal. The yard
 # reports what is missing (doctor, the setup card) and installs only
-# as yardr pack install runs it, in a terminal or on a card the
+# as yardr connector install runs it, in a terminal or on a card the
 # operator approves. One install file branches on uname itself.
 # needs:
 #   - program: acme-cli

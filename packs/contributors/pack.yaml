@@ -1,20 +1,20 @@
-# Contributors pack for yardr: a public repository's issues and pull requests
+# Contributors line for yardr: a public repository's issues and pull requests
 # from outside, as beads. Everything a maintainer chooses is here: the
 # stages, the labels, who is trusted, what an outside pull request may do.
 # yardr itself only knows that an event may MAKE a bead, SAY an outcome to
 # the bead that tracks its thread, and that a stage HEARS back to the source.
-# Like the starter pack it names no agent product, model, depot, person,
+# Like the starter line it names no agent product, model, depot, person,
 # repository or secret: the import asks, and they stay in the yard. The
 # format is the starter's (packs/starter/pack.yaml, docs/packs.md).
 
 name: contributors
 
-# The kind of depot the pack is for: an accepted issue is built on a branch
+# The kind of depot the line is for: an accepted issue is built on a branch
 # and landed on a base, and a pull request is a repository's.
 kind: git
 
 # Two flows, each for one type of bead, beside the flow the depot follows for
-# its own work (the starter's, say): this pack has none without a type.
+# its own work (the starter's, say): this line has none without a type.
 flows:
   # An issue from outside: a maintainer looks first. Accepted, it is a bead
   # like any other, on the starter flow's stages from backlog on, less its
@@ -55,7 +55,7 @@ flows:
   # reads reviews it, the yard posts that review on the pull request, the yard
   # runs the depot's tests on its head, the contributor answers on GitHub, a
   # maintainer merges on GitHub, or the yard does for one marked merge-ok (the
-  # exec group of the importing yard's own, which the pack does not carry:
+  # exec group of the importing yard's own, which the line does not carry:
   # docs/line.md, "Merging pull requests"). A reviewed pull request with
   # findings is fixed by a builder on the head its maintainer picked and
   # pushed back onto its branch by the yard's script (fix, push), and returns
@@ -156,7 +156,7 @@ flows:
 # as the starter's does, so the import asks nothing for it: the second review
 # is run by the agent the first is, unless the import is given --bind
 # security-reviewers=<kind>[:<model>]. Its limit is the starter's, since a
-# yard that has both packs has one group by that name.
+# yard that has both lines has one group by that name.
 groups:
   builders:     { agent: roles/builder.md,     limit: 3 }
   reviewers:    { agent: roles/reviewer.md,    limit: 2 }
@@ -164,10 +164,10 @@ groups:
   # The role says read, never run. What keeps it to that is the sandbox of
   # its agent, which the import asks for with the agent (README.md). Its
   # calls are the github source's three pull request reads, which the
-  # github pack's pr-review preset also names: the bead carries only
+  # github connector's pr-review preset also names: the bead carries only
   # the first 500 runes of a pull request's description, so the reviewer
   # pulls the whole text, its reviews and its inline comments at review
-  # time. The pack only asks: the import puts the grant to the operator.
+  # time. The line only asks: the import puts the grant to the operator.
   pr-reviewers: { agent: roles/pr-reviewer.md, limit: 1, calls: { github: [pr_body, pr_reviews, pr_comments] } }
   assembly:     { run: scripts/merge-local,    limit: 1 }
   # The yard's CI of a pull request (docs/line.md, "The yard as the CI of a
@@ -243,11 +243,11 @@ sources:
 
     # SAYS: an event reports an outcome to the bead that tracks its thread,
     # and the flow above routes it. A label is an outcome like any other.
-    # Every line is for one type of bead (type=issue, type=pr). The yard has
-    # one hook of the source, and the lines of another pack (the starter's,
-    # for a train's pull request) stand in its table beside these: the import
-    # sets only its own lines among them, and the type is what tells an event
-    # about a pull request from one about a train, whichever pack came first.
+    # Each entry in these tables is for one type of bead (type=issue or
+    # type=pr). The source has one hook table; the starter line adds entries
+    # for train pull requests beside these. Each import sets only its own
+    # entries, and the bead type distinguishes train and pull-request events,
+    # regardless of which line was imported first.
     says:
       - { where: "event=issues action=labeled label=accepted type=issue", outcome: accepted }
       # A close ends the bead in any stage that holds an open one,

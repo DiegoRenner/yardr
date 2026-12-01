@@ -6,7 +6,7 @@ built or run. The bead tracks it: its title, its text and its address are
 on it. A pull request a maintainer accepted comes back here when it is pushed
 to (below).
 
-This stage is the hold, and it is this pack's advice: nothing of the yard
+This stage is the hold, and it is this line's advice: nothing of the yard
 runs outside code before a person has judged it. A maintainer checks here whether the person and the code
 are legit, before anything of the pull request is run anywhere. The
 reviewer after this stage reads the code in a sandbox and runs none of it.
@@ -67,10 +67,10 @@ recorded: write the commit you looked at first,
 `yardr bead update <id> --meta accepted_head=<sha>`, or the CI run holds the
 bead and asks for it.
 
-None of this is a rule of yardr. Which stage a pull request's bead starts in
-is a line of the pack's `sources.github.makes`: as the pack is, the pull
-request of an owner or a member of the repository starts in `review` and
-never comes here, and a maintainer who trusts more authors adds them there.
+None of this is a rule of yardr. This line's `sources.github.makes` table sets
+the starting stage for a pull request's bead: as shipped, a pull request from
+an owner or a member of the repository starts in `review` and never comes here.
+A maintainer who trusts more authors adds them to that table.
 
 ## Ask
 kind: choice

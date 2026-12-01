@@ -1,19 +1,19 @@
-# Design pack for yardr: the lane a question of direction takes before
+# Design line for yardr: the lane a question of direction takes before
 # anything is built. A bead of type design is drafted as a document, argued
 # against by an agent that did not write it, decided by a person, and the
 # document lands on the base as any change does.
-# Like the starter pack it names no agent product, model, depot, person or
+# Like the starter line it names no agent product, model, depot, person or
 # secret: the import asks, and they stay in the yard. The format is the
 # starter's (packs/starter/pack.yaml, docs/packs.md).
 
 name: design
 
-# The kind of depot the pack is for: the document is committed on the bead's
+# The kind of depot the line is for: the document is committed on the bead's
 # branch and landed on a base.
 kind: git
 
 # One flow, for beads of type design, beside the flow the depot follows for
-# its own work (the starter's, say): this pack has none without a type.
+# its own work (the starter's, say): this line has none without a type.
 #
 # The two ways back to draft (changes from critique, failed from the assembly)
 # are limited, and a further round goes to decide, where a person reads the
@@ -47,7 +47,7 @@ groups:
   decisions: { people: true }
 
 # The roles above tell a builder and a reviewer to mail {{yardmaster}}, so
-# the pack names the crew member, as the starter does and hearing what it
+# the line names the crew member, as the starter does and hearing what it
 # hears there. It carries no role for it: the yardmaster keeps the prompt
 # it has.
 crew:
