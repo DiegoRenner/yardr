@@ -567,8 +567,7 @@ func (s *Service) Answer(ctx context.Context, in AnswerInput, weighed bool) (*Re
 	// refused: before any call that could carry one.
 	if ask.Secret != nil {
 		return nil, fmt.Errorf("that question asks for a secret, and secrets are never given here, so nothing was sent and question %d is still open. "+
-			"Give it in the yard's window in your browser, or in a terminal on the machine the yard runs on: yardr bead answer %s %d --secret. "+
-			"What you type there is not shown, and no copy of it passes through here", in.Question, view.ID, in.Question)
+			"%s What you type there is not shown, and no copy of it passes through here", in.Question, secretGivenAt(view.ID, in.Question))
 	}
 	if ask.Setup != nil {
 		return nil, fmt.Errorf("that question sets up %s, and its approval types its account unseen, which never happens here, so nothing was sent and question %d is still open. "+

@@ -76,6 +76,13 @@ const NoUserMessage = "I can't tell who you are to this yard. Run `yardr user li
 const questionRule = "Ask the person about each waiting question one at a time, offering its choices by their labels with \"put it aside\" and \"decline\" beside them; " +
 	"answer only with what they picked or said, never choose for them, and never answer a question they have not been shown."
 
+// secretGivenAt says where a question that asks for a secret is answered,
+// which is never through MCP: the answer tool says it where it refuses one,
+// and the channel where it tells that one waits.
+func secretGivenAt(work string, question uint64) string {
+	return fmt.Sprintf("Give it in the yard's window in your browser, or in a terminal on the machine the yard runs on: yardr bead answer %s %d --secret.", work, question)
+}
+
 // DefaultWait is how long ask_the_yardmaster holds its call open for a
 // client whose limits are measured (Claude Code): a hundred seconds,
 // which the yardmaster's ordinary answer, given when it is next

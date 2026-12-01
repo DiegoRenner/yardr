@@ -401,6 +401,21 @@ link. [users.md](users.md#told-outside-the-yard) has what is sent, when,
 and what happens when the source fails; [pushover.md](pushover.md) sets one
 up.
 
+**Told to a Claude Code session.** `yardr mcp-channel` is a channel Claude
+Code can load beside `yardr mcp`: it tells the session, as it happens, what a
+person would want to hear of between turns, in the words the `yardr mcp` tools
+use. Their mail and waiting questions are addressed to them and always told,
+whether or not they have a matching subscription. Work that finished or was
+closed early is told only where the user's own subscriptions matched its close
+(the event's `notified`, above), so `yardr subscribe ada yardr --done` is "my
+Claude hears of each bead that is done", and a user who has subscribed to
+nothing is told of no work. There is no second kind of subscription for the
+channel, and what happened before it started is not told: that is what
+`read_my_mail` and `what_waits_for_me` read. A question that asks for a secret
+is told as waiting, with its number and where it is given, and never with its
+words. `yardr
+mcp-channel --help` says how a client is set up to take it.
+
 **The upgrade's failures.** `install_failed` and `rolled_back` are about no
 bead, and match a yardr subscription on kind alone ([below](#the-class-attention)).
 The operator holds `yardr all kind=install_failed kind=rolled_back` by

@@ -94,7 +94,10 @@ it lists every exported name with its comment, faster than grepping.
 - `mcp`: the yard as an MCP server for a person's own client: the tool
   contract (names, schemas, plain-words results) defined once, and the
   local stdio server (`yardr mcp`) as one adapter over it; the edge's
-  remote endpoint is another adapter, not here.
+  remote endpoint is another adapter, not here. Beside the tools, the
+  one-way Claude Code channel (`yardr mcp-channel`, `channel.go`) tells
+  that person their mail, questions and finished work as they happen,
+  in the same words (`push.go`), from a server of its own.
 - `notify`: one message to a person through the source their record names;
   decides nothing about what is told.
 - `otel`: trace context plus a hand-written OTLP/HTTP exporter; no SDK.

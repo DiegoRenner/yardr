@@ -98,6 +98,10 @@ type app struct {
 	// hostWait is how long yardr preview watch waits for the edge's host on a
 	// connected yard; zero is previewHostWait, and tests shorten it.
 	hostWait time.Duration
+	// serveChannel serves yardr mcp-channel over the streams its client
+	// started it with; tests hand their own carriage, so that none reads the
+	// process's standard input. Nil means those streams.
+	serveChannel channelServer
 }
 
 // Execute runs the CLI and returns the process exit code.
@@ -197,7 +201,7 @@ func (a *app) rootCmd() *cobra.Command {
 		a.peerCmd(), a.edgeCmd(), a.subscribeCmd(), a.unsubscribeCmd(), a.threadCmd(), a.replyCmd(), a.reactCmd(), a.reviewCmd(), a.storeCmd(), a.packCmd(),
 		a.packFamily("line", "Check, apply and read the lines of this yard (the same as yardr pack)", []string{"check", "apply", "show", "list", "needs", "install", "export"}, isLine),
 		a.packFamily("connector", "Check, apply and read the connectors of this yard (the same as yardr pack)", []string{"check", "apply", "show", "list", "install"}, isConnector),
-		a.pageCmd(), a.docsCmd(), a.previewCmd(), a.mcpCmd(),
+		a.pageCmd(), a.docsCmd(), a.previewCmd(), a.mcpCmd(), a.mcpChannelCmd(),
 		a.initCmd(), a.settingsCmd(), a.doctorCmd(), a.statusCmd(), a.upgradeCmd(), a.upCmd(), a.downCmd(), a.uninstallCmd(), a.setupCmd(), a.otelCmd(), a.diskCmd(), a.versionCmd(),
 		a.delegationCmd())
 	if depot, _, err := root.Find([]string{"depot"}); err == nil {
