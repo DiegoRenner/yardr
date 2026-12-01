@@ -315,6 +315,11 @@ func callV[T any](c *Client, ctx context.Context, method string, args ...any) (T
 	return out, err
 }
 
+// Providers lists the harness kinds and the parts of the yard that use them.
+func (c *Client) Providers(ctx context.Context) (*ProvidersBoard, error) {
+	return callV[*ProvidersBoard](c, ctx, "Providers")
+}
+
 func (c *Client) Conversation(ctx context.Context, a, b string, after uint64, limit int, before uint64) ([]store.Letter, bool, error) {
 	var out []store.Letter
 	p := part{list: &out}

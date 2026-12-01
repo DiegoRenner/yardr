@@ -1397,12 +1397,12 @@ address that is `http://` unless its host is loopback** (`127.0.0.1`, `::1`,
 reads (mode 0600) or in the system's key store, never in a settings file.
 
 A secret, an approval, the grant list, the teammates list, a removal
-filing, a session's screen, a depot's line, the telemetry switch, a stage
+filing, a session's screen, a depot's line, the yard's providers, the telemetry switch, a stage
 file's save, a copy of a depot's flows, the messages a mapping card holds and
 a webhook delivery's body are what the yard holds
 to this itself, as far as it can see.
 [`GiveSecret`, `ApproveAsk`, `ApproveSetup`, `SourceGrants`, `Teammates`,
-`UninviteTeammate`, `SessionScreen`, `Line`, `TelemetryShow`, `TelemetrySet`,
+`UninviteTeammate`, `SessionScreen`, `Line`, `Providers`, `TelemetryShow`, `TelemetrySet`,
 `PutStageFile`, `CopyRepoFlows`, `IdentityHeldPayloads` and
 `HookPayload`](#for-the-operator-alone) are taken only from a request
 that reached the listener from the yard's own machine, where the proxy or
@@ -8626,6 +8626,160 @@ POST /call/SessionScreen
 | field of the result | type | |
 |---|---|---|
 | `screen` | string | the pane's visible screen, with the terminal's ANSI styling |
+
+### `Providers`
+
+Lists the yard's harness kinds in display order with where each is used. One row names the kind, label and provider, whether a herdr group or crew member runs it, the groups and crew members on it with each one's model (empty when the harness's own default applies), and the installed agent's available models. Model listers run only for kinds in use, concurrently, under the lister's 20-second bound. A kind not in use has no models and `models_unknown` is `not in use`; a kind in use has no lister or a failing lister names that result in `models_unknown`. It changes nothing. It is the operator's to read: on the socket the operator's alone, and on the listener there for a device of the operator and for no other caller.
+
+```
+POST /call/Providers
+{}
+
+{
+  "result": {
+    "kinds": [
+      {
+        "kind": "claude",
+        "label": "Claude Code",
+        "provider": "Anthropic",
+        "in_use": true,
+        "groups": [
+          {
+            "name": "builders",
+            "model": "opus"
+          },
+          {
+            "name": "keepers",
+            "model": ""
+          },
+          {
+            "name": "workers",
+            "model": ""
+          }
+        ],
+        "crew": [
+          {
+            "name": "signalman",
+            "model": "sonnet"
+          },
+          {
+            "name": "yardmaster",
+            "model": "opus"
+          }
+        ],
+        "models": ["fable", "opus", "sonnet"],
+        "models_unknown": ""
+      },
+      {
+        "kind": "codex",
+        "label": "Codex",
+        "provider": "OpenAI",
+        "in_use": false,
+        "groups": [],
+        "crew": [],
+        "models": [],
+        "models_unknown": "not in use"
+      },
+      {
+        "kind": "grok",
+        "label": "Grok",
+        "provider": "xAI",
+        "in_use": false,
+        "groups": [],
+        "crew": [],
+        "models": [],
+        "models_unknown": "not in use"
+      },
+      {
+        "kind": "kimi",
+        "label": "Kimi",
+        "provider": "Moonshot",
+        "in_use": false,
+        "groups": [],
+        "crew": [],
+        "models": [],
+        "models_unknown": "not in use"
+      },
+      {
+        "kind": "opencode",
+        "label": "opencode",
+        "provider": "",
+        "in_use": false,
+        "groups": [],
+        "crew": [],
+        "models": [],
+        "models_unknown": "not in use"
+      },
+      {
+        "kind": "pi",
+        "label": "pi",
+        "provider": "",
+        "in_use": false,
+        "groups": [],
+        "crew": [],
+        "models": [],
+        "models_unknown": "not in use"
+      },
+      {
+        "kind": "agy",
+        "label": "Antigravity",
+        "provider": "Google",
+        "in_use": false,
+        "groups": [],
+        "crew": [],
+        "models": [],
+        "models_unknown": "not in use"
+      },
+      {
+        "kind": "copilot",
+        "label": "Copilot",
+        "provider": "GitHub",
+        "in_use": false,
+        "groups": [],
+        "crew": [],
+        "models": [],
+        "models_unknown": "not in use"
+      },
+      {
+        "kind": "kiro",
+        "label": "Kiro",
+        "provider": "AWS",
+        "in_use": false,
+        "groups": [],
+        "crew": [],
+        "models": [],
+        "models_unknown": "not in use"
+      },
+      {
+        "kind": "muse",
+        "label": "Muse Code",
+        "provider": "Meta",
+        "in_use": false,
+        "groups": [],
+        "crew": [],
+        "models": [],
+        "models_unknown": "not in use"
+      }
+    ]
+  }
+}
+```
+
+| field of the result | type | |
+|---|---|---|
+| `kinds` | array | the harness kinds in display order |
+| `kinds[].kind` | string | the harness kind |
+| `kinds[].label` | string | the harness's display label |
+| `kinds[].provider` | string | who provides the harness |
+| `kinds[].in_use` | bool | whether a herdr group or crew member runs this kind |
+| `kinds[].groups` | array | the herdr groups that run this kind |
+| `kinds[].groups[].name` | string | the group name |
+| `kinds[].groups[].model` | string | the configured model, empty for the harness's own default |
+| `kinds[].crew` | array | the crew members that run this kind |
+| `kinds[].crew[].name` | string | the crew member name |
+| `kinds[].crew[].model` | string | the configured model, empty for the harness's own default |
+| `kinds[].models` | array | models the installed agent offers, empty while not in use or unavailable |
+| `kinds[].models_unknown` | string | `not in use`, `no model lister`, or the lister's error; empty when models were listed |
 
 ### `Line`
 

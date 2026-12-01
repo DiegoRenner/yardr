@@ -27,6 +27,73 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
+func TestProvidersListsGroupsCrewAndModels(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "yard.db"), agents.Catalogue())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close(context.Background())
+	ctx := context.Background()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(st.SetSetting(ctx, store.DefaultKindSetting, "claude", "jo"))
+	must(st.PutGroup(ctx, store.Group{Name: "builders", Runner: "herdr", Config: map[string]any{"kind": "claude", "model": "opus"}}, "jo"))
+	_, err = st.PutCrew(ctx, store.CrewMember{Name: "yardmaster", Runner: "herdr", Config: map[string]any{"model": "sonnet"}}, "jo")
+	must(err)
+	_, err = st.PutCrew(ctx, store.CrewMember{Name: "coder", Runner: "herdr", Config: map[string]any{"kind": "codex"}}, "jo")
+	must(err)
+
+	oldModels, oldLister := providersModels, providersHasModelLister
+	t.Cleanup(func() {
+		providersModels, providersHasModelLister = oldModels, oldLister
+	})
+	providersHasModelLister = func(kind string) bool { return kind == "claude" }
+	providersModels = func(h store.Harness, ctx context.Context) ([]string, error) {
+		if h.Kind == "claude" {
+			return []string{"opus", "sonnet"}, nil
+		}
+		return nil, nil
+	}
+
+	board, err := providersBoard(ctx, st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var claude *ProviderKind
+	for i := range board.Kinds {
+		if board.Kinds[i].Kind == "claude" {
+			claude = &board.Kinds[i]
+		}
+		if board.Kinds[i].Kind == "grok" && board.Kinds[i].ModelsUnknown != "not in use" {
+			t.Errorf("grok models_unknown = %q, want not in use", board.Kinds[i].ModelsUnknown)
+		}
+	}
+	if claude == nil {
+		t.Fatal("claude kind absent")
+	}
+	if !claude.InUse || len(claude.Groups) != 1 || claude.Groups[0].Name != "builders" || claude.Groups[0].Model != "opus" ||
+		len(claude.Crew) != 1 || claude.Crew[0].Name != "yardmaster" || claude.Crew[0].Model != "sonnet" {
+		t.Fatalf("claude row = %+v", claude)
+	}
+	if len(claude.Models) != 2 || claude.ModelsUnknown != "" {
+		t.Fatalf("claude models = %v, unknown %q", claude.Models, claude.ModelsUnknown)
+	}
+	var codex *ProviderKind
+	for i := range board.Kinds {
+		if board.Kinds[i].Kind == "codex" {
+			codex = &board.Kinds[i]
+		}
+	}
+	if codex == nil || !codex.InUse || len(codex.Crew) != 1 || codex.Crew[0].Name != "coder" ||
+		codex.Crew[0].Model != "" || codex.ModelsUnknown != "no model lister" {
+		t.Fatalf("codex row = %+v", codex)
+	}
+}
+
 // Only the process that owns the store records webhook deliveries or logs
 // events of any kind; over the socket a client may log dispatch decisions
 // and nothing else, so it cannot forge a `hook` event.

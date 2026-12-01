@@ -19,13 +19,13 @@ func TestAccessClassesEveryServedMethod(t *testing.T) {
 	served := newAPI(nil, StreamWriteTimeout).methods
 	// Arrivals and Flows are served on the socket but computed over the
 	// store API, not in it.
-	for _, name := range []string{"Arrivals", "Flows"} {
+	for _, name := range []string{"Arrivals", "Flows", "Providers"} {
 		if _, ok := served[name]; !ok {
 			t.Errorf("%s is not served on the socket", name)
 		}
 	}
-	if n := reflect.TypeOf((*store.API)(nil)).Elem().NumMethod(); len(served) != n-len(notCallable)+2 {
-		t.Fatalf("the socket serves %d methods, store.API has %d less %d not callable plus 2 computed", len(served), n, len(notCallable))
+	if n := reflect.TypeOf((*store.API)(nil)).Elem().NumMethod(); len(served) != n-len(notCallable)+3 {
+		t.Fatalf("the socket serves %d methods, store.API has %d less %d not callable plus 3 computed", len(served), n, len(notCallable))
 	}
 	for name := range served {
 		if Access[name] == Unclassed {
@@ -42,7 +42,7 @@ func TestAccessClassesEveryServedMethod(t *testing.T) {
 	if got := Access["PlanRun"]; got != Admin {
 		t.Errorf("PlanRun has class %v, want admin", got)
 	}
-	for _, name := range []string{"SessionScreen", "Line", "Prime", "Teammates", "TelemetryShow", "TelemetrySet", "DevicePairState"} {
+	for _, name := range []string{"SessionScreen", "Line", "Providers", "Prime", "Teammates", "TelemetryShow", "TelemetrySet", "DevicePairState"} {
 		if got := Access[name]; got != Operator {
 			t.Errorf("%s has class %v, want operator", name, got)
 		}

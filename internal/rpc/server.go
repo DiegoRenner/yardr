@@ -27,12 +27,18 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
+	"yardr.dev/yardr/internal/agents"
 	"yardr.dev/yardr/internal/eta"
 	"yardr.dev/yardr/internal/peer"
 	"yardr.dev/yardr/internal/store"
 )
+
+var providersModels = agents.Models
+
+var providersHasModelLister = agents.HasModelLister
 
 // StreamWriteTimeout bounds each write on an event or wake stream. A reader
 // that has stopped taking (a watcher paused for good) fills the socket and
@@ -175,6 +181,10 @@ func newAPI(st *store.Store, writeTimeout time.Duration) *api {
 			}
 			return eta.FlowsViaStore(ctx, st, v, time.Now())
 		})}
+	methods["Providers"] = method{"Providers", reflect.ValueOf(
+		func(ctx context.Context) (*ProvidersBoard, error) {
+			return providersBoard(ctx, st)
+		})}
 	a := &api{st: st, methods: methods, writeTimeout: writeTimeout}
 	// The meter logs through the store's logger, which both servers set
 	// for the store they serve; where the store has none it counts and
@@ -186,6 +196,106 @@ func newAPI(st *store.Store, writeTimeout time.Duration) *api {
 		return st.Logger()
 	})
 	return a
+}
+
+func providersBoard(ctx context.Context, st *store.Store) (*ProvidersBoard, error) {
+	board := &ProvidersBoard{Kinds: []ProviderKind{}}
+	if st == nil {
+		return board, nil
+	}
+	settings, err := st.Settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	def := settings[store.DefaultKindSetting]
+	groups, err := st.Groups(ctx)
+	if err != nil {
+		return nil, err
+	}
+	crew, err := st.Crew(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, h := range agents.Harnesses {
+		row := ProviderKind{
+			Kind: h.Kind, Label: h.Label, Provider: h.Provider,
+			Groups: []ProviderUse{}, Crew: []ProviderUse{}, Models: []string{},
+		}
+		board.Kinds = append(board.Kinds, row)
+	}
+	for _, g := range groups {
+		if g.Runner != "herdr" {
+			continue
+		}
+		kind := g.Kind(def)
+		for i := range board.Kinds {
+			row := &board.Kinds[i]
+			if row.Kind == kind {
+				row.InUse = true
+				row.Groups = append(row.Groups, ProviderUse{Name: g.Name, Model: providerModel(g.Config)})
+				break
+			}
+		}
+	}
+	for _, r := range crew {
+		if r.Runner != "herdr" {
+			continue
+		}
+		kind := r.Kind
+		if kind == "" {
+			kind = def
+		}
+		for i := range board.Kinds {
+			row := &board.Kinds[i]
+			if row.Kind == kind {
+				row.InUse = true
+				row.Crew = append(row.Crew, ProviderUse{Name: r.Name, Model: r.Model})
+				break
+			}
+		}
+	}
+	type modelResult struct {
+		index  int
+		models []string
+		err    error
+	}
+	results := make(chan modelResult)
+	var wg sync.WaitGroup
+	for i := range board.Kinds {
+		row := &board.Kinds[i]
+		if !row.InUse {
+			row.ModelsUnknown = "not in use"
+			continue
+		}
+		h, _ := agents.Lookup(row.Kind)
+		if !providersHasModelLister(row.Kind) {
+			row.ModelsUnknown = "no model lister"
+			continue
+		}
+		wg.Add(1)
+		go func(index int, harness store.Harness) {
+			defer wg.Done()
+			models, err := providersModels(harness, ctx)
+			results <- modelResult{index: index, models: models, err: err}
+		}(i, h)
+	}
+	go func() {
+		wg.Wait()
+		close(results)
+	}()
+	for result := range results {
+		row := &board.Kinds[result.index]
+		row.Models = result.models
+		if result.err != nil {
+			row.ModelsUnknown = result.err.Error()
+		}
+	}
+	return board, nil
+}
+
+func providerModel(config map[string]any) string {
+	model, _ := config["model"].(string)
+	return model
 }
 
 // call makes the call name with the arguments body, an array of them or an

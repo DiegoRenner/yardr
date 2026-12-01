@@ -1233,6 +1233,26 @@ var apiOperatorCalls = []apiCall{
 		},
 	},
 	{
+		method:   "Providers",
+		says:     "Lists the yard's harness kinds in display order with where each is used. One row names the kind, label and provider, whether a herdr group or crew member runs it, the groups and crew members on it with each one's model (empty when the harness's own default applies), and the installed agent's available models. Model listers run only for kinds in use, concurrently, under the lister's 20-second bound. A kind not in use has no models and `models_unknown` is `not in use`; a kind in use has no lister or a failing lister names that result in `models_unknown`. It changes nothing. It is the operator's to read: on the socket the operator's alone, and on the listener there for a device of the operator and for no other caller.",
+		requests: []string{`{}`},
+		fields: []field{
+			{"kinds", "array", "the harness kinds in display order"},
+			{"kinds[].kind", "string", "the harness kind"},
+			{"kinds[].label", "string", "the harness's display label"},
+			{"kinds[].provider", "string", "who provides the harness"},
+			{"kinds[].in_use", "bool", "whether a herdr group or crew member runs this kind"},
+			{"kinds[].groups", "array", "the herdr groups that run this kind"},
+			{"kinds[].groups[].name", "string", "the group name"},
+			{"kinds[].groups[].model", "string", "the configured model, empty for the harness's own default"},
+			{"kinds[].crew", "array", "the crew members that run this kind"},
+			{"kinds[].crew[].name", "string", "the crew member name"},
+			{"kinds[].crew[].model", "string", "the configured model, empty for the harness's own default"},
+			{"kinds[].models", "array", "models the installed agent offers, empty while not in use or unavailable"},
+			{"kinds[].models_unknown", "string", "`not in use`, `no model lister`, or the lister's error; empty when models were listed"},
+		},
+	},
+	{
 		method: "Line",
 		says:   "Reads one depot's line: every flow that governs the depot, the depot's own first and then one per type, with its stages in the flow's order, who serves each stage, its stage file and the prompts of its groups and of the crew, whole. A stage file carries the digest a save of it is held to and, where its `## Ask` section is broken, the warning of it; a store flow's also carries the text its latest save replaced, which the yard keeps in its `stage-history/` directory, so that one more save puts it back. A store flow that stands in front of a file of the depot's repository says where it differs from it (`differs_from_repo`, on the flow and on each stage whose file differs), compared as both stand now, so it does not say which side moved. It changes nothing. The representative route of a stage is the route a probe bead of the depot, of the flow's type (the default type where the flow has none) at the default priority with no labels reading as the operator's would take, answered whole; every other effective route of the stage stands behind it with its id, scope, filters and first group, so a stage whose labelled, urgent or another user's beads take a different rule shows that rule. A rule's scope is `this depot's own` where it names the depot and `yard-wide` where it names none: a yard-wide rule serves every depot with no own route of its match key. Each filter is named and shown as unset where it is unset: an empty `type` takes any type, empty `labels` no label, an empty `priority` any priority, and an empty `originator` the operator's beads alone. A prompt a card cannot carry says why, by the card's own rules, and one that cannot be read names the paths tried and fails nothing else; no env file path stands anywhere in the answer. It is the operator's to read: on the socket the operator's alone, and on the listener there for a device of the operator and for no other caller. A `cmd` and a prompt are the operator's to read alone, so the listener takes it only over https or from the yard's own machine, like the other calls of this list, and down the link from the edge from a paired device of the operator, as an approval ([edge.md](edge.md#footplate-through-the-link)). A depot the yard has not is `not-found`.",
 		args: []field{

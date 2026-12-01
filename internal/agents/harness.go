@@ -75,6 +75,11 @@ func Lookup(kind string) (store.Harness, bool) {
 	return h, ok
 }
 
+// HasModelLister reports whether kind has an installed-agent model lister.
+func HasModelLister(kind string) bool {
+	return modelLists[kind] != nil
+}
+
 // Kind returns the kind a herdr config names, or the runner's default when
 // it does not name one.
 func Kind(cfg map[string]any) string {

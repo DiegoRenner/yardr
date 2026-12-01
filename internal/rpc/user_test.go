@@ -177,7 +177,9 @@ func TestUserServesTheCallsAndNoOther(t *testing.T) {
 	}
 	// Arrivals and Flows are served but computed over the API, not in it,
 	// and RegisterChannelKey is the listener's own (listenerOnly).
-	for _, name := range slices.Sorted(maps.Keys(Calls)) {
+	all := maps.Clone(Calls)
+	maps.Copy(all, OperatorCalls)
+	for _, name := range slices.Sorted(maps.Keys(all)) {
 		if !seen[name] {
 			names = append(names, name)
 		}
@@ -206,8 +208,8 @@ func TestUserServesTheCallsAndNoOther(t *testing.T) {
 	if len(served) != len(Calls) || len(served) != wantCalls {
 		t.Errorf("%d calls are served and Calls has %d, want %d of each: %v", len(served), len(Calls), wantCalls, served)
 	}
-	if !slices.Equal(operators, []string{"ApproveAsk", "ApproveSetup", "CopyRepoFlows", "GiveSecret", "HookPayload", "IdentityHeldPayloads", "Line", "PutStageFile", "SessionScreen", "SourceGrants", "Teammates", "TelemetrySet", "TelemetryShow", "UninviteTeammate"}) || len(OperatorCalls) != wantOperatorCalls {
-		t.Errorf("a device of the operator is served %v besides, and OperatorCalls is %v: want ApproveAsk, ApproveSetup, CopyRepoFlows, GiveSecret, HookPayload, IdentityHeldPayloads, Line, PutStageFile, SessionScreen, SourceGrants, Teammates, TelemetrySet, TelemetryShow, UninviteTeammate and no other of its %d", operators, OperatorCalls, wantOperatorCalls)
+	if !slices.Equal(operators, []string{"ApproveAsk", "ApproveSetup", "CopyRepoFlows", "GiveSecret", "HookPayload", "IdentityHeldPayloads", "Line", "PutStageFile", "SessionScreen", "SourceGrants", "Teammates", "TelemetrySet", "TelemetryShow", "UninviteTeammate", "Providers"}) || len(OperatorCalls) != wantOperatorCalls {
+		t.Errorf("a device of the operator is served %v besides, and OperatorCalls is %v: want ApproveAsk, ApproveSetup, CopyRepoFlows, GiveSecret, HookPayload, IdentityHeldPayloads, Line, PutStageFile, SessionScreen, SourceGrants, Teammates, TelemetrySet, TelemetryShow, UninviteTeammate, Providers and no other of its %d", operators, OperatorCalls, wantOperatorCalls)
 	}
 	// The whole grant graph is the operator's to read: to sam's device the
 	// call is not there, as a method the yard does not have, whatever it
