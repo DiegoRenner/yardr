@@ -249,7 +249,7 @@ func (w *watched) releaseBindGate(t *testing.T) {
 	}
 }
 
-func takePreviewAnswer(t *testing.T, answer <-chan previewAnswer) previewAnswer {
+func takePreviewAnswer(t *testing.T, answer <-chan previewAnswer, wait time.Duration) previewAnswer {
 	t.Helper()
 	select {
 	case got := <-answer:
@@ -257,7 +257,7 @@ func takePreviewAnswer(t *testing.T, answer <-chan previewAnswer) previewAnswer 
 			t.Fatal(got.err)
 		}
 		return got
-	case <-time.After(15 * time.Second):
+	case <-time.After(wait):
 		t.Fatal("request did not finish")
 		return previewAnswer{}
 	}
@@ -366,7 +366,7 @@ func TestOnDemandStartIsWatchedAsRunStartsIt(t *testing.T) {
 				answer := w.getAsync()
 				w.waitForPortWait(t, answer)
 				w.releaseBindGate(t)
-				got := takePreviewAnswer(t, answer)
+				got := takePreviewAnswer(t, answer, 15*time.Second)
 				if got.code != http.StatusOK || got.body != "hello" {
 					t.Fatalf("the app's answer = %d %q, want 200 hello", got.code, got.body)
 				}
@@ -396,7 +396,7 @@ func TestOnDemandStartIsWatchedAsRunStartsIt(t *testing.T) {
 				}); err != nil {
 					t.Fatal(err)
 				}
-				got := takePreviewAnswer(t, answer)
+				got := takePreviewAnswer(t, answer, 15*time.Second)
 				if got.code != http.StatusServiceUnavailable || !strings.Contains(got.body, "preview demo is failed") {
 					t.Fatalf("the answer = %d %q, want the row's: 503 preview demo is failed", got.code, got.body)
 				}
@@ -416,7 +416,7 @@ func TestOnDemandStartIsWatchedAsRunStartsIt(t *testing.T) {
 			bindWait: 5 * time.Second, bindGate: true,
 			check: func(t *testing.T, w *watched) {
 				answer := w.getAsync()
-				got := takePreviewAnswer(t, answer)
+				got := takePreviewAnswer(t, answer, w.sup.bindWait()+defaultStartWait+5*time.Second)
 				if got.code != http.StatusServiceUnavailable || !strings.Contains(got.body, "preview demo is failed") {
 					t.Fatalf("the answer = %d %q, want the row's: 503 preview demo is failed", got.code, got.body)
 				}
@@ -440,7 +440,7 @@ func TestOnDemandStartIsWatchedAsRunStartsIt(t *testing.T) {
 			bindWait: 5 * time.Second, bindGate: true, waitTimeout: true,
 			check: func(t *testing.T, w *watched) {
 				answer := w.getAsync()
-				got := takePreviewAnswer(t, answer)
+				got := takePreviewAnswer(t, answer, w.sup.bindWait()+defaultStartWait+5*time.Second)
 				if got.code != http.StatusServiceUnavailable || !strings.Contains(got.body, "preview demo is failed") {
 					t.Fatalf("the answer = %d %q, want the row's: 503 preview demo is failed", got.code, got.body)
 				}
@@ -502,7 +502,7 @@ func TestNeverBindsPreviewIsFailedThroughDialTimeouts(t *testing.T) {
 	waitUntil(t, "the no-listen verdict under forced dial timeouts", w.sup.bindWait()+5*time.Second, func() bool {
 		return w.state(w.app).State == store.PreviewFailed
 	})
-	got := takePreviewAnswer(t, answer)
+	got := takePreviewAnswer(t, answer, 15*time.Second)
 	if got.code != http.StatusServiceUnavailable || !strings.Contains(got.body, "preview demo is failed") {
 		t.Fatalf("the answer = %d %q, want the row's: 503 preview demo is failed", got.code, got.body)
 	}
