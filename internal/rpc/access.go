@@ -256,6 +256,7 @@ var Access = map[string]Class{
 	"ReadyStages":         Operator, // ready stages carry a line's commands and prompts
 	"Providers":           Operator, // model listers run the installed agents on the yard's machine
 	"ProviderStatus":      Operator, // the plan and usage of the operator's subscriptions, and the words of a limits command that failed
+	"ProviderStep":        Operator, // files a provider step on the operator's provider journal
 	"Prime":               Operator, // a role and a depot's rules are the operator's to read, and on the socket alone
 
 	// The log and the store.

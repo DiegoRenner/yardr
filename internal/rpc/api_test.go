@@ -1247,10 +1247,12 @@ var apiOperatorCalls = []apiCall{
 			{"kinds[].groups[].name", "string", "the group name"},
 			{"kinds[].groups[].model", "string", "the configured model, empty for the harness's own default"},
 			{"kinds[].groups[].provider", "string", "the provider the group burns: its `provider` setting, else its kind's mapping in a source's limits table, else empty"},
+			{"kinds[].groups[].routed", "bool", "whether any route names the group"},
 			{"kinds[].crew", "array", "the crew members that run this kind"},
 			{"kinds[].crew[].name", "string", "the crew member name"},
 			{"kinds[].crew[].model", "string", "the configured model, empty for the harness's own default"},
 			{"kinds[].crew[].provider", "string", "the provider the crew member burns, as a group's is"},
+			{"kinds[].crew[].routed", "bool", "always false: routes name groups, not crew members"},
 			{"kinds[].models", "array", "models the installed agent offers, empty while not in use or unavailable"},
 			{"kinds[].models_unknown", "string", "`not in use`, `no model lister`, or the lister's error; empty when models were listed"},
 			{"providers", "array", "each provider word a source's limits table maps a kind to, by name; empty where none does"},
@@ -1302,6 +1304,27 @@ var apiOperatorCalls = []apiCall{
 		after: "`limits` is what the daemon told, not what it reads now. The daemon asks a provider for its windows when a harness has stopped on a usage limit, at the reset it waited for and for a route that gates on them, and keeps each answer for a minute or five. It tells the store, as a `limits_read` event, only when what it read differs from what it last told: the first answer after it starts, the plan, which windows there are, a window used up or no longer, a window's reset, a window's used share moving into another step of five points (41% after 42% tells nothing, 46% does), and a failure beginning, ending or changing its words. A failed read has no plan and no windows, and its `unknown` says why. The latest 500 `limits_read` events are read, so a provider none of them names is not in `limits`.\n\n" +
 			"`kinds` says which source and provider answer for a kind by what the yard's sources declare, as the daemon resolves one, and asks nothing: the row of `limits` with that `source` and `provider` under the login `ambient` is the kind's answer. A group whose own `provider` setting or env file reads another login is not mapped here. A kind no source declares has no source and no provider, and `unknown` says so.\n\n" +
 			"`signed_out` reads the latest 500 `session_harness_error` and the latest 500 `login_led` events: a kind is listed while its latest `session_harness_error` of the reason `not_logged_in` is later than its latest `login_led` of the step `logged_in` or `logged_in_elsewhere`. The yard logs the first when a login it led is made. The daemon logs the second the first time a session of the kind is seen working after the error, so a login the operator makes by hand in another terminal, followed by `yardr bead release` or `yardr crew restart`, ends it too. A daemon that starts again takes up the kinds the events still list, so a session of the kind seen working ends the listing after a restart too.",
+	},
+	{
+		method: "ProviderStep",
+		says: "Files the yard's next card for one step of one harness kind on the provider journal `yard-providers` and answers the journal bead handle and open ask seq. " +
+			"It is the operator's device call. On the socket it takes `actor` as UninviteTeammate does, and on the listener the authenticated device user is the recipient and an `actor` in the body is ignored; a member's device and a credential with no device are answered as for a method the yard does not have. " +
+			"The yard is the asker, never the calling operator. `requested_by` records the calling user and the filing carries the device as its audit. " +
+			"The same open kind-and-step card is returned on replay and for another operator; only the first operator receives it. Dedupe comes before refusals. " +
+			"`use` alone is available now: it files the weighty group-add card for a free `<kind>-workers` name, numbered from 2 if that name is taken. Approval runs the existing group-add path; it does not run here. " +
+			"The operator's device token goes with the request. A plain call down the link may expose it to the edge; if the edge says it came in plain HTTP, the listener refuses and warns that the token may have crossed in the clear, so remove and pair the device again. " +
+			"The listener otherwise takes the call only over https or from the yard's own machine, and down the edge link from a paired operator device.",
+		args: []field{
+			{"kind", "string", "the harness kind"},
+			{"step", "string", "the provider step; only `use` now"},
+			{"actor", "string", "who calls: the operator's name on the socket"},
+		},
+		requests: []string{`{"kind":"grok","step":"use","actor":"jo"}`},
+		fields: []field{
+			{"bead", "string", "the `yard-providers` journal handle"},
+			{"ask", "number", "the seq of the open ask on that journal"},
+		},
+		after: "An unknown kind and an unsupported step are refused without filing. `use` is refused without filing once the kind is already used by a herdr group or crew member, as `Codex is in use already`; after a replay, an existing open card is returned before that refusal. The card is marked `provider_step: {kind, step}` in its journal and ask context. Only an open ask the yard wrote is returned as the standing card, and a bead named `yard-providers` that the yard did not make as its journal refuses every step: any agent can make that bead, or put an ask on it, before the first step is asked.",
 	},
 	{
 		method: "Line",

@@ -8,6 +8,6 @@ package rpc
 // the pin.
 const (
 	wantCalls         = 42
-	wantOperatorCalls = 21
+	wantOperatorCalls = 22
 	wantListenerOnly  = 1
 )

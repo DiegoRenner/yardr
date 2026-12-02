@@ -183,6 +183,7 @@ func TestRunAskRefusals(t *testing.T) {
 		{"to a person of another yard", func(a *Ask) { a.To = "mckean@airy" }, "", "mckean@airy is of another yard, and no approval crosses a link"},
 		{"from a bead's agent", nil, "yd-1-new", "a command for the operator to approve is proposed by a crew member or a user of the yard; this is yd-1-new"},
 		{"from nobody", nil, "", "a command for the operator to approve is proposed by a crew member or a user of the yard; this is nobody"},
+		{"from the yard without its capability", nil, "yard", "a command for the operator to approve is proposed by a crew member or a user of the yard; this is yard"},
 	} {
 		ask := runAsk("peer allow airy --mail-limit 300")
 		actor := "yardmaster"

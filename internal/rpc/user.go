@@ -936,7 +936,7 @@ func (u *UserServer) call(w http.ResponseWriter, r *http.Request) {
 		via += " via edge"
 	}
 	dropDoorHeaders(r) // its call carries no fresh sign-in and is no delegated run
-	u.api.call(w, r.WithContext(store.WithVia(r.Context(), c.User, via)), name, args)
+	u.api.call(w, r.WithContext(userCallVia(r.Context(), name, c.User, via)), name, args)
 }
 
 // userBlob serves a blob as the web view serves it to the caller: a note's

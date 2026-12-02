@@ -150,6 +150,7 @@ type api struct {
 func newAPI(st *store.Store, writeTimeout time.Duration) *api {
 	t := reflect.TypeOf((*store.API)(nil)).Elem()
 	methods := map[string]method{}
+	a := &api{st: st, methods: methods, writeTimeout: writeTimeout}
 	v := reflect.ValueOf(st)
 	for i := 0; i < t.NumMethod(); i++ {
 		name := t.Method(i).Name
@@ -194,7 +195,12 @@ func newAPI(st *store.Store, writeTimeout time.Duration) *api {
 		func(ctx context.Context) (*ProviderStatusBoard, error) {
 			return providerStatus(ctx, st)
 		})}
-	a := &api{st: st, methods: methods, writeTimeout: writeTimeout}
+	methods["ProviderStep"] = method{"ProviderStep", reflect.ValueOf(
+		func(ctx context.Context, kind, step, actor string) (*providerStepResult, error) {
+			providerStepMu.Lock()
+			defer providerStepMu.Unlock()
+			return providerStep(ctx, st, kind, step, actor)
+		})}
 	// The meter logs through the store's logger, which both servers set
 	// for the store they serve; where the store has none it counts and
 	// never logs.
@@ -225,6 +231,10 @@ func providersBoard(ctx context.Context, st *store.Store) (*ProvidersBoard, erro
 	if err != nil {
 		return nil, err
 	}
+	routes, err := st.Routes(ctx)
+	if err != nil {
+		return nil, err
+	}
 	// Nothing is asked of a source here, only its table read, so no home.
 	as, err := limits.Answerers(ctx, st, "")
 	if err != nil {
@@ -247,7 +257,8 @@ func providersBoard(ctx context.Context, st *store.Store) (*ProvidersBoard, erro
 			row := &board.Kinds[i]
 			if row.Kind == kind {
 				row.InUse = true
-				row.Groups = append(row.Groups, ProviderUse{Name: g.Name, Model: providerModel(g.Config), Provider: providerBurned(as, kind, g.Config)})
+				routed := slices.ContainsFunc(routes, func(r store.Route) bool { return r.Names(g.Name) })
+				row.Groups = append(row.Groups, ProviderUse{Name: g.Name, Model: providerModel(g.Config), Provider: providerBurned(as, kind, g.Config), Routed: routed})
 				break
 			}
 		}

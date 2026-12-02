@@ -109,6 +109,7 @@ func TestRefusalsGiveTheFixAfterOrInLowerCase(t *testing.T) {
 	for _, call := range []struct{ name, fix string }{
 		{"Teammates", here + "."},
 		{"UninviteTeammate", "file it on the yard's machine."},
+		{"ProviderStep", "file it on the yard's machine."},
 		{"IdentityHeldPayloads", "read them on the yard's machine."},
 		{"HookPayload", here + " (`yardr hook show <seq>`)."},
 		{"SourceGrants", here + " (`yardr source grants`)."},
@@ -135,6 +136,7 @@ func TestRefusalsGiveTheFixAfterOrInLowerCase(t *testing.T) {
 	// where a proxy that says plain is the one refusal that has an "or".
 	for _, call := range []struct{ name, fix string }{
 		{"UninviteTeammate", "file it on the yard's machine."},
+		{"ProviderStep", "file it on the yard's machine."},
 		{"IdentityHeldPayloads", "read them on the yard's machine."},
 		{"HookPayload", here + " (`yardr hook show <seq>`)."},
 		{"Providers", here + "."},
@@ -172,6 +174,7 @@ func TestProvidersCallsAreServedDownTheLinkInTheirOwnWords(t *testing.T) {
 	for _, call := range []struct{ name, what, key string }{
 		{"Providers", "the providers board", `"kinds"`},
 		{"ProviderStatus", "the providers' status", `"limits"`},
+		{"ProviderStep", "filing a provider step", `"bead":"yard-providers"`},
 	} {
 		t.Run(call.name, func(t *testing.T) {
 			if got := inTheClear(clearRequest(linkRemoteAddr, ""), call.name, "", false, false, false); got != "" {
@@ -192,9 +195,39 @@ func TestProvidersCallsAreServedDownTheLinkInTheirOwnWords(t *testing.T) {
 					}
 				}
 			}
-			result, refused := answer(t, y.post(linkRemoteAddr, y.jo, call.name, strings.NewReader(`{}`), ""))
+			body := `{}`
+			if call.name == "ProviderStep" {
+				body = `{"kind":"grok","step":"use"}`
+			}
+			result, refused := answer(t, y.post(linkRemoteAddr, y.jo, call.name, strings.NewReader(body), ""))
 			if refused != "" || !strings.Contains(string(result), call.key) {
 				t.Errorf("a device of the operator down the link is answered %s, refused %q, want the call's result", result, refused)
+			}
+			if call.name == "ProviderStep" {
+				var filed struct {
+					Bead string `json:"bead"`
+					Ask  uint64 `json:"ask"`
+				}
+				if err := json.Unmarshal(result, &filed); err != nil {
+					t.Fatal(err)
+				}
+				notes, err := y.st.Notes(context.Background(), filed.Bead)
+				if err != nil {
+					t.Fatal(err)
+				}
+				found := false
+				for _, note := range notes {
+					if note.Seq == filed.Ask {
+						if note.Author != "yard" || note.Via != "phone via edge" {
+							t.Errorf("ProviderStep filing = %+v, want yard's filing audited as phone via edge", note)
+						}
+						found = true
+						break
+					}
+				}
+				if !found {
+					t.Errorf("ProviderStep filing %s/%d is absent", filed.Bead, filed.Ask)
+				}
 			}
 			none, _ := json.Marshal(noSuchMethod(call.name))
 			if got := strings.TrimSpace(y.post(linkRemoteAddr, y.sam, call.name, unread{t}, "").Body.String()); got != string(none) {

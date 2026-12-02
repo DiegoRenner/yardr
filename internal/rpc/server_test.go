@@ -56,6 +56,9 @@ func TestProvidersListsGroupsCrewAndModels(t *testing.T) {
 	must(err)
 	must(st.PutGroup(ctx, store.Group{Name: "builders", Runner: "herdr", Config: map[string]any{"kind": "claude", "model": "opus"}}, "jo"))
 	must(st.PutGroup(ctx, store.Group{Name: "keepers", Runner: "herdr", Config: map[string]any{"kind": "claude", "provider": "claude-team"}}, "jo"))
+	if _, err := st.AddRoute(ctx, store.Route{Stage: "new", Group: "builders"}, "jo"); err != nil {
+		t.Fatal(err)
+	}
 	_, err = st.PutCrew(ctx, store.CrewMember{Name: "yardmaster", Runner: "herdr", Config: map[string]any{"model": "sonnet"}}, "jo")
 	must(err)
 	_, err = st.PutCrew(ctx, store.CrewMember{Name: "coder", Runner: "herdr", Config: map[string]any{"kind": "codex"}}, "jo")
@@ -95,6 +98,9 @@ func TestProvidersListsGroupsCrewAndModels(t *testing.T) {
 	if !claude.InUse || len(claude.Groups) != 2 || claude.Groups[0].Name != "builders" || claude.Groups[0].Model != "opus" ||
 		len(claude.Crew) != 1 || claude.Crew[0].Name != "yardmaster" || claude.Crew[0].Model != "sonnet" {
 		t.Fatalf("claude row = %+v", claude)
+	}
+	if !claude.Groups[0].Routed || claude.Groups[1].Routed || claude.Crew[0].Routed {
+		t.Fatalf("claude routing = groups %+v, crew %+v; want builders routed only", claude.Groups, claude.Crew)
 	}
 	// What each burns: its setting where it has one, though no source lists
 	// it, else its kind's mapping, the default kind's for yardmaster, else
@@ -154,7 +160,7 @@ func TestProvidersListsGroupsCrewAndModels(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`{"name":"keepers","model":"","provider":"claude-team"}`, `"providers":[{"name":"claude","label":"Anthropic"}]`} {
+	for _, want := range []string{`{"name":"keepers","model":"","provider":"claude-team","routed":false}`, `"providers":[{"name":"claude","label":"Anthropic"}]`} {
 		if !strings.Contains(string(data), want) {
 			t.Errorf("board JSON lacks %s: %s", want, data)
 		}

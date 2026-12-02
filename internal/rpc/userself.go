@@ -46,6 +46,7 @@ var selfArg = map[string][]string{
 	"ApproveAsk":           {"actor"},
 	"ApproveSetup":         {"actor"},
 	"UninviteTeammate":     {"actor"},
+	"ProviderStep":         {"actor"},
 	"TelemetrySet":         {"actor"},
 	"PutStageFile":         {"actor"},
 	"CopyRepoFlows":        {"actor"},
@@ -82,6 +83,8 @@ func asUser(method string, body []byte, user string) (json.RawMessage, error) {
 		switch name, ok := self(arg); {
 		case !ok:
 		case name == "":
+			given[arg] = me
+		case method == "ProviderStep" && arg == "actor":
 			given[arg] = me
 		case name != user && isOperatorCall(method):
 			// Not said back: such a call may carry a secret, and a client

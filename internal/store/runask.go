@@ -24,6 +24,14 @@ import (
 	"strings"
 )
 
+type yardRunAskKey struct{}
+
+// WithYardRunAsk lets an internal service file a run ask authored by the
+// yard. It is a context capability, so a caller cannot request one in an API body.
+func WithYardRunAsk(ctx context.Context) context.Context {
+	return context.WithValue(ctx, yardRunAskKey{}, true)
+}
+
 // MaxRunContext is how many lines of context a run ask takes: more would
 // push the yard's part of the card out of sight.
 const MaxRunContext = 5
@@ -557,7 +565,8 @@ func (w *wtx) askedRun(ctx context.Context, run AskRun, to, actor string) (*AskR
 	if err := startingRefused(w.Tx, sessionOf(ctx)); err != nil {
 		return nil, err
 	}
-	if w.Bucket(bCrew).Get([]byte(actor)) == nil && w.Bucket(bUsers).Get([]byte(actor)) == nil {
+	yardAsk, _ := ctx.Value(yardRunAskKey{}).(bool)
+	if !(actor == "yard" && yardAsk) && w.Bucket(bCrew).Get([]byte(actor)) == nil && w.Bucket(bUsers).Get([]byte(actor)) == nil {
 		return nil, fmt.Errorf("%s; this is %s: say what is needed in a note on the bead (yardr bead note)", whose, or(actor, "nobody"))
 	}
 	if notRow {

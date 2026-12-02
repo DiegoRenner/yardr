@@ -276,7 +276,7 @@ func (s *Store) AddAsk(ctx context.Context, id string, ask Ask, actor string) (u
 		return 0, err
 	}
 	var seq uint64
-	err = s.write(func(w *wtx) error {
+	err = s.writeVia(ctx, func(w *wtx) error {
 		seq, err = add(w, id)
 		return err
 	})

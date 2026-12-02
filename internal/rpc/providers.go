@@ -38,6 +38,7 @@ type ProviderUse struct {
 	Name     string `json:"name"`
 	Model    string `json:"model"`
 	Provider string `json:"provider"`
+	Routed   bool   `json:"routed"`
 }
 
 // ProviderStatusBoard is what the store holds of the yard's providers: the

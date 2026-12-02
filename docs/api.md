@@ -392,13 +392,13 @@ A crew member acknowledged its inbox through at least one non-mail delivery, suc
 
 ```json
 {
-  "seq": 317,
+  "seq": 319,
   "kind": "inbox_read",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 315
+    "through": 317
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -420,13 +420,13 @@ The yard typed an inbox line into a crew member's pane and advanced its notified
 
 ```json
 {
-  "seq": 316,
+  "seq": 318,
   "kind": "inbox_shown",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 315
+    "through": 317
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -1397,12 +1397,12 @@ address that is `http://` unless its host is loopback** (`127.0.0.1`, `::1`,
 reads (mode 0600) or in the system's key store, never in a settings file.
 
 A secret, an approval, the grant list, the teammates list, a removal
-filing, a session's screen, a depot's line and the yard's ready stages, the yard's providers and what the daemon last read of their limits, the telemetry switch, a stage
+filing, a provider step filing, a session's screen, a depot's line and the yard's ready stages, the yard's providers and what the daemon last read of their limits, the telemetry switch, a stage
 file's save, a copy of a depot's flows, the messages a mapping card holds and
 a webhook delivery's body are what the yard holds
 to this itself, as far as it can see.
 [`GiveSecret`, `ApproveAsk`, `ApproveSetup`, `SourceGrants`, `Teammates`,
-`UninviteTeammate`, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, `TelemetryShow`, `TelemetrySet`,
+`UninviteTeammate`, `ProviderStep`, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, `TelemetryShow`, `TelemetrySet`,
 `PutStageFile`, `CopyRepoFlows`, `IdentityHeldPayloads` and
 `HookPayload`](#for-the-operator-alone) are taken only from a request
 that reached the listener from the yard's own machine, where the proxy or
@@ -8660,29 +8660,34 @@ POST /call/Providers
           {
             "name": "builders",
             "model": "opus",
-            "provider": "claude"
+            "provider": "claude",
+            "routed": true
           },
           {
             "name": "keepers",
             "model": "",
-            "provider": "claude"
+            "provider": "claude",
+            "routed": true
           },
           {
             "name": "workers",
             "model": "",
-            "provider": "claude"
+            "provider": "claude",
+            "routed": true
           }
         ],
         "crew": [
           {
             "name": "signalman",
             "model": "sonnet",
-            "provider": "claude"
+            "provider": "claude",
+            "routed": false
           },
           {
             "name": "yardmaster",
             "model": "opus",
-            "provider": "claude"
+            "provider": "claude",
+            "routed": false
           }
         ],
         "models": ["opus", "sonnet"],
@@ -8804,10 +8809,12 @@ POST /call/Providers
 | `kinds[].groups[].name` | string | the group name |
 | `kinds[].groups[].model` | string | the configured model, empty for the harness's own default |
 | `kinds[].groups[].provider` | string | the provider the group burns: its `provider` setting, else its kind's mapping in a source's limits table, else empty |
+| `kinds[].groups[].routed` | bool | whether any route names the group |
 | `kinds[].crew` | array | the crew members that run this kind |
 | `kinds[].crew[].name` | string | the crew member name |
 | `kinds[].crew[].model` | string | the configured model, empty for the harness's own default |
 | `kinds[].crew[].provider` | string | the provider the crew member burns, as a group's is |
+| `kinds[].crew[].routed` | bool | always false: routes name groups, not crew members |
 | `kinds[].models` | array | models the installed agent offers, empty while not in use or unavailable |
 | `kinds[].models_unknown` | string | `not in use`, `no model lister`, or the lister's error; empty when models were listed |
 | `providers` | array | each provider word a source's limits table maps a kind to, by name; empty where none does |
@@ -8978,6 +8985,35 @@ POST /call/ProviderStatus
 `kinds` says which source and provider answer for a kind by what the yard's sources declare, as the daemon resolves one, and asks nothing: the row of `limits` with that `source` and `provider` under the login `ambient` is the kind's answer. A group whose own `provider` setting or env file reads another login is not mapped here. A kind no source declares has no source and no provider, and `unknown` says so.
 
 `signed_out` reads the latest 500 `session_harness_error` and the latest 500 `login_led` events: a kind is listed while its latest `session_harness_error` of the reason `not_logged_in` is later than its latest `login_led` of the step `logged_in` or `logged_in_elsewhere`. The yard logs the first when a login it led is made. The daemon logs the second the first time a session of the kind is seen working after the error, so a login the operator makes by hand in another terminal, followed by `yardr bead release` or `yardr crew restart`, ends it too. A daemon that starts again takes up the kinds the events still list, so a session of the kind seen working ends the listing after a restart too.
+
+### `ProviderStep`
+
+Files the yard's next card for one step of one harness kind on the provider journal `yard-providers` and answers the journal bead handle and open ask seq. It is the operator's device call. On the socket it takes `actor` as UninviteTeammate does, and on the listener the authenticated device user is the recipient and an `actor` in the body is ignored; a member's device and a credential with no device are answered as for a method the yard does not have. The yard is the asker, never the calling operator. `requested_by` records the calling user and the filing carries the device as its audit. The same open kind-and-step card is returned on replay and for another operator; only the first operator receives it. Dedupe comes before refusals. `use` alone is available now: it files the weighty group-add card for a free `<kind>-workers` name, numbered from 2 if that name is taken. Approval runs the existing group-add path; it does not run here. The operator's device token goes with the request. A plain call down the link may expose it to the edge; if the edge says it came in plain HTTP, the listener refuses and warns that the token may have crossed in the clear, so remove and pair the device again. The listener otherwise takes the call only over https or from the yard's own machine, and down the edge link from a paired operator device.
+
+| argument | type | |
+|---|---|---|
+| `kind` | string | the harness kind |
+| `step` | string | the provider step; only `use` now |
+| `actor` | string | who calls: the operator's name on the socket |
+
+```
+POST /call/ProviderStep
+{"kind":"grok","step":"use","actor":"jo"}
+
+{
+  "result": {
+    "bead": "yard-providers",
+    "ask": 99
+  }
+}
+```
+
+| field of the result | type | |
+|---|---|---|
+| `bead` | string | the `yard-providers` journal handle |
+| `ask` | number | the seq of the open ask on that journal |
+
+An unknown kind and an unsupported step are refused without filing. `use` is refused without filing once the kind is already used by a herdr group or crew member, as `Codex is in use already`; after a replay, an existing open card is returned before that refusal. The card is marked `provider_step: {kind, step}` in its journal and ask context. Only an open ask the yard wrote is returned as the standing card, and a bead named `yard-providers` that the yard did not make as its journal refuses every step: any agent can make that bead, or put an ask on it, before the first step is asked.
 
 ### `Line`
 
@@ -9838,7 +9874,7 @@ POST /call/UninviteTeammate
 {
   "result": {
     "bead": "yd-uninvite",
-    "ask": 99
+    "ask": 100
   }
 }
 ```
@@ -10245,7 +10281,7 @@ Reads the messages a mapping card holds: the bodies of the deliveries of a sende
 
 ```
 POST /call/IdentityHeldPayloads
-{"bead":"yd-held","ask":100,"actor":"jo"}
+{"bead":"yd-held","ask":101,"actor":"jo"}
 
 {
   "result": ["{\"channel\":\"C1\",\"sender\":\"U222\",\"text\":\"Is the shed still free on Monday?\"}"]
