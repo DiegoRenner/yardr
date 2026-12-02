@@ -421,15 +421,15 @@ func SpeaksAs(e Event) string {
 	return as
 }
 
-// MailFrom is the sender of the mail e as an inbox line names it:
-// MailSender, with "(as <user>)" behind a name that speaks as a user of
-// this yard and "(via <device>)" behind a user who wrote through a device.
+// MailFrom is the sender of the mail e as an inbox line names it: MailSender,
+// with "(as <user>)" behind a name that speaks as a user of this yard, then
+// "(via <device>)" for a write through a device, "(on <window>)" for its window.
 func MailFrom(e Event) string {
 	from := MailSender(e)
 	if as := SpeaksAs(e); as != "" {
 		from += " (as " + as + ")"
 	}
-	return ViaMark(from, Via(e))
+	return OnMark(ViaMark(from, Via(e)), On(e))
 }
 
 // MarkedAuthor is who the author reads as in numbered text: a name of

@@ -50,6 +50,7 @@ func TestTalkGrouping(t *testing.T) {
 	jo := func(when time.Time) store.Letter { return store.Letter{From: "jo", To: "yardmaster", At: when} }
 	master := func(when time.Time) store.Letter { return store.Letter{From: "yardmaster", To: "jo", At: when} }
 	via := func(l store.Letter, device string) store.Letter { l.Via = device; return l }
+	on := func(l store.Letter, line string) store.Letter { l.On = line; return l }
 	as := func(l store.Letter, user string) store.Letter { l.As = user; return l }
 	to := func(l store.Letter, name string) store.Letter { l.To = name; return l }
 
@@ -97,6 +98,14 @@ func TestTalkGrouping(t *testing.T) {
 			letters:     []store.Letter{jo(at(30, 9, 0, 0)), via(jo(at(30, 9, 2, 0)), "phone"), via(jo(at(30, 9, 3, 0)), "phone")},
 			want:        []string{"head day", "grouped differs", "grouped"},
 			wantSenders: []string{"jo", "jo (via phone)", "jo (via phone)"}},
+		{name: "the window differing on one sender, behind the device", zone: utc,
+			letters:     []store.Letter{jo(at(30, 9, 0, 0)), on(via(jo(at(30, 9, 2, 0)), "phone"), "Line · footplate · default · review"), on(via(jo(at(30, 9, 3, 0)), "phone"), "Line · footplate · default · review")},
+			want:        []string{"head day", "grouped differs", "grouped"},
+			wantSenders: []string{"jo", "jo (via phone) (on Line · footplate · default · review)", "jo (via phone) (on Line · footplate · default · review)"}},
+		{name: "the window mark follows the trusted name and device", zone: utc,
+			letters:     []store.Letter{on(via(as(jo(at(30, 9, 0, 0)), "jo"), "phone"), "Line · footplate · default · review")},
+			want:        []string{"head day"},
+			wantSenders: []string{"jo (as jo) (via phone) (on Line · footplate · default · review)"}},
 		{name: "the name it speaks as differing on one sender", zone: utc,
 			letters:     []store.Letter{{From: "jo@north", To: "yardmaster", At: at(30, 9, 0, 0)}, as(store.Letter{From: "jo@north", To: "yardmaster", At: at(30, 9, 2, 0)}, "jo")},
 			want:        []string{"head day", "grouped differs"},

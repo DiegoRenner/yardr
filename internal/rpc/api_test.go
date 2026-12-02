@@ -68,7 +68,7 @@ const (
 func letter(prefix string) []field {
 	var out []field
 	for _, f := range sentLetter(prefix) {
-		if f.path != prefix+"via" {
+		if f.path != prefix+"via" && f.path != prefix+"on" {
 			out = append(out, f)
 		}
 	}
@@ -81,7 +81,7 @@ func letter(prefix string) []field {
 func exchangeLetter(prefix string) []field {
 	var out []field
 	for _, f := range sentLetter(prefix) {
-		if f.path != prefix+"as" && f.path != prefix+"via" {
+		if f.path != prefix+"as" && f.path != prefix+"via" && f.path != prefix+"on" {
 			out = append(out, f)
 		}
 	}
@@ -103,6 +103,7 @@ func sentLetter(prefix string) []field {
 		{prefix + "reactions[].emoji", "string", "which of 👍 👎 ❤️ 🎉 👀 ✅ it is"},
 		{prefix + "as", "string?", "on mail from `<name>@<peer>` only: the user of this yard the link trusted that name as when the mail came, to be shown behind the sender, `josephine@north (as jo)`; absent on any other mail. Whom the links trust now is `trust` of [`Peers`](#peers)"},
 		{prefix + "via", "string?", "the [device](#over-the-network) the mail was written through, to be shown behind the sender, `jo (via phone)`; absent on mail written on the yard's own machine"},
+		{prefix + "on", "string?", "what the sender's client said its window showed when the mail was written, to be shown behind the sender and after `via`, `jo (via phone) (on Line · footplate · default · review)`; absent when it said nothing. Shown as stored, never checked"},
 		{prefix + "files", "array?", "the files the mail carries, each an image, a page or a file, in the order it was sent with them; absent on mail without any"},
 		{prefix + "files[].hash", "string", "the file's name: the SHA-256 of its bytes, in hex. `GET /blobs/<hash>` answers the bytes"},
 		{prefix + "files[].type", "string", "what the bytes say: `image/png` or `image/jpeg` for an image, `text/html; charset=utf-8` for a page"},
@@ -452,8 +453,9 @@ var apiCalls = []apiCall{
 			{"text", "string", "the mail; a text over 4096 bytes is sent as numbered parts, up to 16 (about 64 KB). It may be empty when the mail carries a file"},
 			{"actor", "string", "who sends it: the user's name"},
 			{"files", "array of object", "the files the mail carries, at most 64: each `{hash, name}`, the hash as `PutBlob` answered it with the file's base name. Left out, the mail carries none. One the yard does not hold, or a name no letter may carry, refuses the mail. On a text sent as several mails, the files go with the first alone"},
+			{"on", "string", "one short line from the sending client of what its window showed as the mail was written, such as `Line · footplate · default · review`; every reader shows it behind the sender, after `via`: `jo (via phone) (on Line · footplate · default · review)`. Left out, the mail says nothing of the kind. The yard records it and decides nothing by it: a line break in it becomes a space and a parenthesis a bracket, so that it cannot close the mark it stands in and open another, and one over 200 bytes is dropped while the mail still goes. On a text sent as several mails, each carries it"},
 		},
-		requests: []string{`{"to":"yardmaster","text":"Thanks. Land it.","actor":"jo"}`,
+		requests: []string{`{"to":"yardmaster","text":"Thanks. Land it.","actor":"jo","on":"Line · footplate · default · review"}`,
 			`{"to":"yardmaster","text":"Paint the fence like this.","actor":"jo","files":[{"hash":"` + apiPNGHash + `","name":"fence.png"}]}`},
 	},
 	{
@@ -1106,7 +1108,7 @@ var apiCalls = []apiCall{
 			field{"letters[].answered", "number?", "the number of the letter this answers; absent on one that answers none"},
 			field{"truncated", "bool", "`true` when an ancestor was pruned from the log, so earlier mail of the thread is no longer in the yard"},
 		),
-		after: "Over the network `user` and `actor` are the device's user: left out they are filled in, and one naming anyone else is refused with no call made; on the socket `actor` is the caller's word, as for [`UserInbox`](#userinbox). A letter from a name a linked yard trusts as the user, or one written through a device, carries `as` and `via` as a letter of [`Conversation`](#conversation) does.",
+		after: "Over the network `user` and `actor` are the device's user: left out they are filled in, and one naming anyone else is refused with no call made; on the socket `actor` is the caller's word, as for [`UserInbox`](#userinbox). A letter from a name a linked yard trusts as the user, or one written through a device, carries `as` and `via`, and `on` where its client said what its window showed, as a letter of [`Conversation`](#conversation) does.",
 	},
 }
 
@@ -1877,6 +1879,7 @@ var apiEvents = []apiEvent{
 			{"data.files[].name", "string?", "the file's base name as the sender gave it; absent on a paste and on a letter from before names"},
 			{"data.files[].bytes", "number", "how many bytes it is"},
 			{"data.via", "string?", "the [device](#over-the-network) the sender wrote through; absent on mail written on the yard's own machine. Every event a device's call writes as its user carries it, a `noted` and a `mail_read` too"},
+			{"data.on", "string?", "the sender's client's word on what its window showed when the mail was written, as [`Mail`](#mail) folds it; absent when it said nothing. Shown as stored, never checked"},
 		},
 	},
 	{
@@ -2323,7 +2326,7 @@ func apiStore(t *testing.T) (*store.Store, string) {
 	d, err := st.AddDevice(ctx, "jo", apiDevice, "jo")
 	must(err)
 	away := store.WithVia(ctx, "jo", apiDevice)
-	must(st.Mail(away, "yardmaster", "On the train. Land the shed when it is green.", "jo"))
+	must(st.Mail(store.WithOn(away, "Line · footplate · default · review"), "yardmaster", "On the train. Land the shed when it is green.", "jo"))
 	must(st.AddNote(away, links.ID, "read on the train: the test on a copy is enough for me", "jo"))
 
 	// Secret asks, each state the doc shows once: one given here, and two
@@ -3788,12 +3791,14 @@ func callsAreTheDocs(t *testing.T, list string, Calls map[string][]string, apiCa
 			t.Errorf("%s: the doc names its arguments %v, %s %v", c.method, args, list, names)
 		}
 		var numIn int
-		if m, ok := api.MethodByName(c.method); ok {
-			numIn = m.Type.NumIn() - 1 // less the context
-		} else if s, ok := served[c.method]; ok {
-			// Arrivals and Flows are served on the socket but
-			// computed over the store API, not in it.
+		if s, ok := served[c.method]; ok {
+			// As the socket serves it, less the context: Mail's takes the
+			// on line the store's method does not, and Arrivals and Flows
+			// are served on the socket but computed over the store API,
+			// not in it.
 			numIn = s.fn.Type().NumIn() - 1
+		} else if m, ok := api.MethodByName(c.method); ok {
+			numIn = m.Type.NumIn() - 1 // less the context
 		} else if s, ok := listener[c.method]; ok && listenerOnly[c.method] {
 			numIn = s.fn.Type().NumIn() - 1
 		} else {
@@ -3958,6 +3963,20 @@ func TestCallByName(t *testing.T) {
 		{"UserInbox", `["jo"]`, `"unread":2`},
 		{"Mail", `["yardmaster", "as before", "jo"]`, `{}`},
 		{"Mail", `["yardmaster"]`, `"message":"mail must be 1..4096 bytes"`},
+		// The on line is one line, and a short one: a break in it becomes a
+		// space, and one over 200 bytes is dropped while its mail goes. The
+		// array of a client from before it, above, left it out: no line.
+		{"Mail", `{"to":"yardmaster","text":"on a line","actor":"jo","on":"Line · footplate\ndefault"}`, `{}`},
+		{"Mail", `{"to":"yardmaster","text":"on the bound","actor":"jo","on":"` + strings.Repeat("y", 200) + `"}`, `{}`},
+		{"Mail", `{"to":"yardmaster","text":"on too long","actor":"jo","on":"` + strings.Repeat("x", 201) + `"}`, `{}`},
+		// It stands in a mark of the yard's own, which it cannot close to open
+		// another: a parenthesis becomes a bracket.
+		{"Mail", `{"to":"yardmaster","text":"on closes","actor":"jo","on":"Line (x) (as ada"}`, `{}`},
+		{"Conversation", `{"a":"jo","b":"yardmaster"}`, `"text":"as before","read":false}`},
+		{"Conversation", `{"a":"jo","b":"yardmaster"}`, `"text":"on a line","read":false,"on":"Line · footplate default"}`},
+		{"Conversation", `{"a":"jo","b":"yardmaster"}`, `"text":"on the bound","read":false,"on":"` + strings.Repeat("y", 200) + `"}`},
+		{"Conversation", `{"a":"jo","b":"yardmaster"}`, `"text":"on too long","read":false}`},
+		{"Conversation", `{"a":"jo","b":"yardmaster"}`, `"text":"on closes","read":false,"on":"Line [x] [as ada"}`},
 		{"Sessions", `[]`, `"message":"want 1 arguments, got 0"`},
 		{"UserInbox", ` {"name":"jo","limit":1} `, `"unread":2`},
 		{"UserInbox", `{"name":"jo","limit":"ten"}`, `{"error":{"code":"error","message":"argument \"limit\": json: cannot unmarshal string into Go value of type int"}}`},

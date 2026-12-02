@@ -13,21 +13,30 @@ import (
 
 func mailTextYard(t *testing.T) store.API {
 	t.Helper()
-	s := storetest.New(t)
-	if _, err := s.PutCrew(context.Background(), store.CrewMember{Name: "yardmaster", Runner: "herdr"}, "jo"); err != nil {
-		t.Fatal(err)
-	}
+	s, _ := mailTextYardOwned(t)
 	return s
 }
 
+// mailTextYardOwned is mailTextYard with the store behind it, for a send that
+// carries what only the owning process sets (the on line, store.WithOn).
+func mailTextYardOwned(t *testing.T) (store.API, *store.Store) {
+	t.Helper()
+	s, own := storetest.NewOwned(t)
+	if _, err := s.PutCrew(context.Background(), store.CrewMember{Name: "yardmaster", Runner: "herdr"}, "jo"); err != nil {
+		t.Fatal(err)
+	}
+	return s, own
+}
+
 // A 10 KB text is three mails, marked (1/3)..(3/3) in order, each within a
-// mail; a text of one mail's size is one mail, as it is.
+// mail, each carrying the on line the send had; a text of one mail's size is
+// one mail, as it is.
 func TestMailTextSplits(t *testing.T) {
 	t.Parallel()
-	s := mailTextYard(t)
+	s, own := mailTextYardOwned(t)
 	ctx := context.Background()
 	text := strings.Repeat("x", 10<<10)
-	if err := store.MailText(s, ctx, "yardmaster", text, "jo"); err != nil {
+	if err := store.MailText(own, store.WithOn(ctx, onLine), "yardmaster", text, "jo"); err != nil {
 		t.Fatal(err)
 	}
 	letters, _, err := s.Conversation(ctx, "jo", "yardmaster", 0, 0, 0)
@@ -38,6 +47,9 @@ func TestMailTextSplits(t *testing.T) {
 		if head, body, _ := strings.Cut(l.Text, "\n"); head != fmt.Sprintf("(%d/3)", i+1) ||
 			len(l.Text) > store.MaxMailBytes || strings.Trim(body, "x") != "" {
 			t.Fatalf("mail %d has %d bytes and begins %q", i+1, len(l.Text), head)
+		}
+		if l.On != onLine {
+			t.Errorf("mail %d is on %q, want the line the send had, %q", i+1, l.On, onLine)
 		}
 	}
 	if bodies := letters[0].Text[6:] + letters[1].Text[6:] + letters[2].Text[6:]; bodies != text {

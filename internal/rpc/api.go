@@ -49,6 +49,11 @@ const ClientHeader = "X-Yardr-Client"
 // call of a device's size. It is a new name, not an argument of PutBlob,
 // for the same reason: a yard from before it answers it as a method it does
 // not have, so a client of a file that big can tell that yard apart.
+//
+// Mail took `on`, the line its client wrote of what its window showed, as a
+// fifth argument and not a new call: a yard from before it refuses the name
+// (named), so a client that sends it there is told, and one that leaves it
+// out makes the call it always made.
 var Calls = map[string][]string{
 	"Head":                 {},
 	"Settings":             {},
@@ -63,7 +68,7 @@ var Calls = map[string][]string{
 	"Conversation":         {"a", "b", "after", "limit", "before"},
 	"PutBlob":              {"data"},
 	"PutBlobPart":          {"hash", "bytes", "offset", "data"},
-	"Mail":                 {"to", "text", "actor", "files"},
+	"Mail":                 {"to", "text", "actor", "files", "on"},
 	"MailPeer":             {"to", "peer", "text", "actor", "files"},
 	"React":                {"seq", "emoji", "actor"},
 	"ReplyMail":            {"mail", "message", "actor"},

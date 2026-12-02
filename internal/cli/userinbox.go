@@ -118,7 +118,7 @@ func (a *app) userInbox(w io.Writer, ctx context.Context, st store.API, name str
 				if l.As != "" {
 					from += " (as " + l.As + ")"
 				}
-				from = store.ViaMark(from, l.Via)
+				from = store.OnMark(store.ViaMark(from, l.Via), l.On)
 				// The sender and the text are writers' words, shown without
 				// the mark, and the files stand under them on a marked line
 				// of their own, so no mail's words forge its files line.

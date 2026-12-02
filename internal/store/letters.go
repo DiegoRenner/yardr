@@ -38,6 +38,8 @@ type Letter struct {
 	// Via is the device the mail was written through (WithVia), "" for mail
 	// written on the yard's own machine.
 	Via string `json:"via,omitempty"`
+	// On is the line the sender's client wrote of its window (WithOn), "" for none.
+	On string `json:"on,omitempty"`
 	// Files are the blobs the mail carries (PutBlob), absent on mail
 	// without any: each is read with GET /blobs/<hash>, and is the file of
 	// that name in the home's blobs directory.

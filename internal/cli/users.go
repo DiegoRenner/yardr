@@ -763,7 +763,7 @@ func (a *app) conversation(w io.Writer, ctx context.Context, st store.API, with 
 			if l.As != "" {
 				from += " (as " + l.As + ")"
 			}
-			from = store.ReMark(store.ViaMark(from, l.Via), l.Answered)
+			from = store.ReMark(store.OnMark(store.ViaMark(from, l.Via), l.On), l.Answered)
 			if l.To != with && l.To != me {
 				from += " to " + l.To
 			}

@@ -884,10 +884,7 @@ func renderLetter(b *strings.Builder, l store.Letter, now time.Time, marked bool
 		from = fmt.Sprintf("%s (writing as %s)", l.From, l.As)
 		outside = false
 	}
-	if l.Via != "" {
-		from = store.ViaMark(from, l.Via)
-	}
-	from = store.ReMark(from, l.Answered)
+	from = store.ReMark(store.OnMark(store.ViaMark(from, l.Via), l.On), l.Answered)
 	fmt.Fprintf(b, "\n\nMail %d from %s, %s", l.Seq, from, when(l.At, now))
 	if marked {
 		if l.Read {

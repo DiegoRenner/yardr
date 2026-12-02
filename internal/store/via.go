@@ -27,6 +27,7 @@ func WithVia(ctx context.Context, user, device string) context.Context {
 }
 
 type connectionKey struct{}
+type onKey struct{}
 
 // WithConnection records on ctx the name of the connection the call is
 // made through: what the socket's server does for a call that crossed
@@ -47,6 +48,11 @@ func WithConnection(ctx context.Context, name string) context.Context {
 func ConnectionOf(ctx context.Context) string {
 	name, _ := ctx.Value(connectionKey{}).(string)
 	return name
+}
+
+// WithOn records on ctx what a client says its window showed (Mail's on).
+func WithOn(ctx context.Context, on string) context.Context {
+	return context.WithValue(ctx, onKey{}, on)
 }
 
 // The way a call came in is on its context, set by the door it came through
@@ -138,6 +144,12 @@ func (w *wtx) viaOf(actor string) string {
 func Via(e Event) string {
 	v, _ := e.Data["via"].(string)
 	return v
+}
+
+// On is what the sender's window showed when the mail e was written, "" for none.
+func On(e Event) string {
+	on, _ := e.Data["on"].(string)
+	return on
 }
 
 // WitnessTerminal is how an approval made on the yard's socket is
@@ -272,6 +284,14 @@ func ViaMark(who, device string) string {
 		return who
 	}
 	return who + " (via " + device + ")"
+}
+
+// OnMark is who with what the sender's window showed behind it, as ViaMark is.
+func OnMark(who, on string) string {
+	if on == "" {
+		return who
+	}
+	return who + " (on " + on + ")"
 }
 
 // ReMark is who with the mail it answers behind it, "ada re 12", and who

@@ -894,7 +894,8 @@ func TestUserWritesCarryVia(t *testing.T) {
 		t.Fatal(err)
 	}
 	head, _ := st.Head(ctx)
-	call(t, h, token, "Mail", `{"to":"yardmaster","text":"land it","actor":"jo"}`)
+	const onLine = "Line · footplate · default · review"
+	call(t, h, token, "Mail", `{"to":"yardmaster","text":"land it","actor":"jo","on":"`+onLine+`"}`)
 	call(t, h, token, "AddNote", `{"bead":"yd-shed","text":"looks right","actor":"jo"}`)
 	call(t, h, token, "FileBead", `{"title":"Filed by phone","actor":"jo"}`)
 	call(t, h, token, "AckUserInbox", fmt.Sprintf(`{"name":"jo","through":%d}`, head))
@@ -912,10 +913,10 @@ func TestUserWritesCarryVia(t *testing.T) {
 	if want := []string{"mail via phone", "noted via phone", "created via phone", "mail_read via phone", "mail via "}; !slices.Equal(got, want) {
 		t.Errorf("the events are %q, want %q", got, want)
 	}
-	if from := store.MailFrom(evs[0]); from != "jo (via phone)" {
-		t.Errorf("an inbox names the sender %q, want jo (via phone)", from)
+	if from, want := store.MailFrom(evs[0]), "jo (via phone) (on "+onLine+")"; from != want {
+		t.Errorf("an inbox names the sender %q, want %q", from, want)
 	}
-	if conv := call(t, h, token, "Conversation", `{"a":"jo","b":"yardmaster"}`); strings.Count(conv, `"via":"phone"`) != 1 {
+	if conv := call(t, h, token, "Conversation", `{"a":"jo","b":"yardmaster"}`); strings.Count(conv, `"via":"phone"`) != 1 || strings.Count(conv, `"on":"`+onLine+`"`) != 1 {
 		t.Errorf("the conversation marks other than the one letter of the device: %s", conv)
 	}
 	bead := call(t, h, token, "Bead", `{"bead":"yd-shed"}`)

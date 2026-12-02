@@ -1303,7 +1303,10 @@ func TestReadMyMailAcksThroughWhatItShowed(t *testing.T) {
 	if err := y.st.Mail(y.ctx, "ada", "first note", "yardmaster"); err != nil {
 		t.Fatal(err)
 	}
-	if err := y.st.Mail(y.ctx, "ada", "second note", "bob"); err != nil {
+	// The second says what its sender's window showed (the mark is the
+	// owning process's to set), and is read with it behind the sender.
+	const onLine = "Line · footplate · default · review"
+	if err := y.owned.Mail(store.WithOn(y.ctx, onLine), "ada", "second note", "bob"); err != nil {
 		t.Fatal(err)
 	}
 	box, err := y.st.UserInbox(y.ctx, "ada", 0, "ada")
@@ -1323,7 +1326,7 @@ func TestReadMyMailAcksThroughWhatItShowed(t *testing.T) {
 	// From line and seq in the structured message.
 	for _, want := range []string{
 		fmt.Sprintf("Mail %d from yardmaster", first),
-		fmt.Sprintf("Mail %d from bob", second),
+		fmt.Sprintf("Mail %d from bob (on %s)", second, onLine),
 	} {
 		if !strings.Contains(res.Text, want) {
 			t.Errorf("the unread mail lacks %q:\n%s", want, res.Text)
@@ -1332,6 +1335,9 @@ func TestReadMyMailAcksThroughWhatItShowed(t *testing.T) {
 	messages, _ := res.Structured["messages"].([]map[string]any)
 	if len(messages) != 2 || messages[0]["seq"] != first || messages[1]["seq"] != second {
 		t.Fatalf("the structured numbers = %+v, want %d and %d", res.Structured, first, second)
+	}
+	if messages[1]["from"] != "bob (on "+onLine+")" {
+		t.Errorf("the structured sender is %q, want the mark behind it as the words have it", messages[1]["from"])
 	}
 	// Both senders read, and marked read: nothing waits now.
 	if n, err := s.UnreadCount(y.ctx); err != nil || n != 0 {

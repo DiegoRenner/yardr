@@ -1570,6 +1570,18 @@ in.
 Nothing is decided by it: mail `via` a device is its user's word as mail
 from the terminal is.
 
+**A mail can say what its window showed.** A client that sends mail through
+the API may give it an `on` line: what its window showed as the mail was
+written, in one short line such as `Line · footplate · default · review`.
+The event keeps it as `data.on`, and wherever the sender is shown the line
+stands behind the name, after any `via`, in the same places:
+`mckean (via phone) (on Line · footplate · default · review)`. A client
+reads it as `on` ([api.md](api.md#mail)). It is the client's word and the
+yard takes it as it came: it never checks what the line names, a line break
+in it becomes a space and a parenthesis a bracket (it stands inside a mark of
+the yard's own), one over 200 bytes is dropped while the mail still goes, and
+nothing is decided by it.
+
 **A device that is lost.** `yardr user device rm <user> <device>`, at the
 yard's terminal or by asking the operator. The token is refused at the next
 request, and the event streams the device held are closed at once. The yard

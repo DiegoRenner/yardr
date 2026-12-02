@@ -259,7 +259,7 @@ func (m *Model) lines(w int) []string {
 		// Letters and no more from any writer: a terminal draws the mark
 		// for an escape, and another yard's sequences are gone whole by now.
 		text = store.Letters(text)
-		head := look.faint.Render(clock(l.At)) + "  " + from.Render(store.Letters(store.ViaMark(l.From, l.Via)))
+		head := look.faint.Render(clock(l.At)) + "  " + from.Render(store.Letters(store.OnMark(store.ViaMark(l.From, l.Via), l.On)))
 		if l.To != m.sel && l.To != m.opt.Me {
 			// What went to a name trusted as a user of this yard, and not
 			// to the user here, says so: in that user's row, and in any

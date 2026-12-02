@@ -59,7 +59,7 @@ func (s *Store) MailReply(ctx context.Context, to, text, actor string, answered 
 		if to != e.Actor {
 			return fmt.Errorf("message %d is from %s, not %s: a reply goes to the mail's sender", answered, e.Actor, to)
 		}
-		return s.sendMail(w, to, text, actor, sess, nil, answered)
+		return s.sendMail(ctx, w, to, text, actor, sess, nil, answered)
 	})
 }
 
@@ -119,14 +119,17 @@ func (s *Store) ReplyMail(ctx context.Context, mail uint64, message, actor strin
 
 // sendMail writes one mail to the inbox of a crew member or of a user, as
 // Mail sends it, carrying answered where it answers mail, 0 for a new
-// message. actor is resolved (paneAuthorSession) and sess its session, if
-// the call comes from a bead session's pane, whose bead the mail then
-// names. It is what Mail and MailReply share; the recipient checks read
-// as Mail's.
-func (s *Store) sendMail(w *wtx, to, text, actor string, sess *Session, refs []BlobRef, answered uint64) error {
+// message, and the on line the call's ctx holds (WithOn). actor is resolved
+// (paneAuthorSession) and sess its session, if the call comes from a bead
+// session's pane, whose bead the mail then names. It is what Mail and
+// MailReply share; the recipient checks read as Mail's.
+func (s *Store) sendMail(ctx context.Context, w *wtx, to, text, actor string, sess *Session, refs []BlobRef, answered uint64) error {
 	data := map[string]any{"to": to, "text": text}
 	if len(refs) > 0 {
 		data["files"] = refs
+	}
+	if on, _ := ctx.Value(onKey{}).(string); on != "" {
+		data["on"] = on
 	}
 	if answered != 0 {
 		data["answered"] = answered

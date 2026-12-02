@@ -458,10 +458,11 @@ func memberStatus(r store.CrewMember) string {
 // `yardr chat` shows it, and the addressee where it is neither party of
 // the conversation (mail to a name a link trusted as the user).
 func sender(l store.Letter, me, with string) string {
-	from := store.ViaMark(l.From, l.Via)
+	from := l.From
 	if l.As != "" {
 		from += " (as " + l.As + ")"
 	}
+	from = store.OnMark(store.ViaMark(from, l.Via), l.On)
 	if l.To != with && l.To != me {
 		from += " to " + l.To
 	}

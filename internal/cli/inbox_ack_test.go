@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"yardr.dev/yardr/internal/store"
+	"yardr.dev/yardr/internal/storetest"
 )
 
 // --ack takes the seq to acknowledge through: a crew member reads its
@@ -16,12 +17,17 @@ import (
 // and the command to ack through it.
 func TestInboxAckThroughSeq(t *testing.T) {
 	t.Parallel()
-	st := userYard(t)
+	api, own := storetest.NewOwned(t)
+	st := userYardOn(t, api)
 	ctx := context.Background()
-	for _, text := range []string{"one", "two"} {
-		if err := st.Mail(ctx, "yardmaster", text, "jo"); err != nil {
-			t.Fatal(err)
-		}
+	// The first says what its sender's window showed, which the line of an
+	// inbox shows behind the sender. The mark is the owning process's to set,
+	// as the socket's server does for the call that carries it.
+	if err := own.Mail(store.WithOn(ctx, onLine), "yardmaster", "one", "jo"); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.Mail(ctx, "yardmaster", "two", "jo"); err != nil {
+		t.Fatal(err)
 	}
 	var page store.InboxPage
 	if err := json.Unmarshal([]byte(mustAs(t, st, "jo", "inbox", "--crew", "yardmaster", "--json")), &page); err != nil {
@@ -34,7 +40,7 @@ func TestInboxAckThroughSeq(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := mustAs(t, st, "jo", "inbox", "--crew", "yardmaster", "--ack", fmt.Sprint(page.Last))
-	wantText(t, out, "mail from jo: one\n", "mail from jo: two\n", "mail from jo: three\n",
+	wantText(t, out, "mail from jo (on "+onLine+"): one\n", "mail from jo: two\n", "mail from jo: three\n",
 		"acknowledged 2\n", "1 newer stays unread\n")
 	if out := mustAs(t, st, "jo", "inbox", "--crew", "yardmaster"); !strings.Contains(out, "three") ||
 		strings.Contains(out, "two") || strings.Contains(out, "one") {

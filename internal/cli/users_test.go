@@ -14,6 +14,10 @@ import (
 	"yardr.dev/yardr/internal/storetest"
 )
 
+// onLine is what a client says its window showed as it wrote a mail, which
+// every place that shows the sender shows behind the name.
+const onLine = "Line · footplate · default · review"
+
 // userYard is a yard as yardr init leaves it, with operator jo and the
 // yardmaster, and nothing of the test's own session in the environment.
 func userYard(t *testing.T) store.API {

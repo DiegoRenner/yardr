@@ -941,7 +941,7 @@ func (s *Store) Mail(ctx context.Context, to, text, actor string, files ...BlobF
 		if err != nil {
 			return err
 		}
-		return s.sendMail(w, to, text, resolved, sess, refs, 0)
+		return s.sendMail(ctx, w, to, text, resolved, sess, refs, 0)
 	})
 }
 

@@ -398,7 +398,11 @@ func (f *crewRunner) Context(_ context.Context, _ map[string]any, startedAt time
 }
 
 func crewSetup(t *testing.T, def store.CrewMember) (store.API, *crewRunner, *dispatch.Dispatcher) {
-	s := storetest.New(t)
+	return crewSetupOn(t, storetest.New(t), def)
+}
+
+// crewSetupOn is crewSetup on the store s.
+func crewSetupOn(t *testing.T, s store.API, def store.CrewMember) (store.API, *crewRunner, *dispatch.Dispatcher) {
 	f := &crewRunner{status: map[string]string{}}
 	// No waits: a pending prompt is delivered on the first pass that finds
 	// the agent idle and judged on the next, unless a test sets them.
@@ -2651,9 +2655,9 @@ func TestNudgeNamesTheImagesOfMail(t *testing.T) {
 func TestNudgeTypesASingleShortMailInline(t *testing.T) {
 	t.Parallel()
 	hint := " Answer mail with yardr reply <seq>, the number its inbox line starts with."
-	nudged := func(t *testing.T, write func(ctx context.Context, s store.API)) (store.API, string) {
+	nudgedOn := func(t *testing.T, st store.API, write func(ctx context.Context, s store.API)) (store.API, string) {
 		t.Helper()
-		s, f, d := crewSetup(t, store.CrewMember{})
+		s, f, d := crewSetupOn(t, st, store.CrewMember{})
 		ctx := context.Background()
 		must(t, d.Reconcile(ctx))
 		must(t, d.Reconcile(ctx))
@@ -2665,6 +2669,10 @@ func TestNudgeTypesASingleShortMailInline(t *testing.T) {
 			t.Fatalf("nudges = %q, want one", f.nudges)
 		}
 		return s, strings.TrimPrefix(f.nudges[0], agent+": ")
+	}
+	nudged := func(t *testing.T, write func(ctx context.Context, s store.API)) (store.API, string) {
+		t.Helper()
+		return nudgedOn(t, storetest.New(t), write)
 	}
 	seqOf := func(t *testing.T, s store.API) uint64 {
 		t.Helper()
@@ -2681,6 +2689,19 @@ func TestNudgeTypesASingleShortMailInline(t *testing.T) {
 			must(t, s.Mail(ctx, "yardmaster", "deploy freeze", "chris"))
 		})
 		if want := fmt.Sprintf("yardr: %d mail from chris: deploy freeze%s", seqOf(t, s), hint); nudge != want {
+			t.Fatalf("nudge = %q, want %q", nudge, want)
+		}
+	})
+
+	t.Run("a mail says what its sender's window showed", func(t *testing.T) {
+		t.Parallel()
+		const onLine = "Line · footplate · default · review"
+		// The mark is the owning process's to set.
+		api, own := storetest.NewOwned(t)
+		s, nudge := nudgedOn(t, api, func(ctx context.Context, _ store.API) {
+			must(t, own.Mail(store.WithOn(ctx, onLine), "yardmaster", "deploy freeze", "chris"))
+		})
+		if want := fmt.Sprintf("yardr: %d mail from chris (on %s): deploy freeze%s", seqOf(t, s), onLine, hint); nudge != want {
 			t.Fatalf("nudge = %q, want %q", nudge, want)
 		}
 	})

@@ -40,7 +40,8 @@ func TestMailWithHasTheTrustedName(t *testing.T) {
 	_, err = st.AllowPeer(ctx, "airy", store.PeerAllow{Send: []string{"mail"}, Receive: []string{"mail"}, Expose: []string{"clerk"}, Trust: map[string]string{"jo": "jo"}}, "jo")
 	must(err)
 
-	must(st.Mail(ctx, "clerk", "close the books", "jo"))
+	// Its sender's window rides with it, and the line shows it behind the name.
+	must(own.Mail(store.WithOn(ctx, onLine), "clerk", "close the books", "jo"))
 	body, _ := json.Marshal(map[string]string{"to": "clerk", "from": "jo", "text": "by Friday"})
 	if taken, err := own.PeerReceive(ctx, "airy", key, []store.PeerMessage{{ID: "m1", Kind: store.PeerMail, Body: body}}); err != nil || len(taken) != 1 || taken[0].Refused != "" {
 		t.Fatalf("airy's mail = %+v, %v", taken, err)
@@ -48,7 +49,7 @@ func TestMailWithHasTheTrustedName(t *testing.T) {
 	_, err = st.MailPeer(ctx, "jo", "airy", "they are closed", "clerk")
 	must(err)
 
-	want := []string{"unread  jo: close the books\n", "unread  jo@airy (as jo): by Friday\n", "queued  clerk to jo@airy: they are closed\n"}
+	want := []string{"unread  jo (on " + onLine + "): close the books\n", "unread  jo@airy (as jo): by Friday\n", "queued  clerk to jo@airy: they are closed\n"}
 	wantText(t, mustAs(t, st, "jo", "mail", "--with", "clerk"), want...)
 	wantText(t, mustAs(t, st, "clerk", "mail", "--with", "jo"), want...)
 	wantText(t, mustAs(t, st, "clerk", "mail", "--with", "jo@airy"), "unread  jo@airy (as jo): by Friday\n", "queued  clerk: they are closed\n")

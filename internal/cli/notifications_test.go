@@ -10,6 +10,7 @@ import (
 
 	"yardr.dev/yardr/internal/config"
 	"yardr.dev/yardr/internal/store"
+	"yardr.dev/yardr/internal/storetest"
 )
 
 // Subscribing to what is already there says so and names what was asked for,
@@ -131,7 +132,8 @@ func TestUserSubscribes(t *testing.T) {
 // the other.
 func TestUserInboxParts(t *testing.T) {
 	t.Parallel()
-	st := userYard(t)
+	api, own := storetest.NewOwned(t)
+	st := userYardOn(t, api)
 	ctx := context.Background()
 	if out := mustAs(t, st, "jo", "inbox"); out != "Mail: none\n\nNotifications: none\n" {
 		t.Fatalf("an empty inbox: %q", out)
@@ -141,10 +143,13 @@ func TestUserInboxParts(t *testing.T) {
 	for _, text := range []string{"one", "two", "three"} {
 		note(text)
 	}
-	for _, text := range []string{"hello", "are you there?"} {
-		if err := st.Mail(ctx, "jo", text, "yardmaster"); err != nil {
-			t.Fatal(err)
-		}
+	// The first says what its sender's window showed, shown behind the
+	// sender (the mark is the owning process's to set).
+	if err := own.Mail(store.WithOn(ctx, onLine), "jo", "hello", "yardmaster"); err != nil {
+		t.Fatal(err)
+	}
+	if err := st.Mail(ctx, "jo", "are you there?", "yardmaster"); err != nil {
+		t.Fatal(err)
 	}
 	counts := func() (mail, told int) {
 		t.Helper()
@@ -157,7 +162,7 @@ func TestUserInboxParts(t *testing.T) {
 
 	out := mustAs(t, st, "jo", "inbox")
 	row := id + ` noted (all) by jane note=`
-	wantText(t, out, "Mail: 2 unread\n", "mail from yardmaster: hello\n", "mail from yardmaster: are you there?\n",
+	wantText(t, out, "Mail: 2 unread\n", "mail from yardmaster (on "+onLine+"): hello\n", "mail from yardmaster: are you there?\n",
 		"\nNotifications: 3 unread\n", row+"1 on \"work\"\n", row+"2 on \"work\"\n", row+"3 on \"work\"\n")
 	if strings.Contains(out, "(read)") || strings.Contains(out, "acknowledged") {
 		t.Fatalf("inbox:\n%s", out)
@@ -205,7 +210,7 @@ func TestUserInboxParts(t *testing.T) {
 		t.Fatalf("after --mail --ack: %d mail, %d notifications unread", m, n)
 	}
 	out = mustAs(t, st, "jo", "inbox")
-	wantText(t, out, "Mail: nothing unread; the latest read:\n", "mail from yardmaster (read): hello\n",
+	wantText(t, out, "Mail: nothing unread; the latest read:\n", "mail from yardmaster (on "+onLine+") (read): hello\n",
 		"\nNotifications: 1 unread\n", "(read) "+row+"3 on", row+"4 on")
 	// Both parts in one order: the unread over the read, the latest read
 	// first, as the mail is listed.

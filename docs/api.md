@@ -161,7 +161,7 @@ An argument the call does not have (one misspelt would otherwise be a call that 
 POST /call/Mail
 {"to":"yardmaster","body":"hello","actor":"jo"}
 
-{"error":{"code":"error","message":"argument \"body\": Mail has none of that name (it takes to, text, actor, files)"}}
+{"error":{"code":"error","message":"argument \"body\": Mail has none of that name (it takes to, text, actor, files, on)"}}
 ```
 
 An argument of another type:
@@ -334,6 +334,7 @@ Mail was sent within the yard, or came from a linked yard for one of this yard. 
 | `data.files[].name` | string, may be absent | the file's base name as the sender gave it; absent on a paste and on a letter from before names |
 | `data.files[].bytes` | number | how many bytes it is |
 | `data.via` | string, may be absent | the [device](#over-the-network) the sender wrote through; absent on mail written on the yard's own machine. Every event a device's call writes as its user carries it, a `noted` and a `mail_read` too |
+| `data.on` | string, may be absent | the sender's client's word on what its window showed when the mail was written, as [`Mail`](#mail) folds it; absent when it said nothing. Shown as stored, never checked |
 
 ### Mail to a linked yard: `mail` with `to_peer`
 
@@ -2048,10 +2049,11 @@ Sends mail to a crew member or a user of this yard. It answers nothing; the mail
 | `text` | string | the mail; a text over 4096 bytes is sent as numbered parts, up to 16 (about 64 KB). It may be empty when the mail carries a file |
 | `actor` | string | who sends it: the user's name |
 | `files` | array of object | the files the mail carries, at most 64: each `{hash, name}`, the hash as `PutBlob` answered it with the file's base name. Left out, the mail carries none. One the yard does not hold, or a name no letter may carry, refuses the mail. On a text sent as several mails, the files go with the first alone |
+| `on` | string | one short line from the sending client of what its window showed as the mail was written, such as `Line · footplate · default · review`; every reader shows it behind the sender, after `via`: `jo (via phone) (on Line · footplate · default · review)`. Left out, the mail says nothing of the kind. The yard records it and decides nothing by it: a line break in it becomes a space and a parenthesis a bracket, so that it cannot close the mark it stands in and open another, and one over 200 bytes is dropped while the mail still goes. On a text sent as several mails, each carries it |
 
 ```
 POST /call/Mail
-{"to":"yardmaster","text":"Thanks. Land it.","actor":"jo"}
+{"to":"yardmaster","text":"Thanks. Land it.","actor":"jo","on":"Line · footplate · default · review"}
 
 {}
 ```
@@ -2160,7 +2162,8 @@ POST /call/Conversation
       "to": "yardmaster",
       "text": "On the train. Land the shed when it is green.",
       "read": false,
-      "via": "phone"
+      "via": "phone",
+      "on": "Line · footplate · default · review"
     },
     {
       "seq": 61,
@@ -2177,7 +2180,8 @@ POST /call/Conversation
       "from": "jo",
       "to": "yardmaster",
       "text": "Thanks. Land it.",
-      "read": false
+      "read": false,
+      "on": "Line · footplate · default · review"
     },
     {
       "seq": 207,
@@ -2211,7 +2215,8 @@ POST /call/Conversation
       "from": "jo",
       "to": "yardmaster",
       "text": "Thanks. Land it.",
-      "read": false
+      "read": false,
+      "on": "Line · footplate · default · review"
     },
     {
       "seq": 207,
@@ -2285,6 +2290,7 @@ POST /call/Conversation
 | `[].reactions[].emoji` | string | which of 👍 👎 ❤️ 🎉 👀 ✅ it is |
 | `[].as` | string, may be absent | on mail from `<name>@<peer>` only: the user of this yard the link trusted that name as when the mail came, to be shown behind the sender, `josephine@north (as jo)`; absent on any other mail. Whom the links trust now is `trust` of [`Peers`](#peers) |
 | `[].via` | string, may be absent | the [device](#over-the-network) the mail was written through, to be shown behind the sender, `jo (via phone)`; absent on mail written on the yard's own machine |
+| `[].on` | string, may be absent | what the sender's client said its window showed when the mail was written, to be shown behind the sender and after `via`, `jo (via phone) (on Line · footplate · default · review)`; absent when it said nothing. Shown as stored, never checked |
 | `[].files` | array, may be absent | the files the mail carries, each an image, a page or a file, in the order it was sent with them; absent on mail without any |
 | `[].files[].hash` | string | the file's name: the SHA-256 of its bytes, in hex. `GET /blobs/<hash>` answers the bytes |
 | `[].files[].type` | string | what the bytes say: `image/png` or `image/jpeg` for an image, `text/html; charset=utf-8` for a page |
@@ -8081,7 +8087,7 @@ POST /call/MailExchange
 | `letters[].answered` | number, may be absent | the number of the letter this answers; absent on one that answers none |
 | `truncated` | bool | `true` when an ancestor was pruned from the log, so earlier mail of the thread is no longer in the yard |
 
-Over the network `user` and `actor` are the device's user: left out they are filled in, and one naming anyone else is refused with no call made; on the socket `actor` is the caller's word, as for [`UserInbox`](#userinbox). A letter from a name a linked yard trusts as the user, or one written through a device, carries `as` and `via` as a letter of [`Conversation`](#conversation) does.
+Over the network `user` and `actor` are the device's user: left out they are filled in, and one naming anyone else is refused with no call made; on the socket `actor` is the caller's word, as for [`UserInbox`](#userinbox). A letter from a name a linked yard trusts as the user, or one written through a device, carries `as` and `via`, and `on` where its client said what its window showed, as a letter of [`Conversation`](#conversation) does.
 
 <!-- /calls -->
 

@@ -54,6 +54,15 @@ const StreamWriteTimeout = 10 * time.Second
 // PIDHeader carries the server's pid on every reply.
 const PIDHeader = "X-Yardr-Pid"
 
+// mailOnBytes is the longest on line a mail takes (Mail's on): a window's
+// name and place fit in it, so a longer one is not a line of that kind.
+const mailOnBytes = 200
+
+// onBrackets keeps an on line from closing the mark it stands in and opening
+// another of the yard's own: "x) (as ada" would read as a trust mark. The
+// device's name beside it is held to letters for the same reason.
+var onBrackets = strings.NewReplacer("(", "[", ")", "]")
+
 // ConnContext is for the http.Server that serves Handler: it records on
 // every connection's context the pid of the process that opened it, so the
 // store can check a bead write as the session whose pane it came from (see
@@ -162,10 +171,15 @@ func newAPI(st *store.Store, writeTimeout time.Duration) *api {
 	// Mail through the API sends a text over one mail's size as numbered
 	// mails, as yardr mail does: a client sends the text as it is, and reads
 	// the mails back from the stream. One stored mail stays one part: each
-	// goes through Mail, which keeps its size check.
+	// goes through Mail, which keeps its size check, and each carries the on
+	// line. That line is a mark shown behind the sender and nothing is decided
+	// by it, so a long one is dropped and the mail goes without it.
 	methods["Mail"] = method{"Mail", reflect.ValueOf(
-		func(ctx context.Context, to, text, actor string, files ...store.BlobFile) error {
-			return store.MailText(st, ctx, to, text, actor, files...)
+		func(ctx context.Context, to, text, actor string, files []store.BlobFile, on string) error {
+			if on = onBrackets.Replace(store.OneLine(on)); len(on) > mailOnBytes {
+				on = ""
+			}
+			return store.MailText(st, store.WithOn(ctx, on), to, text, actor, files...)
 		})}
 	// Arrivals and Flows are computed over the store API, not in the
 	// store: the boards stay on the socket's public calls while the store

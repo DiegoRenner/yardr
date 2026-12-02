@@ -299,7 +299,8 @@ func TestSelection(t *testing.T) {
 // and what came after it is not marked read past it.
 func TestMailArrives(t *testing.T) {
 	t.Parallel()
-	st := yard(t)
+	api, own := storetest.NewOwned(t)
+	st := yardOn(t, api)
 	ctx := context.Background()
 	must(t, st.Mail(ctx, me, "waiting for you", "chief")) // before the view opens
 	first := head(t, st)
@@ -357,6 +358,15 @@ func TestMailArrives(t *testing.T) {
 	if v.m.Unread("recorder") != 0 || v.m.Unread("chief") != 0 {
 		t.Fatalf("replayed mail counts as unread again: recorder %d, chief %d", v.m.Unread("recorder"), v.m.Unread("chief"))
 	}
+
+	// A mail says what its sender's window showed, behind the sender on its
+	// head (the owning process sets it): as the stream brings it, and as the
+	// conversation loads it.
+	const onLine = "Line · footplate · default · review"
+	must(t, own.Mail(store.WithOn(ctx, onLine), me, "from a window", "recorder"))
+	v.stream()
+	v.shows("from a window", "recorder (on "+onLine+")")
+	open(t, st, "recorder", 120, 24).shows("from a window", "recorder (on "+onLine+")")
 
 	// A reply says which mail it answers on its head.
 	must(t, st.MailReply(ctx, "chief", "on it", me, newest))
