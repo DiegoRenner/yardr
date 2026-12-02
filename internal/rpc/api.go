@@ -44,6 +44,11 @@ const ClientHeader = "X-Yardr-Client"
 // the old three refuse a turn by name or a further argument in an array, so
 // no yard takes a guarded answer as an unguarded one. On a mapping card the
 // pick and the decline are guarded by the held count read too.
+//
+// PutBlobPart puts a file in parts, for one that PutBlob cannot carry in a
+// call of a device's size. It is a new name, not an argument of PutBlob,
+// for the same reason: a yard from before it answers it as a method it does
+// not have, so a client of a file that big can tell that yard apart.
 var Calls = map[string][]string{
 	"Head":                 {},
 	"Settings":             {},
@@ -57,6 +62,7 @@ var Calls = map[string][]string{
 	"AckUserNotifications": {"name", "through", "actor"},
 	"Conversation":         {"a", "b", "after", "limit", "before"},
 	"PutBlob":              {"data"},
+	"PutBlobPart":          {"hash", "bytes", "offset", "data"},
 	"Mail":                 {"to", "text", "actor", "files"},
 	"MailPeer":             {"to", "peer", "text", "actor", "files"},
 	"React":                {"seq", "emoji", "actor"},

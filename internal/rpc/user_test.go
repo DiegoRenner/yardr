@@ -2486,13 +2486,17 @@ func TestUserStreamsAreBounded(t *testing.T) {
 }
 
 // A call's arguments are bounded: PutBlob by the yard's cap on a blob, the
-// others by maxUserCall.
+// others by maxUserCall, a part of a blob (PutBlobPart) among them.
 func TestUserCallIsBounded(t *testing.T) {
 	st, u, token := userYard(t)
 	h := u.Handler()
 	big := `{"bead":"yd-shed","text":"` + strings.Repeat("x", maxUserCall) + `"}`
 	if w := ask(h, http.MethodPost, "/user/call/AddNote", token, strings.NewReader(big)); w.Code != http.StatusRequestEntityTooLarge {
 		t.Errorf("a note over the bound = %d, want 413", w.Code)
+	}
+	part := `{"hash":"` + apiPNGHash + `","bytes":3000000,"offset":0,"data":"` + strings.Repeat("A", maxUserCall+1000) + `"}`
+	if w := ask(h, http.MethodPost, "/user/call/PutBlobPart", token, strings.NewReader(part)); w.Code != http.StatusRequestEntityTooLarge {
+		t.Errorf("a part over the bound = %d, want 413: the yard's cap on a blob gives it no room", w.Code)
 	}
 	if err := st.SetSetting(context.Background(), store.BlobMaxSetting, "100", "jo"); err != nil {
 		t.Fatal(err)

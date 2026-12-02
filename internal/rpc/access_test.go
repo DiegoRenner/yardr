@@ -18,14 +18,14 @@ func TestAccessClassesEveryServedMethod(t *testing.T) {
 	t.Parallel()
 	served := newAPI(nil, StreamWriteTimeout).methods
 	// Arrivals and Flows are served on the socket but computed over the
-	// store API, not in it.
-	for _, name := range []string{"Arrivals", "Flows", "Providers", "ProviderStatus", "ProviderStep"} {
+	// store API, not in it; so are the providers' calls and PutBlobPart.
+	for _, name := range []string{"Arrivals", "Flows", "Providers", "ProviderStatus", "ProviderStep", "PutBlobPart"} {
 		if _, ok := served[name]; !ok {
 			t.Errorf("%s is not served on the socket", name)
 		}
 	}
-	if n := reflect.TypeOf((*store.API)(nil)).Elem().NumMethod(); len(served) != n-len(notCallable)+5 {
-		t.Fatalf("the socket serves %d methods, store.API has %d less %d not callable plus 4 computed", len(served), n, len(notCallable))
+	if n := reflect.TypeOf((*store.API)(nil)).Elem().NumMethod(); len(served) != n-len(notCallable)+6 {
+		t.Fatalf("the socket serves %d methods, store.API has %d less %d not callable plus 6 computed", len(served), n, len(notCallable))
 	}
 	for name := range served {
 		if Access[name] == Unclassed {

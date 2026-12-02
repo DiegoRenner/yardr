@@ -3,12 +3,16 @@ package rpc
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strconv"
 	"strings"
 	"testing"
@@ -27,11 +31,11 @@ func blobYard(t *testing.T) (*store.Store, http.Handler, *bytes.Buffer, string, 
 	return st, u.Handler(), &log, jo, sam
 }
 
-// A blob the disk would not take fails on the yard's own file: a device
-// that is no operator's is told that it failed and not on which file, and
-// the full words are logged for the operator. A device of the operator is
-// told the error, which names the file. A file over the yard's cap is a
-// refusal, and reads whole to either device.
+// A blob the disk would not take, or a part of one, fails on the yard's own
+// file: a device that is no operator's is told that it failed and not on
+// which file, and the full words are logged for the operator. A device of
+// the operator is told the error, which names the file. A file over the
+// yard's cap is a refusal, and reads whole to either device.
 func TestUserPutBlobHeldWhenTheDiskFails(t *testing.T) {
 	ctx := context.Background()
 
@@ -63,6 +67,15 @@ func TestUserPutBlobHeldWhenTheDiskFails(t *testing.T) {
 		if whole := call(t, h, jo, "PutBlob", put); !strings.Contains(whole, blobs) {
 			t.Errorf("the operator's device is answered %s, want the error that names the file", whole)
 		}
+		// A part fails on the same file, and is told as a whole put is.
+		held.Error = nil
+		raw = call(t, h, sam, "PutBlobPart", apiPNGParts[0])
+		if err := json.Unmarshal([]byte(raw), &held); err != nil || held.Error == nil || held.Error.Message != callHeld {
+			t.Errorf("sam's device is answered %s to a part, want the error %q", raw, callHeld)
+		}
+		if whole := call(t, h, jo, "PutBlobPart", apiPNGParts[0]); !strings.Contains(whole, blobs) {
+			t.Errorf("the operator's device is answered %s to a part, want the error that names the file", whole)
+		}
 		if !strings.Contains(log.String(), "a device's request failed on the yard's file") ||
 			!strings.Contains(log.String(), blobs) {
 			t.Errorf("the listener's log does not hold the full words:\n%s", log.String())
@@ -89,6 +102,87 @@ func TestUserPutBlobHeldWhenTheDiskFails(t *testing.T) {
 			}
 		}
 	})
+}
+
+// A file past what a device's call carries goes up in parts of 384 KiB, each
+// call within the bound every call has, and ends as the blob a whole put of
+// it gives.
+func TestUserPutBlobPartsMakeTheBlobAWholePutMakes(t *testing.T) {
+	ctx := context.Background()
+	st, h, _, _, sam := blobYard(t)
+	unit := []byte("a wall, a shed, a door. ")
+	file := append([]byte("\x89PNG\r\n\x1a\n"), bytes.Repeat(unit, 3<<20/len(unit)+1)...)[:3<<20]
+	sum := sha256.Sum256(file)
+	hash := hex.EncodeToString(sum[:])
+
+	const part = 384 << 10
+	var answer struct {
+		Result struct {
+			Received int64          `json:"received"`
+			Blob     *store.BlobRef `json:"blob"`
+		} `json:"result"`
+	}
+	parts := 0
+	for offset := 0; offset < len(file); offset += part {
+		end := min(offset+part, len(file))
+		body := fmt.Sprintf(`{"hash":%q,"bytes":%d,"offset":%d,"data":%q}`, hash, len(file), offset, base64.StdEncoding.EncodeToString(file[offset:end]))
+		if len(body) >= maxUserCall {
+			t.Fatalf("the part at %d is a call of %d bytes, not under the bound of %d", offset, len(body), maxUserCall)
+		}
+		raw := call(t, h, sam, "PutBlobPart", body)
+		answer.Result.Blob = nil
+		if err := json.Unmarshal([]byte(raw), &answer); err != nil || answer.Result.Received != int64(end) {
+			t.Fatalf("the part at %d is answered %s, want %d held", offset, raw, end)
+		}
+		if last := end == len(file); (answer.Result.Blob != nil) != last {
+			t.Fatalf("the part at %d is answered %s, want the blob on the last part alone", offset, raw)
+		}
+		parts++
+	}
+	if parts != 8 {
+		t.Errorf("the file went in %d parts, want 8 of 384 KiB", parts)
+	}
+	whole, err := st.PutBlob(ctx, file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(answer.Result.Blob, whole) {
+		t.Errorf("the last part carries the blob %+v, want the one a whole put gives, %+v", answer.Result.Blob, whole)
+	}
+	if kept, err := os.ReadFile(st.BlobPath(hash)); err != nil || !bytes.Equal(kept, file) {
+		t.Errorf("the yard keeps %d bytes (%v), want the file's %d", len(kept), err, len(file))
+	}
+	if left, _ := filepath.Glob(filepath.Join(st.HomeDir(), store.BlobsDir, "parts", "*")); len(left) != 0 {
+		t.Errorf("part files %v stay after the file is whole", left)
+	}
+}
+
+// A file put in parts is put by the device's user, as one put whole is: the
+// yard serves it to that user's device before a mail or note names it. The
+// parts another user's device sends of the same file are an upload of their
+// own.
+func TestUserPutBlobPartIsPutByTheDevicesUser(t *testing.T) {
+	ctx := context.Background()
+	st, h, _, jo, sam := blobYard(t)
+	file := []byte("\x89PNG\r\n\x1a\n a door from the phone")
+	sum := sha256.Sum256(file)
+	hash := hex.EncodeToString(sum[:])
+	half := len(file) / 2
+	put := func(token string, offset int, data []byte) string {
+		return call(t, h, token, "PutBlobPart", fmt.Sprintf(`{"hash":%q,"bytes":%d,"offset":%d,"data":%q}`, hash, len(file), offset, base64.StdEncoding.EncodeToString(data)))
+	}
+	put(sam, 0, file[:half])
+	// The yard holds the first half for sam and none for jo, so the second
+	// half is a gap to jo's device.
+	if got := put(jo, half, file[half:]); !strings.Contains(got, "holds the first 0 bytes") {
+		t.Errorf("jo's part of the file sam began is answered %s, want it refused as the first of an upload", got)
+	}
+	if got := put(sam, half, file[half:]); !strings.Contains(got, `"blob"`) {
+		t.Fatalf("sam's last part is answered %s, want the blob", got)
+	}
+	if by, err := st.BlobPutBy(ctx, hash); err != nil || by != "sam" {
+		t.Errorf("the file is put by %q (%v), want sam, whose device sent the parts", by, err)
+	}
 }
 
 // A file the yard holds but cannot read is told without the file: a

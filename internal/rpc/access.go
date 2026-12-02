@@ -332,6 +332,7 @@ var Access = map[string]Class{
 	"ReplyMail":        Agent, // but its receiver's own mail alone (store.ReplyMail)
 	"React":            Agent,
 	"PutBlob":          Agent,
+	"PutBlobPart":      Agent,
 	"Inbox":            Read,
 	"AckInbox":         Admin,
 	"InboxFor":         Read,

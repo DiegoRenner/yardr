@@ -62,6 +62,10 @@ it lists every exported name with its comment, faster than grepping.
   `store.Catalogue` the store is opened with (`agents.Catalogue`).
 - `bdp`: serves the yard over HTTP as the Bead Protocol's Core reads;
   `docs/bdp.md`, Conformance, says what yardr claims.
+- `blobpart`: a file a device gives the yard in parts (`PutBlobPart`), each
+  part one call that fits the 1 MiB bound on a device's call: the parts wait
+  in one file per upload under `<home>/blobs/parts/` until the file is whole
+  and its hash is the one named, then go to `store.PutBlob`.
 - `chat`: the `yardr chat` terminal UI (bubbletea); not the socket API it
   reads through.
 - `cli`: cobra commands, one file per area, registered in `root.go`; no

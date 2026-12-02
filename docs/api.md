@@ -775,10 +775,11 @@ this reads their bytes. They arrive after the delivery does, and the
 The yard removes them with the delivery, when it leaves the log.
 
 To mail one, call [`PutBlob`](#putblob) with the bytes, then [`Mail`](#mail)
-with `{hash, name}` among `files`. To attach one to a note, use
-`yardr bead note --file`. The cap on one file is `blob_max_bytes` of
-[`Settings`](#settings). To a linked yard it is the same with
-[`MailPeer`](#mailpeer), any kind alike, when the link carries `file` out
+with `{hash, name}` among `files`. A file that a whole `PutBlob` would carry
+past 1 MiB goes up in parts instead ([`PutBlobPart`](#putblobpart)). To
+attach one to a note, use `yardr bead note --file`. The cap on one file is
+`blob_max_bytes` of [`Settings`](#settings). To a linked yard it is the same
+with [`MailPeer`](#mailpeer), any kind alike, when the link carries `file` out
 and the file is within `peer_file_max_bytes`
 ([peers.md](peers.md#a-file-with-the-mail)). A file of mail from a linked
 yard that this yard did not take has `not_taken`, the reason, beside the
@@ -1108,9 +1109,12 @@ nothing else. What is not the same:
   edge the mark says that too: `data.via` is `phone via edge`, shown as
   `jo (via phone via edge)`.
 - **A request is bounded**: a call's body to 1 MiB, and `PutBlob`'s to the
-  yard's cap on a file besides. One over it is answered 413. Over the edge,
-  an answer larger than one frame of the link carries is answered 413
-  instead, so one large file cannot close the link.
+  yard's cap on a file besides. One over it is answered 413. Through the
+  edge a call is carried to 1 MiB, a `PutBlob` too, so a file that a whole
+  `PutBlob` would carry past that goes up in parts, one call each
+  ([`PutBlobPart`](#putblobpart)). Over the edge, an answer larger than one
+  frame of the link carries is answered 413 instead, so one large file
+  cannot close the link.
 - The two headers of a reply on the socket, the build and the pid, are not
   sent.
 
@@ -1633,7 +1637,7 @@ POST /call/Settings
 | `operator_note` | string, may be absent | the one line the operator asked agents to know about them; absent as `operator_style` is |
 | `hosted` | string, may be absent | `true` where the yard is a hosted one, which the hosting service made and runs (its provisioner writes it when it makes the yard, [configuration.md](configuration.md#settings)); `false` or absent where its operator runs the yard. Absent too to a device of any user who is not an operator, whatever the yard is. Only `true` says the yard is hosted |
 | `yard_description` | string, may be absent | the yard's description in the operator's words, two or three sentences; absent when the operator has not set one |
-| `blob_max_bytes` | string, may be absent | the most bytes `PutBlob` takes, a whole number in a string; absent when the yard has not set one, and the cap is then 8388608 (8 MiB) |
+| `blob_max_bytes` | string, may be absent | the most bytes `PutBlob` takes, and the most a file may be that is put with `PutBlobPart`, a whole number in a string; absent when the yard has not set one, and the cap is then 8388608 (8 MiB) |
 | `files_max` | string | how many files one mail or note may carry, a whole number in a string; the yard's own count, so a client needs no copy of the number |
 
 The operator's words are what every session of an agent reads when it starts (`yardr prime`), so the socket tells them to whoever calls, and every other setting with them. Over the network a device is told these keys alone: the words and `hosted` to a device of an operator and to no other, and to none in a yard with no operator; `yard_description` to every device. A `setting_changed` in a device's stream has its `value` only for a key the device is told; for any other it has the `key` and no `value`.
@@ -1977,6 +1981,58 @@ POST /call/PutBlob
 | `hash` | string | the file's name: the SHA-256 of its bytes, in hex |
 | `type` | string | what the bytes say |
 | `bytes` | number | how many bytes it is |
+
+### `PutBlobPart`
+
+Gives the yard a file in parts, each part one call, as `PutBlob` gives it whole. A client uses it when a whole `PutBlob` would pass 1 MiB, which is the bound on a call through the edge: `PutBlob` carries the file in base64, a third larger than the file, in one call. A file of up to the yard's cap (`blob_max_bytes` of `Settings`) goes in parts of at most 384 KiB of raw bytes, which leaves room for the base64 and the link's frame. Every part names the file by the SHA-256 of the whole of it and its size, and says where it starts in it.
+
+| argument | type | |
+|---|---|---|
+| `hash` | string | the SHA-256 of the whole file, in lowercase hex: the name `PutBlob` would answer for its bytes |
+| `bytes` | number | how many bytes the whole file is, from 1 to the yard's cap; the same in every part of it |
+| `offset` | number | where this part starts in the file, from 0 |
+| `data` | string | this part's bytes, in base64 (the standard alphabet, padded); at most 384 KiB of them |
+
+```
+POST /call/PutBlobPart
+{"hash":"497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581","bytes":70,"offset":0,"data":"iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQQ=="}
+
+{
+  "result": {
+    "received": 40
+  }
+}
+```
+
+```
+POST /call/PutBlobPart
+{"hash":"497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581","bytes":70,"offset":40,"data":"VHjaY2Rg+F8PAAKHAYDrR7qSAAAAAElFTkSuQmCC"}
+
+{
+  "result": {
+    "received": 70,
+    "blob": {
+      "hash": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+      "type": "image/png",
+      "bytes": 70
+    }
+  }
+}
+```
+
+| field of the result | type | |
+|---|---|---|
+| `received` | number | how many bytes of the file the yard holds from its start, which is where the next part starts |
+| `blob` | object, may be absent | the file as `PutBlob` answers for it, with the part that makes the file whole; absent in the answer to any other part |
+| `blob.hash` | string | the file's name: the SHA-256 of its bytes, in hex |
+| `blob.type` | string | what the bytes say |
+| `blob.bytes` | number | how many bytes it is |
+
+The yard keeps what it is sent of a file, for each user and hash, until the file is whole. A part that starts where the bytes it holds end is added to them. A part that lies within them is a resend: it is answered with how many the yard holds and nothing is written, so a part sent again after its answer was lost does no harm. A part with no `data` is a resend too, and is how a client asks where the yard is: send one at `offset` 0. Any other part is refused, with the number of bytes held in the words, and the client sends the part that starts there. A part that would run past `bytes` is refused. A file over the yard's cap is refused at its first part, in the words `PutBlob` refuses one in.
+
+When the bytes held are the whole file, the yard checks their SHA-256 against `hash`. If they differ, the yard drops what it held of the file and refuses the part, and the client sends the file again from `offset` 0. If they match, the file is kept as [`PutBlob`](#putblob) keeps one, its kind read from the bytes, and the answer carries its `blob`. A file no mail or note names is pruned, though not within an hour of the last part. What the yard holds of a file that no part has been added to for an hour is removed, and the client then sends it again from `offset` 0.
+
+A yard from before `PutBlobPart` answers it as a method it does not have (`no such method`), and a client has no way there to put a file past 1 MiB through the edge.
 
 ### `Mail`
 

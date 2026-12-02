@@ -33,6 +33,7 @@ import (
 	"time"
 
 	"yardr.dev/yardr/internal/agents"
+	"yardr.dev/yardr/internal/blobpart"
 	"yardr.dev/yardr/internal/eta"
 	"yardr.dev/yardr/internal/limits"
 	"yardr.dev/yardr/internal/peer"
@@ -200,6 +201,13 @@ func newAPI(st *store.Store, writeTimeout time.Duration) *api {
 			providerStepMu.Lock()
 			defer providerStepMu.Unlock()
 			return providerStep(ctx, st, kind, step, actor)
+		})}
+	// A file in parts, which wait on the yard until it is whole
+	// (internal/blobpart). They are the caller's own: the user the listener
+	// resolved, and nobody on the socket.
+	methods["PutBlobPart"] = method{"PutBlobPart", reflect.ValueOf(
+		func(ctx context.Context, hash string, size, offset int64, data []byte) (*blobpart.Answer, error) {
+			return blobpart.Put(ctx, st, userOf(ctx), hash, size, offset, data)
 		})}
 	// The meter logs through the store's logger, which both servers set
 	// for the store they serve; where the store has none it counts and
