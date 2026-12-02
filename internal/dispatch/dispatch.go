@@ -841,7 +841,7 @@ func (d *Dispatcher) replace(ctx context.Context) bool {
 // noteStart logs which start this process is: daemon_replaced when a
 // previous daemon exec'd this build, daemon_started on a fresh start, each
 // with the build it runs, so the health check names the daemon's build
-// without guessing.
+// without guessing, and the logins it carries (carriedLogins).
 func (d *Dispatcher) noteStart(ctx context.Context) {
 	to := ""
 	if d.Binary != nil {
@@ -851,14 +851,14 @@ func (d *Dispatcher) noteStart(ctx context.Context) {
 		config.Unsetenv("REPLACED_FROM")
 		d.Log.Info("yardr daemon replaced", "from", from, "to", version.Show(to))
 		if err := d.Store.LogDispatch(ctx, "", "daemon_replaced", actor,
-			map[string]any{"from": from, "to": version.Show(to)}); err != nil {
+			map[string]any{"from": from, "to": version.Show(to), "logins": d.carriedLogins(ctx)}); err != nil {
 			d.Log.Warn("daemon_replaced event", "err", err)
 		}
 		return
 	}
 	d.Log.Info("yardr daemon started", "build", version.Show(to))
 	if err := d.Store.LogDispatch(ctx, "", "daemon_started", actor,
-		map[string]any{"to": version.Show(to)}); err != nil {
+		map[string]any{"to": version.Show(to), "logins": d.carriedLogins(ctx)}); err != nil {
 		d.Log.Warn("daemon_started event", "err", err)
 	}
 }

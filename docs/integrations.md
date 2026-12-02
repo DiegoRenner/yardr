@@ -808,7 +808,9 @@ they have no answer, and `source check` fails for them.
   failure, which has no windows. What a source that answers for itself says,
   the machine's among them, is not told. A person who is no operator is told
   every key but `unknown`, whose words begin with the command that was run. `ProviderStatus`
-  ([api.md](api.md#providerstatus)) reads the latest answer of each.
+  ([api.md](api.md#providerstatus)) reads the latest answer of each, leaving
+  out a login the daemon did not carry when it last started: the event of
+  each start lists the logins it does carry, as its `logins`.
 - **Refused when the file is added**: a `command` that is no list of
   strings, has no `{provider}` among its arguments where the file names
   kinds, or has it in the program; a `{provider}` where the file names no

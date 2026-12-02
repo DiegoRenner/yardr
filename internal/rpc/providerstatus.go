@@ -46,17 +46,28 @@ func eventString(e store.Event, key string) string {
 }
 
 // providerLimits is the latest limits_read event for each provider and
-// login of a source, in that order.
+// login of a source, in that order, less the logins the daemon did not carry
+// when it last started and has told nothing of since: one it no longer reads
+// gets no more events, and its last answer would stand until others pushed it
+// out.
 func providerLimits(ctx context.Context, st *store.Store) ([]ProviderLimits, error) {
 	events, err := st.EventsOfKind(ctx, "limits_read", providerStatusEvents)
 	if err != nil {
 		return nil, err
 	}
+	start, err := store.LastDaemonStartEvent(ctx, st)
+	if err != nil {
+		return nil, err
+	}
+	carried := startLogins(start)
 	latest := map[[3]string]ProviderLimits{}
 	for _, e := range events { // oldest first: a later event of a key replaces the earlier
 		row := ProviderLimits{
 			Source: eventString(e, "source"), Provider: eventString(e, "provider"), Login: eventString(e, "login"),
 			At: e.At, Plan: eventString(e, "plan"), Windows: eventWindows(e.Data["windows"]), Unknown: eventString(e, "unknown"),
+		}
+		if carried != nil && e.Seq < start.Seq && !slices.Contains(carried, row.Login) {
+			continue
 		}
 		latest[[3]string{row.Source, row.Provider, row.Login}] = row
 	}
@@ -68,6 +79,33 @@ func providerLimits(ctx context.Context, st *store.Store) ([]ProviderLimits, err
 		return cmp.Or(cmp.Compare(a.Source, b.Source), cmp.Compare(a.Provider, b.Provider), cmp.Compare(a.Login, b.Login))
 	})
 	return out, nil
+}
+
+// startLogins is the logins a start event says the daemon carries, nil for no
+// start, a daemon from before it said so, or a list with a non-string entry:
+// when the event cannot say which logins were carried, ProviderStatus leaves
+// every row in.
+func startLogins(start *store.Event) []string {
+	if start == nil {
+		return nil
+	}
+	b, err := json.Marshal(start.Data["logins"])
+	if err != nil {
+		return nil
+	}
+	var values []any
+	if err := json.Unmarshal(b, &values); err != nil || values == nil {
+		return nil
+	}
+	carried := make([]string, len(values))
+	for i, value := range values {
+		login, ok := value.(string)
+		if !ok {
+			return nil
+		}
+		carried[i] = login
+	}
+	return carried
 }
 
 // eventWindows is the windows an event carries, as the store gives them

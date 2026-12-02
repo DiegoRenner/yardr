@@ -3,6 +3,7 @@ package dispatch_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -183,9 +184,42 @@ func TestDaemonSkipsAnOlderBuildAndLogsIt(t *testing.T) {
 	}
 }
 
+// carriedYard puts the groups whose env_files say which logins the daemon
+// reads limits under, and returns the logins its start event should tell:
+// ada's two groups name one login, in files of their own (one digest); hal's
+// names no kind, so its file is read as the default kind's, beside build caps
+// that are no login; a file of build caps alone is the machine's login, as no
+// file is; a file that is missing adds none, and nor does a group that starts
+// no agent.
+func carriedYard(t *testing.T, s store.API) []any {
+	t.Helper()
+	dir := t.TempDir()
+	envFile := func(name, text string) string {
+		t.Helper()
+		path := filepath.Join(dir, name+".env")
+		must(t, os.WriteFile(path, []byte(text), 0o600))
+		return path
+	}
+	const caps = "GOMAXPROCS=2\nGOFLAGS=-trimpath\n"
+	for _, g := range []store.Group{
+		{Name: "ada", Runner: "herdr", Config: map[string]any{"kind": "claude", "env_file": envFile("ada", caps+"CLAUDE_CONFIG_DIR=/logins/ada\n")}},
+		{Name: "ada-too", Runner: "herdr", Config: map[string]any{"kind": "claude", "env_file": envFile("ada-too", "CLAUDE_CONFIG_DIR=/logins/ada\n")}},
+		{Name: "hal", Runner: "herdr", Config: map[string]any{"env_file": envFile("hal", caps+"CLAUDE_CONFIG_DIR=/logins/hal\n")}},
+		{Name: "caps", Runner: "herdr", Config: map[string]any{"kind": "claude", "env_file": envFile("caps", caps)}},
+		{Name: "lost", Runner: "herdr", Config: map[string]any{"kind": "claude", "env_file": filepath.Join(dir, "lost.env")}},
+		{Name: "land", Runner: "exec", Config: map[string]any{"cmd": "true", "env_file": envFile("land", "CLAUDE_CONFIG_DIR=/logins/zed\n")}},
+	} {
+		must(t, s.PutGroup(context.Background(), g, "me"))
+	}
+	want := []any{"ambient", dispatch.LimitsEnvScope([]string{"CLAUDE_CONFIG_DIR=/logins/ada"}), dispatch.LimitsEnvScope([]string{"CLAUDE_CONFIG_DIR=/logins/hal"})}
+	slices.SortFunc(want, func(a, b any) int { return strings.Compare(a.(string), b.(string)) })
+	return want
+}
+
 func TestReplacedDaemonLogsIt(t *testing.T) {
 	// Serial: it changes process environment, which parallel tests cannot share.
 	s, _, d := setup(t)
+	logins := carriedYard(t, s)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	bin, _ := fakeBinary(t, "new", func([]string) error { return nil })
@@ -210,6 +244,9 @@ func TestReplacedDaemonLogsIt(t *testing.T) {
 	if len(got) != 1 || got[0].Data["from"] != "old" || got[0].Data["to"] != "new" {
 		t.Fatalf("daemon_replaced events = %+v", got)
 	}
+	if list, _ := got[0].Data["logins"].([]any); !slices.Equal(list, logins) {
+		t.Errorf("daemon_replaced tells the logins %v, want %v", got[0].Data["logins"], logins)
+	}
 	if started := eventsOf(t, s, "daemon_started"); len(started) != 0 {
 		t.Fatalf("daemon_started events after a replace = %+v, want none", started)
 	}
@@ -221,10 +258,13 @@ func TestReplacedDaemonLogsIt(t *testing.T) {
 }
 
 // A fresh start logs daemon_started with the build it runs, and no
-// daemon_replaced.
+// daemon_replaced, and either tells which logins the daemon carries: the
+// digests of the login entries of the env_files of its groups of agents and
+// ambient, never the entries (carriedYard).
 func TestFreshDaemonLogsStarted(t *testing.T) {
 	// Serial: it changes process environment, which parallel tests cannot share.
 	s, _, d := setup(t)
+	logins := carriedYard(t, s)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	bin, _ := fakeBinary(t, "new", func([]string) error { return nil })
@@ -242,6 +282,12 @@ func TestFreshDaemonLogsStarted(t *testing.T) {
 	must(t, <-done)
 	if len(got) != 1 || got[0].Data["to"] != "new" {
 		t.Fatalf("daemon_started events = %+v", got)
+	}
+	if list, _ := got[0].Data["logins"].([]any); !slices.Equal(list, logins) {
+		t.Errorf("daemon_started tells the logins %v, want %v", got[0].Data["logins"], logins)
+	}
+	if strings.Contains(fmt.Sprint(got[0].Data), "/logins/") {
+		t.Errorf("daemon_started tells %v, want digests and never the entries of a file", got[0].Data)
 	}
 	if replaced := eventsOf(t, s, "daemon_replaced"); len(replaced) != 0 {
 		t.Fatalf("daemon_replaced events on a fresh start = %+v, want none", replaced)

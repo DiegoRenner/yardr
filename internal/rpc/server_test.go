@@ -263,7 +263,8 @@ func TestProvidersListsGroupsCrewAndModels(t *testing.T) {
 }
 
 // ProviderStatus is read from the store alone, as the daemon told it: the
-// latest limits_read of each provider and login, which source answers for
+// latest limits_read of each provider and login that the daemon carried when
+// it last started or has told of since, which source answers for
 // each kind, the groups that start agents and may start none, and the kinds
 // whose latest not_logged_in error no login_led has answered since. It runs
 // no agent and no command, and no list of it is null.
@@ -378,6 +379,41 @@ func TestProviderStatusReadsTheStoreAlone(t *testing.T) {
 	if failed.Provider != "moonshot" || failed.Windows == nil || len(failed.Windows) != 0 || failed.Plan != "" || !strings.Contains(failed.Unknown, "exit status 1") {
 		t.Errorf("the failed provider's row is %+v, want its words and no windows (an empty array)", failed)
 	}
+
+	// A daemon that starts says which logins it carries, and a row of another
+	// that was told before that start is left out: a login it no longer reads
+	// gets no more events, which no age tells from a quiet one it does read. A
+	// start that says none, or says it in no list of strings, leaves every
+	// row, and the latest start decides, whether the daemon was started or
+	// replaced.
+	limitsAre := func(what string, want ...string) {
+		t.Helper()
+		board, err := providerStatus(ctx, st)
+		must(err)
+		var got []string
+		for _, row := range board.Limits {
+			got = append(got, row.Provider+" "+row.Login)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%s: limits rows are %v, want %v", what, got, want)
+		}
+	}
+	start := func(kind string, data map[string]any) {
+		t.Helper()
+		must(st.LogDispatch(ctx, "", kind, "yard", data))
+	}
+	start("daemon_started", map[string]any{"to": "v1"})
+	limitsAre("a start that lists no logins", "anthropic ambient", "anthropic env:2f8a", "moonshot ambient")
+	start("daemon_replaced", map[string]any{"from": "v1", "to": "v2", "logins": []string{"ambient"}})
+	limitsAre("a start that carries ambient alone, over the one before it", "anthropic ambient", "moonshot ambient")
+	told("anthropic", "env:7b3e", "Pro", "")
+	limitsAre("a login not carried, told since that start", "anthropic ambient", "anthropic env:7b3e", "moonshot ambient")
+	start("daemon_started", map[string]any{"to": "v3", "logins": []string{"ambient", "env:2f8a"}})
+	limitsAre("a later start that carries another login", "anthropic ambient", "anthropic env:2f8a", "moonshot ambient")
+	start("daemon_replaced", map[string]any{"from": "v3", "to": "v4", "logins": []any{"ambient", 5}})
+	limitsAre("a start whose logins are no list of strings", "anthropic ambient", "anthropic env:2f8a", "anthropic env:7b3e", "moonshot ambient")
+	start("daemon_started", map[string]any{"to": "v5", "logins": []any{"ambient", nil}})
+	limitsAre("a start whose logins contain null", "anthropic ambient", "anthropic env:2f8a", "anthropic env:7b3e", "moonshot ambient")
 
 	if len(board.Kinds) != len(agents.Harnesses) {
 		t.Fatalf("kinds = %+v, want one for each of the %d harness kinds", board.Kinds, len(agents.Harnesses))

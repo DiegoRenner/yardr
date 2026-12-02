@@ -472,6 +472,45 @@ func (d *Dispatcher) warmLimits(ctx context.Context) {
 	}
 }
 
+// carriedLogins is the logins the daemon reads limits under, which its start
+// event tells (noteStart) so that ProviderStatus can leave out one it no
+// longer reads: the key of such a login gets no more events. They are the
+// digests of the login entries of the env_file of each group that starts
+// agents, as a read of its limits takes them (routeQuota), and ambient, which
+// the crew and a group whose file sets no login read under. A group whose
+// env_file cannot be read adds none, as its reads find no key. Only digests
+// are told, never entries. Where the groups cannot be read the start says
+// none, and ProviderStatus then leaves every login in, rather than drop one
+// the daemon carries.
+func (d *Dispatcher) carriedLogins(ctx context.Context) []string {
+	groups, err := d.Store.Groups(ctx)
+	if err != nil {
+		d.Log.Warn("start logins: groups", "err", err)
+		return nil
+	}
+	settings, err := d.Store.Settings(ctx)
+	if err != nil {
+		d.Log.Warn("start logins: settings", "err", err)
+		return nil
+	}
+	def := settings[store.DefaultKindSetting]
+	logins := []string{limitsEnvScope(nil)}
+	for _, g := range groups {
+		if !g.StartsAgents(def) {
+			continue
+		}
+		kind := g.Kind(def)
+		if kind == "" {
+			kind = agents.DefaultKind
+		}
+		if env, err := groupEnv(g, kind); err == nil {
+			logins = append(logins, limitsEnvScope(env))
+		}
+	}
+	slices.Sort(logins)
+	return slices.Compact(logins)
+}
+
 // warmLimitWant registers a warm-up want for a provider's key, where
 // the provider resolves; nothing where none does.
 func (d *Dispatcher) warmLimitWant(ctx context.Context, kind, provider string, env []string, age time.Duration) {

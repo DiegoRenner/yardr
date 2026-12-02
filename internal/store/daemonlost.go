@@ -91,23 +91,30 @@ func episodeSince(lost *Event) time.Time {
 	return lost.At
 }
 
-// LastDaemonStart is when the daemon last started, of the newest
-// daemon_started or daemon_replaced event, false where the log holds
-// neither: a yard whose daemon never started.
-func LastDaemonStart(ctx context.Context, st API) (time.Time, bool, error) {
-	var at time.Time
-	var seq uint64
-	found := false
+// LastDaemonStartEvent is the newest daemon_started or daemon_replaced
+// event, nil where the log holds neither: a yard whose daemon never started.
+func LastDaemonStartEvent(ctx context.Context, st API) (*Event, error) {
+	var last *Event
 	for _, kind := range []string{"daemon_started", "daemon_replaced"} {
-		evs, err := st.EventsOfKind(ctx, kind, 1)
+		e, err := latestEventOfKind(ctx, st, kind)
 		if err != nil {
-			return time.Time{}, false, err
+			return nil, err
 		}
-		if len(evs) > 0 && (!found || evs[0].Seq > seq) {
-			at, seq, found = evs[0].At, evs[0].Seq, true
+		if e != nil && (last == nil || e.Seq > last.Seq) {
+			last = e
 		}
 	}
-	return at, found, nil
+	return last, nil
+}
+
+// LastDaemonStart is when the daemon last started, the time of that event,
+// false where the log holds none.
+func LastDaemonStart(ctx context.Context, st API) (time.Time, bool, error) {
+	e, err := LastDaemonStartEvent(ctx, st)
+	if e == nil {
+		return time.Time{}, false, err
+	}
+	return e.At, true, nil
 }
 
 // latestEventOfKind is the newest event of kind, nil where the log holds

@@ -10,6 +10,10 @@ import (
 	"yardr.dev/yardr/internal/store"
 )
 
+// LimitsEnvScope is the login a limits_read event names for the login
+// entries env, so a test can say which a daemon's start event names.
+func LimitsEnvScope(env []string) string { return limitsEnvScope(env) }
+
 // SetClock makes d read the time from clock, so a test can let a backoff
 // elapse without waiting for it. It may be called while d runs. The daemon's
 // goroutines call clock, which is not nil: a variable it captures that the
