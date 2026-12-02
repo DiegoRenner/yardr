@@ -769,7 +769,7 @@ origin; the test allows those and only those ([One bead](#one-bead)).
 | `/previews` | the yard's previews: one row per preview with its state and a stale mark and, folded under it, the start command in full, the directory, the port, the depot commit and dirty mark beside the depot's HEAD now, the proposer and the lifetime and the running preview's log tail, live; on a view that acts, with Approve, Refuse, Open, Stop and Restart on the row. A card shows the host the [edge](edge.md#previews-through-the-edge) gave the preview as its address once it has one, and Open goes there; a card with no host draws no Open and says why in its place. A running [watch](watch.md) is a card of its own, with the bead, the directory and Open and Stop ([List pages](#list-pages)) | `Previews` |
 | `/config` | the hub of the configuration pages, a table and a sheet, the fourth stage kind: the pages of Settings by name with what each holds (Groups, Routes, Peers and Telemetry for the operator, Limits) and, drawn for the operator alone, the yardmaster's delegation switch as a setting row with its state (`delegation`: `on` or `off`) and the button for the other. Turning it off takes the operator check alone; turning it on takes the fresh sign-in a strong card takes, and on a view with no gateway to prove one it stays a terminal's. A write the store refuses is a red line under the head. A snapshot ([users.md](users.md#the-yardmaster-for-the-operator)) | `Config` |
 | `/config/delegation/fresh/<state>` | the same return for the yardmaster's delegation switch on `/config`. It spends the one-use state that turning delegation on minted for its operator, turns the switch on and answers 303 to `/config`. The return writes nothing and draws Config again with why when its state was used already, expired, never raised or raised for something else, when the sign-in is not fresh, or when the yard is not hosted. Only the operator who raised the state can spend it ([users.md](users.md#the-yardmaster-for-the-operator)) | |
-| `/delegations/<id>` | a delegated run's record, Crew's page in the sixth stage kind: the conversation's head with the yardmaster's name and state, and under it one letter from the yardmaster whose body is the record, with no thread and no composer: what the yardmaster ran for an operator, on which of their mails, what each setting held before and how the run is taken back (`yardr delegation show`); in the JSON a pack apply's objects stand by name under `record.objects` and whole, with their diffs and before-states, under `record.plan`, and `member` is the yardmaster as `/crew` has it where it is still a crew member. An operator's alone, any operator's, and a 404 for anyone else. A snapshot ([Talk](#a-delegated-runs-record)) | `DelegationPage` |
+| `/delegations/<id>` | a delegated run's record, Crew's page in the sixth stage kind: the conversation's head with the yardmaster's name and state, and under it one letter from the yardmaster whose body is the record, with no thread and no composer: what the yardmaster ran for an operator, on which of their mails, what each setting held before and how the run is taken back (`yardr delegation show`); in the JSON, objects from a line or connector apply stand by name under `record.objects` and whole, with their diffs and before-states, under `record.plan`, and `member` is the yardmaster as `/crew` has it where it is still a crew member. An operator's alone, any operator's, and a 404 for anyone else. A snapshot ([Talk](#a-delegated-runs-record)) | `DelegationPage` |
 | `/depots` | the yard's depots as a table, the fourth stage kind: each with its kind, path, base and test command (`yardr depot list`), live | `Depots` |
 | `/depots/<name>` | one depot, the fifth stage kind at depot level: its four counts, its flows as the rows of a table with their stage strips, what waits on the viewer there, what landed in the last day ([One depot](#one-depot)) | `DepotPage` |
 | `/depots/<name>/<flow>` | one flow's list, the fifth stage kind: its open beads grouped by stage in flow order, the empty stages folded, the landing terminal as the last day's log ([One flow's list](#one-flows-list)) | `FlowPage` |
@@ -1377,7 +1377,7 @@ a page's leaf listens for. These hang on the stream:
   ([The stream](#the-stream));
 - on `/flows` each card and each section listens for the message named
   after it ([Flows](#flows));
-- a snapshot page (a depot, a flow's list, a pack file, `/config`,
+- a snapshot page (a depot, a flow's list, a line file, `/config`,
   `/delegations/<id>`, `/telemetry`) has no leaf, and so no rail or list
   that follows the yard until it is loaded again.
 
@@ -1862,7 +1862,7 @@ time.
 
 `/beads/<id>` is what `yardr prime --bead <id>` knows, for a person, in the order a
 person acts on it. It is the second of the window's six stage kinds
-(`data-kind="bead"`, [The stage kinds](#the-stage)), and its pack file page is the same
+(`data-kind="bead"`, [The stage kinds](#the-stage)), and its line file page is the same
 kind in its record form. A closed bead has a page too. An unknown id is a 404. The page's
 title in the browser is the bead's own. Top to bottom, in this order
 (`templates/bead.html`):
@@ -1915,7 +1915,7 @@ On a view that acts, the page answers the bead's open asks to its user,
 oldest first: the question, who asked, the context, the
 options numbered with what each does, the recommendation, and for a secret
 what it asks for, for a run the command with what it changes and the way
-back, for a setup the pack with the yard's sentences, the account and the
+back, for a setup the connector with the yard's sentences, the account and the
 presets. A weighty card shows its weight first, one line a class. A run
 card that is routine approves below it, with fields where the card asks
 for values in the clear; a setup card approves with its preset pick and
@@ -2018,9 +2018,9 @@ setup card approves under the fresh sign-in above; as a secret ask it
 gives only as a secret ask does, on its bead's page in a hosted
 window, under the fresh sign-in above.
 
-A depot pack too large for a whole card is written as a summary card
+A depot line too large for a whole card is written as a summary card
 ([connectors.md](connectors.md#yardr-connector-apply)). Its sentences name the
-pack by its digest and each file by its hash, and the texts stay in the ask.
+line by its digest and each file by its hash, and the texts stay in the ask.
 The operator the card is asked of reads them file by file on the bead's page.
 Each file's sentence links to that file's page,
 `/beads/<id>/asks/<ask>/files/<n>`. One more line under the sentences links
@@ -2032,14 +2032,14 @@ the back link `‹ <bead id>`, the file's name as the title in mono, one line un
 it (`ask 7 · file 4 of 42 · change · 2090 bytes · 1 insertion, 1 deletion`: what the
 import does with it, its bytes and, for a file, its insertions and deletions), its
 old and new SHA-256 as the sentence gives them (`(none)` for a file the import
-creates) and the pack's digest as facts. A changed file shows its diff next. Then
-comes the text as the pack would install it, whole, as file blocks under section
+creates) and the line's digest as facts. A changed file shows its diff next. Then
+comes the text as the line would install it, whole, as file blocks under section
 heads, with Previous, Back to the card and Next above the diff and below the text. At
 the first file Previous is off, and at the last Next is.
 
 Files count from 1, in the order of the card's closing line. The files the
 import writes come first, in the order the card lists them. Each source the
-pack adds follows, its declaration and then its command files. The page
+line adds follows, its declaration and then its command files. The page
 writes each text as the terminal reads it under the card, without control and
 direction characters, in a `<pre class="wv-text wv-file">` that keeps its lines and
 pans sideways inside its block on a narrow window. The file's name in the
@@ -2054,7 +2054,7 @@ card read whole, a number past the last file. That tells nothing of the card,
 and the card draws a link only where the page would open.
 
 The page renders the stored ask, as the bead's page renders the bead. Reading
-writes nothing, makes no blob or copy of the pack, and ends with the ask. The
+writes nothing, makes no blob or copy of the line, and ends with the ask. The
 page is not live and has no approval. The card approves on its bead's page, as
 above.
 
@@ -2574,13 +2574,13 @@ that a record of today prints (`15:04:05`; another day's reads `Jan 2 15:04`)
 in the time's title. The card is a section head, `Record <id>: <yardmaster> for
 <user>`, then what the record holds in the order `yardr delegation show` prints
 it, each a fact where it has one: the mail it was made on (its number and
-sender, none of its words), what changed, the command that ran, and for a pack
-apply the state (`started (unfinished)`, `done` or `failed`), the pack and its
+sender, none of its words), what changed, the command that ran, and for a line
+or connector import the state (`started (unfinished)`, `done` or `failed`), the line or connector and its
 digest, where it came from and the digest that stood before it, what was
 written and why it failed (in red), and the command that takes the run back. The
 settings the run changed are a table of the setting, what it held before and
-what it holds now, `(unset)` for one that stood unset or is cleared, and a pack
-apply's objects are notes, each by kind and name with what the import does to
+what it holds now, `(unset)` for one that stood unset or is cleared, and the
+objects in a line or connector import are notes, each by kind and name with what the import does to
 it, and for an updated one its diff and before-state as file blocks. It is a
 snapshot, and an operator's alone, any operator's: anyone else gets the 404
 error page.
@@ -2842,7 +2842,7 @@ A page draws itself as one of six stage kinds, which its article names in `data-
 | kind | `data-kind` | pages |
 |---|---|---|
 | 1 overview | `overview` | `/`, `/line` ([The overview](#the-overview)) |
-| 2 one bead | `bead` | `/beads/<id>`, and its pack file page as the record form ([One bead](#one-bead)) |
+| 2 one bead | `bead` | `/beads/<id>`, and its line file page as the record form ([One bead](#one-bead)) |
 | 3 list page | `list` | `/beads`, `/sessions`, `/previews`, `/deps` ([List pages](#list-pages)) |
 | 4 table | `table` | `/depots`, `/groups`, `/routes`, `/peers` and `/limits` as tables; `/config` and `/telemetry` as sheets, a lede, setting rows and a table or a file block |
 | 5 flow list | `flow` | `/flows`, `/depots/<name>`, `/depots/<name>/<flow>` ([Flows](#flows)) |
@@ -2872,7 +2872,7 @@ Nothing needs script to be read or used: every tile, row and link is a plain lin
      hx-swap="innerHTML ignoreTitle:true" hx-select-oob="#rail:outerHTML,#list-head:innerHTML,#list-rows:innerHTML"></i>
   ```
 
-  A snapshot page has none: a depot, a flow's list, a pack file, `/config`, `/delegations/<id>`, `/telemetry`, an older page of the feed or the talk page. Two pages follow the yard in fragments instead. `/` takes each kept event's entry on top of its feed, and its overview stays a snapshot, so its leaf says `hx-swap="none ignoreTitle:true"` and refreshes the rail and the list alone. It takes no title from the response, so that a late read does not set the title of the page the person moved to. `/flows` moves a card out of the stage it left and into the one it entered (`format=card`) and has no leaf.
+  A snapshot page has none: a depot, a flow's list, a line file, `/config`, `/delegations/<id>`, `/telemetry`, an older page of the feed or the talk page. Two pages follow the yard in fragments instead. `/` takes each kept event's entry on top of its feed, and its overview stays a snapshot, so its leaf says `hx-swap="none ignoreTitle:true"` and refreshes the rail and the list alone. It takes no title from the response, so that a late read does not set the title of the page the person moved to. `/flows` moves a card out of the stage it left and into the one it entered (`format=card`) and has no leaf.
 - A form on the page it posts for posts to its own action with `hx-post` and `hx-push-url="false"` and puts the page's answer in the stage. The composer's form has an id that names the conversation and the newest letter the user wrote, and `hx-preserve="true"`, so a read of the page again leaves what is typed, while the form a send brings and another conversation's are new and start empty. A card's words field (`words-<bead>-<ask>`) is kept the same way, and not the form around it: its revision is the bead's as of the read, and a form kept past the next event would post a stale one, refused again at every retry. The overview's card posts without `hx-post`: boosted by the shell, it loads the bead it lands on and pushes that address, where on the bead's own page it answers in place.
 - The two infinite-scroll links, older mail and an older page of the feed, push no address and swap no rail (`hx-push-url="false"`, `hx-select-oob="unset"`).
 - A click that the server answers with an error page is loaded as a link without script is, by `yard.js`: htmx swaps no 4xx or 5xx, so the click would do nothing.
@@ -2945,7 +2945,7 @@ A bead's page adds the stage head (`.wv-head`, `.wv-back`, `.wv-title`,
 `.wv-meta`, the route's `.wv-route` with `.wv-stop` and its `--past` and `--now`,
 `.wv-eta` and `.wv-callout`), the notes (`.wv-notes`, `.wv-note`), the body's
 `.wv-prose`, the folds (`.wv-fold` with `__label`, `__value` and `__body`), `.wv-facts`,
-`.wv-table`, the bead's rows (`.wv-srow`, the `srow` template) and the pack file
+`.wv-table`, the bead's rows (`.wv-srow`, the `srow` template) and the line file
 pager (`.wv-pager`). The list pages add the chips (`.wv-chips` with its `.wv-chips__label`,
 and `.wv-pill` with its `.wv-num` counts) and the edges under a blocked bead's row
 (`.wv-waits`, with `.wv-waits__title`); a preview's buttons are the ask card's row

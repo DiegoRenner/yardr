@@ -264,7 +264,7 @@ off in a terminal. The card shows the command whole and unchecked, one
 word a line with its length, says the yard has not checked it and that no
 way back is shown, and is good for one hour. It always weighs `code`, so
 it is strong. Approving runs the words as typed, as the operator, once,
-and what the command prints is told to the asker. A `pack install --tool`
+and what the command prints is told to the asker. A `line install --tool`
 command is launched detached and answers `started` at once so other cards
 do not wait for it; it may run up to 15 minutes, and its result is a note
 on the card's bead.
@@ -444,11 +444,11 @@ stdin, and you approve or decline it. The command is one of a fixed list:
 | `peer set <name> --url <url>` | a peer called at a new address: the card names the peer and the address now and proposed, each whole; taking the address away (`--url ""`, never called) stays in a terminal | only the operator, with `peer set` carrying the address that stood, which the card names, or `--url ""` where it had none |
 | `source set <source> calls_per_hour=<n>`, `updates_per_hour=<n>` | how many calls of a source one caller makes in an hour, and how many of them are updates | only the operator: every setting of a source is yours |
 | `source set <source> base=<name>`, `host=<host>`, `site=<site>` (any empty for the declaration's own base) | where a source's calls go: the card shows the address now and the one proposed whole, and what happens to a standing credential (re-paired with a region base at once, or held back until it is given again, naming the host and site it was given for). Weighty (`outside`) | only the operator, with the `base=`, `host=` or `site=` that stood, which the card names |
-| `source grant <source> read\|<call>\|--preset <preset> --group <group>\|--crew <crew member> [--as <user>]` | a group's sessions or a crew member may make the source's read calls, or one call by its name; several `--group` and `--crew` are one command and one change; with `--preset <name>` the preset's calls of the pack that declares the source, named on the card with the pack; with `--as <user>` the call is made as that user, and that user alone approves it | anyone, with `yardr source revoke` by the same words, one call at a time |
+| `source grant <source> read\|<call>\|--preset <preset> --group <group>\|--crew <crew member> [--as <user>]` | a group's sessions or a crew member may make the source's read calls, or one call by its name; several `--group` and `--crew` are one command and one change; with `--preset <name>` the preset's calls of the connector that declares the source, named on the card with the connector; with `--as <user>` the call is made as that user, and that user alone approves it | anyone, with `yardr source revoke` by the same words, one call at a time |
 | `source add <file>` | a source the file declares, new or replacing the one of its name: the ask carries the declaration and each command file it names. A new source's card shows the whole declaration; a commands-free add runs at approval, one naming commands is carried out by the server after it. A replacement's card shows each changed key whole, old and new, each command file's diff, and who a standing grant of read now reaches; the source keeps its env_file, mint_command, region base, call limits and ignored senders, and every grant stands | only the operator: a new source with `yardr source rm <name>`; a replacement by asking the old declaration again as a card |
-| `source move <from> <to>` | what the yard keeps under one source folded into another it declares, for a source that moved: its hooks, identities, crew grants of threads, subscriptions and followed threads, each counted on the card, and held to those counts. Where both hold the same thing it is kept once; a clash of identities refuses it. Weighed `trust` where hooks move and `as-user` where a user's identity does. There is no such command at a terminal (a pack apply folds the records of its own sources): the card is the way in | nobody: what was folded stays folded |
+| `source move <from> <to>` | what the yard keeps under one source folded into another it declares, for a source that moved: its hooks, identities, crew grants of threads, subscriptions and followed threads, each counted on the card, and held to those counts. Where both hold the same thing it is kept once; a clash of identities refuses it. Weighed `trust` where hooks move and `as-user` where a user's identity does. There is no such command at a terminal (a line or connector apply folds the records of its own sources): the card is the way in | nobody: what was folded stays folded |
 | `source check <source> --user <user>` | one real test message to the user through the source, sent when the user or the operator approves; the card carries the message whole | nobody: a sent message cannot be unsent |
-| `pack apply <name>` | a pack yardr embeds: of kind source with no flag; or of a depot kind, re-applied to the one depot that holds it, or, where several hold it or it is installed first, to a depot the ask names (`--depot <depot>`, with the mappings that answer its plan), where its plan asks nothing; `--replace <file>` takes the binary's version of a differing script, role copy or frame under `<home>/packs/<name>/`, showing both texts whole ([lines.md](lines.md#comparing-a-line-with-its-original)). A source pack named with `--depot` goes to the [setup ask](#setting-up-a-packs-sources) instead. The card is written from the server's own binary, shows each declared source whole and, for a depot pack, each object and changed file's diff, and is carried out by the server after approval | only the operator: for a source, with `yardr source rm <name>`; a depot import has no one command back, and `yardr pack check <name> --depot <depot> --diff` shows where it stands |
+| `line apply <name>` / `connector apply <name>` | a line or connector yardr embeds: a connector (`kind: source`) with no flag, or a line of a depot kind, re-applied to its one depot or, where several hold it or it is installed first, to a depot the ask names (`--depot <depot>`, with the mappings that answer its plan), where its plan asks nothing; `--replace <file>` takes the binary's version of a differing script, role copy or frame under `<home>/packs/<name>/`, showing both texts whole ([lines.md](lines.md#comparing-a-line-with-its-original)). A connector named with `--depot` goes to the [setup ask](#setting-up-a-connectors-sources) instead. The card is written from the server's own binary, shows each declared source whole and, for a depot line, each object and changed file's diff, and is carried out by the server after approval | only the operator: for a source, with `yardr source rm <name>`; a depot import has no one command back, and `yardr line check <name> --depot <depot> --diff` or `yardr connector check <name> --diff` shows where it stands |
 | `hook add <name> --source <declared source> [--unknown unknown\|allow\|ignore]` | a new webhook endpoint `POST /hooks/<name>` for the declared source, verified with its signing secret given on the hook's own secret card into the file the yard owns for it; the card names that file, which the hook then names, and, for a source that hears by identity, the `--unknown` word it stores for an unmapped sender (unknown without the flag). Where the yard registers the hook itself it makes the secret, and the approval gives the register call's asked values in the clear | only the operator, with `yardr hook rm <name>` |
 | `hook rm <name>` | a hook removed: `POST /hooks/<name>` takes no more deliveries from its source, what it accepted stays, the issue moves it still had to make are dropped and counted, and its secret file stays where it is (no card removes a file). The card names what was set on the hook (what it says, makes, maps and acts as). Strong (`trust`), so the hosted web approves it only under a fresh sign-in; it is the way back from a `hook add` the yardmaster ran for you | only the operator, with `hook add` where the hook stood in the shape that card makes (its signing secret given again on the hook's own card); no card brings back a hook set to do more |
 | `subscribe <user> yardr [--done] [--where <key>=<value>]` | a user is told of the yard's own events in their inbox | that user or the operator, with `yardr unsubscribe` |
@@ -470,9 +470,9 @@ stdin, and you approve or decline it. The command is one of a fixed list:
 | `depot add <name> --clone <url> [--kind git] [--base <branch>]` | a first git depot cloned into the yard's depots directory when the approval is carried out, with the test command the ask's `T:` line (`--run-test`) carries whole or none: the card shows the name, the kind, the fetch, the base and the test whole, and what credential the clone answers with (a push source's token for an https fetch, none for a file or local one) | only the operator, in a terminal with `yardr depot rm <name>` |
 | `flow set <name>` | a store flow's stages, carried whole beside the command (from `--run-flow <file>` or as `F:` lines), its stage order first: the card shows the stages added, removed and reordered, each kept stage's next stages as they stand and as they would be, and both flows whole. A flow copied from a line is carried the same way: the card names the line and the depot it was imported into, and says that `yardr line apply` writes only what the yard lacks and leaves the yard's version as it is. The card says, every time, who follows the flow: each depot and type whose pointer leads to it, or that none does, and the open beads pinned to it (the first ten, then a count), since a store flow is changed for all of them at once. It refuses a removal that would strand a bead, naming the beads, at the ask and again at approval, as the terminal command does (weighty, `code`, a reorder alone included) | only the operator, with the flow that stands, carried whole the same way, which the card shows |
 | `flow set-stage <flow> <stage> [--digest <sha256\|none>]` | a store flow's stage file, `<home>/flows/<flow>/<stage>.md`, created or replaced with the text the ask carries beside the command (from `--run-flow <file>`, never as `F:` lines, which trim and drop blank ones): the card shows the text that stands and the text proposed, each whole, and a warning where the proposed text breaks its `## Ask` section. The approval is held to the file as the card saw it: `--digest` names its SHA-256, or `none` where none stands, and a file that appeared, changed, was removed or was emptied since is refused at the ask and again at approval, with nothing written. Approving keeps the text that stands in `<home>/stage-history/<sha256>` before it is replaced, and is refused where it cannot. A flow copied from a line is carried the same way: the card names the line and the depot it was imported into, and says that `yardr line apply` writes only what the yard lacks and leaves the yard's copy as it is. A flow of a depot's repository is refused, naming the file to change on its branch (weighty, `code`) | only the operator, with `yardr flow set-stage <flow> <stage> -f <home>/stage-history/<sha256>`, the file the approval keeps the text that stands in, which the card names whether or not it shows the text (for text that is no UTF-8, a `cp` of that file instead), or by removing the file in a terminal where none stood |
-| `flow copy-repo <depot>` | the flows of a depot's repository that govern its beads (its `default.flow`, each type's file, and a named flow a pointer leads to) copied into the store with their stage files, and the depot and each of those types pointed at the copies together, so that `flow set` and `flow set-stage` can change them. The card names each repository file and the store flow it becomes (`<depot>.default` or `<depot>.<type>`, with `.local` after the name where the repository has a flow of it), with its stage files and, for a pointer, the flow it led to; which copy replaces an unused earlier one and removes its files; the flows that stay as they are in the store; that the repository's files then stop governing those flows; and the commands that point each pointer back, the depot's first. The approval is held to the repository as the card read it (the base commit, or a dir depot's files), to the depot's pointers and to the targets as they stood, so a commit, a pointer or a leftover copy that appeared since is refused as stale; a store flow of a copy's name that a depot, a type or an open bead's pin follows, or that a pack manages, is refused at the ask and again at approval, with nothing written (weighty, `code`) | only the operator, with the commands the card names: `yardr depot source <depot> flow [--type <type>] depot`, or `yardr depot flow <depot> [--type <type>] <flow>` for a pointer that led to a named repository flow; the copy stays in the store, unused, and a later copy replaces it |
+| `flow copy-repo <depot>` | the flows of a depot's repository that govern its beads (its `default.flow`, each type's file, and a named flow a pointer leads to) copied into the store with their stage files, and the depot and each of those types pointed at the copies together, so that `flow set` and `flow set-stage` can change them. The card names each repository file and the store flow it becomes (`<depot>.default` or `<depot>.<type>`, with `.local` after the name where the repository has a flow of it), with its stage files and, for a pointer, the flow it led to; which copy replaces an unused earlier one and removes its files; the flows that stay as they are in the store; that the repository's files then stop governing those flows; and the commands that point each pointer back, the depot's first. The approval is held to the repository as the card read it (the base commit, or a dir depot's files), to the depot's pointers and to the targets as they stood, so a commit, a pointer or a leftover copy that appeared since is refused as stale; a store flow of a copy's name that a depot, a type or an open bead's pin follows, or that a line manages, is refused at the ask and again at approval, with nothing written (weighty, `code`) | only the operator, with the commands the card names: `yardr depot source <depot> flow [--type <type>] depot`, or `yardr depot flow <depot> [--type <type>] <flow>` for a pointer that led to a named repository flow; the copy stays in the store, unused, and a later copy replaces it |
 
-A card is read whole, so one that is too big, or whose plan is open, is refused, and the command is typed in a terminal instead. A `source add` whose card would run past 40 lines, or past the 128 KiB of file text and diffs a card carries, is refused. So is a `pack apply` of a source pack whose card would run past 40 lines; a depot pack's card past the same bounds is written as a summary instead ([connectors.md](connectors.md#yardr-connector-apply)), except with `--replace`, which is always whole and holds up to 256 KiB of carried file texts and diffs together. A `pack apply` whose plan asks or is refused is refused whole, and `yardr pack check <name> --depot <depot>` shows the plan. A card that adds a source leaves things owed for the asks that follow: its credential, which a secret ask gives, and, for a source that tells people, whom it tells, which `user set <user> notify=<source>` sets. The ask that adds the source names them in its context.
+A card is read whole, so one that is too big, or whose plan is open, is refused, and the command is typed in a terminal instead. A `source add` whose card would run past 40 lines, or past the 128 KiB of file text and diffs a card carries, is refused. So is a `connector apply` whose source card would run past 40 lines; a depot line's card past the same bounds is written as a summary instead ([connectors.md](connectors.md#yardr-connector-apply)), except with `--replace`, which is always whole and holds up to 256 KiB of carried file texts and diffs together. An apply whose plan asks or is refused is refused whole; `yardr line check <name> --depot <depot>` shows a line's plan, and `yardr connector check <name>` shows a connector's. A card that adds a source leaves things owed for the asks that follow: its credential, which a secret ask gives, and, for a source that tells people, whom it tells, which `user set <user> notify=<source>` sets. The ask that adds the source names them in its context.
 
 A crew member or user can also file a depot-push card with
 `yardr bead ask <id> - --depot-push <depot>`, providing the question and
@@ -506,8 +506,8 @@ yardmaster runs some of the rest for you on your mail and tells you after: a
 group's `kind`, `model`, `dir` or `worktrees`, or another member's `kind`,
 `model` or `dir`, and a named permission preset that keeps the prompts for
 either, a depot's test command and base, a user's `notify`, a hook in the
-card's safe shape, and a pack that yardr embeds or the packs repository
-serves at a digest
+card's safe shape, and a line or connector that yardr embeds or the
+yardr-packs repository serves at a digest
 ([users.md](users.md#the-yardmaster-for-the-operator)). A crew member's own `source add` for a name the
 yard has is refused: a replacement is proposed as a card, or typed by you.
 A source's destination has a card of its own (`source set <source>
@@ -515,7 +515,7 @@ base=<name>`, `host=<host>`, `site=<site>`, or any with nothing after it for
 the declaration's own base again): the card shows the address now and the
 one proposed whole, and what happens to a standing credential. A base
 alone at setup is still named there (`yardr bead ask <id> - --setup
-<pack> --crew <name> --source-base <name>`, above), and a host or a site at
+<connector> --crew <name> --source-base <name>`, above), and a host or a site at
 setup is typed by the operator on that card. `env_file` and `mint_command`
 stay typed: no card shows that file or that program.
 `hook_public_url` is the exception among the addresses: it binds nothing,
@@ -608,11 +608,11 @@ grant to each group by its runner and config and to each crew member by
 its runner, config and directory: `ask 2714 was written from another
 declaration of the source crm: it was replaced since (source_added, 12 Oct
 23:10, by mckean). Nothing ran.` A preset grant is held to the preset's
-calls, so a preset whose calls differ is asked again. A pack's card, for
-an apply or a setup, is held to the pack's bytes and not to the build
-that embeds it. A build installed since the asking leaves a pack that is
-the same file for file approved as carded, and the build named on the
-card says only where the pack came from. A user asked removed is held to when
+calls, so a preset whose calls differ is asked again. A line's apply card,
+or a connector's apply or setup card, is held to that import's bytes and
+not to the build that embeds it. A build installed since the asking leaves
+the line or connector the same file for file as carded, and the build named
+on the card says only where that import came from. A user asked removed is held to when
 they were added and by whom, a crew member's grants to its definition, a
 setting to the value that stood, a renamed link to its key whole, and a
 bead's originator to whose the bead was for. What is gone since is refused
@@ -625,17 +625,17 @@ group's limit, whether a crew member runs. A pick and words are refused on a run
 `--later` puts it aside and `--decline -` ends it, its words on stdin, as
 for any ask.
 
-#### Setting up a pack's sources
+#### Setting up a connector's sources
 
-Setting up a pack's sources is apply, account and grants, and one card
-carries the three as one decision: `yardr bead ask <id> - --setup <pack>
+Setting up a connector's sources is apply, account and grants, and one card
+carries the three as one decision: `yardr bead ask <id> - --setup <connector>
 --crew <name>` (or `--group <group>`, repeatable, at least one), with
 the question, its context and why on stdin (`Q:`, `C:` and `W:` lines).
-`--recommend` counts the card's preset options as `yardr pack show`
+`--recommend` counts the card's preset options as `yardr connector show`
 prints them, with the `W:` line saying why, as on any option ask.
-`--source-base <name>` calls the pack's region base `<name>`, for a pack
-whose source declares bases; the card shows the base it will call.
-Where the pack's source declares a `base_template`
+`--source-base <name>` calls the connector's region base `<name>`, for a connector
+with a source declaration that names bases; the card shows the base it will call.
+Where a source in the connector declares a `base_template`
 ([integrations.md](integrations.md#a-declared-source)) the card asks cloud or
 self-hosted above the account: its host line says where the calls go now and
 how to send them to a server of your own. The operator types that host with
@@ -650,36 +650,36 @@ a host given with a bare pick that keeps it holds it back until it is typed
 again (`yardr source key <source>`), which the carried-out card says, and a
 card with only part of the account standing takes every name typed with a
 host, so that no name that stands is paired with it unseen. A host left out
-leaves the host in use as it is. Where the pack's source declares a
+leaves the host in use as it is. Where a source in the connector declares a
 `path_template` the card asks for the site above the account beside it: its
 site line says where the calls go now and how to scope them to a site of your
 own, typed with the approval as `--site <site>`, in the site field on the
 bead's page, and held, tried and set before the account is written the same
 way, so the key is given for that host and site together.
-The card shows the pack's declaration whole with its mint, the account
+The card shows each of the connector's declarations whole with its mint, the account
 to type unseen or the listed candidates to take, and one option per
 preset, each rendered by the yard from the declarations with the
 grantee, and You decide last, which grants the recommended preset. An
 operator who wants no grants declines the card and applies by
 terminal.
 
-The pack is one yardr embeds, or one the operator applied from a
-directory in a terminal (`yardr pack apply <directory>`) and has left as
+The connector is one yardr embeds, or one the operator applied from a
+directory in a terminal (`yardr connector apply <directory>`) and has left as
 it was. The yard's record of that apply names the directory, the git
 commit it was at, and that it was clean; the card is of the directory's
 files as they read now, labelled with the directory and the commit
-where an embedded pack's says the build that embeds it, and it shows
-them whole as it does an embedded pack's. It is refused, naming the
-terminal command, for a pack never applied, one applied from a URL or
+where an embedded connector's says the build that embeds it, and it shows
+them whole as it does an embedded connector's. It is refused, naming the
+terminal command, for a connector never applied, one applied from a URL or
 from a directory in no git repository or with uncommitted changes, and
 one whose directory is at another commit or has uncommitted changes
 now; the operator applies it again first, which brings the record to the
-commit the directory is at even where the pack itself changed nothing. A
+commit the directory is at even where the connector itself changed nothing. A
 card asked before that is of the commit it was asked at, and is refused when
 approved or carried out: ask it again. The yard holds the directory
 to that commit again when the card is approved and when it is carried
-out, and a pack that is not of kind source stays a terminal apply.
-Where yardr embeds a pack of the name, that pack is the card's, whatever
+out, and a depot line stays a terminal apply.
+Where yardr embeds a connector of the name, that connector is the card's, whatever
 a directory says.
 
 ```
@@ -722,8 +722,8 @@ with the check's words and stores nothing, and the card stays open to
 be answered again. A taken candidate, an account whose source names no
 check, and an account that is a mint's inputs are stored without one:
 the first is already stored, the second has nothing to try with, and
-the third's token is minted only once the pack is in the yard. The yard
-then applies the pack, takes the account, and grants the preset picked,
+the third's token is minted only once the connector is in the yard. The yard
+then applies the connector, takes the account, and grants the preset picked,
 as the operator.
 Until the server finishes it the ask reads as being carried out, then
 as ran or failed:
@@ -744,11 +744,11 @@ gave GOOGLE_ACCOUNT`.
 Approving is the operator's as a run approval is: in a terminal on the
 yard's machine, or from a device of yours, never from an agent's pane
 (the pane check there is a line against mistakes, not a wall, as with a
-run approval) and never over a link. A setup runs once for one ask. When the pack's
+run approval) and never over a link. A setup runs once for one ask. When the connector's
 bytes or presets, a source, the account's owed-ness, a candidate or a
 grantee changed between the asking and the approval, nothing runs and
 the yard says what changed; the ask is declined and asked again. A new
-build alone is no such change. A pack past 40 lines, one carrying sources
+build alone is no such change. A connector past 40 lines, one carrying sources
 under different credentials, and one with no presets stay on the
 existing per-step flow: a connector apply card, an account card per source,
 and a grant card per source and kind. A pick with `--secret` or
@@ -756,7 +756,7 @@ and a grant card per source and kind. A pick with `--secret` or
 a drift card's standing account is; words alone approve nothing, and
 `--later` puts it aside as for any ask.
 
-A pack updated is the same card again, showing the difference: each
+A connector updated is the same card again, showing the difference: each
 source's declaration and file diffs as the replacement row shows them,
 the account given with its file and kept with a bare pick, missing
 names typed where the update newly needs them, and each preset marked

@@ -1,6 +1,6 @@
 # Flow
 
-A flow is the stages a bead passes through and the moves allowed between them, and a stage is one step of it. What crosses the core's edge here is the files that describe flows: a flow file, the stage files beside it, the layout of `.yardr/flows/` in a depot's repository, and the `flows:` of a pack. The core's flow engine reads them, in `internal/store`. Depots and packs write them: the repository of a depot, and the packs under `packs/` read by `internal/pack`. [flows.md](../flows.md) teaches a user to write a flow, and this page links to it for the line format and does not copy it. The design is section 3.2.4 of [the design](../design/2026-11-24-yardr-h5wn-core-contracts.md).
+A flow is the stages a bead passes through and the moves allowed between them, and a stage is one step of it. What crosses the core's edge here is the files that describe flows: a flow file, the stage files beside it, the layout of `.yardr/flows/` in a depot's repository, and the `flows:` of a line. The core's flow engine reads them, in `internal/store`. Depots and lines write them: the repository of a depot, and the lines under `packs/` read by `internal/pack`. [flows.md](../flows.md) teaches a user to write a flow, and this page links to it for the line format and does not copy it. The design is section 3.2.4 of [the design](../design/2026-11-24-yardr-h5wn-core-contracts.md).
 
 ## Form
 
@@ -10,21 +10,21 @@ A flow is the stages a bead passes through and the moves allowed between them, a
 
 **In the store**, a flow is saved under a name (`Store.PutFlow`, `internal/store/flows.go:Store.PutFlow`), a depot or a bead type points at it (`Store.SetFlowPointer`, `internal/store/flows.go:Store.SetFlowPointer`), and a bead may pin one by name in its `flow` metadata. The stage files of a stored flow are in the yard's home, `<home>/flows/<name>/<stage>.md`.
 
-**In a pack**, `pack.yaml` has a `flows:` key (`internal/pack/pack.go:reader.pack`). Each flow names its `type`, if it is for one bead type, and its `stages`; each stage has `group`, `file`, `outcomes`, `manual` and `end`, and an outcome may be written as a mapping that limits its rounds (`to`, `max` and `then`). `reader.flow` (`internal/pack/pack.go:reader.flow`) reads it and `pack.Flow.StoreFlow` (`internal/pack/pack.go:Flow.StoreFlow`) turns it into a `store.Flow`.
+**In a line**, `pack.yaml` has a `flows:` key (`internal/pack/pack.go:reader.pack`). Each flow names its `type`, if it is for one bead type, and its `stages`; each stage has `group`, `file`, `outcomes`, `manual` and `end`, and an outcome may be written as a mapping that limits its rounds (`to`, `max` and `then`). `reader.flow` (`internal/pack/pack.go:reader.flow`) reads it and `pack.Flow.StoreFlow` (`internal/pack/pack.go:Flow.StoreFlow`) turns it into a `store.Flow`.
 
 **Which flow governs a bead** is decided by `resolveFlow` (`internal/store/flows.go:resolveFlow`): the bead's pin, else the store's pointer for its type, else the store's pointer for its depot, else the repository's `type/<type>.flow`, else its `default.flow`, else none, and a bead that no flow governs may move to any stage.
 
 ## Owner
 
-The core owns the formats and the flow engine that reads them. Depots own the flows in their repositories and packs own the flows they carry, with their stage files.
+The core owns the formats and the flow engine that reads them. Depots own the flows in their repositories and lines own the flows they carry, with their stage files.
 
 ## Version
 
-None. A flow file has no version key. A flow in a depot's `.yardr/flows/`, and one saved with `yardr flow set`, is read at the running build's format, which is the line format of `store.ParseFlow` or its JSON form. A flow in a pack is read with the pack, which says the API number it is written for with `api:`; a pack above `pack.API` (`internal/pack/pack.go:API`) is refused before any other key is read. A flow the build cannot read is refused with the line and its reason, as `ParseFlow` refuses a line today (`flow line 3: missing stage before ->`). The beads that a repository flow the build cannot read would govern are neither claimed nor moved until the base is fixed: the depot follows the core.
+None. A flow file has no version key. A flow in a depot's `.yardr/flows/`, and one saved with `yardr flow set`, is read at the running build's format, which is the line format of `store.ParseFlow` or its JSON form. A flow in a line is read with the line, which says the API number it is written for with `api:`; a line with an API above `pack.API` (`internal/pack/pack.go:API`) is refused before any other key is read. A flow the build cannot read is refused with the line and its reason, as `ParseFlow` refuses a line today (`flow line 3: missing stage before ->`). The beads that a repository flow the build cannot read would govern are neither claimed nor moved until the base is fixed: the depot follows the core.
 
 ## Change rule
 
-A change to the line format or to `store.Flow` updates every flow the repository carries (the packs under `packs/` and this depot's `.yardr/flows/`) in the same commit, and migrates the stored flows. A new outcome name needs nothing in the core, since the vocabulary is open. A new outcome name that the code itself names, as `question` is, is a core change, and it goes on this page next to `done` and `question` under Form.
+A change to the line format or to `store.Flow` updates every flow the repository carries (the lines under `packs/` and this depot's `.yardr/flows/`) in the same commit, and migrates the stored flows. A new outcome name needs nothing in the core, since the vocabulary is open. A new outcome name that the code itself names, as `question` is, is a core change, and it goes on this page next to `done` and `question` under Form.
 
 ## Stored data
 
@@ -51,10 +51,10 @@ Flows, flow pointers, the flow a bead pins, each bead's stage, and its history i
 | 15 | A stage file belongs to the flow whose directory holds it, so the same stage name in another flow is another file, and a file named after no stage of its flow, or in a directory with no flow file beside it, is stray. | `TestStageFilesReadFromBase`, `TestStrayStageFiles` |
 | 16 | Saving a flow, or pointing a depot or a type at one, is refused with the beads named while an open bead it would govern sits in a stage that flow lacks; a pinned bead, a closed one and one that follows another flow do not stand in the way. | `TestPutFlowRefusesStrays`, `TestSetFlowPointerRefusesStrays` |
 | 17 | A base commit that drops a stage of a repository flow strands the open beads in it: `Stranded` lists them with the flow and where it was read, and a flow that does not parse is a bad flow, not a stranding. | `TestStrandedByRepoFlowChange` |
-| 18 | A pack's flows keep the order written, and a stage key the reader does not know, an outcome or a `manual` move to a stage the flow lacks, a flow with no `end: true` stage, and an end stage with a way out are each refused with the file, the line and the key. | `TestStrictness`, `TestStageOrderIsFileOrder` |
-| 19 | The flows of every pack the binary embeds, and this depot's default flow, are read by this build. | `TestEmbeddedPacksAreValid`, `TestParseFlowOutcomes` |
+| 18 | A line's flows keep the order written, and a stage key the reader does not know, an outcome or a `manual` move to a stage the flow lacks, a flow with no `end: true` stage, and an end stage with a way out are each refused with the file, the line and the key. | `TestStrictness`, `TestStageOrderIsFileOrder` |
+| 19 | The flows of every line the binary embeds, and this depot's default flow, are read by this build. | `TestEmbeddedPacksAreValid`, `TestParseFlowOutcomes` |
 | 20 | An outcome name that the code itself names is listed under Form. | unchecked |
 
 ## Planned
 
-- **planned** (design 3.2.4): the pack flow versioned by the pack API. A flow that arrives in a pack is versioned by the pack API, and this page says so: a change to the keys of `flows:` in `pack.yaml` raises `pack.API` in the release that makes it, as a change to any other stable key of a pack does. Today the flows keys are part of the pack API's first number and no number has added to them.
+- **planned** (design 3.2.4): the line flow versioned by the pack API. A flow that arrives in a line is versioned by the pack API, and this page says so: a change to the keys of `flows:` in `pack.yaml` raises `pack.API` in the release that makes it, as a change to any other stable key of a line does. Today the flows keys are part of the pack API's first number and no number has added to them.

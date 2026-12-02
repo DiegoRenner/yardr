@@ -79,7 +79,7 @@ email is not verified is refused.
 address, its pinned key, the account's handle and this yard's name, and the
 `hook_public_url` it replaced
 ([configuration.md](configuration.md#settings)). `hook_public_url` becomes
-`<url>/hooks/<account>/<yard>`, so `yardr hook add` and the packs that
+`<url>/hooks/<account>/<yard>`, so `yardr hook add` and the connectors that
 register their own webhooks print or register the right URL with no change.
 The running server dials at once; no restart. The web process (`yardr web
 start`) keeps a second socket with `Yardr-Link-Role: web`, serving the web

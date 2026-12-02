@@ -134,7 +134,7 @@ configured.
 
 ## The assembly step
 
-`contrib/assembly/merge-local` — and the identical copies the packs
+`contrib/assembly/merge-local` — and the identical copies the lines
 carry — calls it after the push and before the advance: when
 `upgrade_from` names the landed bead's depot, it runs the installed
 yardr's `upgrade` and folds the one-line summary into the landing note,
@@ -256,10 +256,10 @@ fails the upgrade. The binary is installed and verified whatever happens
 here, and the warning lands in the log the assembly keeps.
 
 Each covered yard's own `<home>/scripts` is refreshed, the same set the
-binary covers, with the scripts each has. The copies a pack carries under
-`<home>/packs/*` and `<home>/flows/*` are not refreshed. A pack import owns
+binary covers, with the scripts each has. The copies a line carries under
+`<home>/packs/*` and `<home>/flows/*` are not refreshed. A line import owns
 those, and no group of a yard set up by hand runs them: they are refreshed
-by `yardr pack apply`, and `yardr doctor` names the imports whose copies
+by `yardr line apply`, and `yardr doctor` names the imports whose copies
 are behind what the running binary would copy.
 
 The upgrade says it in one line between `install` and `health`:

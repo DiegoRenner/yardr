@@ -2,9 +2,9 @@
 
 A **report** is one bead sent from a linked yard to this one over a peer
 link, holding words only, never code: a fault found in yardr, a harness
-or a pack, with the workaround that was found. It waits in the depot
-`reports` for a person alone — no agent ever reads it as work — until a
-person rewrites it into a bead of ours, and the reporting yard hears how
+or a line, connector or frame, with the workaround that was found. It waits
+in the depot `reports` for a person alone — no agent ever reads it as work —
+until a person rewrites it into a bead of ours, and the reporting yard hears how
 it ended.
 
 This page holds both sides: the receiving side first — the depot,
@@ -49,10 +49,10 @@ to `report` by the intake it arrives through, which wins over any depot
 flow.
 
 The group is named `report-readers`, its own group for this queue, not
-the contributors pack's `maintainers`: `yardr group add` replaces a
-group's configuration whole, and the pack uses `maintainers` for issue
+the contributors line's `maintainers`: `yardr group add` replaces a
+group's configuration whole, and the line uses `maintainers` for issue
 and pull-request triage, so reusing that name would let setting this
-queue's members rewrite those flows, or a pack apply rewrite this queue.
+queue's members rewrite those flows, or a line apply rewrite this queue.
 Its members are people and only people — no crew member is ever a
 member, so no agent can move a report on. At first the member is mckean
 alone; adding a reader later is a member change to `report-readers`
@@ -336,8 +336,9 @@ summary: A report waits here for the operator, who re-reads it whole and picks S
 
 A bead here is a report this yard may send to the upstream yard: a fault,
 a piece of feedback or a feature request found in yardr, a harness or a
-pack, with the workaround that was found. It is a depot-less bead, so it
-names no remote, starts no work anywhere and crosses with its words alone.
+line, connector or frame, with the workaround that was found. It is a depot-less
+bead, so it names no remote, starts no work anywhere and crosses with its words
+alone.
 Until the operator picks Send on its card, nothing crosses: the stage is a
 manual one whose only member is the operator, so a bead's agent cannot
 move its own report on.

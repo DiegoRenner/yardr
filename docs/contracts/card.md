@@ -56,8 +56,8 @@ three kinds.
 - Those that read only the typed words take no store: `parse`, and `whose`,
   `sole` and `link`, which read the parsed command.
 - Two read before the write and take the `*Store`: `ready`, for the
-  repository's flows, and `fetch`, for the pack a URL names, held to its pin.
-  They exist because git and the packs repository must not be read inside a
+  repository's flows, and `fetch`, for the import a URL names, held to its pin.
+  They exist because git and the yardr-packs repository must not be read inside a
   write.
 - The rest are bound to the write and take its private `*wtx`: `check`,
   `card`, `weigh`, `stale`, `plan` and `run`, and the forms that take the ask
@@ -68,7 +68,7 @@ one and run inside the one write that approval opens, so the yard cannot change
 between the check and the run, and an error anywhere rolls the write back, so
 that nothing ran. This is the rule that any move of the rows must keep. Today
 it holds as follows. `ApproveAsk` (`internal/store/runask.go:Store.ApproveAsk`)
-reads before the write what the card needs of git and of the packs repository
+reads before the write what the card needs of git and of the yardr-packs repository
 (`approvalRepos`, `internal/store/runask_prewrite.go:Store.approvalRepos`),
 opens the write with `writeVia`, and hands those readings into it. In that write
 `approveAsk` (`internal/store/runask.go:wtx.approveAsk`) finds the row by the
@@ -88,18 +88,18 @@ Some approvals take another path.
   a user (`approveSourceCheck`,
   `internal/store/runask_check.go:Store.approveSourceCheck`), a call of a source
   (`approveSourceCall`, `internal/store/runask_call.go:Store.approveSourceCall`)
-  and a pack install (`approvePackInstall`,
+  and a line or connector install (`approvePackInstall`,
   `internal/store/runask_packinstall.go:Store.approvePackInstall`). Each is
   approved in phases that no one write holds. A first write holds the approval
   to the card, the effect runs with no write open, and a last write records the
   answer (`finishPhasedRun`,
   `internal/store/runask_finish.go:wtx.finishPhasedRun`). A failed effect leaves
-  the ask open, and approving again retries it, but for a pack install that
+  the ask open, and approving again retries it, but for a line or connector install that
   stopped after some of its installs, which asks for a new card for the rest.
 - A device pairing is approved inside the usual write, under the pairing lock
   (`approveDevicePair`,
   `internal/store/runask_devicepair.go:Store.approveDevicePair`).
-- What runs after the write (a pack apply, an up, a source add with command
+- What runs after the write (an import apply, an up, a source add with command
   files, a depot add, a teammate invite or removal, a general card) leaves a
   carrying record in the approving write (`needsCarry`,
   `internal/store/carry.go:needsCarry`; `recordCarry`,

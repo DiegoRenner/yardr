@@ -38,9 +38,9 @@ yardr depot init invoices
 
 `depot add` would detect a plain directory on its own; `--kind dir` says so
 explicitly, and makes even a folder inside a checkout a dir depot. `depot
-init` sets the depot up from the yard's default pack, which for a dir depot
-is `dir`, the pack yardr carries for a plain directory
-([lines.md](lines.md#the-default-line)); `--pack <pack>` names another.
+init` sets the depot up from the yard's default line, which for a dir depot
+is `dir`, the line yardr carries for a plain directory
+([lines.md](lines.md#the-default-line)); `--line <line>` names another.
 
 It prints the plan and asks which agent, model and permissions the two new
 agent groups run with and, in a yard that lacks the groups `backlog` and
@@ -50,7 +50,7 @@ without a terminal; an empty list is anyone), then makes:
 
 | what | where |
 |---|---|
-| groups `invoices-builders` and `invoices-reviewers`, agents with the pack's roles | the store; the roles under `<home>/packs/dir/roles/` |
+| groups `invoices-builders` and `invoices-reviewers`, agents with the line's roles | the store; the roles under `<home>/packs/dir/roles/` |
 | groups `backlog` and `decisions`, of people, where the yard lacks them | the store |
 | the two flows below, as `dir.default` and `dir.train`, and the depot's pointers to them | the store |
 | their [stage files](flows.md#stage-files-what-a-stage-is-for), one for each stage but `done`: what the stage asks before a bead leaves it (name your outputs, in `new`) and when each outcome applies | `<home>/flows/dir.default/`, `<home>/flows/dir.train/` |
@@ -61,21 +61,21 @@ that stays yours to set. The roles are written for a directory: no branches, no
 commits, name your files by path.
 
 - Both groups are agents. For a person as the reviewer, point the route at a
-  manual group afterwards (step 2); later `yardr pack apply dir --depot
+  manual group afterwards (step 2); later `yardr line apply dir --depot
   invoices` leaves that route in place and reports it as `differs`.
 - A new group works one bead at a time, which keeps one worker in the folder.
-  The pack gives no limit, so one you set later stays through the next
+  The line gives no limit, so one you set later stays through the next
   import. Raise it only when beads touch separate files.
 - `backlog` and `decide` are routed, to the people groups `backlog` and
   `decisions`: a bead there waits to be moved by hand, is in `yardr review`
   (`-g decisions` for what waits for an answer), and the yard does not
   report it as unrouted. The two groups are the yard's, the ones the starter
-  pack makes, with no depot in their names: a yard that has them keeps them
+  line makes, with no depot in their names: a yard that has them keeps them
   as they are, members included, and its depots share them.
-- The pack has no crew: its roles name no yardmaster, and a held bead waits
+- The line has no crew: its roles name no yardmaster, and a held bead waits
   for whoever runs the yard.
 
-The starter pack is refused on a dir depot, and `dir` on a git depot: each
+The starter line is refused on a dir depot, and `dir` on a git depot: each
 of the two declares the kind it is written for (`kind` in its pack.yaml,
 [lines.md](lines.md#packyaml)).
 
@@ -112,7 +112,7 @@ not one of a train's stages.
 
 ### 2. You as the reviewer
 
-The pack's reviewers are agents. To review yourself, through `yardr review`,
+The line's reviewers are agents. To review yourself, through `yardr review`,
 send `review` to a manual group:
 
 ```sh
@@ -138,9 +138,9 @@ under `.yardr/`, read from the directory as it is on disk:
 
 `default.flow` and `type/train.flow` govern the depot without a pointer,
 once no store pointer stands in front of them: `yardr depot source invoices
-flow depot` clears the one the pack's import set, and `--type train` the
+flow depot` clears the one the line's import set, and `--type train` the
 trains' ([configuration.md](configuration.md#switching-one-of-them)). A
-depot never set up from a pack has no pointer to clear, and its groups and
+depot never set up from a line has no pointer to clear, and its groups and
 routes are made by hand:
 
 ```sh
@@ -183,7 +183,7 @@ What happens, with the daemon running (`yardr daemon`):
    and ends with `--outcome question` instead, and the bead waits in `decide`
    for you.
 3. `review` is routed to the manual group of step 2, so the bead waits for
-   you (left with the pack's `invoices-reviewers`, an agent reviews it and
+   you (left with the line's `invoices-reviewers`, an agent reviews it and
    ends with the same outcomes):
 
    ```sh

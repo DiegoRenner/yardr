@@ -20,7 +20,7 @@ backlog ──pick──▶ shape ──shaper──▶ new ──builder──�
 ## 1. Backlog and shape: the bead gets specified
 
 New ideas land in stage `backlog`, routed to the manual group `backlog`. The
-yardmaster (see [crew.md](crew.md), prompt the default pack's
+yardmaster (see [crew.md](crew.md), prompt the default line's
 `~/.yardr/packs/<pack>/roles/yardmaster.md`) or a person picks each one for
 `shape`; the pick stays a person's, never a route. A bead already specified
 well enough for a builder to finish it without asking skips that step and
@@ -339,7 +339,7 @@ neither the selection nor the six can see:
 - a test that reads a file by path, when the table in `.yardr/test`
   leaves its reader out. `go list` knows what a package imports and
   embeds, not what its tests open, so the script has a table of path
-  to packages (the starter pack runs `internal/pack` and
+  to packages (the starter line runs `internal/pack` and
   `internal/cli`, whose tests read it; `.yardr/flows/` runs the
   packages that read the repository's own flows), and a changed file
   that is neither Go, embedded nor in the table still runs every
@@ -646,10 +646,10 @@ held: merge-local lands only on local branches.
 A depot chooses how its beads land with one option in the assembly group's
 `cmd`: `YARDR_LAND=rebase` (the default, so no depot changes until it opts
 in) or `YARDR_LAND=squash`; any other value holds the bead before anything
-moves. The starter pack makes its assembly group with the option set
+moves. The starter line makes its assembly group with the option set
 (`env: { YARDR_LAND: squash }`,
 [lines.md](lines.md#how-a-line-maps-to-the-yard)), so a depot set up from it
-lands by squash; a group that exists is never changed by the pack, and opts in
+lands by squash; a group that exists is never changed by the line, and opts in
 with `yardr group set <group> 'cmd=YARDR_LAND=squash <the rest of the cmd>'`.
 In squash mode merge-local replaces the branch's commits with one,
 between the lowering of the file size table (step 2) and the tests (step 3),
@@ -741,7 +741,7 @@ branch must not change how it is landed. That install is the first-time step.
 Once the script is there, `yardr upgrade` refreshes it from the checkout it
 builds, so a fix that lands in it is live for the next landing
 ([upgrade.md](upgrade.md#the-scripts)). Without a checkout of yardr, the
-starter pack carries the same script: `yardr depot init <depot>`,
+starter line carries the same script: `yardr depot init <depot>`,
 which is what `yardr setup` runs, installs it as
 `~/.yardr/packs/starter/scripts/merge-local` and adds the group
 `<depot>-assembly`, without `YARDR_PUSH` ([setup.md](setup.md)). The flow gains `merged`:
@@ -1578,16 +1578,16 @@ yardr hook add gh --source github --secret-file ~/.yardr/github.secret \
   --says "event=ci conclusion=failure stage=in-pr type=train -> changes"
 ```
 
-These are the lines the starter pack sets on the hook, each for trains alone
-(`type=train`): the hook's table is shared with the packs that carry the same
+These are the lines the starter line sets on the hook, each for trains alone
+(`type=train`): the hook's table is shared with the lines that carry the same
 source, whose lines are for the beads of other types, and an import of the
-starter pack sets only these among them ([lines.md](lines.md#how-a-line-maps-to-the-yard)).
+starter line sets only these among them ([lines.md](lines.md#how-a-line-maps-to-the-yard)).
 A yard whose hook serves trains alone may leave `type=train` out.
 
 The hook acts as a crew member because the table's `event=ci` lines are
 read with that member's credential, as a move is; a hook with an
 `event=ci` line and no `--as` is refused, as is one whose source declares
-no `ci` command (the `github` pack's setup notes walk it).
+no `ci` command (the `github` connector's setup notes walk it).
 
 1. **PR merged** is `merged`, which `approved`, `in-pr` and `land` route to
    `merged`: one move, also for a pull request merged by hand, whose
@@ -1882,7 +1882,7 @@ The reviewer of a pull request from outside reads a stranger's text, and it
 holds no key on purpose: whatever talks it into something would have what the
 yard's GitHub App has. So its review is data, and a script posts it, as the
 public line's reviews are posted ([below](#the-public-line)). A `pr` bead of
-the contributors pack ([lines.md](lines.md#the-contributors-line)) that the
+the contributors line ([lines.md](lines.md#the-contributors-line)) that the
 reviewer found ready, or that needs changes, goes to `review-post`, and
 [`contrib/assembly/post-review`](../contrib/assembly/post-review), the `cmd` of
 an `exec` group of the yard's own, posts the review the reviewer stored, as the
@@ -1949,8 +1949,8 @@ argument, note or log. What a pull request from outside changes:
   that is not open, no App inputs, a mint that fails, any other answer from GitHub.
 
 A question for a person is never posted: it goes to `decide`. A push to the pull
-request while the script runs is the source's word, by the pack's lines, as it
-is under review: new commits on a pull request a maintainer accepted take the
+request while the script runs is the source's word, interpreted by the line's
+hook mappings for that source, as it is under review: new commits on a pull request a maintainer accepted take the
 bead back to `triage` (`unaccepted`), and a bot's send it back to `review`
 (`pushed`), so that a head nobody accepted is not read before a person has said
 yes to it, and the run is stopped with the move. A person's push to a pull
@@ -1974,31 +1974,31 @@ yardr group add yardr-post --runner exec --limit 1 \
   --set cmd="$HOME/.yardr/scripts/post-review" \
   --set env_file="$HOME/.yardr/env/pr-merges.env" \
   --set log="$HOME/.yardr/logs/yardr-post.log"
-yardr pack apply contributors --depot <depot> --group post=yardr-post …   # the pack's flow, and its route for review-post
+yardr line apply contributors --depot <depot> --group post=yardr-post …   # the line's flow, and its route for review-post
 ```
 
-`--group post=yardr-post` maps the pack's group to the yard's for every depot
+`--group post=yardr-post` maps the line's group to the yard's for every depot
 (the flag is repeatable, so the same apply maps `--group pr-ci=pr-ci` too, as
 the next section has it), and the apply writes the route for each:
 `review-post`, type `pr`, to `yardr-post`. A yard whose `pr` flow is its own
 routes the stage by hand instead (`yardr route add --stage review-post --type pr
 --originator any --group yardr-post`). The script is refreshed by `yardr
 upgrade` from the checkout it builds, once installed
-([upgrade.md](upgrade.md#the-scripts)); the pack carries a copy that a test
+([upgrade.md](upgrade.md#the-scripts)); the line carries a copy that a test
 holds equal. The reviewer's role is what stores the review,
-and the pack's flow is what sends the bead to `review-post`, so a yard that
-upgrades the script applies the pack again too: a yard that has not keeps its
+and the line's flow is what sends the bead to `review-post`, so a yard that
+upgrades the script applies the line again too: a yard that has not keeps its
 old flow and role, and its reviewer's `done` goes straight to `ciwait` with
 nothing stored or posted.
 
 ## The yard as the CI of a pull request
 
 The yard is the CI of a pull request, whether or not the repository has GitHub
-Actions. A `pr` bead of the contributors pack
+Actions. A `pr` bead of the contributors line
 ([lines.md](lines.md#the-contributors-line)) that the reviewer found ready
 waits in `ciwait`, and [`contrib/assembly/pr-ci`](../contrib/assembly/pr-ci),
 the `cmd` of an `exec` group of its own (`pr-ci`, limit 1, so one run at a
-time) that the pack's flow gives the stage to, runs the depot's own test
+time) that the line's flow gives the stage to, runs the depot's own test
 command on the exact head the reviewer read, merged into the base, on the
 yard's machine, and says how it went. It is the only CI of a repository with Actions off, and where
 Actions runs it is still the check merge-pr relies on (`ci_head`, below):
@@ -2078,7 +2078,7 @@ bead's tracks link and asks GitHub as the yard's App, as merge-pr does
   does.
 
 A push to the pull request while the bead waits or the tests run moves the
-bead before any report, by the pack's lines for the source: a person's push is
+bead before any report, by the line's hook mappings for the source: a person's push is
 `changes`, to `contributor`, and a bot's is `pushed`, back to `review` to be
 read at the new head. On a pull request that waited in `triage`, every push
 is `unaccepted` instead, whoever pushed and whether or not the label
@@ -2096,7 +2096,7 @@ The script's own reads of the head, against `accepted_head` and
 the run, are for a push whose event has not come yet or never will.
 
 A merge or a close of the pull request ends the bead the same way, in this
-stage as in `triage`, `review` and `contributor`: the pack's lines say
+stage as in `triage`, `review` and `contributor`: the line's hook mappings say
 `merged` or `dropped`, the bead goes to `merged` or `closed`, the run is
 stopped and a report of it is refused. A run that finds the pull request
 over before the source has said so holds the bead (next paragraph), and no
@@ -2141,14 +2141,14 @@ yardr group add pr-ci --runner exec --limit 1 \
   --set cmd="$HOME/.yardr/scripts/pr-ci" \
   --set env_file="$HOME/.yardr/env/pr-merges.env" \
   --set log="$HOME/.yardr/logs/pr-ci.log"
-yardr pack apply contributors --depot <depot> --group pr-ci=pr-ci …   # the pack's flow, and its route for ciwait
+yardr line apply contributors --depot <depot> --group pr-ci=pr-ci …   # the line's flow, and its route for ciwait
 ```
 
 The `env_file` is the App's id and the path of its key file, the two lines
 merge-pr's group has ("Merging pull requests", below): the same file serves
 both, and the github source's `mint_command` is the mint, as there. The App
 needs Pull requests read on the repositories, for the head. The group is the
-yard's, made once, and `--group pr-ci=pr-ci` maps the pack's group to it for
+yard's, made once, and `--group pr-ci=pr-ci` maps the line's group to it for
 every depot, so their runs queue one behind another, and a run of depot yardr
 waits for the test gate's race lock as a landing does, since it is raced (the
 wait does not count against `YARDR_TEST_TIMEOUT`). A pull request to depot
@@ -2160,15 +2160,15 @@ depot:
 stage by hand instead (`yardr route add --stage ciwait --type pr --originator
 any --group pr-ci`), a default that a later apply with the mapping leaves to
 work the stage. The script is refreshed by `yardr upgrade` from the checkout
-it builds, once installed ([upgrade.md](upgrade.md#the-scripts)); the pack
+it builds, once installed ([upgrade.md](upgrade.md#the-scripts)); the line
 carries a copy that a test holds equal. The script tests only a head the
-reviewer recorded as `reviewed_head`, and the pack's reviewer role is what
-records it, so a yard that upgrades the script applies the pack again too. A
+reviewer recorded as `reviewed_head`, and the line's reviewer role is what
+records it, so a yard that upgrades the script applies the line again too. A
 pull request that waits in `ciwait` before then is held until its head has been
 read and recorded (`yardr bead advance <id> --to review`, then `yardr bead
 unhold <id>`). Likewise a pull request that waited in `triage` is tested only
 at its `accepted_head`, which the daemon records from the label once it is
-upgraded; applying the pack again brings the flow's `unaccepted` edges. The
+upgraded; applying the line again brings the flow's `unaccepted` edges. The
 upgraded daemon sends a changed head back to `triage` even if the label was
 removed. One accepted before then has no `accepted_head`, and is held until a
 maintainer records the commit they accept, `yardr bead update <id> --meta
@@ -2177,7 +2177,7 @@ accepted_head=<sha>`, and unholds it.
 ## Fixing a pull request and pushing the fix
 
 A pull request from outside that the reviewer found wanting is a `pr` bead of
-the contributors pack ([lines.md](lines.md#the-contributors-line)) waiting in
+the contributors line ([lines.md](lines.md#the-contributors-line)) waiting in
 `contributor`, and a maintainer's pick sends it to a fix round: the label
 `fix-ok` with the reviewed head, then by hand to `fix`:
 
@@ -2204,7 +2204,7 @@ The builder pushes nothing.
 
 In `push`, [`contrib/assembly/push-fix`](../contrib/assembly/push-fix), the
 `cmd` of an `exec` group of its own (`push-fix`, limit 1, so one push at a
-time) that the pack's flow gives the stage to, makes the recorded commit again
+time) that the line's flow gives the stage to, makes the recorded commit again
 as the yard's GitHub App's own, pushes it onto the pull request's branch as the
 App, records it as the bead's `fix_commit`, waits for its own push to arrive as
 the bead's head, and sends the bead back to `triage`. It reads the
@@ -2286,7 +2286,7 @@ yardr group add yardr-push --runner exec --limit 1 \
   --set cmd="$HOME/.yardr/scripts/push-fix" \
   --set env_file="$HOME/.yardr/env/pr-merges.env" \
   --set log="$HOME/.yardr/logs/push-fix.log"
-yardr pack apply contributors --depot <depot> --group push-fix=yardr-push …   # the pack's flow, and its route for push
+yardr line apply contributors --depot <depot> --group push-fix=yardr-push …   # the line's flow, and its route for push
 ```
 
 The `env_file` is the App's id and the path of its key file, the two lines
@@ -2294,18 +2294,18 @@ merge-pr's group has ("Merging pull requests", below): the same file serves
 all three, and the github source's `mint_command` is the mint, as there. The
 App needs Contents write on the repositories, for the push, and Pull requests
 read, for the pull request. The group is the yard's, made once, and
-`--group push-fix=yardr-push` maps the pack's group to it for every depot, so
+`--group push-fix=yardr-push` maps the line's group to it for every depot, so
 their pushes queue one behind another. The apply writes the route for each
 depot: `push`, type `pr`, to `push-fix`. A yard whose `pr` flow is its own
 routes the stage by hand instead (`yardr route add --stage push --type pr
 --originator any --group push-fix`), a default that a later apply with the
 mapping leaves to work the stage. The script is refreshed by `yardr upgrade`
 from the checkout it builds, once installed ([upgrade.md](upgrade.md#the-scripts));
-the pack carries a copy that a test holds equal.
+the line carries a copy that a test holds equal.
 
 ## Merging pull requests
 
-A pull request from outside is a `pr` bead of the contributors pack
+A pull request from outside is a `pr` bead of the contributors line
 ([lines.md](lines.md#the-contributors-line)). Reviewed, and green on the
 yard's CI (the section above), it waits in `approved`, and from there either a
 maintainer merges it on GitHub or the yard does. The yard does for the beads
@@ -2575,7 +2575,7 @@ done
 The `approved` routes ask for a label by name, so they rank before the depot's
 route to the assembly, which the beads of the old line (they never carry
 `merge-ok`) still take. They are limited to task, bug and feature beads so
-pull-request beads from the contributors pack keep their existing route. These
+pull-request beads from the contributors line keep their existing route. These
 routes put the trial on depot `yardr` only. The App needs Pull requests read
 and write on the repository, for opening a pull request and posting a review,
 beside what the two sections above name. A group with no App in its environment

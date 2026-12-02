@@ -280,7 +280,7 @@ beads, with `--for <them>` on every create so their work bills their
 subscription. It never runs the line: no triage of faults, no releasing
 or un-holding builders, no moving a bead past `new`, no landings. The
 yardmaster's role says the split for both sessions (Which session you
-are, in the base `yardr pack show starter` prints).
+are, in the base `yardr line show starter` prints).
 
 A person with no login of their own has no conversation session: they
 talk to the line session, whose slice holds their mail, and on the
@@ -928,7 +928,7 @@ expanded or unquoted, a key yardr sets itself is ignored.
 - It is asked again every time the environment is needed, and nothing is
   kept in between: at each start of the crew member, for each call the daemon
   makes as the crew member (an [issue's status](links.md)), and by `yardr
-  crew show` and a pack's plan, which run it to list the key names.
+  crew show` and a line's plan, which run it to list the key names.
 - With an `env_file` too, both are read, and **the command's value wins**
   for a key in both.
 - If the command is not found, exits non-zero, does not answer in time or
@@ -1294,8 +1294,8 @@ Widening a grant is proposed with a run ask
 ([chat.md](chat.md#questions-for-you)): `crew set <name>` with the grants,
 apart from the rest of the definition.
 
-A pack can ask for it: `open_threads: [linear]` under a crew member in
-`pack.yaml`. That sets nothing by itself. `yardr pack apply` asks the
+A line can ask for it: `open_threads: [linear]` under a crew member in
+`pack.yaml`. That sets nothing by itself. `yardr line apply` asks the
 operator, `Let yardmaster open threads in linear?` with no as the default (or
 takes `--open-threads yardmaster=linear`), only for a source the yard has a hook
 and the crew member a credential for, and only when the operator is the one
@@ -1370,7 +1370,7 @@ refused when it would allow more than before), keeping, narrowing or
 removing it is anyone's, and left out of a `crew add --replace` it is
 gone. Being allowed to open threads is no leave to set their
 status, nor the other way. The store refuses the change itself for a
-crew member that is not allowed, whoever asks. A pack cannot ask for it.
+crew member that is not allowed, whoever asks. A line cannot ask for it.
 
 **A hook acting as the crew member.** `set_state` is also what lets a hook
 with a map move a tracked issue as the crew member when a bead changes stage

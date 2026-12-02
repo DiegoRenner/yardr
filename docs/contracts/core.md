@@ -71,7 +71,7 @@ These are how-and-what:
 - harness knowledge in any package
 - the herdr runner (`internal/runner/herdr`), which reaches herdr, an outside program
 - every run-ask row's parser, card sentences and run
-- pack content and the pack planner
+- line, connector and frame content and the import planner
 - the provider logic of source declarations
 - the web pages, chat and the wording of mcp's tools
 - doctor
@@ -80,7 +80,7 @@ These are how-and-what:
 - the daemon's housekeeping passes that know about the machine (`internal/dispatch/gocache.go`, `internal/diskkeep`, `internal/dispatch/telemetry.go`)
 - the per-source parts of `internal/store/subscriptions.go` (who a crew member is in a source, the `--where` matching)
 - the preview supervisor (`internal/preview/preview.go`)
-- delegated pack imports (`internal/store/delegation_pack.go`, `delegation_pack_record.go`, `delegation_pack_target.go`)
+- delegated line and connector imports (`internal/store/delegation_pack.go`, `delegation_pack_record.go`, `delegation_pack_target.go`)
 - ETA cells (`internal/store/eta.go`)
 
 Three of these stand on a side the code does not show yet:
@@ -138,12 +138,12 @@ The same two questions place every other file, with one rule for each kind.
   the test.
 - **A file the core reads as data** is how-and-what when it holds knowledge
   of something outside (Q2): the harness files (`harnesses/*.yaml`), the
-  packs under `packs/` with their flows, declarations and scripts, and the
+  line, connector and frame files under `packs/`, and the
   yard's own `.yardr/flows/` and `.yardr/roles/`. The format such a file is
   written in belongs to the core, and so does its norm page, but the file
   itself does not.
 - **A page** is on the side of what it describes. The pages of
-  `docs/contracts/` are core. A user page about one command, pack or service
+  `docs/contracts/` are core. A user page about one command, line, connector, frame or service
   is how-and-what. A design document is neither, because it records a
   decision.
 - **Scripts and tools** outside the binary (`contrib/`, `install.sh`,
@@ -172,7 +172,10 @@ are canonical.
 Three more words from the [core concepts](../../README.md#core-concepts)
 are not types of their own:
 
-- a pack is the files a depot's flows, groups, routes and sources arrive as; the store holds the records they become.
+- a line carries a depot's flows, groups, roles, routes and any sources it
+  needs; the store holds the records they become.
+- a connector carries a service's source declaration and command files; the
+  store holds its source record.
 - the crew is the sessions that do the work, tied to no bead; runners start them, the store records them as sessions and events.
 - a user is who mail goes to; identity is an actor string on beads, notes and events, not a type the core passes around.
 
@@ -269,7 +272,7 @@ make the two import each other, while source itself imports only
 
 (c) No internal package imports `internal/cli`; only the root `main` may.
 
-The rules cover `internal/` only; `contrib/` and the packs are outside
+The rules cover `internal/` only; `contrib/` and the lines, connectors and frames are outside
 them, as is moving any code, which the split beads do.
 
 ## Line ceilings
@@ -339,7 +342,7 @@ is where a session runs and which one a call came from.
 | herdr's command words | `tab`, `workspace` |
 | yardr's commands outside the core | `bdp`, `footplate`, `mcp`, `otel`, `pprof` |
 | the hosted edge | `edgelink`, `supervisor` |
-| the pack planner's objects | `delegatedpack`, `shadows` |
+| the import planner's objects | `delegatedpack`, `shadows` |
 | a source's identity forms | `bot`, `profile`, `slug`, `team` |
 
 `telemetry`, `packobject` and `assignee` are not on the list yet. Each waits
@@ -355,7 +358,7 @@ ceilings and skips comments. `main_test.go:TestCoreComparesNoSourceName` keeps
 comments included. `main_test.go:TestNoGoCodeNamesGitHub` keeps `github` out
 of the same files, except those it lists, and keeps the names of GitHub's
 credentials out of all of them. `main_test.go:TestNoGoCodeNamesARole` keeps
-the file names of a pack's roles out of the non-test Go outside
+the file names of a line or connector's roles out of the non-test Go outside
 `internal/pack` and `packs/`, and no row of the list holds them. Each has
 exceptions of its own, named in its comment.
 
@@ -398,9 +401,9 @@ is not there or that stands in no package of Line ceilings.
 |---|---|
 | `internal/dispatch/gocache.go` | the daemon's housekeeping passes |
 | `internal/dispatch/telemetry.go` | the daemon's housekeeping passes |
-| `internal/store/delegation_pack.go` | delegated pack imports |
-| `internal/store/delegation_pack_record.go` | delegated pack imports |
-| `internal/store/delegation_pack_target.go` | delegated pack imports |
+| `internal/store/delegation_pack.go` | delegated import records |
+| `internal/store/delegation_pack_record.go` | delegated import records |
+| `internal/store/delegation_pack_target.go` | delegated import records |
 | `internal/store/eta.go` | ETA cells |
 
 ## The contracts

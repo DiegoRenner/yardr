@@ -120,8 +120,8 @@ yardr hook show linear          # the definition, and the moves still to make
 yardr events --bead webapp-k3f9 # thread_state, thread_state_skipped
 ```
 
-A pack can carry the map with the flow it speaks about (`sources.<source>`
-in `pack.yaml`): `yardr pack apply` then sets it on the yard's hook of that
+A line can carry the map with the flow it speaks about (`sources.<source>`
+in `pack.yaml`): `yardr line apply` then sets it on the yard's hook of that
 source, and neither makes the hook nor grants `set_state`
 ([lines.md](lines.md#how-a-line-maps-to-the-yard)).
 
@@ -261,7 +261,7 @@ comment --crew <crew member>`), which only the operator gives. Without it
 nothing is sent, and the `thread_comment_skipped` event names the command that
 gives it.
 
-**How it is posted.** A source whose pack says how the yard replies in its
+**How it is posted.** A source whose line says how the yard replies in its
 threads (`thread.reply`, `thread.posted` and `thread.read`,
 [integrations.md](integrations.md#reply-open-a-thread-set-a-threads-status)) is
 commented in the way `yardr reply` does it. Any other source with a `comment`
@@ -278,7 +278,7 @@ where it is minted, and the key goes in the header the declaration's
 
 **After the event, and once.** The comment is kept with the card, in the same
 write, under a key chosen then; the daemon posts it afterwards, outside the
-write. Every try is sent with that key. Where the pack can say which comment a
+write. Every try is sent with that key. Where the line can say which comment a
 key left (`thread.posted`), the daemon asks it before it posts, so a comment the
 source took and whose answer was lost is found and posted no second time.
 Where it cannot, the try sends the same call with the same key again, and a
@@ -352,7 +352,7 @@ action`. A label a stage set, or a comment a crew member wrote, comes back
 as an event like any other and never moves the yard.
 
 **Who reports it.** The outcome is reported as the hook's `as` crew
-member when the hook has one (`yardr hook add --as`, or a pack's
+member when the hook has one (`yardr hook add --as`, or a line's
 `sources.<source>.as`), else as the yard. The table is the operator's own
 mapping, so what it says crosses a stage of people the member belongs to,
 as their own `bead done` would; a hook without one is refused out of such
@@ -360,10 +360,10 @@ a stage, with who may move the bead. An agent's pane still cannot: from a
 pane the move is its session's or its crew member's whatever name it
 gives, so naming the member moves nothing.
 
-**What is refused.** `hook add` and a pack's check refuse a line whose
+**What is refused.** `hook add` and a line's check refuse a line whose
 filter parses wrong or names a key the source has not, and one whose
 outcome no stage of any flow has an edge for (the stage the line names,
-when it names one): the flows of the pack, or those of the yard's depots. At an event, a stage with no edge for the
+when it names one): the flows of the line, or those of the yard's depots. At an event, a stage with no edge for the
 outcome refuses the move, and the `hook_rule` event on the bead has it as
 `refused`, with the `outcome` and the `stage`. A held bead is left alone. A
 hook without a table moves nothing: each event about a train's pull request
@@ -376,8 +376,8 @@ table as an event of its own, `event=ci` with `conclusion=success` or
 `failure` ([line.md](line.md#trains)). It reads the CI of the
 trains in the stages those lines name.
 
-A pack carries the table beside the map (`sources.<source>.says` in
-`pack.yaml`), and `yardr pack apply` sets it on the yard's hook of the
+A line carries the table beside the map (`sources.<source>.says` in
+`pack.yaml`), and `yardr line apply` sets it on the yard's hook of the
 source; the outcome is reported as the hook's `as` crew member when it has
 one, so a table whose outcomes cross a stage of people needs that member
 to belong to it, while a table with `event=ci` lines needs the `as`

@@ -25,7 +25,7 @@ base branch, registers the depot, proposes setting it up from the yard's
 default line, and offers an approval card when that line is embedded in
 yardr. A folder of files goes to a dir depot, for which it asks for the
 folder's path and nothing else. A process or a service goes to `yardr docs
-flows designing a process` and the source packs. A selected line from a
+flows designing a process` and the source connectors. A selected line from a
 directory or non-embedded import is set up by you in a terminal with
 `yardr depot init <depot>`. The setup imports the flow, the groups that build, review and land,
 their roles and their routes, all kept in the yard and nothing in the
@@ -219,7 +219,7 @@ route to one takes every originator's beads, and its command says so with
 flag is left out. A route to agents takes the operator's beads alone unless
 it names an originator ([groups.md](groups.md#which-beads-a-route-takes)).
 
-The pack's assembly lands on local branches only. When the depot's base is
+The line's assembly lands on local branches only. When the depot's base is
 not one (a remote's branch such as `origin/main`), the page says so before
 the import runs: every approved bead would be held
 ([line.md](line.md#4-approved-the-assembly-lands-it-on-main)).
@@ -477,7 +477,7 @@ BEAD
 # it starts in the flow's first stage, backlog; the yardmaster shapes it and advances it to new
 ```
 
-From there the bead travels its depot's flow: the starter pack's, the one
+From there the bead travels its depot's flow: the starter line's, the one
 `yardr depot init` sets a depot up with, is read in [flows.md](flows.md),
 and [line.md](line.md) follows a bead through it.
 

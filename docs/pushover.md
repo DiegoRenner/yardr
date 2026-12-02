@@ -2,13 +2,13 @@
 
 This page sets up one thing: what lands in a user's inbox (mail, a timer,
 a notification of a subscription) buzzes that person's phone through
-[Pushover](https://pushover.net). yardr ships it as a pack: `yardr pack
+[Pushover](https://pushover.net). yardr ships it as a connector: `yardr connector
 apply pushover` and two commands that each take one key set it up whole.
 No key is written to a file by hand.
 
 yardr has no Go for Pushover. The whole Pushover integration is the declaration the
-pack brings, with its `notify` key; the one telling yardr has in Go is a
-person's routine beside their phone (`yardr pack apply routine`), which
+connector brings, with its `notify` key; the one telling yardr has in Go is a
+person's routine beside their phone (`yardr connector apply routine`), which
 POSTs the same message to their own URL; [below](#by-hand) it is written out,
 as the example for another service that takes one HTTPS request with a
 JSON body.
@@ -35,12 +35,12 @@ On pushover.net, logged in:
 Pushover's free allowance is 10,000 messages a month for an account; yardr
 sends one user at most 20 an hour.
 
-## 2. Apply the pack
+## 2. Apply the connector
 
 As the operator, with the user told through it:
 
 ```sh
-yardr pack apply pushover --notify mckean=pushover
+yardr connector apply pushover --notify mckean=pushover
 ```
 
 It answers with the source and the user, who is not reached yet:
@@ -50,7 +50,7 @@ source pushover is declared: 1 call under https://api.pushover.net/1 (yardr sour
 user mckean: told outside the yard: through pushover, which is not set up: user mckean has no env_file: yardr user key mckean pushover gives PUSHOVER_USER
 ```
 
-then the pack's setup notes (`yardr pack show pushover` prints them
+then the connector's setup notes (`yardr connector show pushover` prints them
 later). `yardr user list` shows who is told through what.
 
 ## 3. Give the yard the two keys
@@ -58,7 +58,7 @@ later). `yardr user list` shows who is told through what.
 Each key is typed or pasted into a command that shows nothing of it, and
 the yard's server writes it into a file only you can read. Nobody writes
 those files by hand, and the keys go nowhere else: not into mail, chat, a
-bead or a pack.
+bead or a connector.
 
 ```sh
 yardr source key pushover           # PUSHOVER_TOKEN, the application token
@@ -151,7 +151,7 @@ About 20 seconds later the phone shows `mail from <you>` and the text.
 - **A picture**: the first image of a mail, or of the newest note on a bead
   that is done, goes along as the message's attachment, one at most
   ([users.md](users.md#told-outside-the-yard) says which tells carry one).
-  The pack's command `pushover/notify` sends it, with curl, jq and file.
+  The connector's command `pushover/notify` sends it, with curl, jq and file.
   Pushover takes a picture of 5,242,880 bytes at most and leaves it to the
   sender to make a larger one fit, so one over that goes as the words
   alone, and the daemon's log says why (`user told without the picture`).
@@ -182,7 +182,7 @@ yardr source rm pushover             # the source; the two files stay, and are y
 
 ## By hand
 
-Without the pack, the same setup from nothing — and the worked example of
+Without the connector, the same setup from nothing — and the worked example of
 a source that [tells a user outside the yard](integrations.md#tell-a-user-outside-the-yard),
 for another service that takes one HTTPS request with a JSON body, with
 another file. Save this as `pushover.yaml`, anywhere. It holds no secret:
@@ -225,7 +225,7 @@ the link yardr has. The `max` values are Pushover's own limits; yardr cuts
 a title or text that is longer and leaves out a link that is. `yardr source
 --help` has the whole format.
 
-The pack's file has one line more under `notify`, `image: [pushover/notify,
+The connector's file has one line more under `notify`, `image: [pushover/notify,
 tell]`, which names the command beside it that sends a picture: the call
 above sends JSON, which carries none, so a tell with a picture needs a
 command that sends the multipart form Pushover takes for an attachment
@@ -284,12 +284,12 @@ will not work"), and on anything else it may be repeated, no sooner than 5
 seconds later. yardr's rule fits that: 200 is taken, 4xx is final, the
 rest is tried again after 30 seconds or more.
 
-The pack's picture was checked on 22 October 2026 against the same page's
+The connector's picture was checked on 22 October 2026 against the same page's
 Attachments section: a message may include one image attachment of at most
 5,242,880 bytes, a larger one is rejected with an API error, and resizing
 it is the sender's work; it is sent as `multipart/form-data` with the
 part's file name and content type (or as `attachment_base64` with
-`attachment_type`, which the pack does not use), and `message` is still
+`attachment_type`, which the connector does not use), and `message` is still
 required.
 
 ## Trying it without Pushover
@@ -303,6 +303,6 @@ source's env file. `curl http://A/messages` lists what it took, a picture
 by its name, type, size and SHA-256. The stand-in takes the multipart form
 of a message with an attachment as the service does, and refuses a picture
 over 5,242,880 bytes or one sent without a file name and a content type.
-To try the pack's picture command, copy `packs/pushover`, change `base:` in
-its `pushover.yaml` the same way, and `yardr pack apply` the copy. See
+To try the connector's picture command, copy `packs/pushover`, change `base:` in
+its `pushover.yaml` the same way, and `yardr connector apply` the copy. See
 [contrib/isolated-yard/README.md](../contrib/isolated-yard/README.md).

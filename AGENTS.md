@@ -25,17 +25,18 @@ worked); user docs live in `docs/` and are not repeated here.
   rules, its line ceilings and the names it may not name), `docs/design/`,
   `docs/flows.md`;
   `docs/docs.go` beside them embeds the top-level pages in the binary (`yardr docs`).
-- `packs/`: packs shipped inside the binary (`packs/packs.go` embeds them);
-  per-service and per-depot-kind directories. `pageframe` is neither: the
-  default page frame, one HTML file, with `testdata/` holding the fragment its
-  tests dress. One is not embedded: `template`, the skeleton a new source pack
-  is copied from.
+- `packs/`: lines and connectors shipped inside the binary, plus the standalone
+  page frame (`packs/packs.go` embeds them);
+  per-service and per-depot-kind directories. `pageframe` is a standalone
+  frame, not a line or connector: the default page frame, one HTML file, with
+  `testdata/` holding the fragment its tests dress. One is not embedded:
+  `template`, the skeleton a new source connector is copied from.
 - `harnesses/`: one `<kind>.yaml` per agent harness kind, embedded and read
   by `internal/agents`.
 - `contrib/`: operator and developer tools, each with its own README
   (assembly, bench, burn, deploy, github-mint, isolated-yard,
   peer, release, server-yard, shot, testprune). google-mint is no longer here: each
-  google pack under `packs/` carries it as its declarations' mint command.
+  google connector under `packs/` carries it as its declarations' mint command.
   `contrib/server-yard/managers` installs the stand-in service managers
   that the server-yard suite and the yard-shape matrix
   (`contrib/isolated-yard/matrix_test.go`, run by the quiet run alone) both
@@ -101,7 +102,7 @@ it lists every exported name with its comment, faster than grepping.
 - `notify`: one message to a person through the source their record names;
   decides nothing about what is told.
 - `otel`: trace context plus a hand-written OTLP/HTTP exporter; no SDK.
-- `pack`: reading, checking, planning and applying packs.
+- `pack`: reading, checking, planning and applying import files.
 - `pairing`: the pairing request paths under the peers' listener; a leaf.
 - `peer`: who is on the other end of a unix socket (pid, process tree, the
   session it was started in), so the store recognises a call from a
@@ -134,7 +135,7 @@ it lists every exported name with its comment, faster than grepping.
 - `source`: declared sources: declarations, credentials, mints, calls; the
   operator's provider logic lives in commands, not here. `known/` holds the
   sources yardr carries for `yardr source add <name>` (aiquokka's limits
-  source: no pack, since a pack may not bring a `limits` key).
+  source: no connector, since a connector may not bring a `limits` key).
 - `standin`: fake Linear/GitHub APIs and the edge for tests and tryouts,
   written from the services' docs and the design, not recorded.
 - `store`: the bbolt store and `API`, the interface everything uses
@@ -188,7 +189,7 @@ it lists every exported name with its comment, faster than grepping.
   `server.go`'s `routes()`; static files live in `internal/web/assets/`.
 - New TUI: the bubbletea model in `internal/chat/`; the command that opens
   it is in `internal/cli/chat.go`.
-- New pack: a directory under `packs/` plus its name in the `//go:embed`
+- New line, connector or standalone frame: a directory under `packs/` plus its name in the `//go:embed`
   line in `packs/packs.go`.
 - New harness kind: `harnesses/<kind>.yaml`; `agents.Harness` in
   `internal/agents` says what each field means.
@@ -211,7 +212,7 @@ it lists every exported name with its comment, faster than grepping.
   match with `errors.Is`.
 - Files are lowercase, one area per file; tests live beside the code as
   `*_test.go`.
-- A user doc, a pack's `SETUP.md`, a help text or a message the product
+- A user doc, a line or connector's `SETUP.md`, a help text or a message the product
   prints is read on any yard, on Linux or macOS: it carries no path,
   version or fact of the machine it was written on (no `/Users/<name>`,
   no `/opt/homebrew`, no "this machine's", no version seen in a shell,

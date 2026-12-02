@@ -628,7 +628,7 @@ Nothing of your work is deleted. What is left, and where:
 
 | what | where | to remove it |
 |---|---|---|
-| the yard's home: the store with every bead, the roles, flows, packs and logs | `~/.yardr`, or the `--home` you gave | `yardr uninstall --purge` (below) |
+| the yard's home: the store with every bead, roles, flows, lines, connectors, frames and logs | `~/.yardr`, or the `--home` you gave | `yardr uninstall --purge` (below) |
 | each depot | your repository or directory, where it was | yardr never deletes one |
 | the `.yardr` directory of a depot: its roles, flows and test command | in the repository | delete it yourself, in a commit |
 | the worktrees of the yard's beads | `<home>/worktrees/<depot>/<bead>`; the list says which has uncommitted changes | `git -C <repository> worktree remove <path>` |

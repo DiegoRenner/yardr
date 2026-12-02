@@ -9,12 +9,12 @@ commands. These pages go deeper. Yardr's [Principles](../README.md#principles) e
 | [install.md](install.md) | getting the binary: `install.sh` (a release, checked, into `~/.local/bin`, or a checkout with `--from-source`) and the same steps by hand; macOS and a downloaded binary; what `yardr doctor` still asks for; herdr's server; a server without a desktop, in order; making a release |
 | [team-server.md](team-server.md) | a yard for a team on one Linux box, for its IT operator: the box, installing from a handed-over archive, the network (the listener on loopback, a reverse proxy on the same box, the web view behind the company's login, the pages origin, pairing, egress, no edge), the documents as a synced folder, adding people, what is stored and where, whole-home backups, upgrading by hand |
 | [agents.md](agents.md) | for an agent that installs or sets up yardr for a person: the loop over `yardr doctor`, what to ask the person, commands and their wrong guesses, what each command does without a terminal, where things are |
-| [setup.md](setup.md) | `yardr setup`: the setup after the onboarding as forms: a depot, its way of working from a pack, a first bead, each page ending in the command it shows; changing over to the yardmaster and back; the same steps as the yardmaster takes them in conversation |
+| [setup.md](setup.md) | `yardr setup`: the setup after the onboarding as forms: a depot, its way of working from a line, a first bead, each page ending in the command it shows; changing over to the yardmaster and back; the same steps as the yardmaster takes them in conversation |
 | [doctor.md](doctor.md) | `yardr doctor`: what a yard has and what it lacks (programs, what runs, setup steps), every line it prints, its JSON; `yardr status`: what runs now and where it is reached |
 | [configuration.md](configuration.md) | what lives in a repo's `.yardr/` and what lives in the store, precedence, where yardr keeps its own state; creating a yard, starting and stopping one (`yardr up`, `yardr down`), a setup that did not finish, starting over |
 | [flows.md](flows.md) | bead lifecycles: named flows depots point at, repo flows on the base branch, which flow wins, type flows, terminal stages, outcomes and `bead done`, the ask a stage a person moves carries, designing a process |
 | [line.md](line.md) | how a bead moves in practice, using depot yardr: backlog, yardmaster, builders, review, assembly; a chain or a train, wagons |
-| [dir-depots.md](dir-depots.md) | depots that are a plain directory, not a repository: the `dir` pack `depot init` sets them up from, their flows, a worked example (summarizing a folder of documents) |
+| [dir-depots.md](dir-depots.md) | depots that are a plain directory, not a repository: the `dir` line `depot init` sets them up from, their flows, a worked example (summarizing a folder of documents) |
 | [lines.md](lines.md) | lines: a depot's flows, groups, roles, crew members and page frames; `yardr line check`, `apply`, `needs`, `export` and `depot init`, how a line maps to the yard, the import record and pruning |
 | [connectors.md](connectors.md) | connectors: services the yard calls or hears, `kind: source`; declarations, presets, needs and `yardr connector check`, `apply`, `show`, `list` and `install` |
 | [pack-api.md](pack-api.md) | the line and connector API, the contract between a yard and an imported line, connector or frame alone: `api:` in `pack.yaml` and the rule for raising it, then every seam as stable or internal (the files, what an exec group's script gets, what a connector's command gets, the commands a script runs, what a line or connector hears, what it gives agents), and what is left out |
@@ -27,8 +27,8 @@ commands. These pages go deeper. Yardr's [Principles](../README.md#principles) e
 | [subscriptions.md](subscriptions.md) | subscriptions and notifications: hook sources, yardr's own bead events, `--done`, bead watch, groups, a user as subscriber (who may, the notification's text, the bound of 500), `--on` |
 | [links.md](links.md) | `yardr link`: the outside issue (Linear, GitHub) a bead tracks or relates to; one tracking bead per issue, one tracked issue per source, `link move`; the one form of an issue's URL; a hook's map (`hook add --as --map`) that moves the tracked issue when its bead enters a stage |
 | [integrations.md](integrations.md) | what an integration is: the capabilities a source may have (receive, identify, link, reply, open a thread, set its status, move with a bead's stage, tell a user outside the yard, say what a harness kind's subscription still carries), by source; a declared source, a service added by one YAML file (`yardr source`), and a call of one, a read or an update, by a session or a crew member the operator granted it (`yardr source grant`, `yardr call`); `yardr limits` and the command a source's `limits` key names, with aiquokka's file whole; setting one up step by step, with Linear from nothing to a merged bead closing its issue, and GitHub where it differs; what adding a service takes; what is missing |
-| [pushover.md](pushover.md) | a push to a user's phone, from nothing: the two keys, the two files, the complete declaration of Pushover as a source, `yardr source add` and `set`, `yardr user set … notify=pushover`, a test message, what is sent and when; the same in a pack |
-| [google.md](google.md) | Google in the yard: the four packs (`google-mail`, `google-drive`, `google-docs`, `google-calendar`), each applied alone, and what they share — the gws login every call mints from, the mint, the env file, and calling as a user |
+| [pushover.md](pushover.md) | a push to a user's phone, from nothing: the two keys, the two files, the complete declaration of Pushover as a source, `yardr source add` and `set`, `yardr user set … notify=pushover`, a test message, what is sent and when; the same in a connector |
+| [google.md](google.md) | Google in the yard: the four connectors (`google-mail`, `google-drive`, `google-docs`, `google-calendar`), each applied alone, and what they share — the gws login every call mints from, the mint, the env file, and calling as a user |
 | [peers.md](peers.md) | `yardr peer`: linking two yards by their keys; pairing with a short code (`peer pair`) and what it rests on, invites, what a link is allowed to carry, push and pull, the signed requests, `peer ping`; mail between crew members of two yards (`yardr mail <crew member>@<peer>`, the `peers` setting, what the mail is worth, what is refused); how a bead for a linked yard names files; what the signature proves and that it hides nothing |
 | [edge.md](edge.md) | the edge: webhooks for a yard with no open port (`yardr edge connect`, `status`, `disconnect`: the trust on first use, the code, the `hook_public_url` set and restored); what the edge reads and what it never holds; a hosted and a connected yard; the previews a yard reports and the host the edge answers with; the queue while the yard is away and its bounds, junk in it, a delivery twice, the Slack handshake; the Cloudflare rule |
 | [reports.md](reports.md) | reports: another yard's bug reports, read by a person here, and reporting upstream; the depot `reports`, the flow `report` and its two stage files, the readers, the per-yard link and intake, and the reporting flow `report-out` with its Send card |
@@ -62,7 +62,7 @@ internal/agents     the agent CLIs herdr can start: their models and unattended 
 internal/depotfile  reading a depot's file from its base, where a bead cannot have changed it
 internal/hooks      webhook endpoints: each delivery becomes one hook event
 internal/chat       the view behind yardr chat
-internal/pack       reads a pack and plans what importing it would change
+internal/pack       reads line, connector and frame files and plans what importing one would change
 internal/yardkey    a yard's key pair and the signatures between linked yards
 internal/pairing    linking two yards from a short code
 internal/peer       unix-socket peer identity for the store and exec runner
@@ -70,8 +70,8 @@ internal/yards      messages between this yard and its peers
 internal/edgelink   the yard's side of the edge: fetching its key, enrolling the yard by a code, and the link the server keeps to it
 internal/otel       trace context for a bead's work; the event log as OTLP
 main.go             the yardr binary
-packs/starter       the starter pack: the default roles, flow and stage files, embedded in the binary
-packs/dir           the pack for a depot that is a plain directory
+packs/starter       the starter line: the default roles, flow and stage files, embedded in the binary
+packs/dir           the line for a depot that is a plain directory
 docs/               the documentation (this page is its index)
 conformance/bdp     runs BDP's provider kit, at the commit its README pins, against yardr bdp serve
 contrib/assembly    merge-local, a reference assembly script for an exec group

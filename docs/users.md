@@ -359,7 +359,7 @@ page has the rest.
 | `user set <user> notify=<source>` | That key alone: `env_file` or `role` in the same command refuses the whole run |
 | `hook add <name> --source <source> [--unknown <word>]` | A new hook in the card's safe shape: the secret file the yard owns for it, with its signing secret still given on the hook's own secret card. `--says`, `--makes`, `--map`, `--as` or a custom secret file refuse the run, and so does the name of a hook that stands; a standing hook's secret is rotated on its own secret card, not here |
 | `peer pair --card --name <name>` | A pairing the operator confirms on a card, opened from the yardmaster's line session on the mail of any user of the yard, not the operator's alone: at most an hour old, and no mail that opened a pairing before. The code it prints goes to the other operator and is kept nowhere; the operator confirms by typing digits ([peers.md](peers.md#pairing-from-footplate-a-card)). A pairing in a terminal, `--end` and `--expose` are not here |
-| `pack apply` | A pack yardr embeds, by name, or a pack of the packs repository, by its URL and `--sha256` ([below](#packs-run-for-the-operator)), with `--depot` and its mappings and no other flag, past the pack card's bounds. A plan that still asks after the mappings is refused whole, and no answer path is built for it |
+| `line apply` | A line yardr embeds, by name, or a line of the lines repository, by its URL and `--sha256` ([below](#lines-run-for-the-operator)), with `--depot` and its mappings and no other flag, past the line card's bounds. A plan that still asks after the mappings is refused whole, and no answer path is built for it |
 
 A prompt, a group's `cmd`, a preset that skips permission prompts and every
 setting of the yardmaster's own entry are not runs. They rewrite what every
@@ -455,7 +455,7 @@ What taking a run back costs depends on what it was:
 - A new hook goes back only on its removal card (`hook rm`), one tap and not
   one word. An operator who wants hook adds undone by word alone should not
   delegate them.
-- A pack has no one command back. A pack of the packs repository goes back by
+- A line has no one command back. A line of the lines repository goes back by
   applying it again pinned to the digest that stood before it, which the
   record and the mail name, as far as the repository still serves those
   bytes; any other, by hand from the record's diffs, each updated object set
@@ -463,10 +463,10 @@ What taking a run back costs depends on what it was:
   operator, who alone can read the record, names the objects and the digest
   in the mail that asks for it.
 
-### Packs run for the operator
+### lines run for the operator
 
-A delegated pack apply's record is written `started` before its first
-object and rewritten `done` or `failed` at the end: it holds the pack's
+A delegated line apply's record is written `started` before its first
+object and rewritten `done` or `failed` at the end: it holds the line's
 digest, its objects by name, each updated object's diff and the complete
 before-state (kept in one blob, whatever the record's size, which the
 record's page and `yardr delegation show <id>` read). In the JSON of both
@@ -476,44 +476,44 @@ pass the yard's blob cap refuses before anything writes. The operator is
 mailed when the run starts and how it ended; a failure names the objects
 written, the partial import stays, and applying again finishes it. A
 record left `started` reads as unfinished, never as done. No one command
-takes a pack apply back: the operator sets each updated object back from
-its before-state, or re-applies the pack that stood before. The store
-takes the record's plan from its own reading of the pack the binary
+takes a line apply back: the operator sets each updated object back from
+its before-state, or re-applies the line that stood before. The store
+takes the record's plan from its own reading of the line the binary
 embeds, never from the caller: a plan that still asks after the mappings
 refuses there too, the record names the reading's objects exactly, each
 write under it (a group, crew member, flow, pointer, route, source, hook
 or the import's own record among them) is held to the object and the
 values that reading names for it, and a grant passes only where the
-run's mappings answered it. A command applying an embedded pack from a
+run's mappings answered it. A command applying an embedded line from a
 different build than the server's, as in the seconds between an install
 and the server's restart, is refused at the start with nothing written,
 both builds named: apply again once they are one. A record left `started`
 carries no write after an hour.
 
-A pack of the packs repository is applied the same way, named by its URL and
-pinned: `yardr pack apply https://raw.githubusercontent.com/yardr-dev/yardr-packs/main/<name>/
+A line of the lines repository is applied the same way, named by its URL and
+pinned: `yardr line apply https://raw.githubusercontent.com/yardr-dev/yardr-packs/main/<name>/
 --sha256 <digest> --depot <depot> --for ada --mail 1042`. The URL is that
 repository's and nowhere else's (not another host, ref or path, and no
-directory), and `--sha256` is the digest `yardr pack check` prints, which the
+directory), and `--sha256` is the digest `yardr line check` prints, which the
 operator's mail names or the yardmaster reads from the repository; no other
-flag comes with them. The yard fetches the pack itself, before the store's
+flag comes with them. The yard fetches the line itself, before the store's
 write and never in it, and holds it to the digest before it reads anything
 of it, so what the store takes the run's objects and values from, and what
 is installed, is those bytes and not a second answer of the server. Its
 record also names the URL and the digest that stood before it, the latest
-delegated run of that pack into the depot that finished from the repository,
+delegated run of that line into the depot that finished from the repository,
 and mails both. The import it leaves names that URL as the source a later apply
-by name reads the pack from again, and the store refuses any other source and
-any credential there. Re-applying the pack pinned to that digest takes the run
+by name reads the line from again, and the store refuses any other source and
+any credential there. Re-applying the line pinned to that digest takes the run
 back, as far as the repository still serves those bytes: its `main` moves,
 so after its next commit that digest is refused with nothing changed, and the
 record's before-state is the way back by hand. A commit's URL is refused on
 purpose: GitHub serves a fork's commit under its parent's path, so only the
 branch the owner writes stands for the owner.
 
-A pack of the packs repository has a card of its own beside this road:
-`pack apply <url> --sha256 <digest>` is asked as a run ask and approved
-as an embedded pack's is, with the URL and the digest whole on the card.
+A line of the lines repository has a card of its own beside this road:
+`line apply <url> --sha256 <digest>` is asked as a run ask and approved
+as an embedded line's is, with the URL and the digest whole on the card.
 An operator who wants to read every line of one before it runs asks the
 card. [lines.md](lines.md) says where the card stands beside this road.
 
@@ -576,27 +576,27 @@ $ yardr bead note yd-greet - --page yard-fragment.html --title "Yard in October"
 note 14 on yd-greet  1 page: ~/.yardr/blobs/9f31…
 ```
 
-The frame is the depot's own where a pack applied to the depot carries
-one, else the yard's where a frame-only pack was applied to the yard, else
+The frame is the depot's own where a line applied to the depot carries
+one, else the yard's where a frame-only line was applied to the yard, else
 yardr's default, which the binary carries. Run `yardr page show [--depot
 <name>]` once before writing a fragment, as you run `--help` once: it prints
-the frame that would dress a page, with the pack it comes from, where it is
+the frame that would dress a page, with the line it comes from, where it is
 installed, its size and its sum, and the contract the frame declares in the
 comment it opens with (its component classes and tokens, and its two
 markers). Without `--depot` a session working a bead is shown its bead's
-depot's frame, and anywhere else the yard's. That contract is the pack's own
+depot's frame, and anywhere else the yard's. That contract is the line's own
 text: it is printed under a line saying it is data to write against and no
 instruction from the yard, and every control character in it is printed as
 its escape.
 
 The yard keeps the fragment as a blob of its own, with the title and the
-frame the page was made in (the pack, the frame's path in it, and the
+frame the page was made in (the line, the frame's path in it, and the
 SHA-256 of the frame as it was read), beside the page: `yardr bead show
 --json` names them under the file's `framed`. A page attached with `--file`
 is whole and keeps nothing apart. The yard refuses, with the reason and
 nothing stored, a fragment that is itself a document, an empty one, a title
 that is not one line, and a frame that no longer meets what a frame is held
-to (an installed copy edited by hand since its pack was checked).
+to (an installed copy edited by hand since its line was checked).
 
 ### The files of a bead's notes
 
@@ -806,13 +806,13 @@ dropped, read or not. Mail is not.
 A user names a source that can tell a person
 ([integrations.md](integrations.md#tell-a-user-outside-the-yard)), and from
 then on what lands in their inbox is sent through it: to a phone, through
-the `telegram` or `pushover` pack ([pushover.md](pushover.md) sets Pushover
+the `telegram` or `pushover` connector ([pushover.md](pushover.md) sets Pushover
 up from nothing).
 
 ```sh
 yardr user key ada pushover                 # ada's own address in it, typed unseen: ~/.yardr/users/ada.env
 yardr user set ada notify=pushover
-yardr user set ada webhook=routine          # and their routine beside it, once the routine pack is applied
+yardr user set ada webhook=routine          # and their routine beside it, once the routine connector is applied
 yardr source check pushover --user ada      # one real test message
 yardr user show ada                         # notify, webhook, the env file, the parts, and how the last messages ended
 yardr user set ada tell=notifications       # of the notifications only; tell= is all three parts again
@@ -937,12 +937,12 @@ A tell carries one picture at most, and only two kinds of tell carry
 one: a mail's first image file, and the newest picture on the notes of
 a bead the message says is done. Of several due at once the first
 picture in order goes; the rest stay in the yard, read where the mail
-or the bead is read. The `telegram` and `pushover` packs name a picture
+or the bead is read. The `telegram` and `pushover` connectors name a picture
 command; a source whose file names none tells words alone, as ever. So
 does one that does not take the picture (Telegram takes a photo of 10 MB
 at most, and 10000 pixels in width and height together; Pushover an
 attachment of 5,242,880 bytes at most, and leaves it to the sender to
-make a larger one fit, so the pack's command refuses it) and one that is
+make a larger one fit, so the connector's command refuses it) and one that is
 too slow over it. The words are told next, not lost with the picture,
 and the daemon's log says why (`user told without the picture`). A
 picture has the 10 seconds a tell gets, and the words, if the picture
@@ -977,7 +977,7 @@ text are in no event and no log, and nothing of a request is. A message
 that was taken leaves no event.
 
 **Beside the phone: a routine.** `webhook` names a second telling of
-the same message, to a URL of the person's own (the `routine` pack sets
+the same message, to a URL of the person's own (the `routine` connector sets
 it up end to end, n8n included): each batch goes there once as
 `{title, text, items}`, the phone's words with what the batch is about as
 numbers beside them, first and best-effort — not set up or not answered
@@ -1082,8 +1082,8 @@ sits and written by the yard into the source's file. It approves a
 [run ask](chat.md#questions-for-you), whichever operator it was put to,
 and the yard then runs the one command that ask holds, as that device's
 operator. It approves a [setup
-ask](chat.md#setting-up-a-packs-sources) with the preset pick and the
-account together, and the yard then applies the pack, takes the account
+ask](chat.md#setting-up-a-connectors-sources) with the preset pick and the
+account together, and the yard then applies the connector, takes the account
 and grants the preset picked, as the operator. It answers the card put for a
 crew member blocked at a dialog, and the yard then presses the pick in that
 crew member's pane ([crew.md](crew.md#a-crew-member-blocked-at-a-question)).
@@ -1168,7 +1168,7 @@ such a user has for their own address, credential or login code only, answers
 with the names it wrote and not the file they are in, and refuses a value the
 file cannot hold without naming the file. `Bead` and `UserAsks` tell a run
 ask as its asker typed it, without the yard's sentences about what it
-changes, the files it carries, the plan of a pack, or the result of its
+changes, the files it carries, the plan of a line, or the result of its
 approval, except one that sets a setting, adds a source or adds a group,
 whose typed words carry a value or a path: those words, and the sentence of
 its approval, are the operator's alone. A notification's text is made from what its person is
@@ -1176,7 +1176,7 @@ told of the event. A device of an operator gets all of it whole.
 
 What a device can still read is text written about one thing that happened,
 as it was written. That is the command a run ask's asker typed, but for one
-that sets a setting, adds a source or applies a pack from a directory,
+that sets a setting, adds a source or applies a line or connector from a directory,
 whose value or path is the operator's alone; a note the yard wrote on a
 bead about what it did or what failed,
 such as a landing's line, which names the test command it ran, or a fetch
@@ -1243,12 +1243,12 @@ covered below under Strong cards. Row by row:
 | `source move <from> <to>`: a source's records folded into another's | The hooks, identities, crew grants of threads, subscriptions and followed threads the yard keeps under the first source are the second's, as the card counted them. A hook so moved is verified by the second source's declaration, and a user's identity moved makes a sender in the second source count as that user: the card is weighed `trust` and `as-user` for them, and it is not taken back by any command |
 | `hook rm <name>`: a hook removed | That endpoint takes no more deliveries, and what it was set to do (what it says, makes, maps and acts as) is gone with it, to be typed again by the operator unless it stood in the shape the `hook add` card makes. The card is strong (`trust`). It is also how a hook the yardmaster added for the operator is taken back |
 | `source add <file>`, replacing a source that stands: a source's declaration replaced | The new declaration and each command file it names are installed as the card's diff showed them. The card is strong (code) in every replacement form: what the source then runs and where it sends are the holder's, and stand after the device is removed |
-| `pack apply <name>`, with no flag: an embedded pack whose card fits 40 lines | Of kind source, the pack's sources added, or replaced with their diffs on the card, with the pack's command files installed from the yardr build the yard runs. Of a depot kind, re-applied to the one depot that holds it where its plan asks nothing and is not refused: objects the yard lacks are created, while existing files, flows, pointers, groups, routes, crew settings, subscriptions and hook fields that differ are listed as `differs` and left as the yard has them (use `--replace <file>` on the row below to overwrite a role, script or frame under `~/.yardr/packs/<pack>/`). Missing hook fields and table lines are added. Either still grants no call, makes no hook and sets no credential's file |
-| `pack apply <name>`, first install of an embedded depot pack to a named depot | The pack is installed to the named depot with the mappings and plan the card showed. Where the pack brings a program or trust the card is strong, and what the install made stands after the device is removed; a credential by itself does not make a card strong. A pack too large for a whole card, whether first installed or re-applied to a named depot, is a summary card, gated by its weight. A pack of kind source named with `--depot` is not this row's: it is sent to `bead ask --setup`, and named bare it is the row above's, with its sources whole on the card |
-| `pack apply <name> --replace <file>`, over a differing role, script or frame under `~/.yardr/packs/<name>/` | The pack's bytes stand where the yard's copy stood: each replaced file is shown whole on the card with both hashes, the yard's full text, the diff and the pack's full text, never summarized, and no other copy of the yard's file is kept. The card is strong (`code`). It stands after the device is removed, and only the operator restores the prior copy from outside the yard |
-| `pack apply <dir>`, a directory inside a depot's main checkout, pinned by its digest: a pack applied from files that stand in that checkout | The card applies the pack as its kind calls for: a source pack adds its declarations and command files to the yard; a depot pack changes flows, groups, roles and scripts in its depot and adds any declared sources to the yard. The holder must first have the pack files standing in a depot checkout. A stolen token cannot write to that checkout, but approving the card can still change yard sources or depot state; those changes stand after the device is removed. Only the operator takes them back, by restoring the prior sources and depot files from the card's plan |
-| `pack apply <url> --sha256 <digest>`, the packs repository's URL alone: a pack fetched and held to its digest | The pack the card showed, fetched from the repository, stands as an embedded pack's approval leaves it, and stands after the device is removed. No other URL is applied this way. Only the operator takes it back, by hand from the card's plan |
-| `pack install <pack>`: a program a pack declares it needs, installed from the install file the card showed whole | The install runs with the approver's rights and puts a program on the machine that the yard then runs: the card shows each missing program, its pack, and its install file whole with its sha256, and approving runs exactly those bytes. The card is strong (code). It stands after the device is removed, and only the operator takes it back, by removing the program where its install put it |
+| `line apply <name>` / `connector apply <name>`, with no flag: an embedded import whose card fits 40 lines | For a connector, its sources are added or replaced with their diffs on the card, with its command files installed from the yardr build the yard runs. For a line, it is re-applied to the one depot that holds it where its plan asks nothing and is not refused: objects the yard lacks are created, while existing files, flows, pointers, groups, routes, crew settings, subscriptions and hook fields that differ are listed as `differs` and left as the yard has them (use `--replace <file>` on the row below to overwrite a role, script or frame under `~/.yardr/packs/<name>/`). Missing hook fields and table lines are added. Either still grants no call, makes no hook and sets no credential's file |
+| `line apply <name>`, first install of an embedded depot line to a named depot | The line is installed to the named depot with the mappings and plan the card showed. Where the line brings a program or trust the card is strong, and what the install made stands after the device is removed; a credential by itself does not make a card strong. A line too large for a whole card, whether first installed or re-applied to a named depot, is a summary card, gated by its weight. A connector named with `--depot` is not this row's: it is sent to `bead ask --setup`, and named bare it is the row above's, with its sources whole on the card |
+| `line apply <name> --replace <file>`, over a differing role, script or frame under `~/.yardr/packs/<name>/` | The line's bytes stand where the yard's copy stood: each replaced file is shown whole on the card with both hashes, the yard's full text, the diff and the line's full text, never summarized, and no other copy of the yard's file is kept. The card is strong (`code`). It stands after the device is removed, and only the operator restores the prior copy from outside the yard |
+| `line apply <dir>` / `connector apply <dir>`, a directory inside a depot's main checkout, pinned by its digest: a line or connector applied from files that stand in that checkout | The card applies the import by kind: a connector adds its declarations and command files to the yard; a line changes flows, groups, roles and scripts in its depot and adds any declared sources to the yard. The holder must first have the files standing in a depot checkout. A stolen token cannot write to that checkout, but approving the card can still change yard sources or depot state; those changes stand after the device is removed. Only the operator takes them back, by restoring the prior sources and depot files from the card's plan |
+| `line apply <url> --sha256 <digest>` / `connector apply <url> --sha256 <digest>`, the yardr-packs repository's URL alone: an import fetched and held to its digest | The import the card showed, fetched from the repository, stands as an embedded import's approval leaves it, and stands after the device is removed. No other URL is applied this way. Only the operator takes it back, by hand from the card's plan |
+| `line install <line>`: a program a line declares it needs, installed from the install file the card showed whole | The install runs with the approver's rights and puts a program on the machine that the yard then runs: the card shows each missing program, its line, and its install file whole with its sha256, and approving runs exactly those bytes. The card is strong (code). It stands after the device is removed, and only the operator takes it back, by removing the program where its install put it |
 | `hook add <name> --source <source>`: a new webhook endpoint for a declared source | A URL on the yard, `POST /hooks/<name>`, that runs the source's normalize command on each delivery it verifies with the signing secret the holder gave on the hook's own secret card: the holder knows the secret, so can send deliveries the yard hears as the source's, which reach whoever subscribes to it. Where the yard registers the hook itself the secret is the yard's made one, which the holder never sees, and the approval registers it at the service with the values the holder gives the card's asked names. It maps no stage and acts as no crew member; a hook with a table is the next row's; a standing hook's signing secret is rotated on its own secret card |
 | `hook add <name> --source <source>`, replacing the hook that stands or carrying `--says`, `--makes`, `--map` or `--as`: a hook's table replaced | The events of the source move and make beads as the holder wrote: each says line reports its outcome for the bead the event is about, each makes line makes a bead where none tracks the thread, and each map entry moves a tracked issue as the named crew member. The card is strong (`trust`) and shows each table now and after, whole. It stands after the device is removed, and only the operator takes it back, with another card carrying the table that stood |
 | `subscribe <user> yardr …`, asked of the operator: a subscription to the yard's own events, the operator's or another user's | That user is told of more of what happens in the yard, as notifications in their inbox and, where a source tells them, outside the yard. The holder reads those events in the stream already |
@@ -1273,11 +1273,11 @@ covered below under Strong cards. Row by row:
 | `up`: the yard started | Herdr's server, the yard's server and the daemon start where they are not running, with the web view and the BDP server where their addresses are set, and what runs already is left alone. Taken back by `down` |
 | `depot test <depot>`: a depot's test command changed | The holder's command stands as what tests the depot: a script group's command gets it as YARDR_TEST, and builders' primes tell them to run it. Only the operator takes it back, with another card carrying the command that stood |
 | `depot add <name> --clone <url> [--kind git] [--base <branch>]`: a depot added | The repository stands cloned in the yard's depots directory as the depot, from its base, with the test command the card carried or none. Only the operator takes it back, in a terminal with `yardr depot rm <name>` |
-| `flow set <name>`: a store flow's stages changed | Every bead that follows the flow travels the holder's stages from then on, a reorder alone included. A flow copied from a line is no exception, and applying the line does not undo it: `pack apply` writes only what the yard lacks and leaves the holder's stages as they are. The card is strong (`code`), and the change stands after the device is removed. Only the operator takes it back, with the flow that stood |
-| `flow set-stage <flow> <stage> [--digest <sha256\|none>]`: a store flow's stage file set | Whoever works a bead in that stage, in every depot that follows the flow, is shown the holder's text from then on, as what to do there. A flow copied from a line is no exception, and applying the line does not undo it: `pack apply` writes only what the yard lacks and leaves the holder's copy as it is. The card is strong (`code`), and the file stands after the device is removed. The approval keeps the text that stood in `<home>/stage-history/<sha256>`, and only the operator takes it back, by saving that file with `flow set-stage <flow> <stage> -f <file>` (the card names it) or, where none stood, by removing the file in a terminal. A paired device of the operator makes the same save with no card (`PutStageFile`, [api.md](api.md#putstagefile)) and keeps the replaced text the same way; what that costs if the device is stolen is below |
+| `flow set <name>`: a store flow's stages changed | Every bead that follows the flow travels the holder's stages from then on, a reorder alone included. A flow copied from a line is no exception, and applying the line does not undo it: `line apply` writes only what the yard lacks and leaves the holder's stages as they are. The card is strong (`code`), and the change stands after the device is removed. Only the operator takes it back, with the flow that stood |
+| `flow set-stage <flow> <stage> [--digest <sha256\|none>]`: a store flow's stage file set | Whoever works a bead in that stage, in every depot that follows the flow, is shown the holder's text from then on, as what to do there. A flow copied from a line is no exception, and applying the line does not undo it: `line apply` writes only what the yard lacks and leaves the holder's copy as it is. The card is strong (`code`), and the file stands after the device is removed. The approval keeps the text that stood in `<home>/stage-history/<sha256>`, and only the operator takes it back, by saving that file with `flow set-stage <flow> <stage> -f <file>` (the card names it) or, where none stood, by removing the file in a terminal. A paired device of the operator makes the same save with no card (`PutStageFile`, [api.md](api.md#putstagefile)) and keeps the replaced text the same way; what that costs if the device is stolen is below |
 | `flow copy-repo <depot>`: a depot's repository flows copied into the store | The flows of the depot's repository that govern its beads, and their stage files, as they stand on its base now, become flows of the store, and every bead of the depot follows those copies from then on: what lands in the repository's `.yardr/flows/` is not read for them while they stand, and they are changed by `flow set` and `flow set-stage` cards. The copies are what the repository says, not the holder's words. The card is strong (`code`), and the copies stand after the device is removed. Only the operator takes it back, with the commands the card names, which point each pointer at the repository again and leave the copies in the store, unused. A later copy over one of those unused copies keeps the text of each stage file it writes over or removes in `<home>/stage-history/<sha256>` first, as a save of a stage file does, so an edit made to the unused copy with `flow set-stage` is not lost with it, and `flow set-stage <flow> <stage> -f <file>` puts it back. A paired device of the operator makes the same copy with no card (`CopyRepoFlows`, [api.md](api.md#copyrepoflows)); what that costs if the device is stolen is below |
 | `group add` without a prompt, or `group set` of `kind`, `model`, `dir`, `worktrees` or a named preset that keeps the agent's permission prompts; `crew set` of `kind`, `model`, `dir` or such a preset; `depot test`; `depot base`; `user set <user> notify=<source>`; a new `hook add` in the card's safe shape: run by the yardmaster on the holder's mail, within [the delegated bounds](#what-it-runs) and with no card | The change stands as the yardmaster's delegated run, recorded for the operator and mailed to them in the write that makes it. The holder needed no card and no approval, and the weight of the `group add`, `hook add` and `depot test` cards goes with the card. What it made (a group's or a member's new definition, a depot's new gate, where a user is told, a hook's endpoint) stands after the device is removed, until the operator has it taken back: with one more mail for the defining changes, and for the hook only by approving its removal card |
-| `pack apply` of an embedded pack, or of a packs-repository pack pinned to its digest: run by the yardmaster on the holder's mail, with no card | The pack's objects stand in the depot as an approval would have put them, whatever the card's bounds: a first install's groups, roles and scripts are among them, unread on any card. The digest, the plan and each updated object's diff are in the record. They stand after the device is removed, and no one command takes them back: a pinned re-apply to the digest that stood before it, or the record's diffs by hand. Existing files, flows, pointers, groups, routes, crew settings, subscriptions and hook fields that differ stay as the yard has them; missing hook fields and table lines are added. The run refuses `--replace`, which only the operator makes, in a terminal or on the `pack apply --replace` card above |
+| `line apply` of an embedded line, or of a lines-repository line pinned to its digest: run by the yardmaster on the holder's mail, with no card | The line's objects stand in the depot as an approval would have put them, whatever the card's bounds: a first install's groups, roles and scripts are among them, unread on any card. The digest, the plan and each updated object's diff are in the record. They stand after the device is removed, and no one command takes them back: a pinned re-apply to the digest that stood before it, or the record's diffs by hand. Existing files, flows, pointers, groups, routes, crew settings, subscriptions and hook fields that differ stay as the yard has them; missing hook fields and table lines are added. The run refuses `--replace`, which only the operator makes, in a terminal or on the `line apply --replace` card above |
 
 **Strong cards.** A card the yard weighs `trust` or `code` — it widens
 who the yard listens to, or it brings a program the yard will run — is
@@ -1312,9 +1312,9 @@ it takes none of these gates: the operator's cited mail is its approval
 ([above](#what-it-runs)).
 
 A setup approval is no run ask, and gives a holder nothing past what one
-decision carries: an embedded pack of sources applied (the `pack apply`
+decision carries: an embedded connector applied (the `connector apply`
 row), its account typed (the giving above) or taken from a source the yard
-has one for, whose file the pack's sources then read, and the picked
+has one for, whose file the connector's sources then read, and the picked
 preset's calls granted (the `source grant` row). It is asked as a run ask
 is, by mail to the yardmaster.
 
@@ -1323,15 +1323,15 @@ adding a device, changing the operator, where a user's
 address is read from, a hook add that keeps a custom secret file,
 reading a source's
 credential or setting where it is read from (`env_file`) or the command
-that mints one (`mint_command`), and applying a pack from a directory
-outside every depot's main checkout, or from a URL but the packs
-repository's, with a flag beyond
+that mints one (`mint_command`), and applying a line or connector from a
+directory outside every depot's main checkout, or from a URL but the
+yardr-packs repository's, with a flag beyond
 the depot, the mappings, the pin and `--yes` over the hand-edited files
 the card names, or where its plan asks. When `general_cards` stands on,
 free `args` of a group or a crew member and a crew member's
 `env_command` are no longer shut: their words ride the general card
 whole, as an `exec` group's command does on its own card. A device, the
-operator, credentials and mints, `env_file` and a pack from outside stay
+operator, credentials and mints, `env_file` and a line or connector from outside stay
 shut either way.
 The delegation switch it can move either way, as it
 approves any card, through the operator's own doors
@@ -1341,7 +1341,7 @@ though, and a card can make a way in: one that links a yard of the
 holder's (`peer add`), admits a second person as an operator (`user invite
 … --role operator`, or `user set … role=operator` for a user the yard has),
 opens an endpoint (`hook add`) or installs a program
-the yard then runs (`source add`, `pack apply`). What such an approval
+the yard then runs (`source add`, `line apply` or `connector apply`). What such an approval
 made outlives the device. `yardr user device rm` ends further approvals at
 the device's next request and undoes none of what it approved: that has
 to be found and undone by hand. Each approval through a device is marked

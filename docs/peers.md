@@ -716,9 +716,9 @@ yardr peer allow north --no-expose mckean
 - **Nobody is exposed until this says so.** A new link, paired by the
   command or added by hand, exposes nobody. [The form](#the-form) asks, and
   exposes whom its operator ticks.
-- **A pack can ask, and only ask.** `crew.<name>.expose_to_peers: true` in
-  a pack makes its import put "Expose <name> to <peer>?" to the operator,
-  once per peer ([lines.md](lines.md#how-a-line-maps-to-the-yard)). A pack
+- **A line can ask, and only ask.** `crew.<name>.expose_to_peers: true` in
+  a line makes its import put "Expose <name> to <peer>?" to the operator,
+  once per peer ([lines.md](lines.md#how-a-line-maps-to-the-yard)). A line
   names no peer and no person, and exposes nobody itself.
 - **The roster is the one list.** Mail from the peer reaches the names on
   it and no other ([below](#mail-between-crew-members)).
@@ -1169,7 +1169,7 @@ and `peer_removed` lists what went. A yard added again under the name starts
 with none. Renaming the link keeps them and changes the speaker's name to match
 (`mayor@new-name`); a subscription that filters on the old address, a crew
 member's, a user's or a group's, is given the new one in the same write, so
-it keeps matching the sender. When `yardr pack apply` folds a source's
+it keeps matching the sender. When `yardr line apply` or `yardr connector apply` folds a source's
 `<name>-declared` records into `<name>`, the identities move with them.
 
 ## Kinds

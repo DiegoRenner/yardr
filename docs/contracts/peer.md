@@ -91,7 +91,7 @@ adds its row, with the `v` it writes.
 - A message at a `v` the receiver does not read is refused as `version`,
   logged and told to the sender, as a kind the receiver does not know is
   refused as `kind_unknown`. It is never dropped silently. The linked yard
-  that is behind follows by upgrading, as a pack's author follows the core
+  that is behind follows by upgrading, as the author of a line, connector or frame follows the core
   ([pack.md](pack.md), Change rule), and its message waits as given up, with
   its reason, until it does.
 - A new kind is a name in `PeerKinds`, with its row in the table above. A

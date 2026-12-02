@@ -231,7 +231,7 @@ order:
 
 The first use a team server is for is knowledge work: agents read a
 body of documents and write answers a person checks. The documents
-reach the agents as a folder, a directory depot over it: no pack and no
+reach the agents as a folder, a directory depot over it: no line and no
 source, synced by a sync IT already allows, run by the operator outside
 yardr, on a timer. `rclone sync` of one SharePoint library or OneDrive
 folder, or a mounted file share, does it; rclone's
@@ -265,7 +265,7 @@ documents every member of the team may read.** Where access differs
 between people, that folder does not fit: either one folder per group
 of people allowed the same documents, or no folder route at all.
 
-The depot, then its way of working, from the `dir` pack yardr carries,
+The depot, then its way of working, from the `dir` line yardr carries,
 with both agent groups on claude
 ([dir-depots.md](dir-depots.md)):
 
@@ -280,7 +280,7 @@ the yard's builders, and refuses where there are none. A dir depot gets
 no test command: nothing in a folder of documents says how it is
 tested.
 
-The pack's reviewers are agents. For a person to check each answer,
+The line's reviewers are agents. For a person to check each answer,
 through `yardr review`, send `review` to a manual group afterwards:
 
 ```sh
@@ -506,6 +506,6 @@ answers `--help`.
 ## What this page leaves out
 
 Erasure, which is deferred: until it exists, only public or test
-documents enter the yard. Source packs: the documents come as a synced
-folder instead, and a pack for wherever they live comes later. A hosted
+documents enter the yard. Source connectors: the documents come as a synced
+folder instead, and a connector for wherever they live comes later. A hosted
 install: the yard stands on the company's box and connects to no edge.

@@ -11,10 +11,10 @@ by its events (`yardr events`) sees these changes and waits:
 
 | kind | logged by | data |
 |---|---|---|
-| `group_set` | `group add`, for a new group and for one it changes, `group set` when it changes something, and a pack's import of a group | `name`, `runner`, `limit`, and `members` when it has any; runner config is omitted |
+| `group_set` | `group add`, for a new group and for one it changes, `group set` when it changes something, and a line's import of a group | `name`, `runner`, `limit`, and `members` when it has any; runner config is omitted |
 | `group_removed` | `group rm` | `name`, `routes`: the ids of the routes that went with it (they log no `route_removed`), `released`: how many beads it gave back |
-| `group_renamed` | `group rename` | `from`, `to`; `routes`: the ids of the routes that name it now (they log no `route_set`); `beads` and `sessions`: how many of its open beads and live sessions went on under the new name, none released; `grants`: the grants of source calls that moved; `subscriptions`: who holds a subscription whose `group=` filter followed; `members`: the groups whose list of members named it, which is a script group's; `packs`: the pack imports whose record followed, as the pack's name, and ` in <depot>` for one imported into a depot |
-| `route_added` | `route add`, and a pack's import of a route | `id`, `stage`, `group`, and the filters it sets: `type`, `depot`, `label`, `bead_priority`; for a route that asks for more than one label `label` is the first and `labels` all of them ([below](#which-beads-a-route-takes)); for a route with further groups or a quota condition also `groups`: each group in order, `name` and its condition `when` ([below](#a-route-with-further-groups-and-quota-conditions)); `note` where the route carries one |
+| `group_renamed` | `group rename` | `from`, `to`; `routes`: the ids of the routes that name it now (they log no `route_set`); `beads` and `sessions`: how many of its open beads and live sessions went on under the new name, none released; `grants`: the grants of source calls that moved; `subscriptions`: who holds a subscription whose `group=` filter followed; `members`: the groups whose list of members named it, which is a script group's; `packs`: the import records that followed, by name, with ` in <depot>` for one imported into a depot |
+| `route_added` | `route add`, and a line's import of a route | `id`, `stage`, `group`, and the filters it sets: `type`, `depot`, `label`, `bead_priority`; for a route that asks for more than one label `label` is the first and `labels` all of them ([below](#which-beads-a-route-takes)); for a route with further groups or a quota condition also `groups`: each group in order, `name` and its condition `when` ([below](#a-route-with-further-groups-and-quota-conditions)); `note` where the route carries one |
 | `route_removed` | `route rm` | the same fields, of the route as it was |
 | `route_set` | `route set` | `was`, `is`: the route's fields as `route_added` carries them, before and after |
 | `group_wait` | the dispatcher, when a bead cannot start with its route's group or groups because of a limit, runtime outage or model hold | `stage`, `route`, `groups` (`group`, `reason`), `reason`, `hint` |
@@ -56,7 +56,7 @@ yardr group set builders provider=zai
 
 A config key is one its runner reads, and its value what the reader takes:
 the store refuses any other with the keys the group's runner has, whether
-the group is written by `group add`, `group set`, the form or a pack's
+the group is written by `group add`, `group set`, the form or a line's
 import, so `idel=5m` or `max-age=6h` is told where it is typed instead of
 being stored and never read. A crew member's config is held to the same
 ([crew.md](crew.md)). A yard set up before the store checked may hold such a
@@ -221,8 +221,8 @@ yardr group rename webapp-builders builders
   was renamed;
 - what its arrivals have cost, so that the estimates stand
   ([the estimate cells](#what-a-groups-beads-cost-the-estimate-cells));
-- the pack imports that recorded it. The next `yardr pack apply` finds the
-  renamed group, as the pack's own or as one that took the pack's, and makes
+- the line imports that recorded it. The next `yardr line apply` finds the
+  renamed group, as the line's own or as one that took the line's, and makes
   no group by the old name beside it: a record that kept the old name would
   find no group by it, and make one from the depot's name for it
   ([lines.md](lines.md#how-a-line-maps-to-the-yard)).
@@ -234,7 +234,7 @@ group is renamed has the old name in its environment (`YARDR_GROUP`) until it
 ends, so what it writes by that name, the `Yardr-Agent` line of a commit, says
 the old one; the yard knows the session by its record, which is the new name's
 from the rename. What names it outside the yard's records is for you to change: a script, a role prompt, the text of a flow, a
-pack's own files. The yard finds a few groups by their name, and a depot's
+line's own files. The yard finds a few groups by their name, and a depot's
 `<depot>-assembly`, which `yardr depot push` changes, is one: it is not a group
 to rename.
 
@@ -246,8 +246,8 @@ It stops serving the depot whose group this was, and the command says which, as
 
 A rename is refused when the group is not there; when `<new>` is a group
 already, since a rename never replaces one (remove that one first); when `<new>`
-is a name pack imports give the groups they make for a depot of the yard,
-`<depot>-<name>`, which the next import of a pack would take for its own; and
+is a name line imports give the groups they make for a depot of the yard,
+`<depot>-<name>`, which the next import of a line would take for its own; and
 when `<new>` is no name a new group may have: a user's or a crew member's name,
 `wait`, or one that is not letters, digits, `.`, `_`, `-` and `/`. A group
 that has such a name, `webapp-builders`, can be renamed out of it, and not
@@ -293,7 +293,7 @@ for everyone. A subsidy route is how a new user with no login of their
 own is carried on the operator's accounts until they have one. A route
 whose first group starts no agents (a script,
 people, another yard) takes every originator's beads: `route add` defaults
-it to `any`, as packs and the migration do, since none burns a local
+it to `any`, as lines and the migration do, since none burns a local
 subscription, and the commands in these docs say `--originator any`. Naming
 a user on such a route protects nothing and leaves everyone else's beads
 waiting at its stage unless another route takes them, so `yardr doctor`
@@ -558,7 +558,7 @@ prints them as `builders@Weekly<80,5h<90 else spare-builders`.
   does not name does not gate, unless the condition names no window of the
   provider at all (below). `@<80` with no label is every window the
   report has. yardr compares two numbers and knows no provider's windows;
-  the threshold is yours, and no pack brings one. Whose windows are meant
+  the threshold is yours, and no line brings one. Whose windows are meant
   follows from the group's `kind` and its `provider` setting, as for a
   harness that stopped on a limit, and the command runs with the group's
   env, so a group on its own login gates on its own windows
@@ -988,7 +988,7 @@ its `model`: Claude Code and Antigravity are given `--effort <level>`, Muse
 `--reasoning-effort <level>` and Codex `-c model_reasoning_effort=<level>`. A kind whose file names
 none (Grok, Kimi, Kiro, opencode and pi) refuses the key, and a level the kind
 lacks is refused with the ones it has, as it is where the group is added or a
-pack imports it; nothing is written. Codex checks no level itself, its model
+line imports it; nothing is written. Codex checks no level itself, its model
 does, at the session's first request, so its list is the union of those of
 `codex debug models` and a level the group's model lacks fails there. Unset
 (`yardr group set reviewers --unset effort`, or `effort=default`, which a run
@@ -1487,7 +1487,7 @@ key sets them.
 
 An exec script acts as its group, whatever actor it names: a command
 from its session that says `YARDR_ACTOR=…` or `--actor …` is served as
-the group all the same, so a pack's script cannot act as the operator.
+the group all the same, so a line's script cannot act as the operator.
 Its notes and moves are recorded as the group, and what only the
 operator may do is refused as the group.
 
@@ -1616,8 +1616,8 @@ on the card.
 
 A group made without a limit starts with 1 if it is an agent, script or
 `peer` group, and with 50 if it is a `manual` group. `yardr group add`
-without `--limit`, the form's first answer for the limit, and a pack's import
-of a group whose pack names no limit all begin there. The 1 holds a group
+without `--limit`, the form's first answer for the limit, and a line's import
+of a group whose line names no limit all begin there. The 1 holds a group
 that runs work on the machine to one session until the operator raises it,
 since several at once could overrun it. A person reads the beads waiting
 for them as a list, and a limit on how many wait protects nothing there: at
@@ -1627,7 +1627,7 @@ same group, and the only sign was a `group_wait` event. `--limit` on
 `yardr group set <group> --limit <n>` changes it later.
 
 A yard that made its people groups before the default of 50 keeps the
-limits they have: nothing changes them, and a pack that names no limit for a
+limits they have: nothing changes them, and a line that names no limit for a
 group the yard has leaves its limit as it is. `yardr group list` shows each
 group's limit, and `yardr group set decisions --limit 50` lifts one that is
 still 1.
@@ -1966,8 +1966,8 @@ whose harness stopped on an error is reported sooner, as
 ### The prompt
 
 A herdr group's `prompt` is the role its agents start from, at the head of
-their brief. A group of a depot set up from a pack has the absolute path of
-the pack's installed role, `~/.yardr/packs/<pack>/roles/builder.md`, read as
+their brief. A group of a depot set up from a line has the absolute path of
+the line's installed role, `~/.yardr/packs/<pack>/roles/builder.md`, read as
 is. `--set prompt=roles/builder.md` reads the depot's own
 `.yardr/roles/builder.md` as it is on the depot's base branch (a bead cannot
 change its own reviewer's prompt), else `~/.yardr/roles/builder.md` in a
@@ -2036,7 +2036,7 @@ built into the binary and read once when yardr starts:
 | `fetch` | how the harness gets onto a Mac that has no package manager and nobody at a terminal: one file of one version at its maker's address, with its sha256 ([doctor.md](doctor.md#a-program-fetched)). Printed, never fetched by yardr. Claude Code and Codex have one; a kind with none is installed by hand | `yardr doctor --json`, `yardr harness show --json`, for a program that fetches |
 | `trust` | the folder-trust dialog yardr answers: `dialog` (the text that marks it), `answers` (those that accept it, one string or a list, one entry per harness version that renamed it; the old `answer` reads as one), `cursor` (the mark of its selected answer), and optional `env` (`KEY=VALUE` entries that let the harness skip the dialog). The runner sets the values only when trust is automatic; with `trust=false` it clears them, and a group's `env_file` cannot override them. A kind with no `trust` is left for a person | the herdr runner, at start |
 | `marks` | `input`, `message`, `edge`: what its pane is read by ([herdr setup](#herdr-setup)); `placeholder`: the input's hint when it holds nothing, which reads empty, for a harness that draws one in no faint style ([Kiro](#kiro)'s and [Antigravity](#antigravity)'s are gray); `error`: the marks taken off a line before it is read for an error | the herdr runner; the daemon |
-| `flags` | `model` (selects the model), `model_env` (how a kind with no model flag takes a group's `model=<id>` in its pane's environment instead: `var`, the variable's name, and `value`, its value with `{model}` where the id goes, JSON-string escaped, as `{"model":"{model}"}`; opencode names `OPENCODE_CONFIG_CONTENT`, and a kind with neither `model` nor `model_env` refuses the key), `effort` (how the kind takes a reasoning effort, a group's `effort=<level>`: `args`, the words added to the agent's arguments with `{level}` in one of them (`--effort {level}`, or `-c`, `model_reasoning_effort={level}` where the harness takes a setting), `levels` it takes, weakest first (never `default`, which a group's `effort=default` reads as the harness's own effort and no file may list as a level), and `aliases`, other flags of the harness that set the same effort, which a group's `args` are held to as to the flag itself; Claude Code, Codex and Muse have one, a kind with none refuses the key), `unattended` (what `yardr init` gives the yardmaster and the forms preselect), `version` (prints its version and exits), `version_contains` (what that output must contain for the program to be this harness, since any executable can be called `claude`: plain text, looked for anywhere in everything the flag printed. A program that exits 0 from the flag without it is [another program](doctor.md#a-program-that-answers-as-another), not found by doctor, not chosen by the onboarding and not called by `--try`. Claude Code's is `Claude Code` and Codex's `codex-cli`, each read from the real program; a kind with none takes any program that answers), `one_shot` (answers one prompt and exits: `yardr doctor --try`), `always` (added first to every agent of the kind, before the group's own: [Codex](#codex)'s `--no-daemon` and its update check off, [Kiro](#kiro)'s `chat` subcommand), `permissions` (named flag sets, each with `label`, `args`, `description` and, on a preset whose flags skip the agent's permission prompts, `strong: true`, the mark that has a card approve a group or a crew member before it starts with the preset; only yardr's own files may set it). `{socket}` in an argument, a preset's or a group's own `args`, is the path of the yard's socket, put in by the runner when the agent starts: for a kind whose sandbox denies unix sockets and can be told of one to let through (the `read only` presets). `{workdir}` is the directory the session works in (a bead's worktree, a crew member's directory), put in the same way: for a sandbox that is told what to deny by an absolute path (Claude Code's `read only`). `{tmpdir}` is a private temporary directory the runner makes for the session when an argument names it, beside the worktrees and for the yard's user alone, and removes when the session ends; `TMPDIR` and `TMPPREFIX` (zsh's) name it in the session's environment: for a sandbox that writes nowhere else and must still let a shell make the file of a here-document (Codex's `read only`) | `yardr init`, `group add`, `pack apply`, `doctor`; the herdr runner |
+| `flags` | `model` (selects the model), `model_env` (how a kind with no model flag takes a group's `model=<id>` in its pane's environment instead: `var`, the variable's name, and `value`, its value with `{model}` where the id goes, JSON-string escaped, as `{"model":"{model}"}`; opencode names `OPENCODE_CONFIG_CONTENT`, and a kind with neither `model` nor `model_env` refuses the key), `effort` (how the kind takes a reasoning effort, a group's `effort=<level>`: `args`, the words added to the agent's arguments with `{level}` in one of them (`--effort {level}`, or `-c`, `model_reasoning_effort={level}` where the harness takes a setting), `levels` it takes, weakest first (never `default`, which a group's `effort=default` reads as the harness's own effort and no file may list as a level), and `aliases`, other flags of the harness that set the same effort, which a group's `args` are held to as to the flag itself; Claude Code, Codex and Muse have one, a kind with none refuses the key), `unattended` (what `yardr init` gives the yardmaster and the forms preselect), `version` (prints its version and exits), `version_contains` (what that output must contain for the program to be this harness, since any executable can be called `claude`: plain text, looked for anywhere in everything the flag printed. A program that exits 0 from the flag without it is [another program](doctor.md#a-program-that-answers-as-another), not found by doctor, not chosen by the onboarding and not called by `--try`. Claude Code's is `Claude Code` and Codex's `codex-cli`, each read from the real program; a kind with none takes any program that answers), `one_shot` (answers one prompt and exits: `yardr doctor --try`), `always` (added first to every agent of the kind, before the group's own: [Codex](#codex)'s `--no-daemon` and its update check off, [Kiro](#kiro)'s `chat` subcommand), `permissions` (named flag sets, each with `label`, `args`, `description` and, on a preset whose flags skip the agent's permission prompts, `strong: true`, the mark that has a card approve a group or a crew member before it starts with the preset; only yardr's own files may set it). `{socket}` in an argument, a preset's or a group's own `args`, is the path of the yard's socket, put in by the runner when the agent starts: for a kind whose sandbox denies unix sockets and can be told of one to let through (the `read only` presets). `{workdir}` is the directory the session works in (a bead's worktree, a crew member's directory), put in the same way: for a sandbox that is told what to deny by an absolute path (Claude Code's `read only`). `{tmpdir}` is a private temporary directory the runner makes for the session when an argument names it, beside the worktrees and for the yard's user alone, and removes when the session ends; `TMPDIR` and `TMPPREFIX` (zsh's) name it in the session's environment: for a sandbox that writes nowhere else and must still let a shell make the file of a here-document (Codex's `read only`) | `yardr init`, `group add`, `line apply`, `doctor`; the herdr runner |
 | `offers` | the models to pick from: each a `model` id the kind's `--model` flag takes, a `label` a person reads, and what it is `recommended` for (`yardmaster` on the one frontier model a yardmaster should run on). A suggestion, not a check: `init --model` takes any id, whether the file names it or not. Claude Code, Codex, Kimi, Muse and Kiro name one each; a kind with none suggests no model | `yardr harness show`, `yardr doctor --json`, for a program that offers them |
 | `model` | where the model an agent reports is read ([Models](#models)): `home` and `home_env` (the harness's own directory), `glob` (the session file, `{session}` being the id herdr reports, or the segment of the file's path that stands there where herdr names a session by that path, as pi's file name), `type` and `field` (which line, and where in it; `type_field` names the key that holds the type when it is not `type`), and `workspace` (how the file of a session herdr reports no id for is found instead: `type` and `field` name the line that holds the worktree, `at` the line's own time as `usage` reads it; Muse has one) | the daemon |
 | `session` | where the agent's own session file is when the kind declares no `model` source: `home` and `home_env` (the harness's own directory), `glob` (the session file, `{session}` being the id), and `index` (how the id of a live session is found instead: `file`, a JSON object under the same home keyed by exact directory path, `field`, the dot path to the id in its value, or `.` when the value is the id, `at`, the line's own time as `usage` reads it, and `prompt`, the launch's first prompt as the transcript holds it: `type`, the first user line's type, `field`, the key of its text, and `open` and `close`, the wrapper around the prompt). The id is pinned on a live pass of a crew session, never after the end, when the transcript's first timed line is at or after the session's start and its first prompt is that launch's. Antigravity names one | the herdr runner; the daemon |

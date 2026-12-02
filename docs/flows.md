@@ -75,7 +75,7 @@ the new flow code lacks the stage of open beads in depot yardr: yardr-x
 (yardr bead update <id> --meta flow=<name>), then set the flow again
 ```
 
-A yard that trusts the line drops a stage the same way. The starter pack's
+A yard that trusts the line drops a stage the same way. The starter line's
 default flow holds a reviewed bead in `clear` for the person's yes before it
 lands; once the person would always say yes, the yard edits the flow with
 `yardr flow set` so `review-security`'s `done` and review's `done-safe` point
@@ -129,9 +129,9 @@ yardr reads them from the tip of the depot's **base branch**
 or the checkout's working tree: a builder who edits a flow on `yard/<bead>`
 changes nothing for that bead. The edit applies once it has been reviewed
 and landed on the base. That review applies to a depot that keeps its flow
-in its repository; a depot set up by `yardr depot init` follows a pack's flow in
+in its repository; a depot set up by `yardr depot init` follows a line's flow in
 the store ([below](#named-flows-and-pointers)), which is reviewed where the
-pack is kept. Re-applying a pack leaves an existing stored flow as it is;
+line is kept. Re-applying a line leaves an existing stored flow as it is;
 use `yardr flow set` to change it
 ([configuration.md](configuration.md#why-the-repo-holds-what-the-work-is)). yardr resolves the base on every check and re-reads
 the files when its commit moves (it caches them by commit). A depot without a
@@ -213,7 +213,7 @@ it has, and so is one whose governing file does not parse.
   `type/<type>.flow`, else with the flow file named like the copy with `.local`
   taken off (`yardr.train.local` against `yardr.train.flow`); a copy under
   another name, such as `box.flow` as `crates.box`, is compared with nothing.
-  The same words stand beside a pack's flow that stands in front of a file of
+  The same words stand beside a line's flow that stands in front of a file of
   the depot's repository and reads otherwise.
 - **Pointing back.** The commands the output prints point each pointer at the
   repository again, the depot's before the types' (the depot's pointer stands in
@@ -235,7 +235,7 @@ it has, and so is one whose governing file does not parse.
   remove and could not keep the text of, refuses the whole copy, naming the
   file, and nothing is written: move the file out of the flow's directory, or
   rename it, and copy again. One that a pointer of any depot or type, or an
-  open bead's pin, follows, or that a pack manages, is not replaced: the whole
+  open bead's pin, follows, or that a line manages, is not replaced: the whole
   copy is refused, naming who follows it, and nothing is written, in the store
   or on disk.
 
@@ -277,7 +277,7 @@ two places until someone moves the bead:
 - The dispatcher logs one `stranded` event for the bead (`stage`, `flow`,
   `source` with the commit), which a crew member hears like `unrouted` (it is
   of the class `attention`, which is the default `--on` and the starter
-  pack's `hears.events`). It is
+  line's `hears.events`). It is
   logged again only when the stage or the flow changes, not when the base
   merely moves on, and once more after a daemon restart.
 
@@ -493,15 +493,15 @@ wagon with no train may not be put in any stage but its flow's first. A refusal 
 stage as they were, and a stage ask answered with a pick that fires a limited
 outcome redirects the bead the same way.
 
-The packs that ship with yardr carry limits ([lines.md](lines.md#packyaml)).
-The starter pack's default flow limits its four ways back to `new` (`changes`
+The lines that ship with yardr carry limits ([lines.md](lines.md#packyaml)).
+The starter line's default flow limits its four ways back to `new` (`changes`
 from `review`, from `review-security` and from `clear`, `failed` from
 `approved`) to 3 rounds, counted together, and sends the fourth round to
-`decide`. The website pack's default flow, the starter's with a deploy stage,
-has the same four. The design pack's
+`decide`. The website line's default flow, the starter's with a deploy stage,
+has the same four. The design line's
 flow limits `changes` from `critique` to 2 rounds and `failed` from `approved`
 to 3, both back to `draft`, then `decide`. The train flow has none. A yard that
-has the flow gets the limits when it imports the pack again (`yardr pack check`
+has the flow gets the limits when it imports the line again (`yardr line check`
 shows the change first), and a flow in a depot's repository has them when its
 file does: depot yardr's own,
 [`.yardr/flows/default.flow`](../.yardr/flows/default.flow), carries the
@@ -537,11 +537,11 @@ displays both ask, so what is shown cannot differ from what happens.
 A flow may offer a way past a stage that only some beads need. Depot yardr's
 `review` does: `done` sends a bead on to `review-security`, a second review
 for security alone, and `done-safe` sends it straight to `approved`
-([line.md](line.md#then-once-more-for-security-alone)); the starter pack's
+([line.md](line.md#then-once-more-for-security-alone)); the starter line's
 default flow has the same two, except both end in `clear`: `done` goes
 through `review-security` and `done-safe` past it, and the bead waits there
 for the person's yes before it is landed from `approved`; and the contributors
-pack's `issue` flow has them as depot yardr's does, both ending in
+line's `issue` flow has them as depot yardr's does, both ending in
 `approved`. Which one a reviewer reports is its judgment,
 by the list its stage file has. A depot can hold that judgment to its code
 with a file in its repository, `.yardr/security_paths`:
@@ -597,7 +597,7 @@ event on the bead, as for any move an agent is refused.
   nothing here stops an agent that runs it, and the roles tell agents to
   report outcomes.
 
-The starter pack ships no list: the paths are the depot's, and a pack writes
+The starter line ships no list: the paths are the depot's, and a line writes
 nothing into a repository
 ([packs/starter](../packs/starter/README.md#the-second-review-for-security-alone)).
 
@@ -641,7 +641,7 @@ depot:
 
 The store holds no prose, as with role prompts. Every depot that follows the
 flow reads the same files, as they are on disk when the brief is written,
-and no bead's branch can change them. A pack's import copies the stage
+and no bead's branch can change them. A line's import copies the stage
 files of its flows there ([lines.md](lines.md#how-a-line-maps-to-the-yard)).
 The depot's repository is not asked: a
 `.yardr/flows/code/review.md` in a depot that follows the store flow `code` is
@@ -686,8 +686,8 @@ text it replaces is refused, with the stage file as it was: a symbolic link,
 a file that is no plain one or other text stands at the name its digest gives,
 or `stage-history` is a symbolic link or no directory. Nothing prunes the
 directory (`yardr store prune` sweeps `blobs/` alone), so a kept text stays
-until its file is removed. An import of a pack that writes a stage file over
-a text that stands keeps it the same way ([A pack is a starting
+until its file is removed. An import of a line that writes a stage file over
+a text that stands keeps it the same way ([A line is a starting
 point](lines.md#yardr-line-apply)), and so does a `flow copy-repo` that writes
 over a stage file or removes one of the earlier copy it replaces
 ([Copying again](#copying-a-repositorys-flows-into-the-store)). Saving a kept
@@ -728,9 +728,9 @@ so one that appeared, changed, was removed or was emptied since is refused
 with nothing written. Shown whole or not, the text that stands is kept as a
 save keeps it, and the card's take-back names the file: `yardr flow set-stage
 <flow> <stage> -f <home>/stage-history/<sha256>`. For a flow copied from a line the card says so: it sets the yard's copy of
-the stage file and changes nothing of the line, and `yardr pack apply` writes
+the stage file and changes nothing of the line, and `yardr line apply` writes
 only what the yard lacks, leaving the yard's copy as it is and reporting it as
-`differs`. A pack apply does not write a `flow_set` event. A save through `yardr flow set-stage` is recorded
+`differs`. A line apply does not write a `flow_set` event. A save through `yardr flow set-stage` is recorded
 as `flow_set`, with the `stage` beside the `flow`, and the `digest` and
 `prev_digest` above.
 
@@ -767,7 +767,7 @@ Where it shows:
   [Whether they still agree](#copying-a-repositorys-flows-into-the-store)).
 
 What goes in a stage file and what in a role prompt is in
-[groups.md](groups.md#role-file-or-stage-file). The packs yardr carries have a
+[groups.md](groups.md#role-file-or-stage-file). The lines yardr carries have a
 stage file for every stage of their flows, which `yardr depot init` installs
 in the yard's home
 ([configuration.md](configuration.md#seeding-a-depot-yardr-depot-init)), and depot
@@ -931,7 +931,7 @@ recorded and the answer rolled back, when the pull request has another head
 than the card showed (a push came after the card was put) or the card showed
 none: the yes is of the commit the person saw. Any other option takes no head,
 and leaving is Later or Decline. A card of an old head goes by the rules of any
-stage ask: where a move makes the stay again, as the contributors pack's
+stage ask: where a move makes the stay again, as the contributors line's
 `pushed` outcome does for a push in `triage`, the old card is taken back and a
 card of the new head is put. No bead's agent may write `accepted_head`; a
 maintainer's pick is theirs.
@@ -951,7 +951,7 @@ not put back when the ask is answered. No other kind of template gives way to
 an ask. Which stages get a card is the stage file's to say, as for any
 template, so a people stage without the section behaves as it did: `backlog`
 and the sidings, where beads wait by design, ask nothing. Every `decide` stage
-that yardr ships, depot yardr's own and each pack's, carries one.
+that yardr ships, depot yardr's own and each line's, carries one.
 
 A bead's agent that sends its bead to decide with a question of options says,
 with `yardr bead ask --move <name>` beside each `--option`, where picking that
@@ -1266,7 +1266,7 @@ merged terminal
 ```
 
 The `flow show` snapshot above predates the limits: the file's three ways back
-to `new` now carry `max 3 then decide`, as the [starter pack's](#a-limit-on-rounds)
+to `new` now carry `max 3 then decide`, as the [starter line's](#a-limit-on-rounds)
 do.
 
 | stage | group | runner |

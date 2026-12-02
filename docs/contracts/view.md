@@ -103,7 +103,7 @@ the server is.
 - While the contract has no number, a name is not removed and its meaning is
   not changed. The core's rule for every contract is to change it whole, in one
   release, with the far end following and refused with a reason that names what
-  it needs, as for a pack ([pack.md](pack.md), Change rule). For the view that
+  it needs, as for a line, connector or frame ([pack.md](pack.md), Change rule). For the view that
   rule needs the number (see Planned).
 - A view-shaped read is listed under Form with the view it is made for, so
   that it can be found and later moved.
