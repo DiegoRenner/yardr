@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -807,7 +806,7 @@ func routeEvent(r Route) map[string]any {
 // own; the two scopes never tie.
 // From a session's or a crew member's pane the write is recorded as that
 // session's actor or that crew member, whatever actor says; from anywhere
-// else, as given (paneAuthor).
+// else, as given (paneAuthor). One a device makes (PutRoute) says so (via).
 func (s *Store) AddRoute(ctx context.Context, r Route, actor string) (*Route, error) {
 	labels := dedupeOrdered(r.Labels())
 	r.Label, r.AndLabels = nil, nil
@@ -820,7 +819,7 @@ func (s *Store) AddRoute(ctx context.Context, r Route, actor string) (*Route, er
 	if r.BeadPriority != nil && *r.BeadPriority < 0 {
 		return nil, fmt.Errorf("bead priority %d: a bead's priority is 0 or more, 0 the most urgent", *r.BeadPriority)
 	}
-	err := s.write(func(w *wtx) error {
+	err := s.writeVia(ctx, func(w *wtx) error {
 		resolved, err := paneAuthor(w.Tx, callerOf(ctx), actor)
 		if err != nil {
 			return err
@@ -1036,74 +1035,6 @@ type RouteEdit struct {
 type RouteChange struct {
 	Was Route `json:"was"`
 	Is  Route `json:"is"`
-}
-
-// SetRoute changes what e names of the route id and keeps the rest, in one
-// transaction, and keeps its id: a retune of where the route's beads go,
-// not of which beads they are. The groups are held to what AddRoute holds
-// them to. No set ties a route of the same scope: which beads a route
-// takes is its key, which a set never changes, and the add refuses a
-// second route of one scope and key (checkRouteTie). A route that is so
-// already is not written and logs nothing; one that changes logs route_set
-// with the route as it was and as it is. A bead claimed through the route
-// keeps its group until its session ends; the new chain serves the next
-// claim. Adding a route's rule is the set's: from a session's or a crew
-// member's pane the write is recorded as that session's actor or that crew
-// member, whatever actor says; from anywhere else, as given (paneAuthor).
-func (s *Store) SetRoute(ctx context.Context, id string, e RouteEdit, actor string) (*RouteChange, error) {
-	var ch *RouteChange
-	err := s.write(func(w *wtx) error {
-		resolved, err := paneAuthor(w.Tx, callerOf(ctx), actor)
-		if err != nil {
-			return err
-		}
-		actor = resolved
-		ch = new(RouteChange)
-		if ok, err := get(w.Tx, bRoutes, id, &ch.Was); err != nil {
-			return err
-		} else if !ok {
-			return fmt.Errorf("route %s: %w", id, ErrNotFound)
-		}
-		// Read again, not copied: the two share no slice.
-		if _, err := get(w.Tx, bRoutes, id, &ch.Is); err != nil {
-			return err
-		}
-		r := &ch.Is
-		if e.Group != nil {
-			r.Group, r.When = e.Group.Name, e.Group.When
-		}
-		if e.Else != nil {
-			r.Else = slices.Clone(*e.Else)
-			if len(r.Else) == 0 {
-				r.Else = nil
-			}
-		}
-		if e.Note != nil {
-			r.Note = *e.Note
-		}
-		// Compared as stored, as SetGroup compares.
-		was, err := json.Marshal(ch.Was)
-		if err != nil {
-			return err
-		}
-		if is, err := json.Marshal(r); err != nil {
-			return err
-		} else if bytes.Equal(was, is) {
-			ch.Is = ch.Was
-			return nil
-		}
-		if _, err := checkRouteGroups(w.Tx, *r); err != nil {
-			return err
-		}
-		if err := put(w.Tx, bRoutes, id, *r); err != nil {
-			return err
-		}
-		return w.event("", "route_set", actor, map[string]any{"was": routeEvent(ch.Was), "is": routeEvent(*r)})
-	})
-	if err != nil {
-		return nil, err
-	}
-	return ch, nil
 }
 
 // sameScope reports whether a and b stand in one scope: both yard
@@ -1689,30 +1620,6 @@ func stageGroup(tx *bolt.Tx, b *beadRow) (*Group, error) {
 		return nil, err
 	}
 	return g, nil
-}
-
-// DeleteRoute removes a route and logs route_removed with what it matched.
-// A route that was not there logs nothing. Removing a route is the
-// operator's or the yardmaster's to do (operatorOrYardmaster).
-func (s *Store) DeleteRoute(ctx context.Context, id, actor string) error {
-	return s.write(func(w *wtx) error {
-		resolved, err := paneAuthor(w.Tx, callerOf(ctx), actor)
-		if err != nil {
-			return err
-		}
-		actor = resolved
-		if err := w.packRemoveRoute(ctx, id, actor); err != nil {
-			return err
-		}
-		var r Route
-		if ok, err := get(w.Tx, bRoutes, id, &r); err != nil || !ok {
-			return err
-		}
-		if err := w.Bucket(bRoutes).Delete([]byte(id)); err != nil {
-			return err
-		}
-		return w.event("", "route_removed", actor, routeEvent(r))
-	})
 }
 
 type Session struct {

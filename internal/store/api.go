@@ -148,6 +148,7 @@ type API interface {
 	RenameGroup(ctx context.Context, name, to, actor string) (*GroupRenamed, error)
 	PutPrompt(ctx context.Context, depot, group, crew, text, expectDigest, actor string, weighed bool) (*LinePrompt, error)
 	PutGroupSettings(ctx context.Context, group string, set map[string]any, unset []string, limit *int, expect map[string]any, actor string, weighed bool) (*GroupChange, error)
+	PutRoute(ctx context.Context, op, id string, add Route, e RouteEdit, expect *Route, actor string, weighed bool) (*RouteChange, error)
 	AddRoute(ctx context.Context, r Route, actor string) (*Route, error)
 	SetRoute(ctx context.Context, id string, e RouteEdit, actor string) (*RouteChange, error)
 	Routes(ctx context.Context) ([]Route, error)

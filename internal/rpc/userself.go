@@ -53,6 +53,7 @@ var selfArg = map[string][]string{
 	"CopyRepoFlows":        {"actor"},
 	"PutPrompt":            {"actor"},
 	"PutGroupSettings":     {"actor"},
+	"PutRoute":             {"actor"},
 	"IdentityHeldPayloads": {"actor"},
 	"DevicePairCloseSelf":  {"user"},
 }

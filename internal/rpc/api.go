@@ -255,7 +255,10 @@ var listenerOnly = map[string]bool{
 // set or crew set prompt card does, under the same rules (ActChangeGroup,
 // ActChangeCrew in the store). PutGroupSettings changes a group's model,
 // effort, login_for or limit as `yardr group set` does, held to the group as
-// the device read it, and is held in the clear as they are.
+// the device read it, and is held in the clear as they are. PutRoute sets,
+// adds or removes a yard-default route as `yardr route set`, `add` and `rm`
+// do, held to the route as the device read it, and a depot's own routes are
+// not its to change.
 //
 // IdentityHeldPayloads reads the bodies a mapping card holds: the deliveries
 // of a sender no user maps, kept beside the card until its answer, open or put
@@ -306,6 +309,7 @@ var OperatorCalls = map[string][]string{
 	"CopyRepoFlows":        {"depot", "actor", "weighed"},
 	"PutPrompt":            {"depot", "group", "crew", "text", "expect_digest", "actor", "weighed"},
 	"PutGroupSettings":     {"group", "set", "unset", "limit", "expect", "actor", "weighed"},
+	"PutRoute":             {"op", "id", "route", "edit", "expect", "actor", "weighed"},
 	"IdentityHeldPayloads": {"bead", "ask", "actor"},
 	"HookPayload":          {"seq"},
 	"DevicePairOpen":       {"user", "name", "actor"},

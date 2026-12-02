@@ -393,13 +393,13 @@ A crew member acknowledged its inbox through at least one non-mail delivery, suc
 
 ```json
 {
-  "seq": 329,
+  "seq": 332,
   "kind": "inbox_read",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 327
+    "through": 330
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -421,13 +421,13 @@ The yard typed an inbox line into a crew member's pane and advanced its notified
 
 ```json
 {
-  "seq": 328,
+  "seq": 331,
   "kind": "inbox_shown",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 327
+    "through": 330
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -900,7 +900,7 @@ nothing else. What is not the same:
   `AnswerAsk`, `DeferAsk`, `DeclineAsk`, their three guarded writes,
   `TakeBackAsk`, `AddNote`, `MoveBead`,
   `GiveSecret`, `ApproveAsk`, `ApproveSetup`, `TelemetrySet`, `PutStageFile`,
-  `PutPrompt`, `PutGroupSettings`, `CopyRepoFlows` and `IdentityHeldPayloads`, may be left out: the yard fills in the user. One that names anyone else is refused with the
+  `PutPrompt`, `PutGroupSettings`, `PutRoute`, `CopyRepoFlows` and `IdentityHeldPayloads`, may be left out: the yard fills in the user. One that names anyone else is refused with the
   code `error` (`this device calls as jo: "actor" is jo or left out, not
   yardmaster`). One side of `Conversation` is the user: `a` left out is the
   user, and a conversation between two others is refused. So `GetUser`
@@ -1403,18 +1403,18 @@ reads (mode 0600) or in the system's key store, never in a settings file.
 
 A secret, an approval, the grant list, the teammates list, a removal
 filing, a provider step filing, a code card's sign-in code, a session's screen, a depot's line and the yard's ready stages, the yard's providers and what the daemon last read of their limits, the yard's groups and routes, the telemetry switch, a stage
-file's or a prompt's save, a group's settings save, a copy of a depot's flows, the messages a mapping card holds and
+file's or a prompt's save, a group's settings save, a route's change, a copy of a depot's flows, the messages a mapping card holds and
 a webhook delivery's body are what the yard holds
 to this itself, as far as it can see.
 [`GiveSecret`, `ApproveAsk`, `ApproveSetup`, `SourceGrants`, `Teammates`,
 `UninviteTeammate`, `ProviderStep`, `LoginCode`, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, `Groups`, `Routes`, `TelemetryShow`, `TelemetrySet`,
-`PutStageFile`, `PutPrompt`, `PutGroupSettings`, `CopyRepoFlows`, `IdentityHeldPayloads` and
+`PutStageFile`, `PutPrompt`, `PutGroupSettings`, `PutRoute`, `CopyRepoFlows`, `IdentityHeldPayloads` and
 `HookPayload`](#for-the-operator-alone) are taken only from a request
 that reached the listener from the yard's own machine, where the proxy or
 tunnel that ends TLS stands (or a client on that machine) — the two
 approvals, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, `Groups`, `Routes`, the teammates
 calls, `LoginCode` (sealed or plain, as the code of a harness login is given), `IdentityHeldPayloads` and `HookPayload` also down the link from
-the edge, `PutStageFile`, `PutPrompt`, `PutGroupSettings` and `CopyRepoFlows` there on a hosted yard and, on any
+the edge, `PutStageFile`, `PutPrompt`, `PutGroupSettings`, `PutRoute` and `CopyRepoFlows` there on a hosted yard and, on any
 other, when the call came sealed, and `GiveSecret` there for every secret on a
 hosted yard and, on any
 other, for every secret when the call came sealed from the operator's device and
@@ -1583,7 +1583,7 @@ when the request says it came to the router over https
 peer. The header is read for a yes here, as it is read for a no from the
 yard's own machine: without it, or saying anything but https, the call is
 refused as from any other machine. From the router's peer `ApproveAsk`,
-`ApproveSetup`, `TelemetrySet`, `PutStageFile`, `PutPrompt`, `PutGroupSettings` and `CopyRepoFlows` are refused
+`ApproveSetup`, `TelemetrySet`, `PutStageFile`, `PutPrompt`, `PutGroupSettings`, `PutRoute` and `CopyRepoFlows` are refused
 as from anywhere else: down the link from the edge the approvals are taken,
 and the save and the copy as above, from the router never, and the switch is
 changed from neither.
@@ -8119,16 +8119,16 @@ which previews the switch and next request; `TelemetrySet`, which turns
 the switch on or off; `PutStageFile`, which saves the stage file of a stage
 of a store flow, `PutPrompt`, which saves the prompt of a group or a crew
 member, `PutGroupSettings`, which changes a group's model, effort, login or
-limit, and `CopyRepoFlows`, which copies a depot's repository
-flows into the store; `IdentityHeldPayloads`, which reads the messages a
+limit, `PutRoute`, which sets, adds or removes a yard-default route, and
+`CopyRepoFlows`, which copies a depot's repository flows into the store; `IdentityHeldPayloads`, which reads the messages a
 mapping card holds, and `HookPayload`, which reads a hook delivery's stored
 body; and `DevicePairOpen`, which opens a pairing for one
 device of one user, `DevicePairState`, which reads the open pairing back,
 and `DevicePairClose`, which ends it. Each of the first three
 takes `weighed`, the client's word that its person saw the card's weight,
 and the yard refuses a weighty card without it ([weighty
-cards](#weighty-cards)); so do `PutStageFile`, `PutPrompt` and `CopyRepoFlows`,
-which are weighty code and no card, and `PutGroupSettings`, which is so but for
+cards](#weighty-cards)); so do `PutStageFile`, `PutPrompt`, `PutRoute` and
+`CopyRepoFlows`, which are weighty code and no card, and `PutGroupSettings`, which is so but for
 an effort alone or a limit alone. Where they are served, and to whom:
 
 - **On the socket**, the class table above applies; a call with `actor`
@@ -8308,7 +8308,9 @@ words.
 is, by what it changes: a call that changes a model or a login, or more than
 one thing, is weighty code and is refused without `weighed` with `changing
 group <name> is weighty (code):` and the same tail, and one that changes an
-effort alone or a limit alone is routine and is taken without it.
+effort alone or a limit alone is routine and is taken without it. `PutRoute` is
+weighty code whatever it does, an add, a set or a removal alike, and is refused
+without `weighed` with `changing a route is weighty (code):` and the same tail.
 
 A card the yard weighs `trust` or `code` is *strong*. A strong card is
 approved from a device as any weighty card is: `ApproveAsk` and
@@ -10579,6 +10581,149 @@ POST /call/PutGroupSettings
 | `is.limit` | number | how many sessions run at once; `0` where it is paused |
 
 A group that is paused keeps the limit `provider off` took it from as `paused_limit` in both objects, and a group that has members or subscriptions shows them as they are kept; none of the three is the call's to change.
+
+### `PutRoute`
+
+Sets, adds or removes a yard-default route, one with no `depot`, at once and with no card, as `yardr route set`, `yardr route add` and `yardr route rm` do on the yard's machine. `op` says which. A `set` changes the route named by `id`: its first group (`edit.group`, with its condition), the groups after it (`edit.else`, which replaces them; an empty list drops them) and its `note`. A part of `edit` that is left out stays as it is, and a `set` that changes nothing writes nothing. A `set` does not change which beads a route takes (its stage, type, labels, bead priority and originator): `rm` the route and `add` it anew. An `add` makes the route `route`, as `yardr route add` does, and answers it with the id the yard gave it. A depot's own routes are set in the depot's Line window, so an `add` of a route that names a `depot` is refused, and so is a `set` or an `rm` of one. Every op moves where work goes and what it costs, so each is weighty code: without `weighed` it is refused before anything is read ([weighty cards](#weighty-cards)). A `set` and an `rm` are held to the route as the client read it. `expect` is that route, and a route whose group, condition, further groups or note differ from it is refused, naming both, with nothing written. A call with no `expect` is refused too. An `add` needs none, since a route that takes the same beads as a route that stands is refused, naming the standing one. The answer is the route as it was (`was`) and as it is (`is`), so one more call undoes the change: a `set` with the `was` route's chain and note as `edit` and the `is` route as `expect`, an `rm` of the `is.id` an `add` answered, or an `add` of the `was` an `rm` answered, which takes a new id. The yard keeps no undo of its own. The call is the operator's. On the socket it is the crew's as well, as `SetRoute` is, and the store holds a removal to the operator and the yardmaster; on the listener it is there for a device of the operator and for no other caller, and taken as `PutStageFile` is ([TLS is yours](#tls-is-yours-and-the-clients-rule)). It is recorded as `route_added`, `route_set` or `route_removed`, with `via` when a device made it.
+
+| argument | type | |
+|---|---|---|
+| `op` | string | `set`, `add` or `rm` |
+| `id` | string | the route to `set` or `rm`; an `add` makes its own id, so it leaves this out |
+| `route` | object, may be absent | the route to `add`: its `stage`, the filters it takes (`type`, `label` with `and_labels`, `bead_priority`, `originator`) and its chain (`group`, `when`, `else`, `note`), as [`Routes`](#routes) reads them; a `depot` is refused |
+| `edit` | object, may be absent | what a `set` changes: `group` (`name` and `when`), `else` (a list of `name` and `when`; `[]` drops them) and `note`; a part left out stays as it is |
+| `expect` | object, may be absent | the route as the client read it, for a `set` and an `rm`: the `group`, `when`, `else` and `note` it read |
+| `actor` | string | who changes it: the operator's name; a device calls as its user, and the field may be left out |
+| `weighed` | bool | `true` once the person has seen that the change is weighty and has passed the client's gate; left out, `false`, and every op is refused before anything is read |
+
+```
+POST /call/PutRoute
+{"op":"add","route":{"stage":"review","type":"errand","label":"eyes","and_labels":["docs"],"bead_priority":1,"originator":"any","group":"workers"},"actor":"jo","weighed":true}
+
+{
+  "result": {
+    "was": {
+      "id": "",
+      "stage": "",
+      "group": ""
+    },
+    "is": {
+      "id": "r-put-1",
+      "stage": "review",
+      "type": "errand",
+      "label": "eyes",
+      "and_labels": ["docs"],
+      "bead_priority": 1,
+      "originator": "any",
+      "group": "workers"
+    }
+  }
+}
+```
+
+```
+POST /call/PutRoute
+{"op":"set","id":"r-put-1","edit":{"group":{"name":"keepers","when":"Weekly<80"},"else":[{"name":"workers","when":"5h<90"}],"note":"keepers first, then workers"},"expect":{"group":"workers"},"actor":"jo","weighed":true}
+
+{
+  "result": {
+    "was": {
+      "id": "r-put-1",
+      "stage": "review",
+      "type": "errand",
+      "label": "eyes",
+      "and_labels": ["docs"],
+      "bead_priority": 1,
+      "originator": "any",
+      "group": "workers"
+    },
+    "is": {
+      "id": "r-put-1",
+      "stage": "review",
+      "type": "errand",
+      "label": "eyes",
+      "and_labels": ["docs"],
+      "bead_priority": 1,
+      "originator": "any",
+      "group": "keepers",
+      "note": "keepers first, then workers",
+      "when": "Weekly\u003c80",
+      "else": [
+        {
+          "name": "workers",
+          "when": "5h\u003c90"
+        }
+      ]
+    }
+  }
+}
+```
+
+```
+POST /call/PutRoute
+{"op":"rm","id":"r-put-1","expect":{"group":"keepers","when":"Weekly<80","else":[{"name":"workers","when":"5h<90"}],"note":"keepers first, then workers"},"actor":"jo","weighed":true}
+
+{
+  "result": {
+    "was": {
+      "id": "r-put-1",
+      "stage": "review",
+      "type": "errand",
+      "label": "eyes",
+      "and_labels": ["docs"],
+      "bead_priority": 1,
+      "originator": "any",
+      "group": "keepers",
+      "note": "keepers first, then workers",
+      "when": "Weekly\u003c80",
+      "else": [
+        {
+          "name": "workers",
+          "when": "5h\u003c90"
+        }
+      ]
+    },
+    "is": {
+      "id": "",
+      "stage": "",
+      "group": ""
+    }
+  }
+}
+```
+
+| field of the result | type | |
+|---|---|---|
+| `was` | object | the route as it stood; for an `add` an empty route, whose `id`, `stage` and `group` are empty |
+| `was.id` | string | the route's id |
+| `was.stage` | string | the stage whose beads the route takes |
+| `was.type` | string, may be absent | the bead type it takes; absent takes any |
+| `was.label` | string, may be absent | a label a bead must have; absent where none is asked |
+| `was.and_labels` | array of string, may be absent | the labels a bead must have besides `label`; absent where there are none |
+| `was.bead_priority` | number, may be absent | takes beads of this priority or more urgent: `1` is P0 and P1; absent takes any |
+| `was.originator` | string, may be absent | the user whose beads it takes, or `any` for every user's; absent takes the operator's alone |
+| `was.group` | string | the first group of the route's chain |
+| `was.when` | string, may be absent | the condition the first group is taken under; absent where it always holds |
+| `was.else` | array, may be absent | the groups tried after the first, in order; absent where there are none |
+| `was.else[].name` | string | the group, or `wait`, which ends the chain |
+| `was.else[].when` | string, may be absent | the condition the group is taken under; absent where it always holds |
+| `was.note` | string, may be absent | why the route is there, in words; absent where none is given |
+| `is` | object | the route as it stands now, the same fields; as `was` where a `set` changed nothing, and an empty route for an `rm` |
+| `is.id` | string | the route's id |
+| `is.stage` | string | the stage whose beads the route takes |
+| `is.type` | string, may be absent | the bead type it takes; absent takes any |
+| `is.label` | string, may be absent | a label a bead must have; absent where none is asked |
+| `is.and_labels` | array of string, may be absent | the labels a bead must have besides `label`; absent where there are none |
+| `is.bead_priority` | number, may be absent | takes beads of this priority or more urgent: `1` is P0 and P1; absent takes any |
+| `is.originator` | string, may be absent | the user whose beads it takes, or `any` for every user's; absent takes the operator's alone |
+| `is.group` | string | the first group of the route's chain |
+| `is.when` | string, may be absent | the condition the first group is taken under; absent where it always holds |
+| `is.else` | array, may be absent | the groups tried after the first, in order; absent where there are none |
+| `is.else[].name` | string | the group, or `wait`, which ends the chain |
+| `is.else[].when` | string, may be absent | the condition the group is taken under; absent where it always holds |
+| `is.note` | string, may be absent | why the route is there, in words; absent where none is given |
+
+`was` and `is` are routes as [`Routes`](#routes) reads them. An `add` has no route as it was and an `rm` none as it is, and that side is an empty route. A route that moved since the client read it is refused with `route <id> changed since it was read: <chain> (note "<note>") → <chain> (note "<note>")`: the group chain and note `expect` gave, then the ones the yard has.
 
 ### `IdentityHeldPayloads`
 

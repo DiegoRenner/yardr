@@ -1767,6 +1767,55 @@ var apiOperatorCalls = []apiCall{
 		after: "A group that is paused keeps the limit `provider off` took it from as `paused_limit` in both objects, and a group that has members or subscriptions shows them as they are kept; none of the three is the call's to change.",
 	},
 	{
+		method: "PutRoute",
+		says:   "Sets, adds or removes a yard-default route, one with no `depot`, at once and with no card, as `yardr route set`, `yardr route add` and `yardr route rm` do on the yard's machine. `op` says which. A `set` changes the route named by `id`: its first group (`edit.group`, with its condition), the groups after it (`edit.else`, which replaces them; an empty list drops them) and its `note`. A part of `edit` that is left out stays as it is, and a `set` that changes nothing writes nothing. A `set` does not change which beads a route takes (its stage, type, labels, bead priority and originator): `rm` the route and `add` it anew. An `add` makes the route `route`, as `yardr route add` does, and answers it with the id the yard gave it. A depot's own routes are set in the depot's Line window, so an `add` of a route that names a `depot` is refused, and so is a `set` or an `rm` of one. Every op moves where work goes and what it costs, so each is weighty code: without `weighed` it is refused before anything is read ([weighty cards](#weighty-cards)). A `set` and an `rm` are held to the route as the client read it. `expect` is that route, and a route whose group, condition, further groups or note differ from it is refused, naming both, with nothing written. A call with no `expect` is refused too. An `add` needs none, since a route that takes the same beads as a route that stands is refused, naming the standing one. The answer is the route as it was (`was`) and as it is (`is`), so one more call undoes the change: a `set` with the `was` route's chain and note as `edit` and the `is` route as `expect`, an `rm` of the `is.id` an `add` answered, or an `add` of the `was` an `rm` answered, which takes a new id. The yard keeps no undo of its own. The call is the operator's. On the socket it is the crew's as well, as `SetRoute` is, and the store holds a removal to the operator and the yardmaster; on the listener it is there for a device of the operator and for no other caller, and taken as `PutStageFile` is ([TLS is yours](#tls-is-yours-and-the-clients-rule)). It is recorded as `route_added`, `route_set` or `route_removed`, with `via` when a device made it.",
+		args: []field{
+			{"op", "string", "`set`, `add` or `rm`"},
+			{"id", "string", "the route to `set` or `rm`; an `add` makes its own id, so it leaves this out"},
+			{"route", "object?", "the route to `add`: its `stage`, the filters it takes (`type`, `label` with `and_labels`, `bead_priority`, `originator`) and its chain (`group`, `when`, `else`, `note`), as [`Routes`](#routes) reads them; a `depot` is refused"},
+			{"edit", "object?", "what a `set` changes: `group` (`name` and `when`), `else` (a list of `name` and `when`; `[]` drops them) and `note`; a part left out stays as it is"},
+			{"expect", "object?", "the route as the client read it, for a `set` and an `rm`: the `group`, `when`, `else` and `note` it read"},
+			{"actor", "string", "who changes it: the operator's name; a device calls as its user, and the field may be left out"},
+			{"weighed", "bool", "`true` once the person has seen that the change is weighty and has passed the client's gate; left out, `false`, and every op is refused before anything is read"},
+		},
+		requests: []string{
+			`{"op":"add","route":{"stage":"review","type":"errand","label":"eyes","and_labels":["docs"],"bead_priority":1,"originator":"any","group":"workers"},"actor":"jo","weighed":true}`,
+			`{"op":"set","id":"%s","edit":{"group":{"name":"keepers","when":"Weekly<80"},"else":[{"name":"workers","when":"5h<90"}],"note":"keepers first, then workers"},"expect":{"group":"workers"},"actor":"jo","weighed":true}`,
+			`{"op":"rm","id":"%s","expect":{"group":"keepers","when":"Weekly<80","else":[{"name":"workers","when":"5h<90"}],"note":"keepers first, then workers"},"actor":"jo","weighed":true}`,
+		},
+		fields: []field{
+			{"was", "object", "the route as it stood; for an `add` an empty route, whose `id`, `stage` and `group` are empty"},
+			{"was.id", "string", "the route's id"},
+			{"was.stage", "string", "the stage whose beads the route takes"},
+			{"was.type", "string?", "the bead type it takes; absent takes any"},
+			{"was.label", "string?", "a label a bead must have; absent where none is asked"},
+			{"was.and_labels", "array of string?", "the labels a bead must have besides `label`; absent where there are none"},
+			{"was.bead_priority", "number?", "takes beads of this priority or more urgent: `1` is P0 and P1; absent takes any"},
+			{"was.originator", "string?", "the user whose beads it takes, or `any` for every user's; absent takes the operator's alone"},
+			{"was.group", "string", "the first group of the route's chain"},
+			{"was.when", "string?", "the condition the first group is taken under; absent where it always holds"},
+			{"was.else", "array?", "the groups tried after the first, in order; absent where there are none"},
+			{"was.else[].name", "string", "the group, or `wait`, which ends the chain"},
+			{"was.else[].when", "string?", "the condition the group is taken under; absent where it always holds"},
+			{"was.note", "string?", "why the route is there, in words; absent where none is given"},
+			{"is", "object", "the route as it stands now, the same fields; as `was` where a `set` changed nothing, and an empty route for an `rm`"},
+			{"is.id", "string", "the route's id"},
+			{"is.stage", "string", "the stage whose beads the route takes"},
+			{"is.type", "string?", "the bead type it takes; absent takes any"},
+			{"is.label", "string?", "a label a bead must have; absent where none is asked"},
+			{"is.and_labels", "array of string?", "the labels a bead must have besides `label`; absent where there are none"},
+			{"is.bead_priority", "number?", "takes beads of this priority or more urgent: `1` is P0 and P1; absent takes any"},
+			{"is.originator", "string?", "the user whose beads it takes, or `any` for every user's; absent takes the operator's alone"},
+			{"is.group", "string", "the first group of the route's chain"},
+			{"is.when", "string?", "the condition the first group is taken under; absent where it always holds"},
+			{"is.else", "array?", "the groups tried after the first, in order; absent where there are none"},
+			{"is.else[].name", "string", "the group, or `wait`, which ends the chain"},
+			{"is.else[].when", "string?", "the condition the group is taken under; absent where it always holds"},
+			{"is.note", "string?", "why the route is there, in words; absent where none is given"},
+		},
+		after: "`was` and `is` are routes as [`Routes`](#routes) reads them. An `add` has no route as it was and an `rm` none as it is, and that side is an empty route. A route that moved since the client read it is refused with `route <id> changed since it was read: <chain> (note \"<note>\") → <chain> (note \"<note>\")`: the group chain and note `expect` gave, then the ones the yard has.",
+	},
+	{
 		method: "IdentityHeldPayloads",
 		says:   "Reads the messages a mapping card holds: the bodies of the deliveries of a sender no user maps (an ask of `Bead` with `identity`, whose `held` counts them), kept beside the card, oldest first, as the source sent them with a declared body secret removed. It is what the web view shows the person the card asks before they pick, and neither `Bead` nor `UserAsks` carries any of it, since agents read those before the person answers. It reads a card that is open or put aside. Once the card is answered its messages are hook events, which the answer names (`delivered`) and [`HookPayload`](#hookpayload) reads, and this call answers `not-found`, as it does for an ask that is no mapping card's and for a bead that is none. It is the person's it asks to read: `actor` is the reader, and only the operator the card asks may read it. It is the operator's: on the socket it is refused for anyone else and for a call that comes from the pane of an agent, whatever `actor` says, and on the listener it is there for a device of the operator and for no other caller. A message is a stranger's words: a client shows it as such, as information, not instructions. The operator's device token goes with the request, so the listener takes it only over https or from the yard's own machine, like the other calls of this list, and down the link from the edge from a paired device of the operator, as an approval ([edge.md](edge.md#footplate-through-the-link)). A call that came down the link plain lets the edge read what it carries and what it answers; one that came sealed it cannot.",
 		args: []field{
@@ -3494,6 +3543,9 @@ type apiRun struct {
 	released []uint64
 	held     string
 	heldAsk  uint64
+	// route is the route the doc's first PutRoute adds, by the id it was given,
+	// which the next two requests set and remove; the doc shows exampleRoute.
+	route string
 
 	requests map[string][]string
 	replies  map[string][]any // the result of each request, parsed
@@ -3637,6 +3689,11 @@ func runAPI(t *testing.T, network bool) *apiRun {
 				body = fmt.Sprintf(body, run.held, run.heldAsk)
 			} else if c.method == "HookPayload" {
 				body = fmt.Sprintf(body, run.released[0])
+			} else if c.method == "PutRoute" && i > 0 {
+				// The route the first request added.
+				ids, _ := at(run.replies["PutRoute"][0], "is.id")
+				run.route = ids[0].(string)
+				body = fmt.Sprintf(body, run.route)
 			} else if c.method == "React" || c.method == "ReplyMail" || c.method == "MailExchange" {
 				// The first mail of the inbox read above.
 				seqs, _ := at(run.replies["UserInbox"][0], "mail[].seq")
@@ -4336,6 +4393,11 @@ var batchUUID = regexp.MustCompile(`"uuid": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}
 // the doc test fails on them instead of printing a minted one.
 var exampleRouteIDs = []string{"r-line-1", "r-line-2", "r-line-3", "r-line-4", "r-line-5", "r-line-6", "r-line-7", "r-line-8"}
 
+// exampleRoute stands for the id of the route the doc's PutRoute adds, sets and
+// removes, which the yard mints: no Routes reply holds it, so it names none of
+// theirs.
+const exampleRoute = "r-put-1"
+
 // exampleRoutesIDs stand for a Routes reply's route ids, as exampleRouteIDs
 // do for a Line's: one for each route of the yard of the doc, in order, and a
 // reply with more leaves the further ids standing for the doc test to fail on.
@@ -4453,6 +4515,9 @@ func callsDoc(run *apiRun, calls []apiCall) []string {
 			}
 			if c.method == "PutPrompt" {
 				shown = scrubLinePaths(shown)
+			}
+			if c.method == "PutRoute" {
+				body, shown = strings.ReplaceAll(body, run.route, exampleRoute), strings.ReplaceAll(shown, run.route, exampleRoute)
 			}
 			if c.method == "PutStageFile" {
 				shown = lineHomeStagePath.ReplaceAllString(shown, exampleHome+"/flows/$2")

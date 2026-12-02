@@ -372,25 +372,26 @@ func teammatesInTheClear(r *http.Request, router, what, readHere string) string 
 // operatorInTheClear is inTheClear for a call of OperatorCalls that the
 // listener judges before it reads the body, which is every one but a giving
 // and a setup approval down the link. A save of a stage file, a prompt or a
-// group's settings and a copy of a depot's repository flows have a rule of
-// their own (stageWriteInTheClear), which asks whether the yard is hosted only
-// down the link, and only when the answer decides. Any other call is judged by
-// inTheClear as it always was and reads of the yard's settings the router's
-// address alone, so a call that has no use for the hosted setting costs no
-// read of it.
+// group's settings, a change of a route and a copy of a depot's repository
+// flows have a rule of their own (stageWriteInTheClear), which asks whether
+// the yard is hosted only down the link, and only when the answer decides. Any
+// other call is judged by inTheClear as it always was and reads of the yard's
+// settings the router's address alone, so a call that has no use for the
+// hosted setting costs no read of it.
 func (u *UserServer) operatorInTheClear(r *http.Request, name string) string {
-	if name == "PutStageFile" || name == "CopyRepoFlows" || name == "PutPrompt" || name == "PutGroupSettings" {
+	if name == "PutStageFile" || name == "CopyRepoFlows" || name == "PutPrompt" || name == "PutGroupSettings" || name == "PutRoute" {
 		return stageWriteInTheClear(r, name, func() bool { return u.hosted(r.Context()) })
 	}
 	return inTheClear(r, name, u.routerAddr(r.Context()), false, false, false)
 }
 
 // stageWriteInTheClear says why a save of a stage file, a prompt or a group's
-// settings, or a copy of a depot's repository flows (PutStageFile, PutPrompt,
-// PutGroupSettings, CopyRepoFlows), is not taken from the request r, "" when it
-// is. Their writes become instructions the yard's agents see or run: stage
-// files for beads, prompts for sessions, the model and login a group's sessions
-// start with, and flows copied from a repository. The operator's device token
+// settings, a change of a route, or a copy of a depot's repository flows
+// (PutStageFile, PutPrompt, PutGroupSettings, PutRoute, CopyRepoFlows), is not
+// taken from the request r, "" when it is. Their writes become instructions
+// the yard's agents see or run: stage files for beads, prompts for sessions,
+// the model and login a group's sessions start with, the group a stage's beads
+// go to, and flows copied from a repository. The operator's device token
 // goes with the request, so they are held to an approval's rule, which
 // teammatesInTheClear holds whatever the call: over https or from the yard's
 // own machine, never from a request whose proxy says it came in plain, and
@@ -415,6 +416,8 @@ func stageWriteInTheClear(r *http.Request, name string, hosted func() bool) stri
 		what, here = "saving a prompt", "set it on the yard's machine (`yardr group set <group> prompt=<file>`)."
 	case "PutGroupSettings":
 		what, here = "changing a group", "change it on the yard's machine (`yardr group set <group> model=<model>`)."
+	case "PutRoute":
+		what, here = "changing a route", "change it on the yard's machine (`yardr route set <id> --group <group>`)."
 	}
 	if r.RemoteAddr == linkRemoteAddr {
 		// Only serveInner sets the session, so nothing a client sends claims
