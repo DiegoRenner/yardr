@@ -121,6 +121,9 @@ func putGroup(ctx context.Context, w *wtx, g *Group, actor string, limitExplicit
 	if len(g.Members) > 0 {
 		data["members"] = g.Members
 	}
+	if changed := groupChanged(old, *g); replaced && len(changed) > 0 {
+		data["changed"] = changed
+	}
 	if err := w.event("", "group_set", actor, data); err != nil {
 		return err
 	}
@@ -132,6 +135,27 @@ func putGroup(ctx context.Context, w *wtx, g *Group, actor string, limitExplicit
 		before = &old
 	}
 	return w.tellGroupStale(g.Name, before, g, actor)
+}
+
+// groupChanged is what a write of a group changed, as its group_set tells it:
+// each config key and the limit whose value differs. Model, effort, login_for
+// and the limit carry {was, is}, null for a key the group lacked or lost; any
+// other key is named with no value, since a cmd, args or env can hold a
+// secret that no event may keep.
+func groupChanged(old, g Group) map[string]any {
+	was, is := map[string]any{"limit": old.Limit}, map[string]any{"limit": g.Limit}
+	maps.Copy(was, old.Config)
+	maps.Copy(is, g.Config)
+	out := map[string]any{}
+	for _, k := range slices.Concat(slices.Collect(maps.Keys(was)), slices.Collect(maps.Keys(is))) {
+		if !sameSetting(was[k], is[k]) {
+			out[k] = map[string]any{}
+			if slices.Contains([]string{"model", "effort", "login_for", "limit"}, k) {
+				out[k] = map[string]any{"was": was[k], "is": is[k]}
+			}
+		}
+	}
+	return out
 }
 
 func (s *Store) GetGroup(ctx context.Context, name string) (*Group, error) {

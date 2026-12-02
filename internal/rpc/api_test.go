@@ -1738,6 +1738,35 @@ var apiOperatorCalls = []apiCall{
 		},
 	},
 	{
+		method: "PutGroupSettings",
+		says:   "Changes the `model`, `effort` or `login_for` of a herdr group, and the `limit` of a group (how many of its sessions run at once; `0` pauses it), at once and with no card, as `yardr group set` does on the yard's machine. `set` writes keys and `unset` removes them; any other key, a group's members and its prompt among them, is refused before anything is read, naming the command that sets it ([`PutPrompt`](#putprompt) saves the prompt). A `login_for` names a user the yard has, and a `limit` is 0 or more; one given clears the limit that `provider off` remembered. The save is held to the group as the client read it: `expect` holds, for each key the call changes, the value the client read, where a key it left out was not set, and for the limit the number. A group that holds another value since is refused, naming both, unless it already holds the one the call gives, so a save the client cannot tell reached the yard can be made again. A call that changes more than an effort alone or a limit alone is weighty code, as the group set card is ([weighty cards](#weighty-cards)): without `weighed` it is refused before anything is read. The answer is the group as it was and as it is, so the call made again with the `was` values as `set` (and as `unset` the keys `was` lacks), `was.limit` as `limit` and the `is` values as `expect` puts the group back: the yard keeps no undo of its own. The operator makes it. On the socket it is the crew's as well, as `SetGroup` is, and the store holds a model and an effort to the operator whatever `actor` says; on the listener it is there for a device of the operator and for no other caller, and taken as `PutStageFile` is ([TLS is yours](#tls-is-yours-and-the-clients-rule)). It is recorded as `group_set`, whose `changed` says each key and the limit that moved, as `{\"was\", \"is\"}`.",
+		args: []field{
+			{"group", "string", "the group to change"},
+			{"set", "object?", "the keys to write, of `model`, `effort` and `login_for`, with their values"},
+			{"unset", "array of string?", "the keys to remove, of the same three"},
+			{"limit", "number?", "how many sessions of the group run at once; `0` pauses it; left out, the limit is kept"},
+			{"expect", "object?", "the group as the client read it: the value of each key the call changes, `limit` included; a key left out was not set"},
+			{"actor", "string", "who changes it: the operator's name; a device calls as its user, and the field may be left out"},
+			{"weighed", "bool", "`true` once the person has seen that the change is weighty and has passed the client's gate; left out, `false`, and a call that changes more than an effort alone or a limit alone is refused before anything is read"},
+		},
+		requests: []string{
+			`{"group":"workers","set":{"model":"opus"},"limit":3,"expect":{"limit":2},"actor":"jo","weighed":true}`,
+		},
+		fields: []field{
+			{"was", "object", "the group as it stood"},
+			{"was.name", "string", "the group's name"},
+			{"was.runner", "string", "the group's runner"},
+			{"was.config", "object", "the group's settings, as stored"},
+			{"was.limit", "number", "how many sessions run at once; `0` where it is paused"},
+			{"is", "object", "the group as it stands now, the same fields; as `was` where the call changed nothing"},
+			{"is.name", "string", "the group's name"},
+			{"is.runner", "string", "the group's runner"},
+			{"is.config", "object", "the group's settings, as stored"},
+			{"is.limit", "number", "how many sessions run at once; `0` where it is paused"},
+		},
+		after: "A group that is paused keeps the limit `provider off` took it from as `paused_limit` in both objects, and a group that has members or subscriptions shows them as they are kept; none of the three is the call's to change.",
+	},
+	{
 		method: "IdentityHeldPayloads",
 		says:   "Reads the messages a mapping card holds: the bodies of the deliveries of a sender no user maps (an ask of `Bead` with `identity`, whose `held` counts them), kept beside the card, oldest first, as the source sent them with a declared body secret removed. It is what the web view shows the person the card asks before they pick, and neither `Bead` nor `UserAsks` carries any of it, since agents read those before the person answers. It reads a card that is open or put aside. Once the card is answered its messages are hook events, which the answer names (`delivered`) and [`HookPayload`](#hookpayload) reads, and this call answers `not-found`, as it does for an ask that is no mapping card's and for a bead that is none. It is the person's it asks to read: `actor` is the reader, and only the operator the card asks may read it. It is the operator's: on the socket it is refused for anyone else and for a call that comes from the pane of an agent, whatever `actor` says, and on the listener it is there for a device of the operator and for no other caller. A message is a stranger's words: a client shows it as such, as information, not instructions. The operator's device token goes with the request, so the listener takes it only over https or from the yard's own machine, like the other calls of this list, and down the link from the edge from a paired device of the operator, as an approval ([edge.md](edge.md#footplate-through-the-link)). A call that came down the link plain lets the edge read what it carries and what it answers; one that came sealed it cannot.",
 		args: []field{

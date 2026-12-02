@@ -261,11 +261,13 @@ the stored body of a hook delivery. The edge reads a plain call and its reply
 with the device's token, so a person who does not trust the edge with those
 messages reads them from a sealed device, whose calls cross as ciphertext, or
 on the yard's own machine.
-The operator's own writes, a stage file's save and a copy of a depot's flows
-(`PutStageFile`, `CopyRepoFlows`), need no card and cross the link too. A
+The operator's own writes, a stage file's save, a prompt's, a group's settings
+and a copy of a depot's flows (`PutStageFile`, `PutPrompt`, `PutGroupSettings`,
+`CopyRepoFlows`), need no card and cross the link too. A
 hosted yard takes them from a paired device of the operator. Any other yard
 takes them only when the call came sealed, because the edge reads the token of
-a plain call and with it could save text that the yard's agents are then told.
+a plain call and with it could save text or settings that the yard's agents are
+then told or started with.
 A plain call down the link of such a yard is refused, in words that name a
 sealed device (pairing the device with the QR makes one) and the yard's own
 machine, and say the token crossed in plain. `yardr user device rm` removes the

@@ -236,6 +236,9 @@ var Access = map[string]Class{
 	"NextStages":     Read,
 	"FlowMap":        Read,
 	"Stranded":       Read,
+	// As PutPrompt, for a group's model, effort, login_for and limit: the store
+	// holds model and effort to the operator (checkGroupDefine).
+	"PutGroupSettings": Admin,
 
 	// Sessions: the daemon records them, and the pane checks read them.
 	"Claim":               Daemon,

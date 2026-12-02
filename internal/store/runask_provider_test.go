@@ -58,4 +58,14 @@ func TestRunAskProviderPausedLimit(t *testing.T) {
 	if limit, paused := pausedLimit(codex.Name); limit != 4 || paused != 0 {
 		t.Fatalf("after group set --limit 4 the group is limit %d, paused limit %d; want 4 and none", limit, paused)
 	}
+	// So does the limit a device saves (PutGroupSettings), read as the pause left it.
+	if _, err := y.ApproveAsk(y.ctx, y.bead, y.ask(t, listAsk("mckean", "provider", "off", "codex"), "mckean"), "mckean", true, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := y.PutGroupSettings(y.ctx, codex.Name, nil, nil, new(2), map[string]any{"limit": 0}, "mckean", false); err != nil {
+		t.Fatal(err)
+	}
+	if limit, paused := pausedLimit(codex.Name); limit != 2 || paused != 0 {
+		t.Fatalf("after a device saved limit 2 the group is limit %d, paused limit %d; want 2 and none", limit, paused)
+	}
 }

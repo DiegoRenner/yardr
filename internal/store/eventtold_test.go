@@ -48,6 +48,15 @@ func TestEventWithoutHeld(t *testing.T) {
 		{"a peer removal tells what approved it and holds the identities", store.Event{Kind: "peer_removed",
 			Data: map[string]any{"peer": "north", "asks": 2, "identities": []any{"crm:ada"}, "approved": approved}},
 			map[string]any{"peer": "north", "asks": 2, "approved": approved}, true},
+		{"a group's change tells the settings a device changes and holds the command and the paths", store.Event{Kind: "group_set", Data: map[string]any{"name": "builders", "runner": "herdr", "limit": 2,
+			"changed": map[string]any{
+				"model":    map[string]any{"was": "opus", "is": "sonnet"},
+				"limit":    map[string]any{"was": 2, "is": 3},
+				"cmd":      map[string]any{"was": "make", "is": "make test"},
+				"env_file": map[string]any{"was": nil, "is": "/home/jo/builders.env"}}}},
+			map[string]any{"name": "builders", "runner": "herdr", "limit": 2, "changed": map[string]any{
+				"model": map[string]any{"was": "opus", "is": "sonnet"},
+				"limit": map[string]any{"was": 2, "is": 3}}}, true},
 		{"data that is all told", store.Event{Kind: "crew_enabled", Data: map[string]any{"crew": "yardmaster"}},
 			map[string]any{"crew": "yardmaster"}, false},
 		{"a kind told whole", store.Event{Kind: "mail", Data: map[string]any{"to": "jo", "text": "see /home/jo/notes"}},

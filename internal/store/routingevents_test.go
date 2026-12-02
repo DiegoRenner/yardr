@@ -1,6 +1,7 @@
 package store_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"testing"
 
@@ -44,12 +45,16 @@ func TestGroupsAndRoutesLogEvents(t *testing.T) {
 		t.Fatalf("group_set = %+v", e.Data)
 	} else if _, ok := e.Data["config"]; ok {
 		t.Fatalf("group_set exposes runner config: %+v", e.Data)
+	} else if _, ok := e.Data["changed"]; ok {
+		t.Fatalf("group_set of a new group says what changed: %+v", e.Data)
 	}
 	if err := s.PutGroup(ctx, store.Group{Name: "people", Runner: "manual", Limit: 4}, "jo"); err != nil {
 		t.Fatal(err)
 	}
 	if e := last("group_set"); e.Data["name"] != "people" || fmt.Sprint(e.Data["limit"]) != "4" {
 		t.Fatalf("group_set on replacement = %+v", e.Data)
+	} else if got, _ := json.Marshal(e.Data["changed"]); string(got) != `{"limit":{"is":4,"was":3},"notify":{}}` {
+		t.Fatalf("group_set on replacement says %s changed, want the limit, and the notify it dropped with no value", got)
 	}
 
 	typ, depot, label := "task", "yard", "urgent"

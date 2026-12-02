@@ -322,6 +322,9 @@ func (c *Client) RenameGroup(ctx context.Context, name, to, actor string) (*stor
 func (c *Client) PutPrompt(ctx context.Context, depot, group, crew, text, expectDigest, actor string, weighed bool) (*store.LinePrompt, error) {
 	return callV[*store.LinePrompt](c, ctx, "PutPrompt", depot, group, crew, text, expectDigest, actor, weighed)
 }
+func (c *Client) PutGroupSettings(ctx context.Context, group string, set map[string]any, unset []string, limit *int, expect map[string]any, actor string, weighed bool) (*store.GroupChange, error) {
+	return callV[*store.GroupChange](c, ctx, "PutGroupSettings", group, set, unset, limit, expect, actor, weighed)
+}
 func (c *Client) AddRoute(ctx context.Context, r store.Route, actor string) (*store.Route, error) {
 	return callV[*store.Route](c, ctx, "AddRoute", r, actor)
 }

@@ -253,7 +253,9 @@ var listenerOnly = map[string]bool{
 // (stageWriteInTheClear). What they write says it came by the device (via).
 // PutPrompt saves a group's or a crew member's prompt, as an approved group
 // set or crew set prompt card does, under the same rules (ActChangeGroup,
-// ActChangeCrew in the store).
+// ActChangeCrew in the store). PutGroupSettings changes a group's model,
+// effort, login_for or limit as `yardr group set` does, held to the group as
+// the device read it, and is held in the clear as they are.
 //
 // IdentityHeldPayloads reads the bodies a mapping card holds: the deliveries
 // of a sender no user maps, kept beside the card until its answer, open or put
@@ -303,6 +305,7 @@ var OperatorCalls = map[string][]string{
 	"PutStageFile":         {"flow", "stage", "text", "expect_digest", "actor", "weighed"},
 	"CopyRepoFlows":        {"depot", "actor", "weighed"},
 	"PutPrompt":            {"depot", "group", "crew", "text", "expect_digest", "actor", "weighed"},
+	"PutGroupSettings":     {"group", "set", "unset", "limit", "expect", "actor", "weighed"},
 	"IdentityHeldPayloads": {"bead", "ask", "actor"},
 	"HookPayload":          {"seq"},
 	"DevicePairOpen":       {"user", "name", "actor"},

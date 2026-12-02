@@ -393,13 +393,13 @@ A crew member acknowledged its inbox through at least one non-mail delivery, suc
 
 ```json
 {
-  "seq": 328,
+  "seq": 329,
   "kind": "inbox_read",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 326
+    "through": 327
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -421,13 +421,13 @@ The yard typed an inbox line into a crew member's pane and advanced its notified
 
 ```json
 {
-  "seq": 327,
+  "seq": 328,
   "kind": "inbox_shown",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 326
+    "through": 327
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -900,7 +900,7 @@ nothing else. What is not the same:
   `AnswerAsk`, `DeferAsk`, `DeclineAsk`, their three guarded writes,
   `TakeBackAsk`, `AddNote`, `MoveBead`,
   `GiveSecret`, `ApproveAsk`, `ApproveSetup`, `TelemetrySet`, `PutStageFile`,
-  `CopyRepoFlows` and `IdentityHeldPayloads`, may be left out: the yard fills in the user. One that names anyone else is refused with the
+  `PutPrompt`, `PutGroupSettings`, `CopyRepoFlows` and `IdentityHeldPayloads`, may be left out: the yard fills in the user. One that names anyone else is refused with the
   code `error` (`this device calls as jo: "actor" is jo or left out, not
   yardmaster`). One side of `Conversation` is the user: `a` left out is the
   user, and a conversation between two others is refused. So `GetUser`
@@ -1403,18 +1403,18 @@ reads (mode 0600) or in the system's key store, never in a settings file.
 
 A secret, an approval, the grant list, the teammates list, a removal
 filing, a provider step filing, a code card's sign-in code, a session's screen, a depot's line and the yard's ready stages, the yard's providers and what the daemon last read of their limits, the yard's groups and routes, the telemetry switch, a stage
-file's or a prompt's save, a copy of a depot's flows, the messages a mapping card holds and
+file's or a prompt's save, a group's settings save, a copy of a depot's flows, the messages a mapping card holds and
 a webhook delivery's body are what the yard holds
 to this itself, as far as it can see.
 [`GiveSecret`, `ApproveAsk`, `ApproveSetup`, `SourceGrants`, `Teammates`,
 `UninviteTeammate`, `ProviderStep`, `LoginCode`, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, `Groups`, `Routes`, `TelemetryShow`, `TelemetrySet`,
-`PutStageFile`, `PutPrompt`, `CopyRepoFlows`, `IdentityHeldPayloads` and
+`PutStageFile`, `PutPrompt`, `PutGroupSettings`, `CopyRepoFlows`, `IdentityHeldPayloads` and
 `HookPayload`](#for-the-operator-alone) are taken only from a request
 that reached the listener from the yard's own machine, where the proxy or
 tunnel that ends TLS stands (or a client on that machine) — the two
 approvals, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, `Groups`, `Routes`, the teammates
 calls, `LoginCode` (sealed or plain, as the code of a harness login is given), `IdentityHeldPayloads` and `HookPayload` also down the link from
-the edge, `PutStageFile`, `PutPrompt` and `CopyRepoFlows` there on a hosted yard and, on any
+the edge, `PutStageFile`, `PutPrompt`, `PutGroupSettings` and `CopyRepoFlows` there on a hosted yard and, on any
 other, when the call came sealed, and `GiveSecret` there for every secret on a
 hosted yard and, on any
 other, for every secret when the call came sealed from the operator's device and
@@ -1583,7 +1583,7 @@ when the request says it came to the router over https
 peer. The header is read for a yes here, as it is read for a no from the
 yard's own machine: without it, or saying anything but https, the call is
 refused as from any other machine. From the router's peer `ApproveAsk`,
-`ApproveSetup`, `TelemetrySet`, `PutStageFile` and `CopyRepoFlows` are refused
+`ApproveSetup`, `TelemetrySet`, `PutStageFile`, `PutPrompt`, `PutGroupSettings` and `CopyRepoFlows` are refused
 as from anywhere else: down the link from the edge the approvals are taken,
 and the save and the copy as above, from the router never, and the switch is
 changed from neither.
@@ -8117,7 +8117,9 @@ per mapped address with its user and devices, and `UninviteTeammate`,
 which files a teammate's removal as a run ask on a new bead; `TelemetryShow`,
 which previews the switch and next request; `TelemetrySet`, which turns
 the switch on or off; `PutStageFile`, which saves the stage file of a stage
-of a store flow, and `CopyRepoFlows`, which copies a depot's repository
+of a store flow, `PutPrompt`, which saves the prompt of a group or a crew
+member, `PutGroupSettings`, which changes a group's model, effort, login or
+limit, and `CopyRepoFlows`, which copies a depot's repository
 flows into the store; `IdentityHeldPayloads`, which reads the messages a
 mapping card holds, and `HookPayload`, which reads a hook delivery's stored
 body; and `DevicePairOpen`, which opens a pairing for one
@@ -8125,8 +8127,9 @@ device of one user, `DevicePairState`, which reads the open pairing back,
 and `DevicePairClose`, which ends it. Each of the first three
 takes `weighed`, the client's word that its person saw the card's weight,
 and the yard refuses a weighty card without it ([weighty
-cards](#weighty-cards)); so do `PutStageFile` and `CopyRepoFlows`, which
-are weighty code and no card. Where they are served, and to whom:
+cards](#weighty-cards)); so do `PutStageFile`, `PutPrompt` and `CopyRepoFlows`,
+which are weighty code and no card, and `PutGroupSettings`, which is so but for
+an effort alone or a limit alone. Where they are served, and to whom:
 
 - **On the socket**, the class table above applies; a call with `actor`
   is held to the store's caller on a pane. `UninviteTeammate` is filed as
@@ -8299,6 +8302,13 @@ repository flows is weighty (code):` and the same tail. The gate is the client's
 here as it is for a card. A client sends `weighed: true` after its person has
 passed the gate, and a client from before the argument is refused with these
 words.
+
+`PutPrompt` takes `weighed` as those two do (`saving a prompt is weighty
+(code):` and the same tail). `PutGroupSettings` is weighed as the group set card
+is, by what it changes: a call that changes a model or a login, or more than
+one thing, is weighty code and is refused without `weighed` with `changing
+group <name> is weighty (code):` and the same tail, and one that changes an
+effort alone or a limit alone is routine and is taken without it.
 
 A card the yard weighs `trust` or `code` is *strong*. A strong card is
 approved from a device as any weighty card is: `ApproveAsk` and
@@ -10512,6 +10522,64 @@ POST /call/PutPrompt
 | `carriable` | bool | `true`: a card can carry the text |
 | `tried` | array of string, may be absent | the paths the read tried, as the Line says them |
 
+### `PutGroupSettings`
+
+Changes the `model`, `effort` or `login_for` of a herdr group, and the `limit` of a group (how many of its sessions run at once; `0` pauses it), at once and with no card, as `yardr group set` does on the yard's machine. `set` writes keys and `unset` removes them; any other key, a group's members and its prompt among them, is refused before anything is read, naming the command that sets it ([`PutPrompt`](#putprompt) saves the prompt). A `login_for` names a user the yard has, and a `limit` is 0 or more; one given clears the limit that `provider off` remembered. The save is held to the group as the client read it: `expect` holds, for each key the call changes, the value the client read, where a key it left out was not set, and for the limit the number. A group that holds another value since is refused, naming both, unless it already holds the one the call gives, so a save the client cannot tell reached the yard can be made again. A call that changes more than an effort alone or a limit alone is weighty code, as the group set card is ([weighty cards](#weighty-cards)): without `weighed` it is refused before anything is read. The answer is the group as it was and as it is, so the call made again with the `was` values as `set` (and as `unset` the keys `was` lacks), `was.limit` as `limit` and the `is` values as `expect` puts the group back: the yard keeps no undo of its own. The operator makes it. On the socket it is the crew's as well, as `SetGroup` is, and the store holds a model and an effort to the operator whatever `actor` says; on the listener it is there for a device of the operator and for no other caller, and taken as `PutStageFile` is ([TLS is yours](#tls-is-yours-and-the-clients-rule)). It is recorded as `group_set`, whose `changed` says each key and the limit that moved, as `{"was", "is"}`.
+
+| argument | type | |
+|---|---|---|
+| `group` | string | the group to change |
+| `set` | object, may be absent | the keys to write, of `model`, `effort` and `login_for`, with their values |
+| `unset` | array of string, may be absent | the keys to remove, of the same three |
+| `limit` | number, may be absent | how many sessions of the group run at once; `0` pauses it; left out, the limit is kept |
+| `expect` | object, may be absent | the group as the client read it: the value of each key the call changes, `limit` included; a key left out was not set |
+| `actor` | string | who changes it: the operator's name; a device calls as its user, and the field may be left out |
+| `weighed` | bool | `true` once the person has seen that the change is weighty and has passed the client's gate; left out, `false`, and a call that changes more than an effort alone or a limit alone is refused before anything is read |
+
+```
+POST /call/PutGroupSettings
+{"group":"workers","set":{"model":"opus"},"limit":3,"expect":{"limit":2},"actor":"jo","weighed":true}
+
+{
+  "result": {
+    "was": {
+      "name": "workers",
+      "runner": "herdr",
+      "config": {
+        "kind": "claude",
+        "prompt": "roles/worker.md"
+      },
+      "limit": 2
+    },
+    "is": {
+      "name": "workers",
+      "runner": "herdr",
+      "config": {
+        "kind": "claude",
+        "model": "opus",
+        "prompt": "roles/worker.md"
+      },
+      "limit": 3
+    }
+  }
+}
+```
+
+| field of the result | type | |
+|---|---|---|
+| `was` | object | the group as it stood |
+| `was.name` | string | the group's name |
+| `was.runner` | string | the group's runner |
+| `was.config` | object | the group's settings, as stored |
+| `was.limit` | number | how many sessions run at once; `0` where it is paused |
+| `is` | object | the group as it stands now, the same fields; as `was` where the call changed nothing |
+| `is.name` | string | the group's name |
+| `is.runner` | string | the group's runner |
+| `is.config` | object | the group's settings, as stored |
+| `is.limit` | number | how many sessions run at once; `0` where it is paused |
+
+A group that is paused keeps the limit `provider off` took it from as `paused_limit` in both objects, and a group that has members or subscriptions shows them as they are kept; none of the three is the call's to change.
+
 ### `IdentityHeldPayloads`
 
 Reads the messages a mapping card holds: the bodies of the deliveries of a sender no user maps (an ask of `Bead` with `identity`, whose `held` counts them), kept beside the card, oldest first, as the source sent them with a declared body secret removed. It is what the web view shows the person the card asks before they pick, and neither `Bead` nor `UserAsks` carries any of it, since agents read those before the person answers. It reads a card that is open or put aside. Once the card is answered its messages are hook events, which the answer names (`delivered`) and [`HookPayload`](#hookpayload) reads, and this call answers `not-found`, as it does for an ask that is no mapping card's and for a bead that is none. It is the person's it asks to read: `actor` is the reader, and only the operator the card asks may read it. It is the operator's: on the socket it is refused for anyone else and for a call that comes from the pane of an agent, whatever `actor` says, and on the listener it is there for a device of the operator and for no other caller. A message is a stranger's words: a client shows it as such, as information, not instructions. The operator's device token goes with the request, so the listener takes it only over https or from the yard's own machine, like the other calls of this list, and down the link from the edge from a paired device of the operator, as an approval ([edge.md](edge.md#footplate-through-the-link)). A call that came down the link plain lets the edge read what it carries and what it answers; one that came sealed it cannot.
@@ -10668,9 +10736,10 @@ POST /call/Groups
       "runner": "herdr",
       "config": {
         "kind": "claude",
+        "model": "opus",
         "prompt": "roles/worker.md"
       },
-      "limit": 2
+      "limit": 3
     },
     {
       "name": "yard-assembly",

@@ -218,7 +218,7 @@ var eventDataTold = map[string][]string{
 	"flow_removed":         {"flow"},
 	"flow_pointer_set":     {"depot", "flow", "type"},
 	"flow_pointer_cleared": {"depot", "type"},
-	"group_set":            {"limit", "members", "name", "runner"},
+	"group_set":            {"changed.effort", "changed.limit", "changed.login_for", "changed.model", "limit", "members", "name", "runner"},
 	"group_removed":        {"name", "released", "routes"},
 	"group_renamed":        {"beads", "from", "grants", "members", "packs", "routes", "sessions", "subscriptions", "to"},
 	"route_added":          {"id", "stage", "group", "priority", "label", "labels", "bead_priority", "type", "depot", "originator"},
