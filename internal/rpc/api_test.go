@@ -3308,9 +3308,16 @@ func socketRefusal(method string) (want string, ok bool) {
 // network through the listener's handler as jo's device.
 func runAPI(t *testing.T, network bool) *apiRun {
 	t.Helper()
+	// Pin what Providers reads from the host so the doc and contract tests
+	// answer the same on any machine, showing installed and uninstalled
+	// kinds as well as fetchable and non-fetchable ones.
 	oldModels, oldLister := providersModels, providersHasModelLister
+	oldInstalled := providerInstalled
+	oldGOOS, oldGOARCH := providerGOOS, providerGOARCH
 	t.Cleanup(func() {
 		providersModels, providersHasModelLister = oldModels, oldLister
+		providerInstalled = oldInstalled
+		providerGOOS, providerGOARCH = oldGOOS, oldGOARCH
 	})
 	providersHasModelLister = func(kind string) bool { return kind == "claude" }
 	providersModels = func(h store.Harness, ctx context.Context) ([]string, error) {
@@ -3319,6 +3326,8 @@ func runAPI(t *testing.T, network bool) *apiRun {
 		}
 		return nil, nil
 	}
+	providerInstalled = func(kind string) bool { return kind == "claude" }
+	providerGOOS, providerGOARCH = "darwin", "arm64"
 	var hc *http.Client
 	var st *store.Store
 	if network {
@@ -3799,6 +3808,18 @@ func TestCallByName(t *testing.T) {
 // YARDR_UPDATE_GOLDEN=1 writes them again instead.
 func TestAPIDoc(t *testing.T) {
 	const file = "../../docs/api.md"
+	// Start from a non-Mac platform, an empty home and no installed
+	// harnesses so this test catches a regression even on a Mac that has
+	// harnesses on PATH.
+	oldInstalled := providerInstalled
+	oldGOOS, oldGOARCH := providerGOOS, providerGOARCH
+	t.Cleanup(func() {
+		providerInstalled = oldInstalled
+		providerGOOS, providerGOARCH = oldGOOS, oldGOARCH
+	})
+	providerInstalled = func(string) bool { return false }
+	providerGOOS, providerGOARCH = "linux", "amd64"
+	t.Setenv("HOME", t.TempDir())
 	run := runAPI(t, false)
 	// A call the socket does not serve is shown as a device makes it.
 	device := runAPI(t, true)
