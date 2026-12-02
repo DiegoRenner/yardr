@@ -138,32 +138,13 @@ func providerPaused(ctx context.Context, st *store.Store) ([]PausedGroup, error)
 // outside it), by kind. The order of events is their seq, which no two share,
 // where their times may.
 func providerSignedOut(ctx context.Context, st *store.Store) ([]SignedOutKind, error) {
-	errs, err := st.EventsOfKind(ctx, "session_harness_error", providerStatusEvents)
+	rows, err := st.SignedOutKinds(ctx, providerStatusEvents)
 	if err != nil {
 		return nil, err
-	}
-	leds, err := st.EventsOfKind(ctx, "login_led", providerStatusEvents)
-	if err != nil {
-		return nil, err
-	}
-	loggedIn := map[string]uint64{}
-	for _, e := range leds {
-		step := eventString(e, "step")
-		if kind := eventString(e, "kind"); kind != "" && (step == "logged_in" || step == "logged_in_elsewhere") {
-			loggedIn[kind] = e.Seq
-		}
-	}
-	lost := map[string]store.Event{}
-	for _, e := range errs {
-		if kind := eventString(e, "kind"); kind != "" && eventString(e, "reason") == store.ReasonNotLoggedIn {
-			lost[kind] = e
-		}
 	}
 	out := []SignedOutKind{}
-	for kind, e := range lost {
-		if e.Seq > loggedIn[kind] {
-			out = append(out, SignedOutKind{Kind: kind, At: e.At, Crew: eventString(e, "crew"), Group: eventString(e, "group")})
-		}
+	for _, row := range rows {
+		out = append(out, SignedOutKind{Kind: row.Kind, At: row.At, Crew: row.Crew, Group: row.Group})
 	}
 	slices.SortFunc(out, func(a, b SignedOutKind) int { return cmp.Compare(a.Kind, b.Kind) })
 	return out, nil

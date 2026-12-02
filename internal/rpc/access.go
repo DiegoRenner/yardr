@@ -259,18 +259,19 @@ var Access = map[string]Class{
 	"Prime":               Operator, // a role and a depot's rules are the operator's to read, and on the socket alone
 
 	// The log and the store.
-	"Events":        Read,
-	"EventsOfKind":  Read,
-	"EventsSince":   Read,
-	"Head":          Read,
-	"LogDispatch":   Admin,
-	"Snapshot":      Read,
-	"Prune":         DaemonOrOperator,
-	"Backup":        DaemonOrOperator,
-	"Settings":      Read,
-	"SetSetting":    Admin,
-	"TelemetryShow": Operator, // the install id and next request are the operator's alone
-	"TelemetrySet":  Operator, // the store's ActChangeSetting gate refuses anyone but the operator
+	"Events":         Read,
+	"EventsOfKind":   Read,
+	"SignedOutKinds": Read,
+	"EventsSince":    Read,
+	"Head":           Read,
+	"LogDispatch":    Admin,
+	"Snapshot":       Read,
+	"Prune":          DaemonOrOperator,
+	"Backup":         DaemonOrOperator,
+	"Settings":       Read,
+	"SetSetting":     Admin,
+	"TelemetryShow":  Operator, // the install id and next request are the operator's alone
+	"TelemetrySet":   Operator, // the store's ActChangeSetting gate refuses anyone but the operator
 
 	"RecordGOCACHEOld": Admin,
 	"GOCACHEOldDirs":   Read,

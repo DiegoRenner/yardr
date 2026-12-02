@@ -430,6 +430,9 @@ func (c *Client) Events(ctx context.Context, bead string, limit int) ([]store.Ev
 func (c *Client) EventsOfKind(ctx context.Context, kind string, limit int) ([]store.Event, error) {
 	return callV[[]store.Event](c, ctx, "EventsOfKind", kind, limit)
 }
+func (c *Client) SignedOutKinds(ctx context.Context, limit int) ([]store.SignedOut, error) {
+	return callV[[]store.SignedOut](c, ctx, "SignedOutKinds", limit)
+}
 func (c *Client) EventsSince(ctx context.Context, after uint64, limit int) ([]store.Event, error) {
 	return callV[[]store.Event](c, ctx, "EventsSince", after, limit)
 }

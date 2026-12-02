@@ -16,10 +16,10 @@ import (
 // in, and the first session of such a kind it sees working logs the step
 // logged_in_elsewhere, which ProviderStatus counts as it counts logged_in.
 
-// signedOutKinds are those kinds, in memory. A daemon that starts again has
-// none: a kind signed out before stays listed until the yard leads a login
-// for it, or its harness stops on a login again and a session of it is then
-// seen working.
+// signedOutKinds are those kinds, in memory. A daemon that starts again takes
+// up the kinds the events still list, so the first session of a kind seen
+// working ends its listing after a restart just as it does within a running
+// daemon.
 //
 // Crew sessions are kept side by side, each on a clone of the dispatcher
 // (crewClone), so the set has a lock of its own, and a clone reaches the
@@ -27,6 +27,20 @@ import (
 type signedOutKinds struct {
 	mu    sync.Mutex
 	kinds map[string]bool
+}
+
+// seedSignedOut restores the set from the event log once when a dispatcher
+// starts. An error leaves the set empty, as it starts today.
+func (d *Dispatcher) seedSignedOut(ctx context.Context) {
+	d.defaults()
+	rows, err := d.Store.SignedOutKinds(ctx, 500)
+	if err != nil {
+		d.Log.Warn("signed-out kinds", "err", err)
+		return
+	}
+	for _, row := range rows {
+		d.signedOutSet().add(row.Kind)
+	}
 }
 
 // add notes that the harness of kind stopped on its login.

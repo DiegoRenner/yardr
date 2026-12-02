@@ -125,9 +125,19 @@ func TestHarnessErrorIsReportedAtTheFirstIdlePass(t *testing.T) {
 	if n := len(loginLed()); n != 0 {
 		t.Fatalf("login_led events = %d while the agent waits at a screen, want none", n)
 	}
+	// A new dispatcher starts with no in-memory set, but takes up this kind
+	// from the event log just as it would after a daemon restart.
+	d3 := &dispatch.Dispatcher{Store: s, Runners: map[string]dispatch.Runner{"fake": r}, Backoff: time.Hour}
 	r.show("working", "• Working")
-	must(t, d2.Reconcile(ctx))
-	must(t, d2.Reconcile(ctx))
+	restartCtx, cancel := context.WithCancel(ctx)
+	done := make(chan error, 1)
+	go func() { done <- d3.Run(restartCtx) }()
+	deadline := time.Now().Add(dispatch.WaitFuse)
+	for len(loginLed()) == 0 && time.Now().Before(deadline) {
+		time.Sleep(5 * time.Millisecond)
+	}
+	cancel()
+	must(t, <-done)
 	led := loginLed()
 	if len(led) != 1 || led[0].Data["step"] != "logged_in_elsewhere" || led[0].Data["kind"] != "codex" ||
 		led[0].Data["session"] != *got.Session || led[0].Data["reason"] != "codex works again: it was logged in outside the yard" {

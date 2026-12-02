@@ -598,7 +598,7 @@ type Waker interface {
 // Run reconciles on start, on every store change, on every runner wake-up
 // and every Interval.
 func (d *Dispatcher) Run(ctx context.Context) error {
-	d.defaults()
+	d.seedSignedOut(ctx)
 	if d.Binary != nil {
 		// The yardmaster sees in events why a build installed over ours was not
 		// taken.
