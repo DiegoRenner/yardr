@@ -85,13 +85,12 @@ func fresh(m limitsAnswer, now time.Time, age time.Duration) bool {
 }
 
 // groupEnv is the entries of g's env_file that carry the login its agents of
-// kind sign in with, for a limits read of that login: nil where there are
-// none, the machine's login being its login too. What else the file sets (a
-// build cap, a flag) changes no login, so it opens no login of its own to
-// read and does not reach the limits command. The runner still gives the
-// panes every entry. A kind with no harness file keeps every entry, since the
-// yard cannot tell which carry its login. An error names why the file cannot
-// be read; the read then knows nothing, as for a provider that fails.
+// kind sign in with (agents.LoginEntries), for a limits read of that login: nil
+// where there are none, the machine's login being its login too. What else the
+// file sets (a build cap, a flag) changes no login, so it opens no login of its
+// own to read and does not reach the limits command. The runner still gives the
+// panes every entry. An error names why the file cannot be read; the read then
+// knows nothing, as for a provider that fails.
 func groupEnv(g store.Group, kind string) ([]string, error) {
 	file, _ := g.Config["env_file"].(string)
 	if file == "" {
@@ -101,32 +100,7 @@ func groupEnv(g store.Group, kind string) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("group %s: %w", g.Name, err)
 	}
-	h, ok := agents.Lookup(kind)
-	if !ok {
-		return f.Env, nil
-	}
-	login := loginVars(h)
-	var env []string
-	for _, entry := range f.Env {
-		if name, _, _ := strings.Cut(entry, "="); slices.Contains(login, name) {
-			env = append(env, entry)
-		}
-	}
-	return env, nil
-}
-
-// loginVars are the variables that decide which login an agent of h signs in
-// with: those of an API key (login_env) and the one that moves the directory
-// it keeps its login in (the home_env of its model and session sources).
-func loginVars(h store.Harness) []string {
-	vars := slices.Clone(h.LoginEnv)
-	if h.Model != nil && h.Model.HomeEnv != "" {
-		vars = append(vars, h.Model.HomeEnv)
-	}
-	if h.Session != nil && h.Session.HomeEnv != "" {
-		vars = append(vars, h.Session.HomeEnv)
-	}
-	return vars
+	return agents.LoginEntries(kind, f.Env), nil
 }
 
 // limitsEnvScope identifies the environment overlay whose login is read: the

@@ -397,9 +397,9 @@ type ciJob struct {
 	Steps  []ciStep `yaml:"steps"`
 }
 
-// ciWorkflow is the part of .github/workflows/ci.yml the cases that hold it to
-// a rule read. It is read as YAML, not as lines, so that a comment naming a
-// step or a condition cannot stand for it.
+// ciWorkflow is the part of a CI workflow (.github/workflows/ci.yml and
+// ci-macos.yml) the cases that hold it to a rule read. It is read as YAML, not
+// as lines, so that a comment naming a step or a condition cannot stand for it.
 type ciWorkflow struct {
 	Concurrency struct {
 		Group string `yaml:"group"`
@@ -407,10 +407,24 @@ type ciWorkflow struct {
 	Jobs map[string]ciJob `yaml:"jobs"`
 }
 
-// ciYML is the CI workflow as this checkout has it.
+// ciYML is the CI workflow as this checkout has it, the Linux run; ciMacosYML
+// is the workflow of its macOS legs, a workflow of its own so that a runner
+// GitHub cannot give fails it and not the run on main (ci-macos.yml says why).
 func ciYML(t *testing.T) ciWorkflow {
 	t.Helper()
-	b, err := os.ReadFile(".github/workflows/ci.yml")
+	return workflowYML(t, "ci.yml")
+}
+
+func ciMacosYML(t *testing.T) ciWorkflow {
+	t.Helper()
+	return workflowYML(t, "ci-macos.yml")
+}
+
+// workflowYML is the workflow file under .github/workflows as this checkout
+// has it.
+func workflowYML(t *testing.T, file string) ciWorkflow {
+	t.Helper()
+	b, err := os.ReadFile(".github/workflows/" + file)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -7653,10 +7667,10 @@ func TestYardTestBudgets(t *testing.T) {
 	// a job without the step shows red only in CI, after the landing. The
 	// workflow is read as YAML, not as lines, so that a comment naming the
 	// install cannot stand for the step.
-	t.Run("a macOS job of CI's workflow installs shellcheck before it runs the gate", func(t *testing.T) {
+	t.Run("a macOS job of ci-macos.yml installs shellcheck before it runs the gate", func(t *testing.T) {
 		t.Parallel()
 		gated := 0
-		for name, job := range ciYML(t).Jobs {
+		for name, job := range ciMacosYML(t).Jobs {
 			if !strings.HasPrefix(job.RunsOn, "macos-") {
 				continue
 			}
@@ -7668,12 +7682,12 @@ func TestYardTestBudgets(t *testing.T) {
 				}
 				gated++
 				if !installed {
-					t.Errorf("ci.yml job %s runs the gate on a macOS runner with no step before it that runs `brew install shellcheck`: the image ships none, and the gate fails where it is missing", name)
+					t.Errorf("ci-macos.yml job %s runs the gate on a macOS runner with no step before it that runs `brew install shellcheck`: the image ships none, and the gate fails where it is missing", name)
 				}
 			}
 		}
 		if gated == 0 {
-			t.Error("ci.yml has no macOS job that runs the gate: the leg this test holds to installing shellcheck is gone, or this reads none of its jobs")
+			t.Error("ci-macos.yml has no macOS job that runs the gate: the leg this test holds to installing shellcheck is gone, or this reads none of its jobs")
 		}
 	})
 
@@ -7683,11 +7697,11 @@ func TestYardTestBudgets(t *testing.T) {
 	// leaves out, the plain and rpc runs, is the backstop and stays on every
 	// event. A condition on the wrong job shows only in CI after the landing,
 	// as a run twice as long as it need be or a backstop that is gone.
-	t.Run("a macOS job of CI's workflow runs the gate on pull requests only, the others on every event", func(t *testing.T) {
+	t.Run("a macOS job of ci-macos.yml runs the gate on pull requests only, the others on every event", func(t *testing.T) {
 		t.Parallel()
 		const prOnly = "github.event_name == 'pull_request'"
 		gated, others := 0, 0
-		for name, job := range ciYML(t).Jobs {
+		for name, job := range ciMacosYML(t).Jobs {
 			if !strings.HasPrefix(job.RunsOn, "macos-") {
 				continue
 			}
@@ -7696,17 +7710,43 @@ func TestYardTestBudgets(t *testing.T) {
 			if job.runsGate() {
 				gated++
 				if cond != prOnly {
-					t.Errorf("ci.yml job %s runs the gate on a macOS runner under the condition %q, want %q: the landing ran it on a Mac already, and it is the longest job of a run on main", name, cond, prOnly)
+					t.Errorf("ci-macos.yml job %s runs the gate on a macOS runner under the condition %q, want %q: the landing ran it on a Mac already, and it is the longest job of a run on main", name, cond, prOnly)
 				}
 				continue
 			}
 			others++
 			if cond != "" {
-				t.Errorf("ci.yml job %s runs on a macOS runner without the gate under the condition %q, want none: what a landing leaves out is the backstop for a push to main", name, cond)
+				t.Errorf("ci-macos.yml job %s runs on a macOS runner without the gate under the condition %q, want none: what a landing leaves out is the backstop for a push to main", name, cond)
 			}
 		}
 		if gated == 0 || others == 0 {
-			t.Errorf("ci.yml has %d macOS jobs that run the gate and %d that do not: the legs this test holds are gone, or this reads none of its jobs", gated, others)
+			t.Errorf("ci-macos.yml has %d macOS jobs that run the gate and %d that do not: the legs this test holds are gone, or this reads none of its jobs", gated, others)
+		}
+	})
+
+	// GitHub's hosted macOS runners are sometimes short, and a job no runner
+	// takes within 15 minutes is cancelled, which fails the workflow it is a job
+	// of with no test failed. ci.yml is the Linux run, the backstop for main, and
+	// the yard reads its failure as the tests' own, so the Mac legs are a workflow
+	// of their own, ci-macos.yml, which that failure falls on instead. A job of
+	// ci.yml on a macOS runner brings the red back, and the legs keep the names
+	// that a status check goes by.
+	t.Run("ci.yml has no job on a macOS runner, ci-macos.yml has the legs by their names", func(t *testing.T) {
+		t.Parallel()
+		for name, job := range ciYML(t).Jobs {
+			if strings.HasPrefix(job.RunsOn, "macos-") {
+				t.Errorf("ci.yml job %s runs on a macOS runner: a Mac GitHub cannot supply would fail the run on main, so the macOS legs are ci-macos.yml's", name)
+			}
+		}
+		var legs []string
+		for name, job := range ciMacosYML(t).Jobs {
+			if strings.HasPrefix(job.RunsOn, "macos-") {
+				legs = append(legs, name)
+			}
+		}
+		slices.Sort(legs)
+		if want := []string{"test-macos", "test-macos-plain", "test-macos-rpc"}; !slices.Equal(legs, want) {
+			t.Errorf("ci-macos.yml has the macOS jobs %q, want %q: a status check is named by its job", legs, want)
 		}
 	})
 
@@ -7717,12 +7757,22 @@ func TestYardTestBudgets(t *testing.T) {
 	// pull request keeps its ref, so that a newer push still cancels the run it
 	// supersedes. GitHub evaluates the expression and this test does not: it
 	// holds the text the workflow's comment explains, so that a change to the
-	// expression has to be made here too, and read.
-	t.Run("a push to main has a concurrency group of its own, a pull request one per ref", func(t *testing.T) {
+	// expression has to be made here too, and read. The macOS workflow has the
+	// same group under a prefix of its own, so that the two share none.
+	t.Run("a push to main has a concurrency group of its own, a pull request one per ref, in each workflow", func(t *testing.T) {
 		t.Parallel()
-		const want = "ci-${{ github.event_name == 'push' && github.sha || github.ref }}"
-		if got := ciYML(t).Concurrency.Group; got != want {
-			t.Errorf("ci.yml concurrency group is %q, want %q: a push must name its commit, so that no run waits for another and none that waits is cancelled, and a pull request its ref, so that a newer push cancels the run it supersedes", got, want)
+		const group = "${{ github.event_name == 'push' && github.sha || github.ref }}"
+		for _, c := range []struct {
+			file string
+			ci   ciWorkflow
+			want string
+		}{
+			{"ci.yml", ciYML(t), "ci-" + group},
+			{"ci-macos.yml", ciMacosYML(t), "ci-macos-" + group},
+		} {
+			if got := c.ci.Concurrency.Group; got != c.want {
+				t.Errorf("%s concurrency group is %q, want %q: a push must name its commit, so that no run waits for another and none that waits is cancelled, and a pull request its ref, so that a newer push cancels the run it supersedes", c.file, got, c.want)
+			}
 		}
 	})
 
@@ -8284,7 +8334,12 @@ loadedmachine() {
 // report names exempt whatever their size, and a file that carries the marker
 // below its first line, which it names as any file with no row; the files a
 // report leaves out are in it too (one at 950 lines, a test file, one under
-// .git).
+// .git). Without a path the report ends with a line for each row of the Line
+// ceilings table of the tree's docs/contracts/core.md, which the same tree
+// holds as a made-up page: a package with room, one over its ceiling, one
+// whose directory is gone and a row that cannot be read, among the other
+// tables of the page, which the report does not read. A tree with no page, and
+// a path, have none.
 func TestYardTestSizes(t *testing.T) {
 	t.Parallel()
 	_, _, _, sizeRows := yardTestProbe(t)
@@ -8292,26 +8347,44 @@ func TestYardTestSizes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := t.TempDir()
-	writeSizeTree(t, dir, sizeRows)
 	short, over, gone := sizeRows[0], sizeRows[1], sizeRows[2]
-	writeFile(t, dir, short.path, strings.Repeat("x\n", short.ceil-3))
-	writeFile(t, dir, over.path, strings.Repeat("x\n", over.ceil+2))
-	if err := os.Remove(filepath.Join(dir, gone.path)); err != nil {
-		t.Fatal(err)
+	// tree is every file of the one tree but the page. The packages the page
+	// names count as packageLines (ceilings_test.go) does: roomy has 10 lines in
+	// a.go and one in b.go, whose last line has no newline to count by wc -l,
+	// and neither its test file nor its subdirectory's file is counted.
+	tree := func(t *testing.T, dir string) {
+		t.Helper()
+		writeSizeTree(t, dir, sizeRows)
+		writeFile(t, dir, short.path, strings.Repeat("x\n", short.ceil-3))
+		writeFile(t, dir, over.path, strings.Repeat("x\n", over.ceil+2))
+		if err := os.Remove(filepath.Join(dir, gone.path)); err != nil {
+			t.Fatal(err)
+		}
+		writeFiles(t, dir, map[string]string{
+			"near.go":                  strings.Repeat("x\n", 960),
+			"exact.go":                 strings.Repeat("x\n", 1000),
+			"over.go":                  strings.Repeat("x\n", 1001),
+			"small.go":                 strings.Repeat("x\n", 12),
+			"edge.go":                  strings.Repeat("x\n", 950),
+			"gen.go":                   generatedGo(1004),
+			"gen_small.go":             generatedGo(12),
+			"fake.go":                  "// header\n" + generatedMarker + "\n" + strings.Repeat("x\n", 999),
+			"big_test.go":              strings.Repeat("x\n", 2000),
+			".git/huge.go":             strings.Repeat("x\n", 2000),
+			"internal/roomy/a.go":      strings.Repeat("x\n", 10),
+			"internal/roomy/b.go":      "package p\n// no newline at the end",
+			"internal/roomy/a_test.go": strings.Repeat("x\n", 100),
+			"internal/roomy/sub/c.go":  strings.Repeat("x\n", 50),
+			"internal/crowded/a.go":    strings.Repeat("x\n", 30),
+		})
 	}
-	writeFiles(t, dir, map[string]string{
-		"near.go":      strings.Repeat("x\n", 960),
-		"exact.go":     strings.Repeat("x\n", 1000),
-		"over.go":      strings.Repeat("x\n", 1001),
-		"small.go":     strings.Repeat("x\n", 12),
-		"edge.go":      strings.Repeat("x\n", 950),
-		"gen.go":       generatedGo(1004),
-		"gen_small.go": generatedGo(12),
-		"fake.go":      "// header\n" + generatedMarker + "\n" + strings.Repeat("x\n", 999),
-		"big_test.go":  strings.Repeat("x\n", 2000),
-		".git/huge.go": strings.Repeat("x\n", 2000),
-	})
+	dir := t.TempDir()
+	tree(t, dir)
+	writeFile(t, dir, "docs/contracts/core.md", corePage(corePageList, corePageTypes,
+		"| `internal/roomy` | 1,040 | 11 lines at abc1234 |",
+		"| `internal/crowded` | 25 | 20 lines at abc1234 |",
+		"| `internal/vanished` | 500 | 400 lines at abc1234 |",
+		"| `internal/lots` | lots | 7 lines at abc1234 |"))
 	listed := func(path string, lines, ceil int) string {
 		return fmt.Sprintf("test: sizes: %s %d/%d (%+d)", path, lines, ceil, ceil-lines)
 	}
@@ -8352,10 +8425,19 @@ func TestYardTestSizes(t *testing.T) {
 		report = append(report, byPath[path])
 	}
 	report = append(report, goneLine)
+	// The packages follow the files, a line for each row of the page in its
+	// order: the room as a signed number, which is negative over the ceiling,
+	// and the ceiling as plain digits, though the page groups its thousands.
+	packages := []string{
+		"test: sizes: package internal/roomy 11/1040 (+1029)",
+		"test: sizes: package internal/crowded 30/25 (-5)",
+		"test: sizes: package internal/vanished gone",
+		"test: sizes: package `internal/lots` has a row the report cannot read: TestCorePackagesKeepUnderTheirCeilings says why",
+	}
 	// The pwd as the shell has it is the directory's own spelling, which a
 	// path given in full has to match.
 	env := append(scriptEnv(), "PWD="+dir)
-	run := func(t *testing.T, env []string, args ...string) (string, int) {
+	run := func(t *testing.T, dir string, env []string, args ...string) (string, int) {
 		t.Helper()
 		cmd := exec.Command("sh", append([]string{script, "sizes"}, args...)...)
 		cmd.Dir = dir
@@ -8363,21 +8445,34 @@ func TestYardTestSizes(t *testing.T) {
 		return runCmd(t, cmd)
 	}
 
-	t.Run("lists each listed file with its lines, ceiling and room, and the files near 1000", func(t *testing.T) {
+	t.Run("lists each listed file with its lines, ceiling and room, and the files near 1000, then the core packages", func(t *testing.T) {
 		t.Parallel()
 		// Every tool a gate step runs is a recorder first on the PATH: the
 		// report may run none of them, and it leaves no temporary file.
 		record := "#!/bin/sh\necho \"$0 $*\" >>\"$FAKE/calls\"\n"
 		fake, tmp := fakeBins(t, map[string]string{"go": record, "git": record, "gofmt": record})
-		out, code := run(t, boxEnv(fake, tmp, "PWD="+dir))
+		out, code := run(t, dir, boxEnv(fake, tmp, "PWD="+dir))
 		// Exactly these lines: no step's seconds, no test line of a run.
-		if got := splitLines(out); code != 0 || !slices.Equal(got, report) {
-			t.Errorf("exit %d, output:\n%s\nwant exit 0 and:\n%s", code, out, strings.Join(report, "\n"))
+		want := slices.Concat(report, packages)
+		if got := splitLines(out); code != 0 || !slices.Equal(got, want) {
+			t.Errorf("exit %d, output:\n%s\nwant exit 0 and:\n%s", code, out, strings.Join(want, "\n"))
 		}
 		if calls := fakeLog(fake, "calls"); calls != "" {
 			t.Errorf("the report ran:\n%s", calls)
 		}
 		wantEmpty(t, tmp)
+	})
+
+	// The packages are the page's to name: a tree with no page, which is what
+	// any other repository's checkout of this script is, has the files alone.
+	t.Run("a tree with no docs/contracts/core.md reports its files alone", func(t *testing.T) {
+		t.Parallel()
+		bare := t.TempDir()
+		tree(t, bare)
+		out, code := run(t, bare, append(scriptEnv(), "PWD="+bare))
+		if got := splitLines(out); code != 0 || !slices.Equal(got, report) {
+			t.Errorf("exit %d, output:\n%s\nwant exit 0 and:\n%s", code, out, strings.Join(report, "\n"))
+		}
 	})
 
 	for _, c := range []struct {
@@ -8401,7 +8496,7 @@ func TestYardTestSizes(t *testing.T) {
 	} {
 		t.Run("with a path, "+c.name+" alone", func(t *testing.T) {
 			t.Parallel()
-			out, code := run(t, env, c.arg)
+			out, code := run(t, dir, env, c.arg)
 			if code != 0 || out != c.want+"\n" {
 				t.Errorf("exit %d, output %q, want exit 0 and %q", code, out, c.want)
 			}

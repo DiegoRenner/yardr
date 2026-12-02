@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"yardr.dev/yardr/internal/agents"
 	"yardr.dev/yardr/internal/store"
 )
 
@@ -37,12 +38,13 @@ func groupLoginEnv(ctx context.Context, st store.API, name string) ([]string, st
 	return f.Env, file, nil
 }
 
-// groupReadEnv is the env_file entries of the group name, the environment
-// its sessions burn under, for a limits read of its login. A group that
-// names none reads as nil: its panes run with the ambient environment, so
-// the machine's login is its login too. A group there is none of, or one
-// whose file cannot be read, is refused naming why: what the group burns
-// cannot be known then.
+// groupReadEnv is the entries of the env_file of the group name that carry the
+// login its sessions burn under (agents.LoginEntries of its kind: its own, else
+// the yard's default_kind, else the runner's), for a limits read of that login,
+// as the daemon reads it. A group that names no file, or whose file sets no
+// login, reads as nil: the machine's login is its login too. A group there is
+// none of, or one whose file cannot be read, is refused naming why: what the
+// group burns cannot be known then.
 func groupReadEnv(ctx context.Context, st store.API, name string) ([]string, store.Group, error) {
 	g, err := st.GetGroup(ctx, name)
 	if err != nil {
@@ -56,7 +58,11 @@ func groupReadEnv(ctx context.Context, st store.API, name string) ([]string, sto
 	if err != nil {
 		return nil, store.Group{}, fmt.Errorf("group %s: %w", name, err)
 	}
-	return f.Env, *g, nil
+	kind := g.Kind(defaultKind(ctx, st))
+	if kind == "" {
+		kind = agents.DefaultKind
+	}
+	return agents.LoginEntries(kind, f.Env), *g, nil
 }
 
 // groupLoginNotes are what yardr doctor notes of the login a group's

@@ -182,12 +182,15 @@ Nothing is remembered between two runs. A provider may be slow and may be
 bounded in how often it answers, so this is a command for when you want to
 know, not one to run in a loop.
 
-With --group the command runs with that group's env, as its agents run,
-and the answer is for the login the group burns: two groups on different
-logins report different windows. Without it the answer is for the login
-the provider reads on this machine, which is the operator's; a group whose
-env gives its harness another account is not described by it, nor is a
-crew member on another login.
+With --group the command runs with the entries of that group's env_file
+that carry its kind's login (CLAUDE_CONFIG_DIR for Claude Code, the API key
+variables), as the daemon reads it, and the answer is for the login the group
+burns: two groups on different logins report different windows. What else
+the file sets, a build cap or a flag, is not passed, and a kind whose harness
+file names no login variable is read as the machine's login. Without --group
+the answer is for the login the provider reads on this machine, which is the
+operator's; a group whose env gives its harness another account is not
+described by it, nor is a crew member on another login.
 
 A provider is "not known", with the reason, when no source of the yard
 names it or when its command gave no answer: another exit status than 0,

@@ -566,9 +566,8 @@ prints them as `builders@Weekly<80,5h<90 else spare-builders`.
   sources, [below](#what-yardr-knows-of-a-kind)). So a group on its own login
   gates on its own windows, and a file that sets only build caps or flags is
   read as the machine's login, as no file is. `yardr limits --group <group>`
-  still passes the full `env_file` to the provider command; for a kind whose
-  login variable is not named by its harness, that command may read a
-  different login. A comparison may name
+  passes the provider command the same entries and no others, so it reads the
+  login the daemon reads. A comparison may name
   a source for the
   window instead: `machine.load<80` reads the window labelled `load` of
   what the source `machine` says of itself, whatever the group's provider

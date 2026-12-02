@@ -663,6 +663,42 @@ func TestLoginEnv(t *testing.T) {
 	}
 }
 
+// A group's env_file is another login to read only by the entries that carry
+// the login its kind's harness signs in with: its login_env, and the home_env
+// of its model and session sources. What else it sets, build caps and flags,
+// is no login, and a file of nothing else is the machine's, which is nil, as
+// no file is. A kind whose file names no such variable has no entry that
+// carries a login, and a kind with no file at all keeps every entry, since
+// nothing says which does.
+func TestLoginEntries(t *testing.T) {
+	caps := []string{"GOMAXPROCS=2", "GOFLAGS=-trimpath", "CARGO_BUILD_JOBS=2"}
+	for _, c := range []struct {
+		what, kind string
+		env        []string
+		want       []string
+	}{
+		{"no entries", "claude", nil, nil},
+		{"build caps alone", "claude", caps, nil},
+		{"claude's home beside build caps", "claude", []string{"GOMAXPROCS=2", "CLAUDE_CONFIG_DIR=/logins/ada", "GOFLAGS=-trimpath"}, []string{"CLAUDE_CONFIG_DIR=/logins/ada"}},
+		{"claude's API key", "claude", []string{"ANTHROPIC_API_KEY=sk-x", "GOMAXPROCS=2"}, []string{"ANTHROPIC_API_KEY=sk-x"}},
+		{"both of claude's", "claude", []string{"CLAUDE_CONFIG_DIR=/logins/ada", "ANTHROPIC_API_KEY=sk-x"}, []string{"CLAUDE_CONFIG_DIR=/logins/ada", "ANTHROPIC_API_KEY=sk-x"}},
+		{"codex's home", "codex", []string{"GOMAXPROCS=2", "CODEX_HOME=/logins/ada"}, []string{"CODEX_HOME=/logins/ada"}},
+		{"pi's home", "pi", []string{"PI_CODING_AGENT_DIR=/logins/ada"}, []string{"PI_CODING_AGENT_DIR=/logins/ada"}},
+		{"another kind's login", "codex", []string{"CLAUDE_CONFIG_DIR=/logins/ada", "ANTHROPIC_API_KEY=sk-x"}, nil},
+		{"a harness that names no login variable", "kimi", []string{"CODEX_HOME=/logins/ada", "KIMI_HOME=/logins/ada"}, nil},
+		{"a kind with no harness file", "nosuchkind", []string{"GOMAXPROCS=2", "FORGE_HOME=/logins/ada"}, []string{"GOMAXPROCS=2", "FORGE_HOME=/logins/ada"}},
+	} {
+		got := LoginEntries(c.kind, c.env)
+		if !slices.Equal(got, c.want) {
+			t.Errorf("%s: LoginEntries(%q, %q) = %q, want %q", c.what, c.kind, c.env, got, c.want)
+		}
+		// None left is nil, whichever way it came.
+		if len(c.want) == 0 && got != nil {
+			t.Errorf("%s: LoginEntries(%q, %q) = %#v, want nil", c.what, c.kind, c.env, got)
+		}
+	}
+}
+
 // The first-start screens a kind's file names for yardr to answer in turn
 // in a fresh home (yardr-dffh): Claude Code's theme picker and its security
 // notes, each as the pty read them. The picker opens with its cursor on

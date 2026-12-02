@@ -3915,6 +3915,9 @@ func TestAPIDoc(t *testing.T) {
 		run.requests[name], run.replies[name], run.more[name] = device.requests[name], device.replies[name], device.more[name]
 	}
 	sections := map[string][]string{"calls": callsDoc(run, apiCalls), "local": callsDoc(run, apiOperatorCalls), "events": eventsDoc(run), "errors": errorsDoc(run)}
+	for name, lines := range sections {
+		sections[name] = docLines(lines)
+	}
 	body, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
@@ -3974,6 +3977,51 @@ func TestAPIDoc(t *testing.T) {
 	if stale && os.Getenv("YARDR_UPDATE_GOLDEN") != "" {
 		if err := os.WriteFile(file, []byte(strings.Join(out, "\n")), 0o644); err != nil {
 			t.Fatal(err)
+		}
+	}
+}
+
+// docLines are the lines a section stands as in the file: its elements, each
+// cut where it holds a line break. A generator's element may hold one (a
+// `says` of two paragraphs), and the file is read by its lines, so a section
+// compared with it element by element would never equal what the update run
+// wrote of it.
+func docLines(lines []string) []string {
+	if len(lines) == 0 {
+		return lines
+	}
+	return strings.Split(strings.Join(lines, "\n"), "\n")
+}
+
+// A section whose element holds a line break is the lines the file holds
+// when it is written: one element "a\n\nb" is the lines "a", "" and "b", and
+// what the update run writes of it reads back as the lines it was compared
+// with.
+func TestDocLines(t *testing.T) {
+	for _, c := range []struct {
+		name      string
+		section   []string
+		wantLines []string
+	}{
+		{"a line to an element", []string{"a", "b"}, []string{"a", "b"}},
+		{"an element with a blank line in it", []string{"a\n\nb"}, []string{"a", "", "b"}},
+		{"an element of two lines among others", []string{"x", "a\nb", "y"}, []string{"x", "a", "b", "y"}},
+		{"an element that ends in a break", []string{"a\n", "b"}, []string{"a", "", "b"}},
+		{"a blank line after a table", []string{"| `a` | text | |", ""}, []string{"| `a` | text | |", ""}},
+		{"a fenced block as fenced makes it", fenced("json", "{\n  \"a\": 1\n}"), []string{"```json", "{", "  \"a\": 1", "}", "```", ""}},
+		{"nothing", nil, nil},
+		{"no element", []string{}, []string{}},
+	} {
+		got := docLines(c.section)
+		if !slices.Equal(got, c.wantLines) || (got == nil) != (c.wantLines == nil) {
+			t.Errorf("%s: docLines(%q) = %q, want %q", c.name, c.section, got, c.wantLines)
+		}
+		// The file holds the section joined by its line breaks and is read
+		// by splitting on them: the lines come back as they went.
+		if len(got) > 0 {
+			if back := strings.Split(strings.Join(got, "\n"), "\n"); !slices.Equal(back, got) {
+				t.Errorf("%s: written and read again, %q is %q", c.name, got, back)
+			}
 		}
 	}
 }

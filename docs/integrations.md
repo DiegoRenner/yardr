@@ -630,19 +630,17 @@ source reads nothing until it is:
    ([groups.md](groups.md#a-route-with-further-groups-and-quota-conditions)).
    The label is matched exactly, so read it from the report.
 
-The source names no login of its own. The daemon reads under a group's own
-login only through the entries in its env_file (`yardr group set <group>
-env_file=<file>`) that its kind's harness file names as carrying one, its
-`login_env` and `home_env` ([groups.md](groups.md#what-yardr-knows-of-a-kind)),
-such as `CLAUDE_CONFIG_DIR` for Claude and `CODEX_HOME` for Codex. The
-daemon's provider command gets those on top of the daemon's environment, and
-nothing else from the file. A build cap or a flag makes no login of its own.
-A kind whose harness file names no such variable, muse among them, is read
-as the machine's login by the daemon, whatever its groups' files set. To have
-the daemon read a muse login that lives in a file of its own, set
-`MUSE_AUTH_PATH` in the daemon's environment. `yardr limits --group <group>`
-still passes the full env_file to the provider command, so for a kind with no
-declared login variable it may read a different login.
+The source names no login of its own. The daemon, and `yardr limits --group
+<group>`, read under a group's own login only through the entries in its
+env_file (`yardr group set <group> env_file=<file>`) that its kind's harness
+file names as carrying one, its `login_env` and `home_env`
+([groups.md](groups.md#what-yardr-knows-of-a-kind)), such as
+`CLAUDE_CONFIG_DIR` for Claude and `CODEX_HOME` for Codex. The provider command
+gets those on top of the environment it is run in, and nothing else from the
+file. A build cap or a flag makes no login of its own. A kind whose harness
+file names no such variable, muse among them, is read as the machine's login,
+whatever its groups' files set. To have the daemon read a muse login that lives
+in a file of its own, set `MUSE_AUTH_PATH` in the daemon's environment.
 
 With no kinds the file is shorter, and the command takes no `{provider}`:
 
@@ -732,15 +730,15 @@ they have no answer, and `source check` fails for them.
   command printed on stderr, never what it printed on stdout. `yardr limits`
   prints it and exits 1; `--json` has it as `limits_unknown`.
 - **Whose subscription.** With `yardr limits --group <group>` the command
-  runs with that group's full env, and the answer is for the login the group
-  burns. The daemon's quota and harness-error reads are for the judged
-  group's login too, which is the entries of its env that its kind's harness
-  file names as carrying one
-  ([groups.md](groups.md#what-yardr-knows-of-a-kind)). A group whose file
-  sets only build caps is read as the machine's login by the daemon. Otherwise
-  the answer is for the login the provider reads on this machine, the operator's: a
-  group whose env gives its harness another account is not described by it,
-  nor is a crew member on another login.
+  runs with the entries of that group's env that its kind's harness file names
+  as carrying a login
+  ([groups.md](groups.md#what-yardr-knows-of-a-kind)), and the answer is for
+  the login the group burns. The daemon's quota and harness-error reads are for
+  the judged group's login too, taken the same way. A group whose file sets
+  only build caps is read as the machine's login, by the command and by the
+  daemon. Otherwise the answer is for the login the provider reads on this
+  machine, the operator's: a group whose env gives its harness another account
+  is not described by it, nor is a crew member on another login.
 - **When it is asked.** A provider is slow next to everything else here,
   may itself be bounded in how often it answers, and may renew a stored
   login as it reads one (aiquokka does, and writes the new one back where

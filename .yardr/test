@@ -126,7 +126,11 @@
 # file with no row fails at 1000 lines, so run it before planning a change to a
 # file near or over 1000 lines, not after the gate has failed it. A generated
 # file (generatedfiles) has no ceiling at any size, and the report names it
-# exempt. With a path it reports that file alone.
+# exempt. With a path it reports that file alone. Without one it ends with the
+# room of each package in the Line ceilings table of docs/contracts/core.md
+# (packagesizeview), which TestCorePackagesKeepUnderTheirCeilings holds the
+# tree to only minutes into a gate run: run it before adding lines to a
+# package of that table.
 #
 # `sh .yardr/test sizes --rewrite` is what the landing runs on what it lands: it
 # lowers the table in this file to the tree it is run in (filesizerewrite), so
@@ -2537,6 +2541,61 @@ filesizeview() {
     }' "$table" "$exempt" - || true
   rm -f "$table" "$exempt"
 }
+# packagesizeview prints what the Line ceilings table of docs/contracts/core.md
+# says of the tree, as filesizeview does of the filesizes table: a line for each
+# row, in the table's order, with the package's lines, its ceiling and the room
+# between them, negative for a package over its ceiling:
+# `test: sizes: package internal/store 102432/102998 (+566)`. The measure is
+# the one TestCorePackagesKeepUnderTheirCeilings holds the tree to (packageLines
+# in ceilings_test.go), so that the two cannot disagree: the non-test .go files
+# directly in the package's directory, none of a subdirectory, each counted as
+# wc -l counts it. A row whose directory holds no such file is `gone`, as the
+# test says no package stands there. The page is the tree's own and not main's
+# copy (YARDR_CEILINGS_PAGE), and a tree with no page has no line. The table is
+# read as the test reads it: the first table of the section, which runs to the
+# next heading of level one or two, outside code fences, past its header and
+# separator rows. A row whose package is no path under internal/ in backticks,
+# or whose ceiling is no whole number, is named as written and left to the
+# test's words; this holds the package cell to the test's shape before it goes
+# into a command, so that the page cannot put anything else into one. The view
+# judges nothing and passes whatever it finds.
+packagesizeview() {
+  page=docs/contracts/core.md
+  [ -f "$page" ] || return 0
+  awk -F'|' -v listing="-maxdepth 1 -type f -name '*.go' ! -name '*_test.go' -exec wc -l {} +" '
+    function measure(pkg,   cmd, line, f) {
+      cmd = "find " pkg " " listing " 2>/dev/null </dev/null"
+      lines = 0; files = 0
+      while ((cmd | getline line) > 0) {
+        split(line, f, " ")
+        if (f[2] == "" || f[2] == "total") continue
+        lines += f[1]
+        files++
+      }
+      close(cmd)
+    }
+    { sub(/[ \t\r]+$/, "") }
+    { t = $0; sub(/^[ \t]+/, "", t) }
+    t ~ /^```/ { fenced = !fenced; next }
+    fenced { next }
+    /^# / || /^## / { inside = ($0 == "## Line ceilings"); state = 0; next }
+    !inside { next }
+    !/^[|]/ { if (state == 2) state = 3; next }
+    state < 2 { state++; next }
+    state == 2 {
+      pkg = $2; ceil = $3
+      sub(/^[ \t]+/, "", pkg); sub(/[ \t]+$/, "", pkg)
+      gsub(/[ \t,]/, "", ceil)
+      if (pkg !~ /^`internal(\/[a-z][a-z0-9_]*)+`$/ || ceil !~ /^[1-9][0-9]*$/) {
+        printf "test: sizes: package %s has a row the report cannot read: TestCorePackagesKeepUnderTheirCeilings says why\n", pkg
+        next
+      }
+      gsub(/`/, "", pkg)
+      measure(pkg)
+      if (!files) printf "test: sizes: package %s gone\n", pkg
+      else printf "test: sizes: package %s %d/%d (%+d)\n", pkg, lines, ceil, ceil - lines
+    }' "$page" || true
+}
 # filesizerewrite lowers the table above to the tree it is run in, in the file
 # of this script itself: `sh .yardr/test sizes --rewrite`, which the landing
 # runs on what it lands (contrib/assembly/merge-local, and integrate-train for a
@@ -2963,11 +3022,13 @@ if [ "$1" = "--hold" ]; then
   exit "$rc"
 fi
 # The report of how much room the Go files have under their ceilings
-# (filesizeview). It is no gate run, and it comes ahead of all that one does:
+# (filesizeview), and with no path the core packages under theirs
+# (packagesizeview). It is no gate run, and it comes ahead of all that one does:
 # the base, the selection and every step, git and go among them, so it takes
 # the seconds a find does. It prints no test line, which would pass for the
 # record of a run, and it exits 0 whatever it finds, since it judges nothing.
-# A path is cut to the tree's own spelling, as a person or a tool names a file.
+# A path is cut to the tree's own spelling, as a person or a tool names a file,
+# and asks of one file alone: the packages are no part of that answer.
 # --rewrite is the other mode (filesizerewrite), the landing's: it changes the
 # table, and exits 1 for a file over its row.
 if [ "$1" = sizes ]; then
@@ -2980,6 +3041,7 @@ if [ "$1" = sizes ]; then
   path=${2#./}
   case $path in "$PWD"/*) path=${path#"$PWD"/} ;; esac
   filesizeview report "$path" || true
+  [ -n "$path" ] || packagesizeview || true
   trap - EXIT
   exit 0
 fi
@@ -3215,6 +3277,7 @@ CLAUDE.md                      -
 .github/                       -
 .github/workflows/release.yml  contrib/release
 .github/workflows/ci.yml       .
+.github/workflows/ci-macos.yml .
 .gitignore                     -
 conformance/                   conformance/bdp
 '

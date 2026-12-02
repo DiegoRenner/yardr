@@ -768,8 +768,17 @@ for a file over its ceiling); for each row whose file is gone, as
 each file with no row once fewer than 50 lines are left before the 1000 it
 fails at, marked `no row, fails over 1000`; and for each generated file,
 whatever its size, as `test: sizes: <file> <lines> lines, generated, exempt`.
-With a path it prints that file's line alone, whatever its size. The report
-judges nothing and always exits 0.
+Without a path it then prints a line for each row of the Line ceilings table of
+the tree's `docs/contracts/core.md`
+([contracts/core.md](contracts/core.md#line-ceilings)), in the table's order,
+as `test: sizes: package <package> <lines>/<ceiling> (<room>)`, signed as above.
+The lines are those `TestCorePackagesKeepUnderTheirCeilings` counts: the
+non-test `.go` files directly in the package's directory, as `wc -l` counts
+them. A row whose directory holds none is `test: sizes: package <package>
+gone`, and a tree with no such page has no package line. That test fails a
+package over its row in the root package's tests, minutes into a run; this
+says it before the change. With a path it prints that file's line alone,
+whatever its size. The report judges nothing and always exits 0.
 Run it before planning a change to a file over 1000 lines: a listed file has no
 room, since the landing keeps its row at its size, so a change that grows one
 splits it first. `sh .yardr/test sizes --rewrite` is a second mode of the same

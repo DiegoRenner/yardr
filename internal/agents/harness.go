@@ -94,6 +94,36 @@ func LoginWays(h store.Harness) []string {
 	return out
 }
 
+// LoginEntries is the entries of env, a group's env_file, that carry the login
+// an agent of kind signs in with, for a read of that login (the daemon's
+// limits reads and yardr limits --group, which read the same): those of an API
+// key (login_env) and the one that moves the directory the kind keeps its login
+// in (the home_env of its model and session sources). What else a file sets, a
+// build cap or a flag, changes no login, so it opens none of its own: none left
+// is nil, the machine's login. A kind whose file names no such variable keeps
+// none, and one with no harness file keeps every entry, since the yard cannot
+// tell which carries its login.
+func LoginEntries(kind string, env []string) []string {
+	h, ok := Lookup(kind)
+	if !ok {
+		return env
+	}
+	vars := slices.Clone(h.LoginEnv)
+	if h.Model != nil && h.Model.HomeEnv != "" {
+		vars = append(vars, h.Model.HomeEnv)
+	}
+	if h.Session != nil && h.Session.HomeEnv != "" {
+		vars = append(vars, h.Session.HomeEnv)
+	}
+	var login []string
+	for _, entry := range env {
+		if name, _, _ := strings.Cut(entry, "="); slices.Contains(vars, name) {
+			login = append(login, entry)
+		}
+	}
+	return login
+}
+
 // SignInAsk is the yard's ask of to how h signs in, asked from Providers
 // before anything of h runs: one option per way of h, in LoginWays' order,
 // which the daemon reads the answer by.

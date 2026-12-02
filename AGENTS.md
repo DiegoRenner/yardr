@@ -49,7 +49,8 @@ worked); user docs live in `docs/` and are not repeated here.
 - `.yardr/`: the yard's own rules for this depot: `depot.md`, the `test`
   gate, `flows/`, `roles/`, `security_paths` (the paths a reviewer may not
   call `done-safe` for).
-- `.github/workflows/`: CI (`ci.yml`) and release.
+- `.github/workflows/`: CI (`ci.yml`, and the macOS legs apart as
+  `ci-macos.yml`) and release.
 
 ## Packages (`internal/`)
 
@@ -266,10 +267,12 @@ it lists every exported name with its comment, faster than grepping.
   `// Code generated ... DO NOT EDIT.` marker (as `internal/rpc/client_gen.go`
   has), takes no row and no ceiling: it is exempt at any size, and the report
   names it so. Before planning a change to a Go file near or over 1000 lines,
-  run `sh .yardr/test sizes [path]`: it reports each file's lines, ceiling and
-  room in seconds, runs no gate step and exits 0, where the gate would fail the
-  file only at its end. The gate also warns of every file with fewer than 50
-  lines of room under its ceiling, including listed files.
+  or one that adds lines to a package of the Line ceilings table
+  (`docs/contracts/core.md`), run `sh .yardr/test sizes [path]`: it reports
+  each file's lines, ceiling and room in seconds, and with no path each of that
+  table's packages' too, runs no gate step and exits 0, where the gate would
+  fail the file or package only at its end. The gate also warns of every file
+  with fewer than 50 lines of room under its ceiling, including listed files.
 - The gate sets `GOFLAGS=-trimpath`, so one worktree's cached builds and
   test results serve the others. A source file's path in a trace or from
   `runtime.Caller` is then its import path: a test finds a repo file from

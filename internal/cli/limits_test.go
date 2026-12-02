@@ -188,54 +188,67 @@ func TestLimitsOfAKind(t *testing.T) {
 	}
 }
 
-// With --group the command runs with the group's env and the answer is for
+// With --group the command runs with the group's login and the answer is for
 // the login the group burns: two groups on different logins report
-// different windows, and neither is the ambient answer. Without the flag
-// the machine's login is read as before.
+// different windows, and neither is the ambient answer. The login is the
+// entries of the group's env_file that its kind's harness says carry one, as
+// the daemon reads it (agents.LoginEntries): a file of build caps alone gives
+// the command none of its entries, and the machine's login is read, as a
+// group with no file reads it. Without the flag the machine's login is read
+// as before.
 func TestLimitsGroupReadsTheGroupsLogin(t *testing.T) {
 	st := storetest.New(t)
 	ctx := context.Background()
 	a := &app{st: st, actor: "jo"}
-	// The ambient login the limits command hands its provider's process.
-	t.Setenv("QUOKKA_LOGIN", "operator")
-	file, _ := limitsStandIn(t, `case "$QUOKKA_LOGIN" in
-first) echo '{"provider":"Kimi","plan":"First","windows":[{"label":"Weekly","used_percent":10}]}';;
-second) echo '{"provider":"Kimi","plan":"Second","windows":[{"label":"Weekly","used_percent":90}]}';;
-*) echo '{"provider":"Kimi","plan":"Ambient","windows":[{"label":"Weekly","used_percent":50}]}';;
-esac`)
+	// The ambient environment the limits command hands its provider's process
+	// has none of the variables a login is carried in, which a group's file
+	// sets for its own, and a GOMAXPROCS that is not the 2 of the group of
+	// build caps below.
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	t.Setenv("CODEX_HOME", "")
+	t.Setenv("GOMAXPROCS", "1")
+	file, _ := limitsStandIn(t, `case "$CLAUDE_CONFIG_DIR$CODEX_HOME" in
+first) plan=First used=10;;
+second) plan=Second used=90;;
+*) plan=Ambient used=50;;
+esac
+[ "$GOMAXPROCS" = 2 ] && plan=${plan}Capped
+echo '{"provider":"'"$1"'","plan":"'$plan'","windows":[{"label":"Weekly","used_percent":'$used'}]}'`)
 	if _, err := run(t, a.sourceCmd(), "add", file); err != nil {
 		t.Fatal(err)
 	}
-	env := func(login string) string {
+	// loginVar is the variable the harness of each kind carries its login in.
+	loginVar := map[string]string{"claude": "CLAUDE_CONFIG_DIR", "codex": "CODEX_HOME"}
+	login := func(kind, who string) string { return loginVar[kind] + "=" + who + "\n" }
+	putGroup := func(name, kind, provider, envText string) {
 		t.Helper()
-		p := filepath.Join(t.TempDir(), "group.env")
-		if err := os.WriteFile(p, []byte("QUOKKA_LOGIN="+login+"\n"), 0o600); err != nil {
-			t.Fatal(err)
+		cfg := map[string]any{}
+		if kind != "" {
+			cfg["kind"] = kind
 		}
-		return p
-	}
-	putGroup := func(name, kind, provider, login string) {
-		t.Helper()
-		cfg := map[string]any{"kind": kind}
 		if provider != "" {
 			cfg["provider"] = provider
 		}
-		if login != "" {
-			cfg["env_file"] = env(login)
+		if envText != "" {
+			p := filepath.Join(t.TempDir(), "group.env")
+			if err := os.WriteFile(p, []byte(envText), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			cfg["env_file"] = p
 		}
 		if err := st.PutGroup(ctx, store.Group{Name: name, Runner: "herdr", Config: cfg}, "me"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	putGroup("builders", "kimi", "", "first")
-	putGroup("mckean2-builders", "kimi", "", "second")
+	putGroup("builders", "claude", "", login("claude", "first"))
+	putGroup("mckean2-builders", "claude", "", login("claude", "second"))
 
 	out, err := run(t, a.limitsCmd(), "--group", "mckean2-builders")
 	if err != nil {
 		t.Fatalf("limits --group mckean2-builders: %q %v", out, err)
 	}
 	for _, want := range []string{
-		"kimi  quokka says (provider Kimi, plan Second), for group mckean2-builders:\n",
+		"claude  quokka says (provider claude, plan Second), for group mckean2-builders:\n",
 		"Weekly  90% used",
 	} {
 		if !strings.Contains(out, want) {
@@ -243,14 +256,14 @@ esac`)
 		}
 	}
 	out, err = run(t, a.limitsCmd(), "--group", "builders")
-	if err != nil || !strings.Contains(out, "kimi  quokka says (provider Kimi, plan First), for group builders:\n") ||
+	if err != nil || !strings.Contains(out, "claude  quokka says (provider claude, plan First), for group builders:\n") ||
 		!strings.Contains(out, "Weekly  10% used") {
 		t.Fatalf("limits --group builders: %q %v", out, err)
 	}
 	// The flag's read is the group's, not the ambient answer: the operator
 	// reads Ambient.
 	out, err = run(t, a.limitsCmd(), "kimi")
-	if err != nil || !strings.Contains(out, "kimi  quokka says (provider Kimi, plan Ambient):\n") {
+	if err != nil || !strings.Contains(out, "kimi  quokka says (provider moonshot, plan Ambient):\n") {
 		t.Fatalf("limits kimi: %q %v", out, err)
 	}
 	// --json carries whose login was read.
@@ -269,7 +282,7 @@ esac`)
 	if err != nil || json.Unmarshal([]byte(out), &res) != nil || len(res.Limits) != 1 {
 		t.Fatalf("limits --group mckean2-builders --json: %q %v", out, err)
 	}
-	if k := res.Limits[0]; k.Kind != "kimi" || k.Group != "mckean2-builders" || k.Limits.Plan != "Second" {
+	if k := res.Limits[0]; k.Kind != "claude" || k.Group != "mckean2-builders" || k.Limits.Plan != "Second" {
 		t.Fatalf("limits --group mckean2-builders --json = %+v", k)
 	}
 	// A named kind is asked under the group's env the same way.
@@ -280,9 +293,9 @@ esac`)
 
 	// A group with the provider setting is asked as the provider, though
 	// no table lists its kind.
-	putGroup("zap", "codex", "moonshot", "second")
+	putGroup("zap", "codex", "moonshot", login("codex", "second"))
 	out, err = run(t, a.limitsCmd(), "--group", "zap")
-	if err != nil || !strings.Contains(out, "codex  quokka says (provider Kimi, plan Second), for group zap:\n") {
+	if err != nil || !strings.Contains(out, "codex  quokka says (provider moonshot, plan Second), for group zap:\n") {
 		t.Fatalf("limits --group zap: %q %v", out, err)
 	}
 	// A group with no env_file reads the machine's login, as its panes do.
@@ -290,6 +303,35 @@ esac`)
 	out, err = run(t, a.limitsCmd(), "--group", "bare")
 	if err != nil || !strings.Contains(out, "plan Ambient), for group bare:\n") {
 		t.Fatalf("limits --group bare: %q %v", out, err)
+	}
+	// A group whose file sets only build caps has no login of its own: the
+	// command runs with none of its entries, and reads the machine's login as
+	// for a group with no file. A kind whose harness names no login variable
+	// reads it so whatever its file sets, the daemon's read being the same.
+	putGroup("caps", "claude", "", "GOMAXPROCS=2\n")
+	out, err = run(t, a.limitsCmd(), "--group", "caps")
+	if err != nil || !strings.Contains(out, "plan Ambient), for group caps:\n") {
+		t.Fatalf("limits --group caps: %q %v", out, err)
+	}
+	putGroup("kimis", "kimi", "", login("claude", "second")+login("codex", "second"))
+	out, err = run(t, a.limitsCmd(), "--group", "kimis")
+	if err != nil || !strings.Contains(out, "plan Ambient), for group kimis:\n") {
+		t.Fatalf("limits --group kimis: %q %v", out, err)
+	}
+	// A group that names no kind has the yard's default_kind, the runner's
+	// where that is not set either, and carries the login that kind's harness
+	// names.
+	putGroup("plain", "", "moonshot", login("claude", "first"))
+	out, err = run(t, a.limitsCmd(), "--group", "plain")
+	if err != nil || !strings.Contains(out, "claude  quokka says (provider moonshot, plan First), for group plain:\n") {
+		t.Fatalf("limits --group plain, no default_kind: %q %v", out, err)
+	}
+	if err := st.SetSetting(ctx, store.DefaultKindSetting, "codex", "me"); err != nil {
+		t.Fatal(err)
+	}
+	out, err = run(t, a.limitsCmd(), "--group", "plain")
+	if err != nil || !strings.Contains(out, "codex  quokka says (provider moonshot, plan Ambient), for group plain:\n") {
+		t.Fatalf("limits --group plain, default_kind codex: %q %v", out, err)
 	}
 	// A group there is none of, one whose file cannot be read, and one
 	// that starts no agents are refused naming why, and ask nothing.
