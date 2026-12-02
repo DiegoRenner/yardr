@@ -560,9 +560,15 @@ prints them as `builders@Weekly<80,5h<90 else spare-builders`.
   report has. yardr compares two numbers and knows no provider's windows;
   the threshold is yours, and no line brings one. Whose windows are meant
   follows from the group's `kind` and its `provider` setting, as for a
-  harness that stopped on a limit, and the command runs with the group's
-  env, so a group on its own login gates on its own windows
-  (`yardr limits --group <group>` reads the same). A comparison may name
+  harness that stopped on a limit. The daemon reads under the group's login,
+  which is the entries of its `env_file` that its kind's harness file names as
+  carrying one (`login_env`, and the `home_env` of its `model` and `session`
+  sources, [below](#what-yardr-knows-of-a-kind)). So a group on its own login
+  gates on its own windows, and a file that sets only build caps or flags is
+  read as the machine's login, as no file is. `yardr limits --group <group>`
+  still passes the full `env_file` to the provider command; for a kind whose
+  login variable is not named by its harness, that command may read a
+  different login. A comparison may name
   a source for the
   window instead: `machine.load<80` reads the window labelled `load` of
   what the source `machine` says of itself, whatever the group's provider

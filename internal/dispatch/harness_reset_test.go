@@ -1277,7 +1277,6 @@ func TestWakeNothingCanAnswerForPromptsAtOnce(t *testing.T) {
 	t.Run("session env_file gone", func(t *testing.T) {
 		s, r, d, b, p, now := resetYard(t, nil)
 		login := loginEnv(t, "g-login")
-		must(t, os.WriteFile(login, []byte("YARDR_TEST_LOGIN=g-login\n"), 0o600))
 		must(t, s.PutGroup(ctx, store.Group{Name: "g", Runner: "fake", Config: map[string]any{"kind": "kimi", "env_file": login}}, "me"))
 		resets := now.Add(42 * time.Minute)
 		p.say(kimiUsed(resets))

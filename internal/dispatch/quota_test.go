@@ -109,7 +109,7 @@ func claimedBy(t *testing.T, s store.API, id string) (string, map[string]any) {
 func TestQuotaConditionGatesOnTheGroupsOwnWindows(t *testing.T) {
 	// Serial: it changes process environment, which parallel tests cannot share.
 	ctx := context.Background()
-	t.Setenv("YARDR_TEST_LOGIN", "operator")
+	t.Setenv("CODEX_HOME", "operator")
 	s := storetest.New(t)
 	f := &fakeRunner{dead: map[string]bool{}}
 	d := &dispatch.Dispatcher{Store: s, Runners: map[string]dispatch.Runner{"herdr": f}, Backoff: time.Nanosecond}
@@ -117,9 +117,9 @@ func TestQuotaConditionGatesOnTheGroupsOwnWindows(t *testing.T) {
 	dispatch.SetClock(d, func() time.Time { return now })
 	aEnv := loginEnv(t, "a-login")
 	must(t, s.PutGroup(ctx, store.Group{Name: "a", Runner: "herdr", Limit: 5,
-		Config: map[string]any{"kind": "kimi", "env_file": aEnv}}, "me"))
+		Config: map[string]any{"kind": "codex", "env_file": aEnv}}, "me"))
 	must(t, s.PutGroup(ctx, store.Group{Name: "b", Runner: "herdr", Limit: 5,
-		Config: map[string]any{"kind": "kimi", "env_file": loginEnv(t, "b-login")}}, "me"))
+		Config: map[string]any{"kind": "codex", "env_file": loginEnv(t, "b-login")}}, "me"))
 	p := newLoginStandIn(t, s)
 	p.sayAs("a-login", weekly(85, 10))
 	p.sayAs("b-login", weekly(10, 10))
@@ -144,7 +144,7 @@ func TestQuotaConditionGatesOnTheGroupsOwnWindows(t *testing.T) {
 		one["reason"] != "Kimi's Weekly window is 85% used, the route asks under 80" {
 		t.Fatalf("passed = %v, want a passed over on its own 85%%", one)
 	}
-	if got, want := p.asks(), []string{"moonshot a-login", "moonshot b-login"}; !reflect.DeepEqual(got, want) {
+	if got, want := p.asks(), []string{"openai a-login", "openai b-login"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("asks = %v, want %v: each login read once, the ambient answer never", got, want)
 	}
 
@@ -161,7 +161,7 @@ func TestQuotaConditionGatesOnTheGroupsOwnWindows(t *testing.T) {
 
 	// Changing the env_file in place changes which login this group burns,
 	// so a fresh answer is needed even inside the old login's cache window.
-	if err := os.WriteFile(aEnv, []byte("YARDR_TEST_LOGIN=a-login-2\n"), 0o600); err != nil {
+	if err := os.WriteFile(aEnv, []byte("CODEX_HOME=a-login-2\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	p.sayAs("a-login-2", weekly(10, 10))
@@ -171,7 +171,7 @@ func TestQuotaConditionGatesOnTheGroupsOwnWindows(t *testing.T) {
 	if group, _ := claimedBy(t, s, b.ID); group != "a" {
 		t.Fatalf("claimed by %q, want a after the group's login changes", group)
 	}
-	if got, want := p.asks(), []string{"moonshot a-login", "moonshot b-login", "moonshot a-login-2"}; !reflect.DeepEqual(got, want) {
+	if got, want := p.asks(), []string{"openai a-login", "openai b-login", "openai a-login-2"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("asks = %v, want a fresh read under the group's new login", got)
 	}
 
@@ -185,38 +185,59 @@ func TestQuotaConditionGatesOnTheGroupsOwnWindows(t *testing.T) {
 	if group, _ := claimedBy(t, s, b.ID); group != "a" {
 		t.Fatalf("claimed by %q, want a", group)
 	}
-	if got, want := p.asks(), []string{"moonshot a-login", "moonshot b-login", "moonshot a-login-2", "moonshot a-login-2"}; !reflect.DeepEqual(got, want) {
+	if got, want := p.asks(), []string{"openai a-login", "openai b-login", "openai a-login-2", "openai a-login-2"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("asks = %v, want %v", got, want)
 	}
 }
 
-// Groups carrying the same env overlay read the same login and share the
-// cached answer, so a route does not ask the provider twice for it.
+// Groups on one login read the same answer, so a route does not ask the
+// provider twice for it, whichever env_file carries the login and whatever
+// else that file sets. A file that sets only build caps carries no login: its
+// group reads the machine's, as a group with no env_file does, and not a login
+// of its own with the same numbers.
 func TestQuotaMemoryIsSharedAcrossGroupsWithTheSameLogin(t *testing.T) {
 	// Serial: it changes process environment, which parallel tests cannot share.
 	ctx := context.Background()
-	t.Setenv("YARDR_TEST_LOGIN", "operator")
+	t.Setenv("CODEX_HOME", "operator")
 	s := storetest.New(t)
 	f := &fakeRunner{dead: map[string]bool{}}
 	d := &dispatch.Dispatcher{Store: s, Runners: map[string]dispatch.Runner{"herdr": f}, Backoff: time.Nanosecond}
-	shared := loginEnv(t, "shared-login")
-	for _, name := range []string{"a", "b"} {
-		must(t, s.PutGroup(ctx, store.Group{Name: name, Runner: "herdr", Limit: 5,
-			Config: map[string]any{"kind": "kimi", "env_file": shared}}, "me"))
+	dir := t.TempDir()
+	sameLogin, caps := filepath.Join(dir, "same-login.env"), filepath.Join(dir, "caps.env")
+	must(t, os.WriteFile(sameLogin, []byte("GOFLAGS=-trimpath\nCODEX_HOME=shared-login\n"), 0o600))
+	must(t, os.WriteFile(caps, []byte("GOMAXPROCS=4\nGOFLAGS=-trimpath\n"), 0o600))
+	groups := []struct{ name, env string }{
+		{"a", loginEnv(t, "shared-login")},
+		{"b", sameLogin}, // the login of a from another file, with other entries beside it
+		{"c", caps},      // build caps only: the machine's login
+		{"d", ""},        // no file: the machine's login
+	}
+	var further []store.RouteGroup
+	for _, g := range groups {
+		cfg := map[string]any{"kind": "codex"}
+		if g.env != "" {
+			cfg["env_file"] = g.env
+		}
+		must(t, s.PutGroup(ctx, store.Group{Name: g.name, Runner: "herdr", Limit: 5, Config: cfg}, "me"))
+		if g.name != "a" {
+			further = append(further, store.RouteGroup{Name: g.name, When: "Weekly<80"})
+		}
 	}
 	p := newLoginStandIn(t, s)
 	p.sayAs("shared-login", weekly(85, 10))
-	_, err := s.AddRoute(ctx, store.Route{Stage: "new", Group: "a", When: "Weekly<80",
-		Else: []store.RouteGroup{{Name: "b", When: "Weekly<80"}}}, "me")
+	p.sayAs("operator", weekly(85, 10))
+	_, err := s.AddRoute(ctx, store.Route{Stage: "new", Group: "a", When: "Weekly<80", Else: further}, "me")
 	must(t, err)
-	primeGroupLimits(t, s, d, "a")
+	for _, g := range groups {
+		primeGroupLimits(t, s, d, g.name)
+	}
 	b := newBead(t, s, "x")
 	must(t, d.Reconcile(ctx))
 	if group, _ := claimedBy(t, s, b.ID); group != "" {
-		t.Fatalf("claimed by %q, want both groups to wait on the shared login", group)
+		t.Fatalf("claimed by %q, want every group to wait: both logins are past the threshold", group)
 	}
-	if got, want := p.asks(), []string{"moonshot shared-login"}; !reflect.DeepEqual(got, want) {
-		t.Fatalf("asks = %v, want one read shared by both groups", got)
+	if got, want := p.asks(), []string{"openai shared-login", "openai operator"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("asks = %v, want one read for the shared login and one for the machine's, whoever shares them", got)
 	}
 }
 
@@ -2173,8 +2194,8 @@ func (c *sourcesCounter) Sources(ctx context.Context) ([]store.Source, error) {
 // providers and on the machine source, and waits: nothing is claimed. The
 // count is taken on the second pass, after the hourly checks' own listing.
 // The yard mirrors the one this was found on: sixteen sources more beside
-// the limits one and the machine one, and both groups on their own logins
-// from env files.
+// the limits one and the machine one, and both groups with an env_file to
+// read on every pass.
 func TestOnePassReadsTheSourcesDeclarationsOnce(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()

@@ -44,7 +44,7 @@ func RememberGroupAnswer(d *Dispatcher, ctx context.Context, g store.Group, def 
 		kind = agents.DefaultKind
 	}
 	provider, _ := g.Config["provider"].(string)
-	env, err := groupEnv(g)
+	env, err := groupEnv(g, kind)
 	if err != nil {
 		return
 	}
@@ -128,7 +128,7 @@ func ReadRouteLimitsForTest(d *Dispatcher, ctx context.Context, g store.Group, d
 		kind = agents.DefaultKind
 	}
 	provider, _ := g.Config["provider"].(string)
-	env, err := groupEnv(g)
+	env, err := groupEnv(g, kind)
 	if err != nil {
 		return
 	}

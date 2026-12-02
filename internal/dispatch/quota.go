@@ -291,7 +291,7 @@ func (d *Dispatcher) routeQuota(ctx context.Context, g store.Group, def string) 
 		kind = agents.DefaultKind
 	}
 	provider, _ := g.Config["provider"].(string)
-	env, err := groupEnv(g)
+	env, err := groupEnv(g, kind)
 	if err != nil {
 		return store.Quota{Unknown: err.Error()}, false
 	}

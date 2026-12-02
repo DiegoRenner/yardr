@@ -129,8 +129,10 @@ func rememberGroupLimits(t *testing.T, s store.API, d *dispatch.Dispatcher, name
 
 // loginStandIn is a provider of limits that answers per login: the yard's
 // source "quokka" for kimi and codex, whose script answers with the report
-// sayAs set for $YARDR_TEST_LOGIN. asks tells whom each run was for and
-// under which login, one "provider login" line per run.
+// sayAs set for $CODEX_HOME, the variable that moves where codex keeps its
+// login (its harness file's home_env), and so the one a group of kind codex
+// must set to be read as a login of its own (groupEnv). asks tells whom each
+// run was for and under which login, one "provider login" line per run.
 type loginStandIn struct {
 	t   *testing.T
 	dir string
@@ -140,8 +142,8 @@ func newLoginStandIn(t *testing.T, s store.API) *loginStandIn {
 	t.Helper()
 	p := &loginStandIn{t: t, dir: t.TempDir()}
 	script := filepath.Join(p.dir, "provider")
-	scripttest.Write(t, script, "#!/bin/sh\ncd "+p.dir+"\necho \"$1 $YARDR_TEST_LOGIN\" >>asked\n"+
-		"cat answer-$YARDR_TEST_LOGIN\n")
+	scripttest.Write(t, script, "#!/bin/sh\ncd "+p.dir+"\necho \"$1 $CODEX_HOME\" >>asked\n"+
+		"cat answer-$CODEX_HOME\n")
 	_, err := s.PutSource(context.Background(), "quokka.yaml", "name: quokka\nlimits:\n  command: ["+script+
 		", \"{provider}\", --json]\n  kinds: { kimi: moonshot, codex: openai }\n", "me")
 	must(t, err)
@@ -163,12 +165,14 @@ func (p *loginStandIn) asks() []string {
 	return strings.Split(strings.TrimSpace(string(b)), "\n")
 }
 
-// loginEnv is an env_file naming the login: its one entry sets the login
-// the loginStandIn source answers for.
+// loginEnv is an env_file naming the login: it sets the login the
+// loginStandIn source answers for (CODEX_HOME, which a group of kind codex
+// carries its login by), beside a build cap, which names no login and must
+// not make the file another one.
 func loginEnv(t *testing.T, login string) string {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), "group.env")
-	must(t, os.WriteFile(p, []byte("YARDR_TEST_LOGIN="+login+"\n"), 0o600))
+	must(t, os.WriteFile(p, []byte("GOMAXPROCS=2\nCODEX_HOME="+login+"\n"), 0o600))
 	return p
 }
 
@@ -234,12 +238,12 @@ func TestSessionAtItsUsageLimitSaysTheWindowAndItsReset(t *testing.T) {
 }
 
 // A session whose harness stopped on a usage limit is told of with its own
-// group's windows: the source runs under the group's env, not the ambient
+// group's windows: the source runs under the group's login, not the ambient
 // answer.
 func TestSessionAtItsUsageLimitReadsTheGroupsLogin(t *testing.T) {
 	// Serial: it changes process environment, which parallel tests cannot share.
-	t.Setenv("YARDR_TEST_LOGIN", "operator")
-	s, r, d, b := harnessSetup(t, "kimi", map[string]any{"env_file": loginEnv(t, "g-login")})
+	t.Setenv("CODEX_HOME", "operator")
+	s, r, d, b := harnessSetup(t, "codex", map[string]any{"env_file": loginEnv(t, "g-login")})
 	now := noon()
 	dispatch.SetClock(d, func() time.Time { return now })
 	p := newLoginStandIn(t, s)
@@ -248,7 +252,7 @@ func TestSessionAtItsUsageLimitReadsTheGroupsLogin(t *testing.T) {
 	p.sayAs("operator", `{"provider":"Kimi","windows":[]}`)
 	primeGroupLimits(t, s, d, "g")
 
-	r.show("idle", kimiLimit)
+	r.show("idle", "■ You've hit your usage limit. Upgrade to Plus to continue using Codex.")
 	must(t, d.Reconcile(context.Background()))
 	evs := eventKinds(t, s, b.ID, "session_harness_error")
 	if len(evs) != 1 {
@@ -259,7 +263,7 @@ func TestSessionAtItsUsageLimitReadsTheGroupsLogin(t *testing.T) {
 		data["resets_at"] != resets.UTC().Format(time.RFC3339) || data["limits_unknown"] != nil {
 		t.Fatalf("data = %v, want rate_limited with the group's 5h window and its reset", data)
 	}
-	if got, want := p.asks(), []string{"moonshot g-login"}; !reflect.DeepEqual(got, want) {
+	if got, want := p.asks(), []string{"openai g-login"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("asks = %v, want %v", got, want)
 	}
 }

@@ -630,12 +630,19 @@ source reads nothing until it is:
    ([groups.md](groups.md#a-route-with-further-groups-and-quota-conditions)).
    The label is matched exactly, so read it from the report.
 
-The source names no login of its own: the command runs with the env of
-whoever asks, so a group on its own login gates on its own windows. Where the
-muse login the yard should read lives in a file of its own, set
-`MUSE_AUTH_PATH` to it in the env of the group that burns muse, in that
-group's env_file (`yardr group set <group> env_file=<file>`); `yardr limits
---group <group> muse` reads the same.
+The source names no login of its own. The daemon reads under a group's own
+login only through the entries in its env_file (`yardr group set <group>
+env_file=<file>`) that its kind's harness file names as carrying one, its
+`login_env` and `home_env` ([groups.md](groups.md#what-yardr-knows-of-a-kind)),
+such as `CLAUDE_CONFIG_DIR` for Claude and `CODEX_HOME` for Codex. The
+daemon's provider command gets those on top of the daemon's environment, and
+nothing else from the file. A build cap or a flag makes no login of its own.
+A kind whose harness file names no such variable, muse among them, is read
+as the machine's login by the daemon, whatever its groups' files set. To have
+the daemon read a muse login that lives in a file of its own, set
+`MUSE_AUTH_PATH` in the daemon's environment. `yardr limits --group <group>`
+still passes the full env_file to the provider command, so for a kind with no
+declared login variable it may read a different login.
 
 With no kinds the file is shorter, and the command takes no `{provider}`:
 
@@ -725,12 +732,15 @@ they have no answer, and `source check` fails for them.
   command printed on stderr, never what it printed on stdout. `yardr limits`
   prints it and exits 1; `--json` has it as `limits_unknown`.
 - **Whose subscription.** With `yardr limits --group <group>` the command
-  runs with that group's env, and the answer is for the login the group
-  burns; the daemon's quota and harness-error reads run under the judged
-  group's env the same way. Otherwise the answer is for the login the
-  provider reads on this machine, the operator's: a group whose env gives
-  its harness another account is not described by it, nor is a crew member
-  on another login.
+  runs with that group's full env, and the answer is for the login the group
+  burns. The daemon's quota and harness-error reads are for the judged
+  group's login too, which is the entries of its env that its kind's harness
+  file names as carrying one
+  ([groups.md](groups.md#what-yardr-knows-of-a-kind)). A group whose file
+  sets only build caps is read as the machine's login by the daemon. Otherwise
+  the answer is for the login the provider reads on this machine, the operator's: a
+  group whose env gives its harness another account is not described by it,
+  nor is a crew member on another login.
 - **When it is asked.** A provider is slow next to everything else here,
   may itself be bounded in how often it answers, and may renew a stored
   login as it reads one (aiquokka does, and writes the new one back where
@@ -792,7 +802,8 @@ they have no answer, and `source check` fails for them.
   its words. That is no run of the command: the event is made of what a run
   already asked. It names the `source`, the `provider` as the file's kinds
   table gives it, the `login` (`ambient` for the machine's, `env:` and a
-  digest of the group's env file for a group's), the `plan` and the
+  digest of the login entries of the group's env file for a group's), the
+  `plan` and the
   `windows` as the command printed them, and `unknown`, the words of a
   failure, which has no windows. What a source that answers for itself says,
   the machine's among them, is not told. A person who is no operator is told

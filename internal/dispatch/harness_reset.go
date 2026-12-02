@@ -168,7 +168,7 @@ func (d *Dispatcher) windowOpen(ctx context.Context, kind, provider string, env 
 // whose env_file cannot be read holds the prompt back no more than a
 // provider that gives no answer: it prompts at once, with no want left.
 func (d *Dispatcher) sessionWindowOpen(ctx context.Context, g store.Group, kind, provider string) windowVerdict {
-	env, err := groupEnv(g)
+	env, err := groupEnv(g, kind)
 	if err != nil {
 		if ctx.Err() != nil {
 			return windowNotKnown

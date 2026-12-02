@@ -449,7 +449,7 @@ func (d *Dispatcher) warmLimits(ctx context.Context) {
 				kind = agents.DefaultKind
 			}
 			provider, _ := g.Config["provider"].(string)
-			env, err := groupEnv(g)
+			env, err := groupEnv(g, kind)
 			if err != nil {
 				continue // no key, as a read of the group finds
 			}

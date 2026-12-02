@@ -1279,7 +1279,7 @@ var apiOperatorCalls = []apiCall{
 			{"limits", "array", "the latest answer told of each provider under each login, by source, provider and login; none for a provider the daemon has told of no answer"},
 			{"limits[].source", "string", "the source of the yard that answered"},
 			{"limits[].provider", "string", "the provider as the source's file names it, which the `provider` of a `kinds` row is"},
-			{"limits[].login", "string", "whose login was read: `ambient` for the one the provider reads on the yard's machine, `env:` and a digest of a group's env file for that group's, which says nothing of what the file holds"},
+			{"limits[].login", "string", "whose login was read: `ambient` for the one the provider reads on the yard's machine, `env:` and a digest for a group's own, taken from the entries of its env file that carry its kind's login (`login_env` and `home_env` in the kind's harness file), which says nothing of what they hold. A group whose file sets none of them is read as `ambient`"},
 			{"limits[].at", "time", "when the daemon told this answer: when it last changed in one of the ways below, which is long ago for a provider that stays quiet, and not when it was last read"},
 			{"limits[].plan", "string", "the plan the provider names; empty where it names none, and for an answer that failed"},
 			{"limits[].windows", "array", "the provider's usage windows as it reported them; empty for an answer that failed"},

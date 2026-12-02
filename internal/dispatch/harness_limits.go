@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"yardr.dev/yardr/internal/agents"
 	"yardr.dev/yardr/internal/limits"
 	"yardr.dev/yardr/internal/store"
 )
@@ -83,11 +84,15 @@ func fresh(m limitsAnswer, now time.Time, age time.Duration) bool {
 	return now.Sub(m.at) < age
 }
 
-// groupEnv is the env_file entries of g, the environment its panes burn
-// under, for a limits read of its login: nil where it names none, the
-// machine's login being its login too. An error names why the file cannot
+// groupEnv is the entries of g's env_file that carry the login its agents of
+// kind sign in with, for a limits read of that login: nil where there are
+// none, the machine's login being its login too. What else the file sets (a
+// build cap, a flag) changes no login, so it opens no login of its own to
+// read and does not reach the limits command. The runner still gives the
+// panes every entry. A kind with no harness file keeps every entry, since the
+// yard cannot tell which carry its login. An error names why the file cannot
 // be read; the read then knows nothing, as for a provider that fails.
-func groupEnv(g store.Group) ([]string, error) {
+func groupEnv(g store.Group, kind string) ([]string, error) {
 	file, _ := g.Config["env_file"].(string)
 	if file == "" {
 		return nil, nil
@@ -96,13 +101,39 @@ func groupEnv(g store.Group) ([]string, error) {
 	if err != nil {
 		return nil, fmt.Errorf("group %s: %w", g.Name, err)
 	}
-	return f.Env, nil
+	h, ok := agents.Lookup(kind)
+	if !ok {
+		return f.Env, nil
+	}
+	login := loginVars(h)
+	var env []string
+	for _, entry := range f.Env {
+		if name, _, _ := strings.Cut(entry, "="); slices.Contains(login, name) {
+			env = append(env, entry)
+		}
+	}
+	return env, nil
 }
 
-// limitsEnvScope identifies the environment overlay whose login is read.
-// Keep only its digest in the cache key: env_file entries can be secrets.
-// Groups with the same overlay share one answer; changing a file's entries
-// gives a new scope even while the old answer is still fresh.
+// loginVars are the variables that decide which login an agent of h signs in
+// with: those of an API key (login_env) and the one that moves the directory
+// it keeps its login in (the home_env of its model and session sources).
+func loginVars(h store.Harness) []string {
+	vars := slices.Clone(h.LoginEnv)
+	if h.Model != nil && h.Model.HomeEnv != "" {
+		vars = append(vars, h.Model.HomeEnv)
+	}
+	if h.Session != nil && h.Session.HomeEnv != "" {
+		vars = append(vars, h.Session.HomeEnv)
+	}
+	return vars
+}
+
+// limitsEnvScope identifies the environment overlay whose login is read: the
+// login entries of a group's env_file (groupEnv). Keep only its digest in the
+// cache key: env_file entries can be secrets. Groups with the same overlay
+// share one answer; changing a file's login entries gives a new scope even
+// while the old answer is still fresh.
 func limitsEnvScope(env []string) string {
 	if len(env) == 0 {
 		return "ambient"
@@ -311,7 +342,7 @@ func (d *Dispatcher) harnessLimits(ctx context.Context, kind, provider string, e
 // group whose env_file cannot be read knows nothing, as for a provider
 // that gave no answer.
 func (d *Dispatcher) sessionLimits(ctx context.Context, g store.Group, kind, provider string, data map[string]any) (string, *limits.Window) {
-	env, err := groupEnv(g)
+	env, err := groupEnv(g, kind)
 	if err != nil {
 		data["limits_unknown"] = err.Error()
 		return "", nil

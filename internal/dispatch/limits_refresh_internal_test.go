@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -342,5 +343,85 @@ func TestLimitRefreshTellsTheStoreWhatChanged(t *testing.T) {
 	run(want, moved)
 	if got := len(told()); got != n+1 {
 		t.Fatalf("the answer after a run cut short: %d events, want %d", got, n+1)
+	}
+}
+
+// A group's env_file is another login to read only by the entries that carry
+// the login its kind's harness signs in with (its login_env, and the home_env
+// of its model and session sources). What else it sets, build caps and
+// flags, is no login: such a file reads under the machine's key, "ambient",
+// as a group with no file does, and a login in another file beside other
+// entries is the same key (groupEnv).
+func TestGroupEnvKeepsOnlyTheEntriesThatCarryTheLogin(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	group := func(name, text string) store.Group {
+		t.Helper()
+		g := store.Group{Name: name, Runner: "herdr", Config: map[string]any{}}
+		if text != "" {
+			file := filepath.Join(dir, name+".env")
+			if err := os.WriteFile(file, []byte(text), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			g.Config["env_file"] = file
+		}
+		return g
+	}
+	const caps = "GOMAXPROCS=2\nGOFLAGS=-trimpath\nCARGO_BUILD_JOBS=2\n"
+	for i, c := range []struct {
+		what, kind, file string
+		want             []string
+	}{
+		{"no env_file", "claude", "", nil},
+		{"build caps alone", "claude", caps, nil},
+		{"claude's home beside build caps", "claude", "GOMAXPROCS=2\nCLAUDE_CONFIG_DIR=/logins/ada\nGOFLAGS=-trimpath\n", []string{"CLAUDE_CONFIG_DIR=/logins/ada"}},
+		{"claude's API key", "claude", "ANTHROPIC_API_KEY=sk-x\nGOMAXPROCS=2\n", []string{"ANTHROPIC_API_KEY=sk-x"}},
+		{"both of claude's", "claude", "CLAUDE_CONFIG_DIR=/logins/ada\nANTHROPIC_API_KEY=sk-x\n", []string{"CLAUDE_CONFIG_DIR=/logins/ada", "ANTHROPIC_API_KEY=sk-x"}},
+		{"codex's home", "codex", "GOMAXPROCS=2\nCODEX_HOME=/logins/ada\n", []string{"CODEX_HOME=/logins/ada"}},
+		{"pi's home", "pi", "PI_CODING_AGENT_DIR=/logins/ada\n", []string{"PI_CODING_AGENT_DIR=/logins/ada"}},
+		{"another kind's login", "codex", "CLAUDE_CONFIG_DIR=/logins/ada\nANTHROPIC_API_KEY=sk-x\n", nil},
+		{"a harness that names no login variable", "kimi", "CODEX_HOME=/logins/ada\nKIMI_HOME=/logins/ada\n", nil},
+		{"a kind with no harness file", "nosuchkind", "GOMAXPROCS=2\nFORGE_HOME=/logins/ada\n", []string{"GOMAXPROCS=2", "FORGE_HOME=/logins/ada"}},
+	} {
+		got, err := groupEnv(group(fmt.Sprintf("g%d", i), c.file), c.kind)
+		if err != nil {
+			t.Errorf("%s: %v", c.what, err)
+			continue
+		}
+		if !slices.Equal(got, c.want) {
+			t.Errorf("%s: groupEnv = %q, want %q", c.what, got, c.want)
+		}
+		// A read of nothing is nil, the machine's login, whichever way it came.
+		if (got == nil) != (c.want == nil) || (limitsEnvScope(got) == "ambient") != (len(c.want) == 0) {
+			t.Errorf("%s: groupEnv = %#v read as %q, want %q", c.what, got, limitsEnvScope(got), limitsEnvScope(c.want))
+		}
+	}
+
+	// One login is one key, whichever file names it and whatever the file sets
+	// besides; another login, or a file of caps alone, is not that key.
+	scope := func(name, kind, text string) string {
+		t.Helper()
+		env, err := groupEnv(group(name, text), kind)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return limitsEnvScope(env)
+	}
+	ada := scope("ada", "claude", caps+"CLAUDE_CONFIG_DIR=/logins/ada\n")
+	if again := scope("ada-again", "claude", "CLAUDE_CONFIG_DIR=/logins/ada\nGOMAXPROCS=8\n"); again != ada {
+		t.Errorf("one login in two files reads as %q and %q, want one key", ada, again)
+	}
+	if hal := scope("hal", "claude", caps+"CLAUDE_CONFIG_DIR=/logins/hal\n"); hal == ada || hal == "ambient" {
+		t.Errorf("hal's login reads as %q beside ada's %q, want a key of its own", hal, ada)
+	}
+	if only := scope("caps", "claude", caps); only != "ambient" || only != scope("none", "claude", "") {
+		t.Errorf("build caps alone read as %q, want the machine's key, ambient, as no file does", only)
+	}
+
+	// An env_file the read cannot take is no login: the error names the group
+	// and the read knows nothing.
+	missing := store.Group{Name: "g", Runner: "herdr", Config: map[string]any{"env_file": filepath.Join(dir, "missing.env")}}
+	if env, err := groupEnv(missing, "claude"); err == nil || !strings.Contains(err.Error(), "group g") || env != nil {
+		t.Errorf("a missing env_file read as %q, %v; want no entries and an error naming the group", env, err)
 	}
 }
