@@ -2,6 +2,7 @@ package store_test
 
 import (
 	"context"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -40,6 +41,18 @@ func lineDrift(line *store.Line) []string {
 			if s.DiffersFromRepo {
 				got = append(got, f.Name+":"+s.Stage)
 			}
+		}
+	}
+	return got
+}
+
+// lineShadows is what line says each of its flows stands in front of, by flow
+// name; a flow that says none is left out.
+func lineShadows(line *store.Line) map[string]store.LineShadow {
+	got := map[string]store.LineShadow{}
+	for _, f := range line.Flows {
+		if f.Shadow != nil {
+			got[f.Name] = *f.Shadow
 		}
 	}
 	return got
@@ -411,12 +424,26 @@ func (d *driftYard) remove(names ...string) {
 	}
 }
 
-// drift is what the Line of the depot says differs, as lineDrift names it.
+// drift is what the Line of the depot says differs, as lineDrift names it. Each
+// read also holds the Line to what it says of the copies whether or not they
+// differ: the file each stands in front of, the source the repository is read
+// at now, and the command that points the depot back at it.
 func (d *driftYard) drift() []string {
 	d.t.Helper()
 	line, err := d.api.Line(context.Background(), "web")
 	if err != nil {
 		d.t.Fatal(err)
+	}
+	source := "repo (directory)"
+	if d.git {
+		source = "repo@" + runGit(d.t, d.dir, "rev-parse", "HEAD")[:7]
+	}
+	want := map[string]store.LineShadow{
+		"web.default": {File: ".yardr/flows/default.flow", Source: source, Back: "yardr depot source web flow depot"},
+		"web.wagon":   {File: ".yardr/flows/type/wagon.flow", Source: source, Back: "yardr depot source web flow --type wagon depot"},
+	}
+	if got := lineShadows(line); !maps.Equal(got, want) {
+		d.t.Errorf("the Line says the flows shadow %+v, want %+v", got, want)
 	}
 	return lineDrift(line)
 }
@@ -424,9 +451,10 @@ func (d *driftYard) drift() []string {
 // A copy of a repository's flows says nothing of it; once the yard's copy or
 // the repository's file moves, the Line says which flow and which stage, and
 // once the two read alike again it says nothing, since it is read as both
-// stand now. It is so for a directory depot and for a git one, whose base is
-// read at its tip, and the Line reads the repository no more often than it
-// does for a depot that follows its files.
+// stand now. Each copy says the file it stands in front of all the while, and
+// the source of it moves with the base. It is so for a directory depot and for
+// a git one, whose base is read at its tip, and the Line reads the repository
+// no more often than it does for a depot that follows its files.
 func TestLineSaysWhereAStoreFlowDiffersFromTheRepository(t *testing.T) {
 	t.Parallel()
 	for _, kind := range []string{"dir", "git"} {

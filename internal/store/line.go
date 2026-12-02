@@ -41,6 +41,10 @@ type LineFlow struct {
 	// Directory is the directory a dir depot's directory flow was read
 	// from, named beside its source; absent on any other flow.
 	Directory string `json:"directory,omitempty"`
+	// Shadow is the file of the depot's repository that a store flow stands in
+	// front of, read now; absent where it stands in front of none. The key is
+	// shadows, a word the core's Go may not name (docs/contracts/core.md).
+	Shadow *LineShadow `json:"shadows,omitempty"`
 	// DiffersFromRepo says that a store flow reads other than the file of the
 	// depot's repository it stands in front of, as FlowDiffersFromRepo has it:
 	// its stages, a stage file of it, or a type's file the repository has that
@@ -51,6 +55,13 @@ type LineFlow struct {
 	Stages          []LineStage `json:"stages"`
 	// Warnings are the flow's stranded beads, as flow show prints them.
 	Warnings []string `json:"warnings,omitempty"`
+}
+
+// LineShadow is the repository file a store flow stands in front of.
+type LineShadow struct {
+	File   string `json:"file"`   // as RepoFlow names it, .yardr/flows/default.flow
+	Source string `json:"source"` // where the repository is read now, as LineFlow.Source says it
+	Back   string `json:"back"`   // the command that points the depot back at the file
 }
 
 // LineStage is one stage of a flow and who serves it.
@@ -314,12 +325,13 @@ func (s *Store) Line(ctx context.Context, depot string) (*Line, error) {
 			return nil, err
 		}
 		lf.DiffersFromRepo = flowDiffers
+		if shadowed := ShadowedRepoFlow(repo, rf); shadowed != nil {
+			lf.Shadow = &LineShadow{File: shadowed.Path, Source: FlowSource{Kind: "repo", Commit: repo.Commit}.String(), Back: copyBackCommand(depot, rf.Type)}
+		}
 		switch {
 		case !rf.Source.InStore():
-			if rf.Source.Commit != "" {
-				lf.Source = "repo@" + shortSHA(rf.Source.Commit)
-			} else {
-				lf.Source = "repo (directory)"
+			lf.Source = FlowSource{Kind: "repo", Commit: rf.Source.Commit}.String()
+			if rf.Source.Commit == "" {
 				lf.Directory = repo.Dir
 			}
 		case flowPackName(packs, depot, rf.Flow.Name) != "":

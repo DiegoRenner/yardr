@@ -115,6 +115,9 @@ func TestLineGitDepotRepoFlow(t *testing.T) {
 		// The repository's flow is what it is compared with, never the compared.
 		t.Errorf("a repository flow says %v differ from the repository", got)
 	}
+	if got := lineShadows(line); len(got) != 0 {
+		t.Errorf("a repository flow says it shadows %+v", got)
+	}
 	if strings.Join(stages, ",") != "backlog,new,review,merged" {
 		t.Errorf("stages = %v, want backlog,new,review,merged", stages)
 	}
@@ -266,6 +269,9 @@ func TestLineDirDepotDirectoryAndStoreFlows(t *testing.T) {
 	if got := lineDrift(line); len(got) != 0 {
 		t.Errorf("the directory's flow and a store flow in front of no file say %v differ from the repository", got)
 	}
+	if got := lineShadows(line); len(got) != 0 {
+		t.Errorf("the directory's flow and a store flow in front of no file say they shadow %+v", got)
+	}
 	// A bead the directory flow leaves behind when it loses its stage
 	// stands in the flow's warnings, as flow show prints it.
 	_, err = api.CreateBead(ctx, store.NewBead{Title: "docs-a", ID: "docs-a", Stage: "inbox", Depot: "docs"}, "me")
@@ -315,6 +321,9 @@ func TestLineStoreFlowPackAndPlain(t *testing.T) {
 	}
 	if got := lineDrift(line); len(got) != 0 {
 		t.Errorf("store flows of a depot with no repository say %v differ from it", got)
+	}
+	if got := lineShadows(line); len(got) != 0 {
+		t.Errorf("store flows of a depot with no repository say they shadow %+v", got)
 	}
 }
 

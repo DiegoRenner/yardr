@@ -139,6 +139,20 @@ func copyPlace(typ string) string {
 	return "type/" + typ
 }
 
+// copyBackCommand is the command that points depot's flow of typ back at the
+// repository by clearing its pointer, as both a copy and the Line give it.
+func copyBackCommand(depot, typ string) string {
+	return "yardr depot source " + depot + " flow" + copyTypeFlag(typ) + " depot"
+}
+
+// copyTypeFlag is the --type argument that names typ in a depot flow command.
+func copyTypeFlag(typ string) string {
+	if typ == "" {
+		return ""
+	}
+	return " --type " + typ
+}
+
 // source is where the plan's flows were read, as a flow's source says it:
 // repo@<short commit>, or repo (directory) for a depot with no base.
 func (p *copyPlan) source() string {
@@ -247,11 +261,7 @@ func (w *wtx) planCopyItem(repo *RepoFlows, df DepotFlow, marked map[string]bool
 	case repo.find(it.target, "") != nil:
 		return it, fmt.Errorf("the flow of %s of depot %s would be copied to %s, which the repository has a flow of too: a copy of that name would stand in front of it", copyPlace(df.Type), depot, it.target)
 	}
-	flag := ""
-	if df.Type != "" {
-		flag = " --type " + df.Type
-	}
-	it.back = "yardr depot source " + depot + " flow" + flag + " depot"
+	it.back = copyBackCommand(depot, df.Type)
 	if df.Source.Kind == "store" {
 		// A pointer led to a flow of the repository: what points back is the
 		// pointer as it was, not the clearing of it, which would leave the
@@ -261,7 +271,7 @@ func (w *wtx) planCopyItem(repo *RepoFlows, df DepotFlow, marked map[string]bool
 			return it, err
 		}
 		it.pointer = p.Flow
-		it.back = "yardr depot flow " + depot + flag + " " + p.Flow
+		it.back = "yardr depot flow " + depot + copyTypeFlag(df.Type) + " " + p.Flow
 	}
 	keep := map[string]bool{}
 	for _, stage := range df.Flow.Stages {
