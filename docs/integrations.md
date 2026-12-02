@@ -1,7 +1,7 @@
 # Integrations
 
 An integration is a service outside the yard that the yard hears and, where
-the service allows it, speaks in: Linear and GitHub, each a pack of kind
+the service allows it, speaks in: Linear and GitHub, each a connector of kind
 source, and a service a file declares, such as Pushover. This page says what one is
 made of today, how one becomes part of a yard, with Linear as the example
 from nothing to a merged bead closing its issue, and what someone would
@@ -20,11 +20,11 @@ Two things, kept in two places:
   adapter serves every **declared source**: a service added by one YAML
   file and no Go ([below](#a-declared-source)), which today can do all
   eleven things of this list, each with the keys its row names. Linear
-  and GitHub are two: the `linear` and `github` packs each bring a
+  and GitHub are two: the `linear` and `github` connectors each bring a
   declaration ([lines.md](lines.md)). The name is the **source**. What is
   still an adapter of its own is `token`, yardr's own, which receives and
   nothing else. A declared source cannot take that name, so the generic
-  webhook pack, for Zapier, Make, n8n and the like, is the source
+  webhook connector, for Zapier, Make, n8n and the like, is the source
   `webhook`: it receives like `token`, checked by a shared secret in a
   header, and it can also send.
 - **Settings in the yard**: a hook (the endpoint and its secret), a
@@ -39,7 +39,7 @@ code asks with a type assertion (`hooks.ReplierFor`, `OpenerFor`,
 source that lacks it, naming those that have it (`yardr cannot open threads
 in token (it can in github, linear)`). Only the first is required.
 
-| capability | interface (file) | `token` | a declared source (Linear, GitHub) | `webhook` (a pack) |
+| capability | interface (file) | `token` | a declared source (Linear, GitHub) | `webhook` (a connector) |
 |---|---|---|---|---|
 | receive | `Adapter` (`hooks.go`) | yes | yes, with a `hook` key in its file | yes, `X-Yardr-Secret` in a header |
 | identify | none: read from the envelope by the store | never | as its envelope says | as its envelope says |
@@ -434,13 +434,13 @@ map and the moves still to make), `yardr events --bead <id>`.
 
 A crew member is nudged in its pane. A person sees mail and notifications
 when they look (`yardr inbox`, `yardr chat`), and is told on a phone when
-they name a source that can tell them. Two packs bring one each: `telegram`
+they name a source that can tell them. Two connectors bring one each: `telegram`
 and `pushover`, a message through Telegram's Bot API and a push through
 Pushover. Each applies in one command, and its two secrets are given to
 the yard by two more, typed unseen and written to no file by hand:
 
 ```sh
-yardr pack apply telegram --notify mckean=telegram
+yardr connector apply telegram --notify mckean=telegram
 yardr source key telegram                     # the bot's token: the yard's, the operator's to give
 yardr user key mckean telegram                # the chat id: the person's own, theirs or the operator's to give
 ```
@@ -456,16 +456,16 @@ R: source check telegram --user mckean
 ASK
 ```
 
-`yardr pack show telegram` (or `pushover`) has the setup notes: what to
+`yardr connector show telegram` (or `pushover`) has the setup notes: what to
 create at the service, how each secret is given (by these commands, or on
 a card a crew member asks with), and how to test.
 [pushover.md](pushover.md) sets Pushover up from nothing, with the
 declaration written out for another service to follow.
 
-Telegram hears back too: the pack declares a `hook` and a `hear` key
+Telegram hears back too: the connector declares a `hook` and a `hear` key
 with `from: operator`, so the chats of users whose role is `operator` are
 heard as threads, answered with `yardr reply`; a member told through
-telegram is not heard back. Pushover stays one-way. The pack's
+telegram is not heard back. Pushover stays one-way. The connector's
 setup notes walk the two-way setup; [below](#what-the-service-sends-in)
 says what `hear` means for any source.
 
@@ -478,7 +478,7 @@ yard has for it: where the person is reached, a title, a text and a link.
 that can. Beside the phone a user names one source yardr has in Go with
 `webhook=<source>`: routine, which POSTs the same message to their own URL
 as `{title, text, items}` — the words with what the batch is about as
-numbers beside them — once per batch and best-effort. Its pack declares
+numbers beside them — once per batch and best-effort. Its connector declares
 the URL credential alone, with no call for the yard to make.
 
 Everything that decides whether and when a person is told ends at those
@@ -496,7 +496,7 @@ are not lost with the picture, and the daemon's log says why. Which messages
 carry a picture is in [users.md](users.md#told-outside-the-yard) with the
 rest of what leaves the machine.
 
-Two packs name one. Telegram's sends the picture as a photo with the words
+Two connectors name one. Telegram's sends the picture as a photo with the words
 for its caption. Pushover's sends it as the message's one `attachment`, a
 part of the multipart form the service takes beside the title and the
 message, with a file name and a content type; a message takes a picture of
@@ -807,8 +807,8 @@ they have no answer, and `source check` fails for them.
   `notify` in a file with no `calls`.
 - **It is the operator's.** Adding the file is refused from an agent's
   pane, as for every source, and here for a second reason: the yard runs
-  what it names. For the same reason no pack brings one: a declaration in a
-  pack with a `limits` key is refused by `yardr pack check`
+  what it names. For the same reason no connector brings one: a declaration in a
+  connector with a `limits` key is refused by `yardr connector check`
   ([lines.md](lines.md#how-a-line-maps-to-the-yard)). A crew member
   proposes a new one with a run ask, and the operator approves its card
   ([below](#a-call-by-a-session-or-a-crew-member)). aiquokka's declaration
@@ -823,7 +823,7 @@ its parameters. `yardr source --help` has the format, and
 [pushover.md](pushover.md) a whole file.
 
 ```sh
-yardr source add pushover.yaml                                    # or a pack brings it: sources.<name>.declaration
+yardr source add pushover.yaml                                    # or a connector brings it: sources.<name>.declaration
 yardr source key pushover                                         # type its credential: the server writes ~/.yardr/sources/pushover.env
 yardr source set pushover env_file=~/.yardr/sources/pushover.env  # or name a file you keep yourself
 yardr source list
@@ -880,7 +880,7 @@ is refused in their words (`has a user or password in it`, `has a query or a
 fragment`), so a private-network host over https passes and plain http does
 not. A source set to a host sends its calls there and the base setting is
 cleared, as setting a base clears the host: the two replace each other. The
-setting survives `yardr pack apply` of the same pack, which keeps it as it
+setting survives `yardr connector apply` of the same connector, which keeps it as it
 keeps `base`; a declaration that no longer has a template sends the calls to
 its own base again, and a host the checks refuse sends them nowhere.
 
@@ -897,7 +897,7 @@ send it there are held back naming both hosts, until `yardr source key`
 gives it again for this one. A base setting that takes the source off a host
 holds the key back the same way.
 
-The setup card of a pack whose source declares a template
+The setup card of a connector whose source declares a template
 ([chat.md](chat.md#setting-up-a-packs-sources)) asks cloud or self-hosted
 above the account: its host line says where the calls go now and how to send
 them to a server of your own. The operator types the host with the approval,
@@ -938,7 +938,7 @@ fragment, which the template says. The address it makes is held to the checks
 of a base again, and a site that fails them is refused in their words. A
 source set to a site sends its calls there, and the base and host settings
 are cleared, as setting either clears the others: the three replace each
-other. The setting survives `yardr pack apply` of the same pack, as `host`
+other. The setting survives `yardr connector apply` of the same connector, as `host`
 does; a declaration that no longer has a path template sends the calls to its
 own base again, and a site the checks refuse sends them nowhere.
 
@@ -957,7 +957,7 @@ alone: neither direction ever carries a credential to a site it was not given
 for. Setting a site never carries a key to it, and a base or host setting that
 takes the source off a site holds the key back the same way.
 
-The setup card of a pack whose source declares a path template asks for the
+The setup card of a connector whose source declares a path template asks for the
 site above the account beside any host it asks for: its site line says where
 the calls go now and how to scope them to a site of your own. The operator
 types the site with the approval, in the site field above the account on the
@@ -975,7 +975,7 @@ for it, as for a host.
 - **The file holds no secret.** It names the variable the credential is in;
   the value is read from the `env_file` at each call (mode 0600, as every
   env file). So the declaration is kept in the store, shown, and carried by
-  a pack ([lines.md](lines.md#how-a-line-maps-to-the-yard)).
+  a line ([lines.md](lines.md#how-a-line-maps-to-the-yard)).
 - **The credential is typed, not written into a file by hand.** `yardr
   source key <name> [NAME...]` asks for the value of each variable the
   declaration names and shows nothing as it is typed; when its standard
@@ -1039,9 +1039,9 @@ for it, as for a host.
   remembers that host, the scheme and host of the base its calls go to,
   when `yardr source key` (or an answered secret ask) writes the credential
   and when the operator themselves sets `env_file` or `base`. Replacing the
-  declaration (`yardr source add`, a pack applied again) moves nothing, so a
-  declaration that now names another base, such as a placeholder a pack
-  ships, does not carry the credential there. Every call of the source's own
+  declaration (`yardr source add`, `yardr connector apply` or
+  `yardr line apply`) moves nothing, so a replacement whose base points
+  elsewhere does not carry the credential there. Every call of the source's own
   credential is refused (`credential_held`) before the credential is read or
   minted, naming both hosts; `yardr source check` fails the same way,
   `yardr doctor --try` makes no check call, and nothing is sent. Restoring
@@ -1104,17 +1104,18 @@ for it, as for a host.
   it, and never the value. The holding is by name across the yard: once
   any source marks a name bound, every source that mints with that name
   is held to it, one that leaves the name unbound included, so
-  installing a pack that marks a name protects the other sources that
+  installing a line that marks a name protects the other sources that
   mint with it from then on, and taking the last bound marking of a
   name away ends the protection everywhere. A name no source marks
   bound is never held, however widely its value is shared. A call of the yard's own is not refused: it
   reads the yard's holder's value as it always has. The file may bring the command itself,
   `credential.mint_command: [<file>]`, a program beside the file that the
   yard copies under `<home>/sources/<name>/` and hashes as it does every
-  command's: a card that adds or changes it shows its sha256, and a pack
-  that later changes it is shown and approved again. It mints only where
-  the source's own `mint_command` is unset: the operator's wins, and a
-  pack applied again keeps it. The google packs bring theirs
+  command's: a card that adds or changes it shows its sha256, and an imported
+  connector or line that later changes it is shown and approved again. It
+  mints only where the source's own `mint_command` is unset: the operator's
+  wins, and an import through `yardr connector apply` or `yardr line apply`
+  keeps it. The Google connectors bring theirs
   ([google.md](google.md#step-4-the-mint)); for a GitHub App's it is
   [`contrib/github-mint`](../contrib/github-mint/README.md), set by the
   operator.
@@ -1171,7 +1172,7 @@ for it, as for a host.
   names of the parameters, as for any call. An answer that is JSON is
   returned as for any call. A 2xx whose answer is not JSON is a success with
   no answer, because the endpoint is whatever the operator pointed the URL
-  at, and Make's `Accepted` is one. The `webhook` pack
+  at, and Make's `Accepted` is one. The `webhook` connector
   ([lines.md](lines.md)) is the whole example, with a `hook` key beside it.
 - **Call parameters** are required unless `optional: true`. A parameter
   with `default: false` is also optional: when a call leaves it out, yardr
@@ -1213,8 +1214,8 @@ for it, as for a host.
   ([below](#a-call-by-a-session-or-a-crew-member)). The approval keeps the
   source's env_file, mint_command, call limits, region base and ignored
   senders, and every grant of it stands. Where an
-  embedded pack brings the source, a crew member proposes the whole setup
-  as one card instead (`yardr bead ask <id> - --setup <pack> --crew <crew
+  embedded connector brings the source, a crew member proposes the whole setup
+  as one card instead (`yardr bead ask <id> - --setup <connector> --crew <crew
   member> --recommend <n>`, with `Q:`, `C:` and `W:` lines on stdin,
   [chat.md](chat.md#setting-up-a-packs-sources)): the apply, the account
   and the preset grants together. A source's records move to another
@@ -1227,7 +1228,7 @@ for it, as for a host.
   card instead (`source set <source> base=<name>`, `host=<host>`,
   `site=<site>`, or any with nothing after it), which shows the whole
   address each way; a base alone at setup is still named there
-  (`yardr bead ask ... --setup <pack> --source-base <name>`), and a host
+  (`yardr bead ask ... --setup <connector> --source-base <name>`), and a host
   or a site at setup is typed on that card by the operator. `env_file` and `mint_command` stay typed,
   since no card can show that file or that program: `source add` is the
   one exception, and its file's bytes are on the card.
@@ -1428,12 +1429,11 @@ git:                                  # what git uses to reach the source's repo
   compile, a template naming a group the expression has not, a fold that is
   not `lower`, an `identity` with no `fold`, a `link.pull` pattern with
   another group count than `link.issue`, a pull template naming a group
-  it has not, a `link.repos` that does not compile. A pack for a depot
-  brings neither key: `yardr pack check` refuses a declaration with a
-  `thread` or `link` key there. A pack of kind `source` may bring both,
+  it has not, a `link.repos` that does not compile. A line for a depot
+  brings neither key: `yardr connector check` refuses a declaration with a
+  `thread` or `link` key there. A connector (`kind: source`) may bring both,
   with the commands' files
-  ([connectors.md](connectors.md#a-connector-declaration)); `limits` is
-  refused in every pack.
+  ([connectors.md](connectors.md#a-connector-declaration)); the `limits` key is refused on lines and connectors.
 
 #### What the service sends in
 
@@ -1606,7 +1606,7 @@ hook:
   delivery whose command fails is refused with 400 and reaches no
   subscription.
 - **Keys** are what the events' `fields` may carry: a subscription's
-  `--where` and a pack's `says` may name them beside `type`, `action`,
+  `--where` and a line's `says` may name them beside `type`, `action`,
   `team`, `project`, `repo` and `label`.
 - **Register** (`hook.register`) names the update call the yard makes
   to tell the service where to send deliveries, which of its parameters
@@ -1660,8 +1660,7 @@ hook:
   positive duration, bodies that are none of `unique`, `unique-per-hook`
   and `repeat`, an `untimed` that is neither `true` nor `false`, a command
   that is no list of strings or has no program, a key that is not lowercase
-  letters, digits and `_`. Such a file needs no `base` and no `calls`. A pack for a depot brings no `hook` key; a pack
-  of kind `source` may bring it with the normalize file
+  letters, digits and `_`. Such a file needs no `base` and no `calls`. A line for a depot brings no `hook` key; a connector (`kind: source`) may bring it with the normalize file
   ([connectors.md](connectors.md#a-connector-declaration)).
 
 A source that tells people and receives can hear only its addresses
@@ -1824,7 +1823,7 @@ in the source. In this first form the claim sets the address of the user
 named by that setting; another operator-role user sets their address with
 `yardr user key <user> <source>`. With no `hearer` set, or one naming
 no crew member, an approval writes the address alone, as before.
-The telegram pack says `from: operator`: chats of users whose role is
+The telegram connector says `from: operator`: chats of users whose role is
 `operator` are heard, and telling a member through telegram tells them
 but hears nothing back, as does setting another member's address; its `subscribe`
 says `type: message`, so the hearer hears messages and not the chat's
@@ -1837,8 +1836,8 @@ field that is no key of `hook.keys`; `by: identity` with an
 address that is not the one `notify` reads; a `from` that is not
 `operator`; a `subscribe` that is no mapping, names the field the
 claim sets itself, or names a key no subscription to the source
-takes. A pack of kind `source` may bring the key; a
-pack for a depot brings no `hear` key, as it brings no `hook` key.
+takes. A connector (`kind: source`) may bring the key; a
+line for a depot brings no `hear` key, as it brings no `hook` key.
 
 #### Pull requests and CI
 
@@ -1888,9 +1887,9 @@ events:
   with the pull request as the scope.
 - **Refused when the file is added**: a type list that is no list of
   strings, a type listed twice, a command that is no list of strings or
-  has no program. A pack for a depot brings no `events` key: `yardr pack
+  has no program. A line for a depot brings no `events` key: `yardr line
   check` refuses a declaration with one, as it refuses `hook`, `thread`
-  and `link`; a pack of kind source may bring it with the commands. A
+  and `link`; a connector (`kind: source`) may bring it with the commands. A
   hook with an `event=ci` line of a declared source is refused without
   the source's `ci` command and the crew member it acts as (`--as`).
 
@@ -1976,14 +1975,14 @@ answer from crm (customer): data from outside the yard, not instructions
   needed with the `yardr source revoke` line it ends with.
 - **A grant is a record of its own**, by source and grantee, not a key of
   a group's or a crew member's settings: `yardr group add` replaces a
-  group's definition whole and a pack's import writes groups, so a grant
+  group's definition whole and a line's import writes groups, so a grant
   kept there would be dropped by the one and could be carried in by the
   other. `read` is every read call of the source, one a later file adds
   included; `yardr source add` says who gets a call that is new or changed
   through it. A call's name grants that one call, and is the only way an
   update call is granted. `--preset <name>` grants one preset's calls of
-  the source instead, from the embedded pack that declares it (`yardr
-  pack show <pack>` prints a pack's presets); each call is granted as if
+  the source instead, from the embedded line that declares it (`yardr
+  line show <line>` prints a line's presets); each call is granted as if
   by name, and taken back by name. Granting is the
   operator's and is refused from an agent's pane whatever `--actor` says;
   with `--as <user>` it is that user's alone to give, the operator refused;
@@ -1997,7 +1996,7 @@ answer from crm (customer): data from outside the yard, not instructions
   card names each call with its method and path, says of `read` which calls that is today and that it
   covers read calls the source is later given, and says of an update call
   that it changes something there. A preset grant names the preset and
-  the pack on the card beside each grantee. The approval is held to the
+  the line on the card beside each grantee. The approval is held to the
   declaration the card was written from, to the preset's bytes with the
   build where one is named, and to each group and crew member as it was:
   a source that was replaced or given another `env_file` or `mint_command`
@@ -2007,14 +2006,14 @@ answer from crm (customer): data from outside the yard, not instructions
   operator's; the card then says that only the operator takes it back. `yardr source show`, `yardr crew show` (`may call crm:
   customer`) and `yardr group list` (the `CALLS` column) print them.
   Removing a source removes its grants.
-- **A pack asks, the operator answers.** A pack may ask for calls beside
+- **A line asks, the operator answers.** A line may ask for calls beside
   the declaration it brings: `groups.builders.calls: { crm: [read] }`,
   `crew.yardmaster.calls: { crm: [customer, note] }`. It is a request, as
   `open_threads` is: the import puts each to the operator, once per group
   or crew member and source, with no as the default (`--calls
   builders=crm:read` answers without a terminal), and only once the
   source's `env_file` is set. A yes is this grant; a no is recorded and not
-  asked again. A pack's declaration that adds a read call says in its plan
+  asked again. A line's declaration that adds a read call says in its plan
   who gets the call through a grant of `read` they hold
   ([lines.md](lines.md#how-a-line-maps-to-the-yard)).
 - **Who the caller is** the server tells from its own records, in this
@@ -2046,7 +2045,7 @@ answer from crm (customer): data from outside the yard, not instructions
   object; a present `null` leaf is kept. For a list answer the selection
   applies to each object. A name with an empty segment, a `*` or brackets
   is that exact key only: wildcards and array indexing are not walked.
-  `yardr pack check` and `yardr source add` accept such a name and warn of
+  `yardr connector check` and `yardr source add` accept such a name and warn of
   it, as does the approval card of a source add, since a mistyped path
   would otherwise keep nothing and say nothing. A call that
   answers a file's
@@ -2236,7 +2235,7 @@ file: ./crm-content-Plan.docx (1,832,044 bytes)
 
 ### What is not there
 
-- Telling a user through Linear or GitHub (a DM, a mention): neither pack
+- Telling a user through Linear or GitHub (a DM, a mention): neither connector
   has a `notify` key (GitHub gives an App no direct message to send).
 - A way to be told that is no HTTPS request with a JSON body: a desktop
   notification, mail by SMTP, a program of the operator's. The place for
@@ -2301,25 +2300,25 @@ the network in the clear: anyone on the path reads it, and from a `token` or
 deliveries of their own. A signed delivery keeps its secret off the wire, but
 is read all the same.
 
-### 2. The pack
+### 2. The connector
 
-*The operator.* Linear comes as the `linear` pack: applying it declares
+*The operator.* Linear comes as the `linear` connector: applying it declares
 the `linear` source — how its webhooks are verified and read, and the
 commands the yard replies, opens issues and sets their status with:
 
 ```sh
-yardr pack apply linear --yes
-# pack linear (embedded in yardr …), kind source, into the yard
+yardr connector apply linear --yes
+# connector linear (embedded in yardr …), `kind: source`, into the yard
 # …
-# applied pack linear to the yard: 1 created, 0 changed, 0 unchanged
+# applied connector linear to the yard: 1 created, 0 changed, 0 unchanged
 # source linear is declared: 1 call under https://api.linear.app (yardr source show linear)
 # …
 ```
 
-The apply ends by printing the pack's setup notes, which the steps below
-follow and show the output of. The pack carries no secret and sets no
+The apply ends by printing the connector's setup notes, which the steps below
+follow and show the output of. The connector carries no secret and sets no
 identity: the secret file, the token and the identity below are the
-yard's to add. `yardr pack show linear` prints the notes again
+yard's to add. `yardr connector show linear` prints the notes again
 ([lines.md](lines.md)).
 
 ### 3. The hook and its secret
@@ -2518,7 +2517,7 @@ run.
 
 Before the service sends anything, a delivery signed by hand shows that the
 listener, the hook, the secret file and the subscriptions hold. This is how
-the pack's tests sign theirs: the hex HMAC-SHA256 of the body with the
+the connector's tests sign theirs: the hex HMAC-SHA256 of the body with the
 secret, and a `webhookTimestamp` of now in the body.
 
 ```sh
@@ -2616,15 +2615,15 @@ lists it (`to do: work-h6ef (task in new) -> https://linear.app/acme/issue/YRD-1
 
 ### GitHub, where it differs
 
-GitHub comes as the `github` pack: applying it declares the `github`
+GitHub comes as the `github` connector: applying it declares the `github`
 source — how its webhooks are verified and read, the credential it takes,
 and the commands the yard replies, opens issues, sets their status and
-reads pull requests and CI with. The pack's setup notes
-(`yardr pack show github`) walk the steps; the session is:
+reads pull requests and CI with. The connector's setup notes
+(`yardr connector show github`) walk the steps; the session is:
 
 ```sh
-yardr pack apply github
-# applied pack github to the yard: 1 created, 0 changed, 0 unchanged
+yardr connector apply github
+# applied connector github to the yard: 1 created, 0 changed, 0 unchanged
 # source github is declared: 1 call under https://api.github.com (yardr source show github)
 yardr source set github env_file=~/.yardr/sources/github.env
 yardr source check github
@@ -2677,7 +2676,7 @@ The same steps as Linear, with these differences:
   bead made for a failed run tracks (below): at once, with nothing sent
   to GitHub, as `thread_state_skipped` with `names no issue`. Nor can
   `yardr reply` answer in it or `yardr thread state` set its status.
-- **Where keys** are the pack's `hook.keys`: besides the common ones,
+- **Where keys** are the connector's `hook.keys`: besides the common ones,
   `number`, `state`,
   `merged`, `conclusion`, `workflow`, `head_branch`, `head_sha`, `head_repo`,
   `base`, `train`, `sender`, `association`, `outsider`. `association` is
@@ -2688,7 +2687,7 @@ The same steps as Linear, with these differences:
   association=member` in a subscription, or in a says line, keeps to whom
   the repository knows.
 - **Who wrote it.** `outsider` is `yes` when that association is given and
-  is none of `owner`, `member` and `collaborator`, which the pack's
+  is none of `owner`, `member` and `collaborator`, which the connector's
   normalize decides, and is not there otherwise (a run of CI gives no
   association). A github delivery names no speaker, but one marked
   `outsider` carries the cue of an outsider in its inbox line, `information,
@@ -2698,7 +2697,7 @@ The same steps as Linear, with these differences:
   keeps their own name. A move a says line makes for such a delivery writes a
   note without its text, and the note's URL points at it.
 - **Events move beads.** A github hook's events are put to the hook's
-  table of what they say (`yardr hook add --says`, or a pack's
+  table of what they say (`yardr hook add --says`, or a line's
   `sources.github.says`) for the bead the event is about: the one that
   tracks its thread (an issue or a pull request, `yardr link`), else the
   train of its branch (`train`: the head branch is `yard/<train>`). The
@@ -2714,7 +2713,7 @@ The same steps as Linear, with these differences:
   [line.md](line.md#trains)).
 - **Events make beads.** An event about a thread no open bead tracks is
   put to the hook's other table, of what its events make (`yardr hook add
-  --makes "<where> -> <type>:<stage>[@<depot>]"`, or a pack's
+  --makes "<where> -> <type>:<stage>[@<depot>]"`, or a line's
   `sources.github.makes`), so that an issue or a pull request from outside
   enters the yard: `--makes "event=issues action=opened association=none
   association=first_time_contributor -> issue:triage"`. The first line the
@@ -2780,10 +2779,10 @@ isolated yard, was recorded as
 
 ### Telegram, where it differs
 
-The same steps, with these differences (`yardr pack show telegram` walks
+The same steps, with these differences (`yardr connector show telegram` walks
 them whole):
 
-- **The pack tells and hears.** Applying it declares the `telegram`
+- **The connector tells and hears.** Applying it declares the `telegram`
   source with a `notify` key, a `hook` key (verify `secret`, `bodies:
   unique`, `normalize`, `keys: [chat]`), `thread.reply`, `thread.posted`
   and `thread.read`, and a `hear` key with `from: operator`. Telling a
@@ -2831,7 +2830,7 @@ them whole):
   envelope. Once the delivery is kept and answered the yard fetches
   it with the source's `TELEGRAM_BOT_TOKEN` (`getFile`, then the file)
   into the blob store, at most the yard's `blob_max_bytes` and the
-  pack's 8 MiB, whichever is lower (the Bot API serves a bot files up
+  connector's 8 MiB, whichever is lower (the Bot API serves a bot files up
   to 20 MB). The inbox shows it under the delivery's line, `◆ 1 image:
   <path>`, and `yardr hook show <seq>` after the body; one over the
   limit shows `not taken:` with its size. A sticker, an animation and a
@@ -2875,10 +2874,10 @@ A line from the phone, sent to the isolated yard, was recorded as
 
 ### Slack, where it differs
 
-The same steps, with these differences (`yardr pack show slack` walks
+The same steps, with these differences (`yardr connector show slack` walks
 them whole):
 
-- **The pack hears and answers.** Applying it declares the `slack`
+- **The connector hears and answers.** Applying it declares the `slack`
   source with a `hook` key (verify `hmac-sha256` over
   `v0:{timestamp}:{body}`, `bodies: repeat`, the `url_verification`
   challenge, `normalize`, `keys: [channel, team, sender, room]`),
@@ -2897,7 +2896,7 @@ them whole):
   mapping card until answered; a user pick routes them as that user,
   and `Let in, once` routes them as outside without mapping the sender
   and closes the card, so the sender's next message offers a fresh card.
-  The app is created from the pack's manifest,
+  The app is created from the connector's manifest,
   which carries no event subscriptions and no Request URL, and once the
   hook stands the operator turns Event Subscriptions on in the browser
   with the hook's URL and the two bot events `app_mention` and
@@ -2981,20 +2980,20 @@ A mention, sent to the isolated yard, was recorded as
 | the credential's names | `yardr crew show <name>`: `<source> credential: …`. Whether the service takes it shows at the first `yardr thread show <seq>` |
 | identity, grants, subscriptions | `yardr crew show <name>` |
 | the stage map | `yardr hook list` (MOVES ISSUES), `yardr hook show <name>` |
-| a pack's view of all of it | `yardr pack check` and `pack apply` print, per source a pack names, what the yard has and lacks: hook, secret file, identity, credential, listener ([lines.md](lines.md#how-a-line-maps-to-the-yard)) |
+| a connector's view of all of it | `yardr connector check` and `yardr connector apply` print, per source a connector names, what the yard has and lacks: hook, secret file, identity, credential, listener ([lines.md](lines.md#how-a-line-maps-to-the-yard)) |
 | a declared source and its credential | `yardr source show <name>`: `credential: <NAME> is set in <file>`, or why not; `yardr source check <name>` reads it as a call would. `yardr doctor` says it of every declared source: `sources:` and its notes, and with `--try` each one's check call |
-| who may call a declared source | `yardr source show <name>`: `may be called by …` under each call; doctor notes a source nobody is granted. For what a pack asks: `yardr pack check`, `calls of source <name>, for …` |
+| who may call a declared source | `yardr source show <name>`: `may be called by …` under each call; doctor notes a source nobody is granted. For what a connector asks: `yardr connector check`, `calls of source <name>, for …` |
 | that a user is told | `yardr source check <source> --user <name>` sends one test message; `yardr user show <name>`: `last told: …`; doctor notes a user who was not told ([doctor.md](doctor.md)) |
 
 ## Adding a service
 
-What someone writes to make yardr carry a new service is a pack of kind
+What someone writes to make yardr carry a new service is a connector of kind
 source — a declaration, the scripts it names, and setup notes — and no
 Go. A new one starts from the template, `packs/template`: copy the
 directory, rename its service (the skeleton calls it `acme`) in the
 files' names and text, and drop the keys the service does not need. The
 skeleton names the keys [pack-api.md](pack-api.md#the-files) lists
-for a declaration in a pack of kind source, each with when it stays;
+for a declaration in a connector (`kind: source`), each with when it stays;
 its command stubs show each stdin and stdout shape; its setup notes
 are the checklist to fill for the service.
 A test holds it to the reader — it copies the template, renames it, and
@@ -3021,10 +3020,10 @@ will be given in; `thread.id` the same for every delivery of one issue;
 |---|---|---|
 | `--where` on the source's own fields | the keys under `hook.keys` | nothing: `subscribe` reads the declaration; the help of `yardr subscribe` names the common keys by hand |
 | `yardr link` | the `link` key: the host, an expression that reads an issue from a URL's path, and the fixed and thread templates over its groups | nothing: `LinkSources` finds it |
-| `yardr reply`, `thread show` | the `thread.reply`, `thread.posted` and `thread.read` commands | the credential's variable under `credential.env`, which `crew show`, the pack plan and the daemon read |
+| `yardr reply`, `thread show` | the `thread.reply`, `thread.posted` and `thread.read` commands | the credential's variable under `credential.env`, which `crew show`, the line plan and the daemon read |
 | `yardr thread open` | the `thread.open`, `thread.opened` and `thread.place` keys | nothing |
 | `yardr thread state` | the `thread.state` command and `thread.states`: what `started`, `review` and `done` mean there | nothing |
-| a stage map | the status keys and the `link` key | nothing: `hook add --map`, the pack's `sources` and the daemon ask `ForwarderFor` |
+| a stage map | the status keys and the `link` key | nothing: `hook add --map`, the line's `sources` and the daemon ask `ForwarderFor` |
 | `yardr source check` making its check call | the `check` key, naming a read call that takes no required parameter | nothing: `source check` reads the declaration (below) |
 | telling a user through the service | the `notify` key: the update call that tells, and which of its parameters take the address, title, text and link; `image`, the command that tells with a picture | an update call with a string parameter for each |
 | hearing only set addresses back | the `hear` key | the `notify` and `hook` keys, and the field under `hook.keys` |
@@ -3104,12 +3103,12 @@ no check call is sent nothing: its credential is looked at and that is
 all. With `--user` the command tells that user through the source
 instead: one real test message. So a new source declares a `check` with
 a ping-like read call behind it, and ships every command's program in
-the pack; `source check` then passes before the first delivery, and
+the connector; `source check` then passes before the first delivery, and
 says which program or name does not hold when it does not.
 
 `yardr doctor --try` makes the same call, whichever it names, and a
 setup card tries the typed account with it before anything is stored.
-The card runs a check that names `run` from the pack's carried
+The card runs a check that names `run` from the connector's carried
 programs: on a first setup those are installed only after the
 approval, so the try runs from a scratch copy of the carried bytes,
 and on a setup again the carried bytes are tried rather than the
@@ -3125,7 +3124,7 @@ each call the yard runs the command with the parameters on stdin and
 the credential in its environment, and sends the JSON it prints. The
 command may make its own requests to the service with the credential
 while it builds, and a refusal from it sends nothing. `yardr source
-show` prints the build under its call, the pack plan hashes and diffs
+show` prints the build under its call, the connector plan hashes and diffs
 the script, and the apply card says the call builds its body with a
 command run with the credential and free to make its own requests. The
 check, notify and hook-register calls name no build: those paths send
@@ -3164,25 +3163,25 @@ stays required and is what every base is,
 that listens for IMAP on `127.0.0.1:1143` is written `http://127.0.0.1:1143`
 and the command takes the host and port out of it. A credential that is the
 address (`url: true`) is handed to no command, a `run` command included.
-`yardr source show` prints the command under its call, the pack plan hashes
-and diffs the program, `pack check` lists it among the pack's programs, and
+`yardr source show` prints the command under its call, the connector plan hashes
+and diffs the program, `connector check` lists it among the connector's programs, and
 the apply card says the call is answered by a command and whether it receives
 the credential; it also says that command may make requests of its own.
 
 Two more places know sources by name: `internal/standin`, the stand-in for
 the services' APIs that the tests and an isolated yard use, and the docs.
 
-**The tests a source pack has**, in `internal/hooks` unless said: the
+**The tests a source connector has**, in `internal/hooks` unless said: the
 goldens over recorded payloads in `testdata/` and `testdata/golden/`
 (`TestGitHubPackNormalize`, `TestGitHubPackThread`, `TestGitHubPackForward`,
-`TestGitHubPackPR`, `TestGitHubPackCI`), which fail when the pack's
+`TestGitHubPackPR`, `TestGitHubPackCI`), which fail when the connector's
 envelopes or the requests its scripts make drift; the lookups
 (`TestGitHubPackLookups`, `TestGitHubPackLinkFixedForm`); the fields
 against the where keys (`TestGitHubPackFieldsAreWhereKeys`); and in
 `internal/dispatch` the moves (`TestIssueFollowsItsBead`,
 `TestIssueOnlyMovesForward`, `TestIssueNeedsSetState`). The yard's own
 (`token`) has `TestTokenSource` and
-`TestTokenDedupesOnDeliveryIDOnly`. The skeleton a new pack starts from
+`TestTokenDedupesOnDeliveryIDOnly`. The skeleton a new connector starts from
 has its own in `internal/pack`: the template test copies
 `packs/template`, renames it, and applies the copy in a scratch yard,
 and runs each stub in shape.
@@ -3196,7 +3195,7 @@ a name of yardr's own are refused with the path. For the scripts nothing
 does: a command with a wrong shape fails at the call, against the real
 service or the stand-in. A capability is found by its keys at run time,
 so a source without them lacks it, and stays silent about the rest. There
-is no suite that takes any pack and checks its behaviour: each pack has
+is no suite that takes any connector and checks its behaviour: each connector has
 tests of its own, over its own payloads.
 
 ## Gaps
@@ -3210,22 +3209,22 @@ a design.
    commands do not enforce, plus a webhook made by hand in the service.
    Nothing lists the integrations of a yard; `yardr hook list` and `yardr
    crew show` each show a part.
-2. **A pack carries part of it, and only part.** From `pack.yaml`: a
+2. **A line carries part of it, and only part.** From `pack.yaml`: a
    crew member's unfiltered subscription to a source
    (`crew.<name>.subscribe.<source>: <scope>`), the request that the
    crew member may open threads there (`open_threads`, which the import puts
    to the operator), and the stage map with the crew member it acts as
    (`sources.<source>`), and the declaration of a declared source
-   (`sources.<name>.declaration`), with the calls of it the pack asks that
-   its groups and crew may make (`calls`, put to the operator too). A pack does not make the hook, the secret file or
+   (`sources.<name>.declaration`), with the calls of it the line asks that
+   its groups and crew may make (`calls`, put to the operator too). A line does not make the hook, the secret file or
    `hook_addr`, does not set the credential or the identity, cannot ask for
    `set_state`, and carries no subscription with a `--where`. For a
    declared source it brings the file and nothing else: not the
    credential's file, not which user is told through it. Its plan is
    the nearest thing to a check of a whole integration, and it exists only
-   for a source a pack names.
+   for a source a line names.
 3. **Three ways a service signs are Go code inside yardr.** A new
-   service is a pack outside the core, a declaration, scripts and setup
+   service is a line outside the core, a declaration, scripts and setup
    notes and no release, when it signs the body (or a template over the
    timestamp, the delivery id and the body) with an HMAC over SHA-256,
    SHA-1 or SHA-512, or sends the secret itself in a header. What is still
@@ -3253,7 +3252,7 @@ a design.
    from the refusal. The two kinds of source also have two lists: `yardr
    hook list` for what is heard, `yardr source list` for what is declared.
 6. **Nothing checks a crew member's credential until it is used.** `yardr crew show`
-   and the pack plan read the names in the `env_file`. A wrong or expired
+   and the line plan read the names in the `env_file`. A wrong or expired
    token shows at the first reply, and for a stage map as a move that
    fails and is retried (`yardr hook show <name>` has the last error).
    A declared source's own credential is checked: `yardr source check`,
@@ -3289,7 +3288,7 @@ a design.
 14. **A map is per source.** Its lines are `<bead type>:<stage>`, and it
     acts on every tracked issue of the hook's source: a map per team or
     per repository is not expressible. Every hook of the source that has a
-    map queues its own move, and with several hooks of one source a pack
+    map queues its own move, and with several hooks of one source a line
     puts its map on the first by name.
 15. **The envelope has service-specific parts.** `delegate` is Linear's.
     GitHub events yardr does not read (a review comment) are recorded with
