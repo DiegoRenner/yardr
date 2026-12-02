@@ -410,7 +410,7 @@ func answerSentence(cat Catalogue, actor, bead, asker string, askSeq uint64, ask
 		if l := cat.label(ask.Secret.Harness); l != "" {
 			label = l
 		}
-		return oneLine(fmt.Sprintf("%s gave %s, the API key %s runs with on the operator's login, asked for crew member %s (ask %d on %s)", actor, strings.Join(ans.Given, " and "), label, ask.Secret.Crew, askSeq, bead))
+		return oneLine(fmt.Sprintf("%s gave %s, the API key %s runs with on the operator's login, %s (ask %d on %s)", actor, strings.Join(ans.Given, " and "), label, ask.Secret.KeyAskedFor(), askSeq, bead))
 	case len(ans.Given) > 0 && ask.Secret != nil && ask.Secret.Crew != "":
 		return oneLine(fmt.Sprintf("%s gave %s for crew member %s in the source %s (ask %d on %s)", actor, strings.Join(ans.Given, " and "), ask.Secret.Crew, ask.Secret.Source, askSeq, bead))
 	case len(ans.Given) > 0 && ask.Secret != nil && ask.Secret.Google != "" && ask.Secret.As != "":

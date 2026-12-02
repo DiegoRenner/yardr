@@ -293,7 +293,7 @@ lowering's cell keeps its form, `<lines> lines at <main commit>`.
 
 | package | ceiling | measured |
 |---|---:|---|
-| `internal/store` | 102,698 | 102,432 lines at f43d08d4c, +66 by yardr-b700 (mckean, ask 33704), +200 by yardr-55a8 (mckean, ask 33727, for the Providers chain) |
+| `internal/store` | 102,714 | 102,432 lines at f43d08d4c, +66 by yardr-b700 (mckean, ask 33704), +200 by yardr-55a8 (mckean, ask 33727, for the Providers chain), +16 by yardr-b7fj (mckean, ask 33925: a harness key asked with no crew member, scoped to Providers) |
 | `internal/dispatch` | 20,181 | 18,381 lines at 606fd3bf5 |
 | `internal/rpc` | 7,995 | 7,526 lines at f43d08d4c, raised by 450 for the Providers chain by yardr-55a8 (mckean, ask 33727), of which +182 is this bead's |
 | `internal/server` | 5,910 | 5,410 lines at 606fd3bf5 |

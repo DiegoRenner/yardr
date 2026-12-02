@@ -64,7 +64,8 @@ import (
 // leader's own timeouts, a decline, the session it was asked for leaving
 // the login screen by other means) takes its open ask back and is offered
 // again on the next held nudge, mail that came after it ended, never on
-// every pass.
+// every pass. A sign-in the operator asks for from Providers is led the same
+// way with no crew member to seat it, on the providers journal (journalLogins).
 
 // HarnessLoginAskKey is a handle key of the crew session a led login was
 // offered for: the journal its asks are on, the ask it waits on and what
@@ -120,7 +121,8 @@ type harnessLead struct {
 	kind string
 	// method is the picked method's label, "" for a kind with none.
 	method string
-	// seat is the session it was offered for: its journal holds the asks.
+	// seat is the session it was offered for, or the providers journal for
+	// a sign-in asked from Providers (journalSeat): its journal holds the asks.
 	seat loginSeat
 	// ask is the ask it waits on, of step; 0 while it waits on the leader.
 	ask  uint64
@@ -143,7 +145,8 @@ type harnessLead struct {
 	failed       string
 }
 
-// loginSeat is a crew session at its harness's login screen.
+// loginSeat is a crew session at its harness's login screen, or with no
+// member the providers journal alone (journalSeat).
 type loginSeat struct {
 	member, user, journal, kind string
 }
@@ -220,6 +223,7 @@ func (d *Dispatcher) harnessLogins(ctx context.Context, rs []store.CrewMember) {
 		}
 		d.carryLead(ctx, l, rs)
 	}
+	d.journalLogins(ctx, rs)
 	settings, err := d.Store.Settings(ctx)
 	if err != nil {
 		return
@@ -353,11 +357,12 @@ func (d *Dispatcher) leadOf(seat loginSeat) *harnessLead {
 // session of a crew member its pick switched, which the login starts again
 // whatever their screens read (loggedIn). Where none does, nobody waits on
 // the login any more: the session was logged in by other means and started
-// again, or went some other way.
+// again, or went some other way. A sign-in asked from Providers waits on
+// its journal alone, whatever sits at the screen.
 func (l *harnessLead) stillAtLogin(rs []store.CrewMember) bool {
 	// Only which sessions sit matters here, not their kinds, which are all
 	// the yard's default (the second argument) can change.
-	return slices.ContainsFunc(seatsAtLogin(rs, ""), func(s loginSeat) bool {
+	return l.seat.member == "" || slices.ContainsFunc(seatsAtLogin(rs, ""), func(s loginSeat) bool {
 		return s.key() == l.seat.key() || slices.Contains(l.switched, s.member)
 	})
 }
@@ -380,22 +385,16 @@ func askMark(rs []store.CrewMember, seat loginSeat) map[string]any {
 // later led step is taken back, since its leader went with that daemon.
 // It reports whether a login is led for the seat again.
 func (d *Dispatcher) adoptLead(ctx context.Context, seat loginSeat, mark map[string]any) bool {
-	var seq float64
-	switch n := mark["ask"].(type) {
-	case float64:
-		seq = n
-	case uint64:
-		seq = float64(n)
-	}
+	seq := markSeq(mark)
 	step, _ := mark["step"].(string)
 	kind, _ := mark["kind"].(string)
 	journal, _ := mark["journal"].(string)
 	if journal == "" {
 		journal = seat.journal
 	}
-	state, _ := d.askState(ctx, journal, uint64(seq))
+	state, _ := d.askState(ctx, journal, seq)
 	if (step == leadPick || step == leadKey) && (state == store.AskOpen || state == store.AskAside || state == store.AskAnswered) {
-		l := &harnessLead{kind: kind, seat: seat, ask: uint64(seq), step: step}
+		l := &harnessLead{kind: kind, seat: seat, ask: seq, step: step}
 		l.seat.journal = journal
 		if l.kind == "" {
 			l.kind = seat.kind
@@ -404,7 +403,7 @@ func (d *Dispatcher) adoptLead(ctx context.Context, seat loginSeat, mark map[str
 		return true
 	}
 	if state == store.AskOpen && seq > 0 {
-		_ = d.Store.TakeBackAsk(ctx, journal, uint64(seq), daemonStoppedWhy, actor)
+		_ = d.Store.TakeBackAsk(ctx, journal, seq, daemonStoppedWhy, actor)
 	}
 	d.markLeadAsk(ctx, seat, nil)
 	return false
@@ -488,30 +487,6 @@ func (d *Dispatcher) offerLogin(ctx context.Context, seat loginSeat, operator st
 		"crew": seat.member, "kind": seat.kind, "step": "asked", "ask": seq,
 		"reason": fmt.Sprintf("%s sits at its harness's login screen: the yard asked %s how to log it in (ask %d)", who, operator, seq)})
 	d.Log.Info("asked how to log a harness in", "crew", seat.member, "kind", seat.kind, "ask", seq)
-}
-
-// markLeadAsk keeps the ask l waits on on the handle of its seat's
-// session, or takes the mark off for nil.
-func (d *Dispatcher) markLeadAsk(ctx context.Context, seat loginSeat, l *harnessLead) {
-	r, err := d.Store.GetCrew(ctx, seat.member)
-	if err != nil {
-		return
-	}
-	h := maps.Clone(r.Session(seat.user).Handle)
-	if h == nil {
-		h = map[string]any{}
-	}
-	if l == nil || l.ask == 0 {
-		if h[HarnessLoginAskKey] == nil {
-			return
-		}
-		delete(h, HarnessLoginAskKey)
-	} else {
-		h[HarnessLoginAskKey] = map[string]any{"journal": l.seat.journal, "ask": l.ask, "step": l.step, "kind": l.kind}
-	}
-	if err := d.Store.SetCrewHandleFor(ctx, seat.member, seat.user, h); err != nil {
-		d.Log.Warn("mark the login's ask on the crew session", "crew", seat.member, "err", err)
-	}
 }
 
 // carryLead takes l as far as it goes on this pass: an answer to the ask
@@ -602,7 +577,7 @@ func (d *Dispatcher) drainLead(ctx context.Context, l *harnessLead) {
 // names, the crew member's kind where that changes, and the leader
 // started. It reports whether the lead goes on.
 func (d *Dispatcher) picked(ctx context.Context, l *harnessLead, cur *store.ResolvedAnswer) bool {
-	choices := d.loginChoices()
+	choices := d.leadChoices(l)
 	n := 0
 	if cur != nil {
 		n = cur.Answer.Option
@@ -883,7 +858,7 @@ func (d *Dispatcher) askKey(ctx context.Context, l *harnessLead) error {
 		Context: []string{
 			fmt.Sprintf("It is written into one file the yard keeps, and nowhere else: every %s session that burns your login reads it, the crew's, the groups' without login_for and your conversations.", h.Label),
 			"A session on another person's login (login_for) never reads it.",
-			fmt.Sprintf("The yard starts %s, and every other session at the login screen on your login, again on it at once.", l.seat.member),
+			l.seat.keyRestart(),
 		},
 		Secret: &store.AskSecret{Harness: l.kind, Crew: l.seat.member, Env: h.LoginEnv},
 	}, actor)

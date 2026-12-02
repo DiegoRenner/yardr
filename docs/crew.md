@@ -791,6 +791,24 @@ limit: a daemon that starts again finds it on the session's handle
 member's line says the yard leads its login and waits for the operator at
 its asks; `Crew` says it as `login_led`.
 
+The operator need not wait for a session to sit at the screen. From
+Providers, the operator's device starts a sign-in for any harness
+installed on the yard's machine (`ProviderStep` with the step `sign_in`,
+[api.md](api.md#providerstep)): one nothing runs yet, or one whose
+sessions lost their sign-in, a crew member's or a group's. The yard asks
+**How should <harness> sign in?** on its own journal, `yard-providers`,
+with that harness's ways alone (its login's methods, then **API key**
+where its file names one), and leads the rest there as above: the page and
+what it gives, or the code card, which reads as it does for a crew member,
+then the check; or the key's secret ask. The `login_led` steps are told on
+that journal. When the login is made, every session of the harness at its
+login screen starts again, as above; where none sits there, nothing does.
+One login per harness still holds: while one is led, for a crew member or
+from Providers, `sign_in` answers its ask and starts no second. The first
+ask's mark stands in the journal's metadata (`harness_login_ask:<kind>`),
+where a daemon that starts again finds it. A harness not installed, or
+whose file names no login and no API key, is refused.
+
 A crew member whose env points its harness at a login folder of its own
 (`CLAUDE_CONFIG_DIR` in an env file) is not logged in by the yard's
 login, which runs with the daemon's env; it comes back at its screen and

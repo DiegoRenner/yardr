@@ -152,8 +152,8 @@ func (s AskSecret) Line(cat Catalogue) string {
 		if l := cat.label(s.Harness); l != "" {
 			label = l
 		}
-		return fmt.Sprintf("a secret: %s, the API key %s runs with, asked for crew member %s; it is read by every %s session that burns the operator's login (the crew, groups without login_for, the operator's conversations), from its next start",
-			s.Names(), label, s.Crew, label)
+		return fmt.Sprintf("a secret: %s, the API key %s runs with, %s; it is read by every %s session that burns the operator's login (the crew, groups without login_for, the operator's conversations), from its next start",
+			s.Names(), label, s.KeyAskedFor(), label)
 	}
 	if s.User != "" {
 		return fmt.Sprintf("a secret: %s, %s's own address in the source %s (%s); %s is told through %s once it is given and yardr user set %s %s=%s is run",
@@ -269,9 +269,9 @@ func concealedAsk(d *source.Declaration, names []string) *bool {
 // for (askedAddress), with a Crew that crew member's own credential in
 // it (askedCrewSecret), and with an As that user's own credential in it
 // (askedUserSecret). With a Login it is the waiting login's input
-// (askedLogin), and with a Harness that crew member's harness API key
-// (askedHarnessKey).
-func (w *wtx) askedSecret(sec AskSecret, to string) (*AskSecret, error) {
+// (askedLogin), and with a Harness that crew member's key or, without one,
+// the operator's key asked from Providers (askedHarnessKey).
+func (w *wtx) askedSecret(sec AskSecret, to string, row *beadRow, actor string) (*AskSecret, error) {
 	if sec.Google != "" {
 		return w.askedGoogle(sec, to)
 	}
@@ -279,7 +279,7 @@ func (w *wtx) askedSecret(sec AskSecret, to string) (*AskSecret, error) {
 		return w.askedLogin(sec, to)
 	}
 	if strings.TrimSpace(sec.Harness) != "" {
-		return w.askedHarnessKey(sec, to)
+		return w.askedHarnessKey(sec, to, row, actor)
 	}
 	name := strings.TrimSpace(sec.Source)
 	if name == "" {
@@ -505,17 +505,27 @@ func (s AskSecret) OperatorLoginInput() bool {
 	return s.Login != "" && reflect.DeepEqual(s, AskSecret{Env: []string{loginInputName}, Login: s.Login})
 }
 
+// KeyAskedFor says whom a harness API key was asked for: a crew member, or
+// nobody, as a sign-in asked from Providers is.
+func (s AskSecret) KeyAskedFor() string {
+	if s.Crew == "" {
+		return "asked from Providers"
+	}
+	return "asked for crew member " + s.Crew
+}
+
 // askedHarnessKey checks an ask for the API key of the harness kind sec
-// names, for the crew member whose session sits at its login screen, asked
+// names, for a crew member at its login screen or, with none, from Providers,
 // of to, and answers it as the ask stores it: the kind by its own name, the
 // member, and the names in the file's order (every one of login_env when
 // the asker narrowed to none). It refuses a kind the yard has no harness file
 // for, one whose file names no login_env, a name the file does not name,
-// no crew member at all, one the yard does not have, and anyone but the
+// an ask without a crew outside Providers, a member the yard does not have,
+// and anyone but the
 // operator as the one asked: giving is setting what a session of the yard
 // runs with, which is the operator's alone, as a crew member's credential
 // in a source is.
-func (w *wtx) askedHarnessKey(sec AskSecret, to string) (*AskSecret, error) {
+func (w *wtx) askedHarnessKey(sec AskSecret, to string, row *beadRow, actor string) (*AskSecret, error) {
 	kind := strings.TrimSpace(sec.Harness)
 	switch {
 	case strings.TrimSpace(sec.Source) != "":
@@ -535,11 +545,12 @@ func (w *wtx) askedHarnessKey(sec AskSecret, to string) (*AskSecret, error) {
 	if len(loginEnv) == 0 {
 		return nil, fmt.Errorf("harness %s: its file names no login_env, so there is no API key to ask for", kind)
 	}
+	// No crew member is a sign-in asked from Providers, before anything runs.
 	crew := strings.TrimSpace(sec.Crew)
-	if crew == "" {
-		return nil, fmt.Errorf("a harness API key is asked for the crew member whose harness runs with it")
+	if crew == "" && (row.ID != "yard-providers" || row.Type != TypeJournal || row.CreatedBy == nil || *row.CreatedBy != "yard" || actor != "yard") {
+		return nil, fmt.Errorf("a harness API key with no crew member is asked only by the yard on its providers journal")
 	}
-	if w.Bucket(bCrew).Get([]byte(crew)) == nil {
+	if crew != "" && w.Bucket(bCrew).Get([]byte(crew)) == nil {
 		return nil, fmt.Errorf("a harness API key is asked for a crew member of the yard (yardr crew list): crew member %s: %w", crew, ErrNotFound)
 	}
 	for _, n := range sec.Env {

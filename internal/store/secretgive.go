@@ -401,7 +401,7 @@ func HarnessKeyFile(home, kind, user string) (string, error) {
 // No crew member's env_file is set. The running sessions are restarted by
 // nothing here: each reads the file when its next session starts.
 func (w *wtx) giveHarnessKey(ctx context.Context, home string, row *beadRow, ask uint64, sec *AskSecret, values map[string]string, actor string, k *sourceKey) error {
-	if w.Bucket(bCrew).Get([]byte(sec.Crew)) == nil {
+	if sec.Crew != "" && w.Bucket(bCrew).Get([]byte(sec.Crew)) == nil {
 		return fmt.Errorf("crew member %s: %w", sec.Crew, ErrNotFound)
 	}
 	cat := w.catalogue()

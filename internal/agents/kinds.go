@@ -1,6 +1,10 @@
 package agents
 
-import "yardr.dev/yardr/internal/store"
+import (
+	"os/exec"
+
+	"yardr.dev/yardr/internal/store"
+)
 
 // HerdrKinds are the agent kinds herdr 0.9 can start (herdr agent start
 // --help); a harness file is named for one of them, and a custom kind must be
@@ -18,6 +22,13 @@ func Executable(kind string) string {
 		return e
 	}
 	return kind
+}
+
+// Installed reports whether kind's program is on this machine's PATH, where
+// the yard's sessions and its led logins find it.
+func Installed(kind string) bool {
+	_, err := exec.LookPath(Executable(kind))
+	return err == nil
 }
 
 // Catalogue is what a store is opened with: the harness files as Load read

@@ -1,7 +1,7 @@
 package dispatch
 
 import (
-	"os/exec"
+	"slices"
 
 	"yardr.dev/yardr/internal/agents"
 )
@@ -39,8 +39,7 @@ func (d *Dispatcher) harnessInstalled(kind string) bool {
 	if d.HarnessInstalled != nil {
 		return d.HarnessInstalled(kind)
 	}
-	_, err := exec.LookPath(agents.Executable(kind))
-	return err == nil
+	return agents.Installed(kind)
 }
 
 func (c loginChoice) label() string {
@@ -49,4 +48,15 @@ func (c loginChoice) label() string {
 		return h.Label
 	}
 	return h.Label + ": " + c.method
+}
+
+// leadChoices are the options of l's first ask, in its order: every
+// installed kind's for a crew seat (offerLogin), and the kind's own alone for
+// a sign-in asked from Providers, which picks a way and never another kind.
+func (d *Dispatcher) leadChoices(l *harnessLead) []loginChoice {
+	choices := d.loginChoices()
+	if l.seat.member != "" {
+		return choices
+	}
+	return slices.DeleteFunc(choices, func(c loginChoice) bool { return c.kind != l.seat.kind })
 }

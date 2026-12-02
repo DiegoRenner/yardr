@@ -72,11 +72,23 @@ func TestHarnessKeyAskIsStoredWithTheFilesNames(t *testing.T) {
 		q.Open[0].Secret.Line != harnessKeyLine || strings.Join(q.Open[0].Secret.Env, ",") != "ANTHROPIC_API_KEY" {
 		t.Fatalf("mckean's queue = %+v", q)
 	}
+	// A sign-in asked from Providers names no crew member, and its card says so.
+	providers, err := y.CreateBead(y.ctx, NewBead{ID: "yard-providers", Title: "Provider steps", Type: TypeJournal, Stage: "journal"}, "yard")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = y.AddAsk(y.ctx, providers.ID, harnessKeyAsk("claude", "", "mckean"), "yard"); err != nil {
+		t.Fatal(err)
+	}
+	if q, err = y.UserAsks(y.ctx, "mckean", "mckean"); err != nil || len(q.Open) != 2 ||
+		q.Open[1].Secret.Line != strings.Replace(harnessKeyLine, "asked for crew member yardmaster", "asked from Providers", 1) {
+		t.Fatalf("mckean's queue with a crew-less key = %+v, %v", q, err)
+	}
 }
 
 // It is refused, and nothing is stored: for a kind with no file, one
-// whose file names no login_env, a name the file does not name, no crew
-// member, one the yard does not have, anyone asked but the operator,
+// whose file names no login_env, a name the file does not name, a crew
+// member the yard does not have, anyone asked but the operator,
 // another yard, and beside a source, a user, a hook or a waiting login.
 func TestHarnessKeyAskRefusals(t *testing.T) {
 	t.Parallel()
@@ -94,7 +106,7 @@ func TestHarnessKeyAskRefusals(t *testing.T) {
 		{"no such kind", with(func(a *Ask) { a.Secret.Harness = "nope" }), "harness nope: the yard has no harness file for it"},
 		{"no login_env", with(func(a *Ask) { a.Secret.Harness = "kimi" }), "harness kimi: its file names no login_env, so there is no API key to ask for"},
 		{"a name", with(func(a *Ask) { a.Secret.Env = []string{"OTHER_KEY"} }), "OTHER_KEY is no variable of its API key (its file names ANTHROPIC_API_KEY)"},
-		{"no crew", with(func(a *Ask) { a.Secret.Crew = "" }), "asked for the crew member whose harness runs with it"},
+		{"no crew outside Providers", with(func(a *Ask) { a.Secret.Crew = "" }), "asked only by the yard on its providers journal"},
 		{"no such crew", with(func(a *Ask) { a.Secret.Crew = "eve" }), "crew member eve: not found"},
 		{"not operator", with(func(a *Ask) { a.To = "ada" }), "giving a harness API key is theirs alone, so ada cannot be asked for one"},
 		{"a crew member", with(func(a *Ask) { a.To = "yardmaster" }), "so yardmaster cannot be asked for one"},
@@ -112,6 +124,13 @@ func TestHarnessKeyAskRefusals(t *testing.T) {
 	}
 	if notes := mustNotes(t, y); len(notes) != 0 {
 		t.Fatalf("refused asks left %d notes", len(notes))
+	}
+	providers, err := y.CreateBead(y.ctx, NewBead{ID: "yard-providers", Title: "Provider steps", Type: TypeJournal, Stage: "journal"}, "yard")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := y.AddAsk(y.ctx, providers.ID, harnessKeyAsk("claude", "", "mckean"), "yardmaster"); err == nil || !strings.Contains(err.Error(), "asked only by the yard on its providers journal") {
+		t.Errorf("crew-less harness key on Providers from an agent = %v", err)
 	}
 }
 

@@ -1433,6 +1433,11 @@ func TestUserProviderStep(t *testing.T) {
 	if got := localCall(t, h, token, "ProviderStep", `{"kind":"kimi","step":"install","actor":"jo"}`); !strings.Contains(got, "pins no file") {
 		t.Errorf("ProviderStep install with no pin = %s, want no-pin refusal", got)
 	}
+	// On a yard whose providers journal is not made yet, install makes it.
+	_, fresh, freshToken := userYard(t)
+	if got := localCall(t, fresh.Handler(), freshToken, "ProviderStep", `{"kind":"codex","step":"install","actor":"jo"}`); !strings.Contains(got, `"bead":"yard-providers"`) {
+		t.Errorf("ProviderStep install on a yard with no providers journal = %s, want its card there", got)
+	}
 
 	if _, err := st.ApproveAsk(ctx, filed.Result.Bead, filed.Result.Ask, "jo", true, nil); err != nil {
 		t.Fatalf("approve ProviderStep: %v", err)

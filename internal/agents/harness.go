@@ -3,6 +3,7 @@ package agents
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io/fs"
 	"os/exec"
@@ -91,6 +92,93 @@ func LoginWays(h store.Harness) []string {
 		out = append(out, "API key")
 	}
 	return out
+}
+
+// SignInAsk is the yard's ask of to how h signs in, asked from Providers
+// before anything of h runs: one option per way of h, in LoginWays' order,
+// which the daemon reads the answer by.
+func SignInAsk(h store.Harness, to string) store.Ask {
+	ask := store.Ask{
+		Question: fmt.Sprintf("How should %s sign in?", h.Label),
+		To:       to,
+		Context: []string{
+			fmt.Sprintf("The yard runs %s's own login for you and asks you here for each step: a page to sign in on, then what the page gives you or the code to type there.", h.Label),
+			"What you type at a login's asks goes to the login and is kept nowhere; an API key is kept in your key file of the harness alone.",
+		},
+	}
+	for _, way := range LoginWays(h) {
+		consequence := fmt.Sprintf("runs %s's own login, which every %s session on the machine's login then uses", h.Label, h.Label)
+		if way == "API key" {
+			consequence = fmt.Sprintf("asks for the API key and writes it into your key file of %s, which every %s session on your login reads", h.Label, h.Label)
+		}
+		ask.Options = append(ask.Options, store.AskOption{Label: way, Consequence: consequence})
+	}
+	return ask
+}
+
+// ProviderStepMarker marks an ask as the standing card of a provider step.
+func ProviderStepMarker(kind, step string) string {
+	raw, _ := json.Marshal(map[string]string{"kind": kind, "step": step})
+	return "provider_step: " + string(raw)
+}
+
+// IsProviderSignInAsk reports whether mark names an active, yard-authored
+// ask in the provider sign-in flow, and the newest of kind's on the journal.
+// The journal metadata is writable by an agent, so its pointer alone cannot
+// make an unrelated ask a login step, nor make a used sign-in's answered
+// ask lead a login again: an answer stays answered for good, while the lead
+// moves its mark to each ask it files.
+func IsProviderSignInAsk(kind string, mark map[string]any, notes []store.Note) bool {
+	seq := uint64(0)
+	switch n := mark["ask"].(type) {
+	case float64:
+		seq = uint64(n)
+	case uint64:
+		seq = n
+	}
+	markedKind, _ := mark["kind"].(string)
+	if seq == 0 || kind == "" || markedKind != kind {
+		return false
+	}
+	h, ok := Lookup(kind)
+	if !ok {
+		return false
+	}
+	step, _ := mark["step"].(string)
+	found := false
+	for _, r := range store.ResolveAsks(notes, time.Now()) {
+		if r.Note.Seq < seq || r.Note.Author != "yard" || r.AskErr != nil {
+			continue
+		}
+		if r.Note.Seq > seq {
+			if signInStep(h, r.Ask) != "" {
+				return false
+			}
+			continue
+		}
+		if r.State != store.AskOpen && r.State != store.AskAside && r.State != store.AskAnswered {
+			return false
+		}
+		found = step != "" && signInStep(h, r.Ask) == step
+	}
+	return found
+}
+
+// signInStep is the step of h's sign-in from Providers that ask is, or "".
+func signInStep(h store.Harness, ask store.Ask) string {
+	switch {
+	case ask.Question == fmt.Sprintf("How should %s sign in?", h.Label) && slices.Contains(ask.Context, ProviderStepMarker(h.Kind, "sign_in")):
+		return "pick"
+	case ask.Question == fmt.Sprintf("Sign in to %s and type the code this card shows", h.Label) && ask.ShowsCode && ask.Secret == nil:
+		return "code"
+	case ask.Question == fmt.Sprintf("Paste what %s's sign-in page gave you", h.Label) && ask.Secret != nil && ask.Secret.OperatorLoginInput():
+		return "input"
+	case ask.Question == fmt.Sprintf("%s is logged in: check that it answers?", h.Label) && ask.Secret == nil:
+		return "confirm"
+	case ask.Question == fmt.Sprintf("Paste the API key %s runs with", h.Label) && ask.Secret != nil && ask.Secret.Harness == h.Kind && ask.Secret.Crew == "":
+		return "key"
+	}
+	return ""
 }
 
 // HasModelLister reports whether kind has an installed-agent model lister.

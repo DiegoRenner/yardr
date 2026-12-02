@@ -1335,11 +1335,12 @@ var apiOperatorCalls = []apiCall{
 			"The yard is the asker, never the calling operator. `requested_by` records the calling user and the filing carries the device as its audit. " +
 			"The same open kind-and-step card is returned on replay and for another operator; only the first operator receives it. Dedupe comes before refusals. " +
 			"`use` files the weighty group-add card for a free `<kind>-workers` name, numbered from 2 if that name is taken. Approval runs the existing group-add path; it does not run here. `install` files a weighty card to install the harness pinned for this machine. Approval downloads the pinned file over https, checks its size and sha256, extracts its named archive member when specified, and runs any pinned installer arguments directly without a shell; the resulting executable must answer `--version`. It runs on the yard's machine, whichever operator device approved it, and is refused when the harness is already installed or has no pin for this system and architecture. " +
+			"`sign_in` files the yard's own ask `How should <label> sign in?`, one option per way of the kind (its login recipe's methods, then `API key` where it names a `login_env`), marks it on the journal's metadata as `harness_login_ask:<kind>`, and logs `login_led` `asked` there; the daemon takes the mark up and leads the login on the journal as it leads a crew member's ([crew.md](crew.md#the-yard-leads-a-harnesss-login)): the page and code asks or the `secret.harness` key ask, then the check. While a login of the kind is led, from Providers or for a crew session at its login screen, `sign_in` answers that lead's ask (on the crew member's journal for a seat's) and files nothing. " +
 			"The operator's device token goes with the request. A plain call down the link may expose it to the edge; if the edge says it came in plain HTTP, the listener refuses and warns that the token may have crossed in the clear, so remove and pair the device again. " +
 			"The listener otherwise takes the call only over https or from the yard's own machine, and down the edge link from a paired operator device.",
 		args: []field{
 			{"kind", "string", "the harness kind"},
-			{"step", "string", "the provider step: `use` or `install`"},
+			{"step", "string", "the provider step: `use`, `install` or `sign_in`"},
 			{"actor", "string", "who calls: the operator's name on the socket"},
 		},
 		requests: []string{`{"kind":"grok","step":"use","actor":"jo"}`},
@@ -1347,7 +1348,7 @@ var apiOperatorCalls = []apiCall{
 			{"bead", "string", "the `yard-providers` journal handle"},
 			{"ask", "number", "the seq of the open ask on that journal"},
 		},
-		after: "An unknown kind and an unsupported step are refused without filing. `use` is refused without filing once the kind is already used by a herdr group or crew member, as `Codex is in use already`; after a replay, an existing open card is returned before that refusal. The card is marked `provider_step: {kind, step}` in its journal and ask context. Only an open ask the yard wrote is returned as the standing card, and a bead named `yard-providers` that the yard did not make as its journal refuses every step: any agent can make that bead, or put an ask on it, before the first step is asked.",
+		after: "An unknown kind and an unsupported step are refused without filing. `use` is refused without filing once the kind is already used by a herdr group or crew member, as `Codex is in use already`, and `sign_in` for a kind not installed on the yard's machine or with no way to sign in; after a replay, an existing open card is returned before that refusal. The card is marked `provider_step: {kind, step}` in its journal and ask context. Only an open ask the yard wrote is returned as the standing card, and a bead named `yard-providers` that the yard did not make as its journal refuses every step: any agent can make that bead, or put an ask on it, before the first step is asked.",
 	},
 	{
 		method: "Line",

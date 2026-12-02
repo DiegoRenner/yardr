@@ -509,7 +509,7 @@ func (s *Store) newAsk(ctx context.Context, ask Ask, actor string) (func(w *wtx,
 				AskOption{Label: YouDecide, Consequence: "leave it to " + actor})
 		}
 		if ask.Secret != nil {
-			if ask.Secret, err = w.askedSecret(*ask.Secret, ask.To); err != nil {
+			if ask.Secret, err = w.askedSecret(*ask.Secret, ask.To, row, actor); err != nil {
 				return 0, err
 			}
 		}

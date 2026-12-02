@@ -2,7 +2,6 @@ package rpc
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -60,7 +59,7 @@ func providerStep(ctx context.Context, st *store.Store, kind, step, actor string
 				continue
 			}
 			for _, line := range resolved.Ask.Context {
-				if line == providerStepMarker(kind, step) {
+				if line == agents.ProviderStepMarker(kind, step) {
 					return &providerStepResult{Bead: journal.ID, Ask: resolved.Note.Seq}, nil
 				}
 			}
@@ -89,6 +88,9 @@ func providerStep(ctx context.Context, st *store.Store, kind, step, actor string
 		if p, err := exec.LookPath(kind); err == nil {
 			return nil, fmt.Errorf("%s %s is installed already at %s", h.Label, d.Version, p)
 		}
+		if journal, err = providersJournal(ctx, st, journal, kind, step); err != nil {
+			return nil, err
+		}
 		argv := []string{"harness", "install", kind}
 		ask := store.Ask{
 			Question: fmt.Sprintf("Install %s %s on %s/%s?", h.Label, d.Version, runtime.GOOS, runtime.GOARCH),
@@ -96,7 +98,7 @@ func providerStep(ctx context.Context, st *store.Store, kind, step, actor string
 			Context: []string{
 				fmt.Sprintf("Install %s %s at %s. No shell runs.", h.Label, h.Fetch.Version, h.Fetch.Path),
 				fmt.Sprintf("requested_by: %s", actor),
-				providerStepMarker(kind, step),
+				agents.ProviderStepMarker(kind, step),
 			},
 			Run: &store.AskRun{
 				Argv:        argv,
@@ -112,6 +114,9 @@ func providerStep(ctx context.Context, st *store.Store, kind, step, actor string
 			return nil, fmt.Errorf("provider step: file the provider card: %w", err)
 		}
 		return &providerStepResult{Bead: journal.ID, Ask: seq}, nil
+	}
+	if step == "sign_in" {
+		return providerSignIn(ctx, st, h, journal, actor)
 	}
 	if step != "use" {
 		return nil, fmt.Errorf("%s cannot take step %q now", h.Label, step)
@@ -159,19 +164,8 @@ func providerStep(ctx context.Context, st *store.Store, kind, step, actor string
 		groupName = fmt.Sprintf("%s-workers-%d", kind, n)
 	}
 
-	if journal == nil {
-		journal, err = st.CreateBead(ctx, store.NewBead{
-			ID:    "yard-providers",
-			Title: "Provider steps",
-			Type:  store.TypeJournal,
-			Stage: "journal",
-			Metadata: map[string]any{
-				"provider_step": map[string]any{"kind": kind, "step": step},
-			},
-		}, "yard")
-		if err != nil {
-			return nil, fmt.Errorf("provider step: make the providers journal: %w", err)
-		}
+	if journal, err = providersJournal(ctx, st, journal, kind, step); err != nil {
+		return nil, err
 	}
 
 	argv := []string{"group", "add", groupName, "--runner", "herdr", "--set", "kind=" + kind, "--limit", "1"}
@@ -181,7 +175,7 @@ func providerStep(ctx context.Context, st *store.Store, kind, step, actor string
 		Context: []string{
 			fmt.Sprintf("The yard's %s provider step asks to use %s.", h.Label, h.Label),
 			fmt.Sprintf("requested_by: %s", actor),
-			providerStepMarker(kind, step),
+			agents.ProviderStepMarker(kind, step),
 		},
 		Run: &store.AskRun{
 			Argv:        argv,
@@ -198,9 +192,18 @@ func providerStep(ctx context.Context, st *store.Store, kind, step, actor string
 	return &providerStepResult{Bead: journal.ID, Ask: seq}, nil
 }
 
-func providerStepMarker(kind, step string) string {
-	raw, _ := json.Marshal(map[string]string{"kind": kind, "step": step})
-	return "provider_step: " + string(raw)
+// providersJournal is the providers journal, made by the yard where journal,
+// as read, is none yet.
+func providersJournal(ctx context.Context, st *store.Store, journal *store.Bead, kind, step string) (*store.Bead, error) {
+	if journal != nil {
+		return journal, nil
+	}
+	journal, err := st.CreateBead(ctx, store.NewBead{ID: "yard-providers", Title: "Provider steps", Type: store.TypeJournal, Stage: "journal",
+		Metadata: map[string]any{"provider_step": map[string]any{"kind": kind, "step": step}}}, "yard")
+	if err != nil {
+		return nil, fmt.Errorf("provider step: make the providers journal: %w", err)
+	}
+	return journal, nil
 }
 
 // A ProviderStep ask is authored by the yard, so its device audit follows that

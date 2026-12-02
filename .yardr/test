@@ -2121,7 +2121,7 @@ internal/cli/sourcecmd.go 2088 the source command and its builtin checks
 internal/cli/subscriptions.go 1148 the identity, subscribe and thread commands
 internal/cli/updown.go 1302 yard up and down with their handoffs
 internal/dispatch/dispatch.go 1479 the daemon routing pass and its runners
-internal/dispatch/harnesslogin.go 1046 harness login leading and onboarding marks
+internal/dispatch/harnesslogin.go 1021 harness login leading and onboarding marks
 internal/pack/export.go 1012 pack export and its object shapes
 internal/pack/pack.go 1669 pack reading, checking and its shapes
 internal/rpc/user.go 1053 the user server and callers (pairing is userpair.go, envelopes usere2e.go)

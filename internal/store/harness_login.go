@@ -8,6 +8,11 @@ import (
 	"time"
 )
 
+// JournalLoginAskKey is the providers journal's metadata key of the mark of
+// a sign-in of kind asked for from Providers, which no crew session carries:
+// one key per kind, since a bead's metadata is merged by key.
+func JournalLoginAskKey(kind string) string { return HarnessLoginAskKey + ":" + kind }
+
 // LoginRecipe is how a program leads a harness's login for a person who has
 // no terminal: the harness's own login command, the ways to log in it has
 // flags for, and the lines it prints while it waits (yardr harness login
