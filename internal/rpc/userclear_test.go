@@ -108,6 +108,7 @@ func TestRefusalsGiveTheFixAfterOrInLowerCase(t *testing.T) {
 	const here = "read it on the yard's machine"
 	for _, call := range []struct{ name, fix string }{
 		{"Teammates", here + "."},
+		{"LoginCode", here + "."},
 		{"UninviteTeammate", "file it on the yard's machine."},
 		{"ProviderStep", "file it on the yard's machine."},
 		{"IdentityHeldPayloads", "read them on the yard's machine."},
@@ -135,6 +136,7 @@ func TestRefusalsGiveTheFixAfterOrInLowerCase(t *testing.T) {
 	// The calls that share the teammates' rule give the same fix down the link,
 	// where a proxy that says plain is the one refusal that has an "or".
 	for _, call := range []struct{ name, fix string }{
+		{"LoginCode", here + "."},
 		{"UninviteTeammate", "file it on the yard's machine."},
 		{"ProviderStep", "file it on the yard's machine."},
 		{"IdentityHeldPayloads", "read them on the yard's machine."},

@@ -74,7 +74,7 @@ func checkProvidersKindsSayInstallLoginAndKeyStatus(t *testing.T) {
 		t.Errorf("claude row = %+v", claudeRow)
 	}
 	codexRow := byKind["codex"]
-	if codexRow.Installed || !codexRow.Fetch || codexRow.Ways == nil || len(codexRow.Ways) != 0 || codexRow.SignedIn != "" {
+	if codexRow.Installed || !codexRow.Fetch || !slices.Equal(codexRow.Ways, []string{"ChatGPT", "API key"}) || codexRow.SignedIn != "" {
 		t.Errorf("codex row = %+v", codexRow)
 	}
 	if byKind["copilot"].Fetch {

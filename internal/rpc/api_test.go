@@ -154,6 +154,11 @@ func weighed(prefix string) []field {
 	}
 }
 
+// showsCode marks a code card, on an open row of the queue and an ask of a bead.
+func showsCode(prefix string) field {
+	return field{prefix + "shows_code", "bool?", "`true` on a code card, an open ask the yard asked that shows a sign-in code it holds in memory: read the code with [`LoginCode`](#for-the-operator-alone) and show it, large and selectable, under the question, or the refusal in its place. The code is in no field of the ask. Absent on any other ask, and on a row that is no longer open"}
+}
+
 // secretAsked is what a secret ask asks for, on a row of the queue.
 func secretAsked(prefix string) []field {
 	return []field{
@@ -520,7 +525,7 @@ var apiCalls = []apiCall{
 		says:     "The person's decisions: every open ask addressed to them, on beads the viewer may see in any stage and of any type, the journal of a crew member among them (where the yard asks the operator how to log its harness in), and from the linked yards, oldest first, with what they have dealt with beside it. Only the user reads their queue, and an operator reads any user's. A question another yard asked stands as `bead@peer`, placed by when this yard took it; answered, put aside or declined here it is among the decided by what this yard knows of it, since the answer lands in the other yard. It is not `yardr review`'s queue, which walks beads in manual stages by bead age. A device's viewer is always its user.",
 		args:     []field{{"name", "string", "the user"}, {"actor", "string", "who reads: the user's name, or an operator's; left out, the user"}, {"viewer", "string", "who reads the queue; a device's viewer is its user; left out, the yard itself"}},
 		requests: []string{`{"name":"jo","actor":"jo","viewer":"jo"}`},
-		fields: append(append(queueCard("open[]."), queueCard("decided[].")...),
+		fields: append(append(queueCard("open[]."), append(queueCard("decided[]."), showsCode("open[]."))...),
 			field{"decided[].given", "array of string?", "the names a secret ask was given values for, or the account names a setup ask was approved with, which reads \"gave `<names>`\"; absent on any other ask"},
 			field{"decided[].ran", "object?", "the command the yard ran when a run ask was approved, which reads \"approved, ran: `<command>`\"; the setup a setup ask approved, which reads \"approved, being carried out\", \"approved, ran\" or \"approved, failed\" with the preset and the names given; or the carrying out of a depot-push card, which reads \"approved, to be carried out\", \"approved, ran\" or \"approved, failed\". Absent on any other ask and on an ask that was declined or put aside. A depot-push card and its `ran` are told only to a device of the current operator; other devices are told neither"},
 			field{"decided[].ran.argv", "array of string", "the command that ran, in words: the one the ask proposed; on a setup ask, `setup` with the connector's name. On a run ask that set a setting or added a source, a device of the current operator is told them, whoever the ask was put to. Any other device is told `[]`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. A depot-push card and its `ran` are absent for devices of nonoperators. The socket tells the whole result"},
@@ -541,7 +546,7 @@ var apiCalls = []apiCall{
 		says:     "The open questions of [`UserAsks`](#userasks) alone: every open ask addressed to the person, oldest first, shaped as that call shapes it, without the decided history. A client that only needs what waits for the person reads this and downloads no decided bytes; one that shows what they dealt with reads `UserAsks`. Only the user reads their queue, and an operator reads any user's. A device's viewer is always its user. A yard from before this call answers it as a method it does not have (`no such method`), and the client reads `UserAsks` there instead.",
 		args:     []field{{"name", "string", "the user"}, {"actor", "string", "who reads: the user's name, or an operator's; left out, the user"}, {"viewer", "string", "who reads the queue; a device's viewer is its user; left out, the yard itself"}},
 		requests: []string{`{"name":"jo","actor":"jo","viewer":"jo"}`},
-		fields:   queueCard("open[]."),
+		fields:   append(queueCard("open[]."), showsCode("open[].")),
 		after:    "Read it again on every `noted` event, as [`UserAsks`](#userasks): a question asked, answered, put aside, declined or taken back arrives as `noted`. A put-aside ask also comes back on its own after 24 hours with no event, open again: read again then, as for [`UserAsks`](#userasks).",
 	},
 	{
@@ -652,7 +657,7 @@ var apiCalls = []apiCall{
 			{"asks[].delivered", "array of number?", "on an answered mapping ask (`identity`), the `seq`s of the hook events its pick released from the messages the card held, oldest first: `HookPayload` reads each whole. Absent on any other ask, and on a mapping ask whose card held nothing or ended with no pick of the person's"},
 			{"asks[].turn", "number", turnSays},
 			{"asks[].picks_before", "number?", "how many picks there were before the current one, so a client can say \"changed\"; absent when there were none"},
-			weighed("asks[].")[0], weighed("asks[].")[1], weighed("asks[].")[2],
+			weighed("asks[].")[0], weighed("asks[].")[1], weighed("asks[].")[2], showsCode("asks[]."),
 			{"asks[].secret", "object?", "what a secret ask asks for; absent on any other ask. Such an ask has no options and takes no words: show it with a field that does not echo, and answer it with [`GiveSecret`](#for-the-operator-alone). `AnswerAsk` refuses a pick and words on it, and `DeclineAsk` words"},
 			{"asks[].secret.source", "string", "the declared source the secret is the credential of; with `user`, `crew` or `as`, the source the address or credential is in; empty on a login or harness-key ask"},
 			{"asks[].secret.env", "array of string", "the names to ask the person a value for, each a variable of the source's credential; with `user`, the one variable the source reads of a user's file; with `crew`, variables of the source's credential; with `as`, the names a call as that user mints or uses; on a login ask, the one name the input is asked for; on a harness-key ask, variables of the kind's `login_env`"},
@@ -1088,6 +1093,20 @@ var apiDeviceChannelKey = func() string {
 // listener the device half is refused each as a method the yard does not
 // have (networkRefusal).
 var apiOperatorCalls = []apiCall{
+	{
+		method: "LoginCode",
+		says:   "Reads the code a code card shows: the code a harness's device-code sign-in printed for the person to type on its page, which the yard holds in the server's memory while the login waits for it ([crew.md](crew.md#the-yard-leads-a-harnesss-login)). A code card is an ask the yard asked with `shows_code`; its question and context name the page and never the code, which is in no note, event, mail, log or file, and no other call reads it. The daemon's lead holds the code with `ShowLoginCode`, a call of the yard's own (as `LoginWait` is): the code is forgotten when the login goes on, ends, or the server stops, and a login whose code was forgotten starts again with a new one. It is the operator's: on the socket for the user the card is to, and on the listener for a device of the operator and no other caller, from the yard's own machine, over https, or down the link from the edge in a call sealed or plain, as the code a sign-in page shows is given: it is used once, within minutes. The answer goes into no log.",
+		args: []field{
+			{"bead", "string", "the bead's handle or UUID"},
+			{"ask", "number", "the code card's ask seq"},
+			{"actor", "string", "the user reading it, the one the card is to; a device's is its user"},
+		},
+		requests: []string{`{"bead":"yd-crm","ask":%d,"actor":"jo"}`},
+		fields: []field{
+			{"code", "string", "the code to type on the sign-in page"},
+		},
+		after: "Refused with `This code is gone: the login it was for has ended.` for a card answered, declined or taken back (at once, though its login may run on), for a code the yard no longer holds, for an ask that is no code card, and for a user the card is not to; a client shows the refusal in the code's place.",
+	},
 	{
 		method: "GiveSecret",
 		says:   "Answers a secret ask (an ask of `Bead` with `secret`): the values go into the file the source's credential is read from, and the answer on the bead holds the names and never a value. A value is kept in that file and nowhere else: not in the store, an event, a note or the log, and no call reads one back. It is what `yardr bead answer --secret` does. It is the operator's to give: on the socket it is refused for anyone else and for a call that comes from the pane of an agent, whatever `actor` says, and on the listener it is there for a device of the operator and for no other caller. An ask with `secret.user` asks for that user's own address in the source instead: the value goes into the user's `env_file`, or with none set into `users/<user>.env` in the yard's home, which is then set; it is that user's to give or the operator's, on the socket and from a device of either, and it does not set the user's `notify`. An ask with `secret.crew` asks for that crew member's own credential in the source instead: the value goes into the crew member's `env_file`, or with none set into `crew/<name>.env` in the yard's home, which is then set; it is the operator's to give, on the socket and from a device of the operator, restarts nothing, and takes effect when the crew member next starts. An ask with `secret.harness` asks for that harness kind's API key instead: the names come from the kind's `login_env`; the values go into the operator's key file of the kind, `harness/<kind>/<operator>.env` in the yard's home, which every session of the kind on the operator's login reads as it starts (the crew, groups without `login_for`, the operator's conversations), and no crew member's `env_file` is set. It is the operator's to give, on the socket and from a device of the operator; it is kept in that file and not in the store, an event, a note or the log. Giving it restarts the sessions of that kind on the operator's login waiting at the login screen, and new sessions use the key. An ask with `secret.as` asks for that user's own credential in the source instead: the value goes into the user's `env_file`, or with none set into `users/<user>.env` in the yard's home, which is then set; it is that user's to give or the operator's, on the socket and from a device of either, and the source needs no `notify` key. An ask with `secret.login` asks for the input of the harness login that waits under that reference instead: the value is handed to the waiting login and kept nowhere — not in a file, the store, an event, a note or the log — and the answer holds the names as any giving does; it is the operator's to give, on the socket and from a device of the operator, and is refused when no login waits under the reference. With `secret.as` beside it the login is that user's own (the sign-in `yardr user add --login` leads for them): the code its sign-in page shows is theirs to give, or the operator's for them, on the socket and from a device of either. A wait is the login of one user, recorded when its leader registers it (the user whose login the group it is led for carries, the operator's for a login led with no group), so a giving is refused, and the login left waiting, when the ask is for another user's login: `secret.as`, else the user it is asked of. Refused too: an ask that is declined or taken back, names that are not exactly `asks[].secret.env`, an empty value, and one with a line break or white space at either end; a refusal never repeats a value. Giving again replaces what was given. Every secret ask is weighty ([weighty cards](#weighty-cards)): the call is refused unless it says `weighed`, before anything is written, and the ask stays open. The answer is then a `noted` event in the stream.",
@@ -2287,6 +2306,23 @@ func apiStore(t *testing.T) (*store.Store, string) {
 	go func() { _, _ = st.LoginWait(docCtx, "claude-example2", "") }()
 	apiSecretAsks[3] = docLogin
 
+	// And a code card the yard asked, whose code the server holds in its
+	// memory for the doc's LoginCode, as a lead holds it while the login
+	// waits for the code to be typed.
+	apiLoginCodeAsk, err = st.AddAsk(ctx, crm.ID, store.Ask{Question: "Sign in to Codex and type the code this card shows", To: "jo",
+		Context:   []string{"Sign in on this page: https://auth.openai.com/codex/device", "The code is held in the yard's memory while the login waits, and kept nowhere."},
+		Options:   []store.AskOption{{Label: "Done", Consequence: "the login goes on by itself once you have typed it"}},
+		ShowsCode: true}, "yard")
+	must(err)
+	go func() { _ = st.ShowLoginCode(docCtx, crm.ID, apiLoginCodeAsk, "ABCD-1234") }()
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		if _, err := st.LoginCode(ctx, crm.ID, apiLoginCodeAsk, "jo"); err == nil {
+			break
+		} else if time.Now().After(deadline) {
+			t.Fatalf("the doc's code was never held: %v", err)
+		}
+	}
+
 	// And for a crew member's own credential in a source, as for a
 	// source's: one given here, one that GiveSecret answers in the doc.
 	// Last again, for the seqs above.
@@ -3152,6 +3188,9 @@ var apiSetupAsks [4]uint64
 // source, and one for a harness key.
 var apiSecretAsks [7]uint64
 
+// apiLoginCodeAsk is the code card LoginCode reads in the doc, by seq.
+var apiLoginCodeAsk uint64
+
 // apiNotifySource is the declaration of a source of the doc's yard that
 // tells people: <NAME>_USER is a user's own address in it.
 func apiNotifySource(name string) string {
@@ -3388,6 +3427,8 @@ func runAPI(t *testing.T, network bool) *apiRun {
 			}
 			if c.method == "GiveSecret" {
 				body = fmt.Sprintf(body, apiSecretAsks[i])
+			} else if c.method == "LoginCode" {
+				body = fmt.Sprintf(body, apiLoginCodeAsk)
 			} else if c.method == "ApproveAsk" {
 				seq := apiRunAsk
 				if i == 1 {

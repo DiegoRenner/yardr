@@ -34,12 +34,15 @@ type LoginRecipe struct {
 	// matches, without the white space around it, when it names the page to
 	// sign in on: its one group is the address.
 	OpenURL string `yaml:"open_url" json:"open_url"`
+	// Code matches, as OpenURL does, the line naming the code to type on that
+	// page (a device-code sign-in): its one group is the code. "" for none.
+	Code string `yaml:"code" json:"code,omitempty"`
 	// Input is a regular expression the line the command waits on matches,
 	// which need not have ended: what the page gave the person is typed
 	// there, as one line. "" for a login that takes nothing back.
 	Input string `yaml:"input" json:"input,omitempty"`
 
-	openURL, input *regexp.Regexp
+	openURL, code, input *regexp.Regexp
 }
 
 // LoginMethod is one way to log in: what a person is offered, and the
@@ -73,6 +76,11 @@ func (r *LoginRecipe) check() error {
 		return fmt.Errorf("open_url: pattern %q needs one group, the address: %v", r.OpenURL, err)
 	}
 	r.openURL = re
+	if r.Code != "" {
+		if r.code, err = regexp.Compile(r.Code); err != nil || r.code.NumSubexp() != 1 {
+			return fmt.Errorf("code: pattern %q needs one group, the code: %v", r.Code, err)
+		}
+	}
 	if r.Input != "" {
 		if r.input, err = regexp.Compile(r.Input); err != nil {
 			return fmt.Errorf("input: pattern %q: %v", r.Input, err)
@@ -103,6 +111,17 @@ func (r *LoginRecipe) Page(line string) string {
 		return ""
 	}
 	return m[1]
+}
+
+// CodeValue is the code to type on the sign-in page that line names, or "".
+func (r *LoginRecipe) CodeValue(line string) string {
+	if r.code == nil {
+		return ""
+	}
+	if m := r.code.FindStringSubmatch(strings.TrimSpace(line)); m != nil {
+		return m[1]
+	}
+	return ""
 }
 
 // Waits reports whether line is the one the login command takes its input

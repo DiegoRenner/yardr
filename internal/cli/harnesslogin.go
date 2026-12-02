@@ -53,6 +53,9 @@ type loginNeed struct {
 	Options []string `json:"options,omitempty"`
 	// URL is the page to sign in on: always an https address.
 	URL string `json:"url,omitempty"`
+	// Code is a one-time code shown by a device-code login for the person
+	// to enter on the page on a paired device.
+	Code string `json:"code,omitempty"`
 	// Secret says of an input that it is kept nowhere: yardr passes it to
 	// the harness and writes it down in no place, and so must its asker.
 	Secret bool `json:"secret,omitempty"`
@@ -73,8 +76,9 @@ type loginAnswer struct {
 	err error
 }
 
-// loginSecrets are inputs yardr has passed to the harness. A harness may
-// echo one in a prompt or an error; neither is a line yardr should repeat.
+// loginSecrets are values private to a led login: inputs yardr passed to the
+// harness and device codes it relays. A harness may echo one in a prompt or
+// an error; neither is a line yardr should repeat.
 type loginSecrets struct {
 	mu     sync.RWMutex
 	values []string
@@ -522,6 +526,10 @@ type loginScreen struct {
 	waits bool
 	// pages are the addresses that were said.
 	pages []string
+	// codes are the paired-device codes that were said.
+	codes []string
+	// opened are the pages said with their code together.
+	opened []string
 }
 
 // loginLineMax is as much of one line as is read: an address is far
@@ -538,9 +546,27 @@ func (s *loginScreen) Write(p []byte) (int, error) {
 		}
 		// An address is read from a whole line only: a line still being
 		// printed may hold half of it.
-		if page := s.recipe.Page(string(s.line)); page != "" && !slices.Contains(s.pages, page) {
+		line := string(s.line)
+		if page := s.recipe.Page(line); page != "" && !slices.Contains(s.pages, page) {
 			s.pages = append(s.pages, page)
-			s.say(loginNeed{Need: needOpenURL, URL: s.secrets.redact(page)})
+		}
+		if code := s.recipe.CodeValue(line); code != "" && !slices.Contains(s.codes, code) {
+			s.codes = append(s.codes, code)
+			s.secrets.add(code)
+		}
+		for _, page := range s.pages {
+			if slices.Contains(s.opened, page) {
+				continue
+			}
+			code := ""
+			if s.recipe.Code != "" {
+				if len(s.codes) == 0 {
+					continue
+				}
+				code = s.codes[0]
+			}
+			s.opened = append(s.opened, page)
+			s.say(loginNeed{Need: needOpenURL, URL: s.secrets.redact(page), Code: code})
 		}
 		s.wait()
 		s.line, s.waits = s.line[:0], false

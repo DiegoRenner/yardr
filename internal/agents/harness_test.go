@@ -579,8 +579,8 @@ func TestHints(t *testing.T) {
 // line it waits on is read before it has ended. No other kind has a recipe.
 func TestLoginRecipe(t *testing.T) {
 	for _, h := range Harnesses {
-		if (h.LoginRecipe != nil) != (h.Kind == "claude") {
-			t.Errorf("%s: login recipe %+v; only claude's file has one", h.Kind, h.LoginRecipe)
+		if (h.LoginRecipe != nil) != (h.Kind == "claude" || h.Kind == "codex") {
+			t.Errorf("%s: login recipe %+v; only claude and codex have one", h.Kind, h.LoginRecipe)
 		}
 	}
 	claude, _ := Lookup("claude")
@@ -618,18 +618,35 @@ func TestLoginRecipe(t *testing.T) {
 			t.Errorf("waits on %q: %v, want %v", line, got, want)
 		}
 	}
+
+	codex, _ := Lookup("codex")
+	r = codex.LoginRecipe
+	if strings.Join(r.Argv, " ") != "login" || len(r.Methods) != 1 || r.Methods[0].Label != "ChatGPT" ||
+		strings.Join(r.Methods[0].Args, " ") != "--device-auth" {
+		t.Fatalf("codex recipe: %+v", r)
+	}
+	const codexPage = "https://auth.openai.com/codex/device"
+	if got := r.Page(codexPage); got != codexPage {
+		t.Errorf("codex page: %q", got)
+	}
+	if got := r.CodeValue("E4OI-N0Y4B"); got != "E4OI-N0Y4B" {
+		t.Errorf("codex code: %q", got)
+	}
+	if r.Input != "" {
+		t.Errorf("codex recipe names input: %q", r.Input)
+	}
 }
 
-// Only claude's file names the variables of an API key and the dialog
-// drawn for one: the other kinds are logged in some other way, and their
-// questions are left for a human.
+// Claude and Codex name the variables of API keys and the dialogs for one:
+// other kinds are logged in some other way, and their questions are left
+// for a human.
 func TestLoginEnv(t *testing.T) {
 	for _, h := range Harnesses {
-		if (h.LoginEnv != nil) != (h.Kind == "claude") {
-			t.Errorf("%s: login_env %v; only claude's file names one", h.Kind, h.LoginEnv)
+		if (h.LoginEnv != nil) != (h.Kind == "claude" || h.Kind == "codex") {
+			t.Errorf("%s: login_env %v; only claude and codex name one", h.Kind, h.LoginEnv)
 		}
 		if (h.ApiKey != nil) != (h.Kind == "claude") {
-			t.Errorf("%s: api_key %+v; only claude's file names one", h.Kind, h.ApiKey)
+			t.Errorf("%s: api_key %+v; only claude names one", h.Kind, h.ApiKey)
 		}
 	}
 	claude, _ := Lookup("claude")
@@ -639,6 +656,10 @@ func TestLoginEnv(t *testing.T) {
 	k := claude.ApiKey
 	if k.Dialog != "Do you want to use this API key?" || !slices.Equal(k.Answers, []string{"Yes"}) || k.Cursor != "❯" {
 		t.Errorf("claude's api_key: %+v", k)
+	}
+	codex, _ := Lookup("codex")
+	if !slices.Equal(codex.LoginEnv, []string{"CODEX_API_KEY"}) {
+		t.Errorf("codex's login_env: %v", codex.LoginEnv)
 	}
 }
 
@@ -694,6 +715,7 @@ func TestLoadRefuses(t *testing.T) {
 		"a recipe with no command":            {"claude.yaml", "version: 1\nlabel: x\nlogin_recipe: {verified: {from: x 1, on: 2026-10-13}, open_url: '(https://x)'}\n", "login_recipe: no argv"},
 		"a recipe not verified":               {"claude.yaml", "version: 1\nlabel: x\nlogin_recipe: {argv: [login], open_url: '(https://x)'}\n", "login_recipe: verified.from"},
 		"a recipe with no address":            {"claude.yaml", "version: 1\nlabel: x\nlogin_recipe: {verified: {from: x 1, on: 2026-10-13}, argv: [login], open_url: 'visit'}\n", "open_url: pattern \"visit\" needs one group"},
+		"a recipe's code":                     {"claude.yaml", "version: 1\nlabel: x\nlogin_recipe: {verified: {from: x 1, on: 2026-10-13}, argv: [login], open_url: '(x)', code: '^(x'}\n", "code: pattern"},
 		"a recipe's input":                    {"claude.yaml", "version: 1\nlabel: x\nlogin_recipe: {verified: {from: x 1, on: 2026-10-13}, argv: [login], open_url: '(x)', input: '^(x'}\n", "input: pattern"},
 		"a method with no flag":               {"claude.yaml", "version: 1\nlabel: x\nlogin_recipe: {verified: {from: x 1, on: 2026-10-13}, argv: [login], open_url: '(x)', methods: [{label: a}]}\n", "methods: one without label or args"},
 		"a background's pattern":              {"claude.yaml", "version: 1\nlabel: x\nbackground: [{pattern: '^(x'}]\n", "background: pattern"},

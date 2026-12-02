@@ -1135,6 +1135,63 @@ func TestHomeNeedsASecretAsk(t *testing.T) {
 	}
 }
 
+// A code card shows the code the yard holds in memory for it, large and
+// selectable under the question, to its operator on the overview and on its
+// bead's page, each answered never to be stored; once the yard holds it no
+// more, both show the refusal in its place, and never the code.
+func TestCodeCardShowsTheHeldCode(t *testing.T) {
+	t.Parallel()
+	const code = "ABCD-1234"
+	f, _ := talkFixture(t, "mckean")
+	ctx := context.Background()
+	must(t, f.st.PutDepot(ctx, store.Depot{Name: "home", Base: "origin/main"}, "me"))
+	must(t, f.st.SetSetting(ctx, "operator", "mckean", "me"))
+	b := askBead(t, f, "the sign-in", "new")
+	seq, err := f.st.AddAsk(ctx, b.ID, store.Ask{Question: "Sign in to Codex and type the code this card shows", To: "mckean",
+		Context:   []string{"Sign in on this page: https://auth.openai.com/codex/device"},
+		Options:   []store.AskOption{{Label: "Done", Consequence: "the login goes on by itself once you have typed it"}},
+		ShowsCode: true}, "yard")
+	must(t, err)
+	held, forget := context.WithCancel(ctx)
+	shown := make(chan error, 1)
+	go func() { shown <- f.st.ShowLoginCode(held, b.ID, seq, code) }()
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(time.Millisecond) {
+		if _, err := f.st.LoginCode(ctx, b.ID, seq, "mckean"); err == nil {
+			break
+		} else if time.Now().After(deadline) {
+			t.Fatalf("the code was never held: %v", err)
+		}
+	}
+	const gone = "This code is gone: the login it was for has ended."
+	pages := func() map[string]resp {
+		return map[string]resp{"the overview": f.get("/"), "the bead's page": f.get("/beads/" + b.ID)}
+	}
+	for name, r := range pages() {
+		if !strings.Contains(r.body, `<p class="wv-ask__code">`+code+`</p>`) || strings.Contains(r.body, gone) {
+			t.Errorf("%s does not show the code: %s", name, r.body)
+		}
+		if got := r.header.Get("Cache-Control"); got != "no-store" {
+			t.Errorf("%s is answered with Cache-Control %q, want no-store", name, got)
+		}
+	}
+	// A browser without the view's cookie acts as nobody: the overview still
+	// lists the operator's cards for it, but never their code.
+	stranger := *f
+	stranger.client, stranger.session = testClient(t), nil
+	for name, target := range map[string]string{"the overview": "/", "the bead's page": "/beads/" + b.ID} {
+		if r := stranger.get(target); strings.Contains(r.body, code) {
+			t.Errorf("%s shows the code to a browser without the view's cookie: %s", name, r.body)
+		}
+	}
+	forget()
+	<-shown
+	for name, r := range pages() {
+		if strings.Contains(r.body, code) || !strings.Contains(r.body, `<p class="wv-ask__text">`+gone+`</p>`) {
+			t.Errorf("%s once the code is gone: %s", name, r.body)
+		}
+	}
+}
+
 // A question beginning with the yard's mark reads as the asker's words
 // where the web prints it beside the weight lines: on the bead's page and on
 // the overview's card. The mark goes from it, as on the card; a line starting

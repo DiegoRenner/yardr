@@ -707,9 +707,11 @@ decisions in footplate, the web view and `yardr bead list --asked-by yard`
 
 1. **How to log in**: one option per way of each harness installed on
    the yard's machine whose file has a login a program leads (`yardr
-   harness list`), today Claude Code's subscription and its Console, and
+   harness list`), today Claude Code's subscription and its Console and
+   Codex's ChatGPT device-code sign-in, and
    one more per harness whose file names an API key it runs with
-   (`login_env`), today Claude Code's API key. Nothing runs until it is
+   (`login_env`), today Claude Code's API key and Codex's `CODEX_API_KEY`.
+   Nothing runs until it is
    answered. Picking a harness other than the one the crew member runs
    makes it, and the yard's `default_kind`, run that one.
 2. **What the sign-in page gave you**: the daemon runs `yardr harness
@@ -726,6 +728,26 @@ decisions in footplate, the web view and `yardr bead list --asked-by yard`
    [groups.md](groups.md#a-person-with-a-login-of-their-own).)
 3. **Check that it answers?**: the one real call that proves the login,
    which costs a model call on the person's account; or skip it.
+
+A device-code sign-in (Codex's ChatGPT one) gives the person no code to
+bring back: its login prints a code to type on the sign-in page. Its step 2
+is a code card in place of the secret ask, **Sign in to Codex and type the
+code this card shows**, with the page to sign in on and one option,
+**Done**. The card shows the code under the question, large and
+selectable, in footplate and on the web view's card (the overview and the
+bead's page), to the operator alone
+([`LoginCode`](api.md#for-the-operator-alone)). The yard holds the code in
+memory, the daemon's and the server's, while the login waits on it: it is
+in no note, event, mail, file or log, and `yardr bead show` never prints
+it, so an operator at a terminal reads it on the web view. Answering
+**Done** moves nothing: the login goes on by itself once the code is
+typed, and the card, if it still stands, is taken back then as `the login
+went on`. Once the login goes on or ends, or the server restarts, the code
+is gone, and a card that still stands shows `This code is gone: the login
+it was for has ended.` in its place. A login whose code the server forgot
+ends, and the yard asks how to log in again at once, which gives a new
+code; a daemon that starts again takes back a code card whose login went
+with the daemon before it, and asks again.
 
 Picking **API key** leads no login program and reads no login screen:
 one secret ask brings the key, which is written into the operator's key

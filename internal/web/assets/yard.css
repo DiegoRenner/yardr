@@ -324,6 +324,9 @@ a.wv-sh__count:hover { color: var(--ink); }
 .wv-ask__label, .wv-ask__says { margin-top: 10px; font: 400 13px/18px var(--sans); color: var(--dim); }
 .wv-ask .wv-file { margin-top: 8px; }
 .wv-ask__text { margin-top: 8px; color: var(--dim); overflow-wrap: anywhere; }
+/* A sign-in code, large in mono as the pairing page's, selected whole on a
+   click so it is copied in one piece. */
+.wv-ask__code { margin-top: 8px; font-family: var(--mono); font-size: var(--large); letter-spacing: 2px; color: var(--ink); user-select: all; overflow-wrap: anywhere; }
 .wv-ask code { font: 400 12.5px/18px var(--mono); color: var(--ink); }
 .wv-ctx { margin: 6px 0 12px; color: var(--dim); }
 .wv-ctx li { margin-bottom: 4px; padding-left: 12px; border-left: 2px solid var(--hairline-strong); overflow-wrap: anywhere; }

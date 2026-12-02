@@ -86,6 +86,11 @@ type AskCard struct {
 	// Approve is whether a run or setup card's approval controls stand: its
 	// button, with the fields the card asks for (approvable).
 	Approve bool
+	// ShowsCode is a code card's (store.Ask.ShowsCode): LoginCode is the
+	// code the yard holds for the viewer, "" once it holds none, when the
+	// card shows LoginGone, the refusal, in its place.
+	ShowsCode bool
+	LoginCode string
 	// Give is whether a secret card's giving controls stand: its concealed
 	// fields and Give button, on its bead's page alone where the operator's
 	// window holds the gate, under a fresh sign-in. A member gives their
@@ -312,6 +317,7 @@ func (p BeadPage) Card(a store.BeadAsk) AskCard {
 	if a.Secret != nil {
 		out.Secret = &cardSecret{Line: a.Secret.Line, Env: a.Secret.Env, Login: a.Secret.LoginLines(), Reach: a.Secret.Reach}
 	}
+	out.ShowsCode, out.LoginCode = a.ShowsCode, p.LoginCodes[a.Ask]
 	if a.Run != nil {
 		out.Run = &cardRun{Command: a.Run.Command, Does: a.Run.Does, Back: a.Run.Back, BackBy: a.Run.BackBy, Ask: a.Run.Ask}
 		if store.IsDevicePairRun(a.Run.Argv) {
@@ -349,6 +355,7 @@ func (w Waiting) Card(r Reason) AskCard {
 		Picks: r.SetupPack == "" && (len(r.Weight) == 0 || r.Identity == nil || (w.site.Gate && w.site.Operator)),
 		Words: r.SecretLine == "",
 	}
+	out.ShowsCode, out.LoginCode = r.ShowsCode, r.LoginCode
 	out.Answer = out.Words && len(r.Options) == 0 && r.RunCommand == ""
 	out.Says = r.RunCommand != "" || r.SetupPack != ""
 	out.Approve = (r.RunCommand != "" || r.SetupPack != "") && approvable(r.Weight, false, w.site.Gate, w.site.Operator, r.Own && r.To == w.As)
@@ -373,3 +380,7 @@ func (w Waiting) FirstCard() *AskCard {
 	}
 	return nil
 }
+
+// LoginGone is what a code card shows in the code's place once the yard
+// holds none for it: the store's refusal, in its words.
+func (AskCard) LoginGone() string { return store.ErrLoginCodeGone.Error() }

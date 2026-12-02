@@ -92,7 +92,7 @@ func TestHarnessKeyAskRefusals(t *testing.T) {
 		want string
 	}{
 		{"no such kind", with(func(a *Ask) { a.Secret.Harness = "nope" }), "harness nope: the yard has no harness file for it"},
-		{"no login_env", with(func(a *Ask) { a.Secret.Harness = "codex" }), "harness codex: its file names no login_env, so there is no API key to ask for"},
+		{"no login_env", with(func(a *Ask) { a.Secret.Harness = "kimi" }), "harness kimi: its file names no login_env, so there is no API key to ask for"},
 		{"a name", with(func(a *Ask) { a.Secret.Env = []string{"OTHER_KEY"} }), "OTHER_KEY is no variable of its API key (its file names ANTHROPIC_API_KEY)"},
 		{"no crew", with(func(a *Ask) { a.Secret.Crew = "" }), "asked for the crew member whose harness runs with it"},
 		{"no such crew", with(func(a *Ask) { a.Secret.Crew = "eve" }), "crew member eve: not found"},

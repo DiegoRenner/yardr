@@ -164,6 +164,10 @@ type Reason struct {
 	// offers no pick on a weighty mapping card, as the bead's page does.
 	Weight   []store.AskWeight  `json:"-"`
 	Identity *store.AskIdentity `json:"-"`
+	// ShowsCode is a code card's, and LoginCode the code the yard holds in
+	// memory for it, "" once it holds none (openAsks): neither is in JSON.
+	ShowsCode bool   `json:"-"`
+	LoginCode string `json:"-"`
 	// Own is whether the run card is the asked user's own card — their
 	// own device pairing or their own user key — set where the run's
 	// argv and the ask's To are at hand (askReason), never read from
@@ -582,7 +586,15 @@ func (s *Server) openAsks(ctx context.Context, y *yard) (map[string][]Reason, ma
 			if !ok || r.AskErr != nil || r.Ask.To != op || r.State != store.AskOpen {
 				continue
 			}
-			out[id] = append(out[id], askReason(r))
+			reason := askReason(r)
+			// The code is read as the viewer, never as the operator the
+			// list falls back to for a view that acts as nobody.
+			if reason.ShowsCode {
+				if shown, err := s.st.LoginCode(ctx, id, r.Note.Seq, s.acting(ctx)); err == nil {
+					reason.LoginCode = shown.Code
+				}
+			}
+			out[id] = append(out[id], reason)
 		}
 	}
 	return out, tookPart, knowledge, nil
@@ -607,7 +619,7 @@ func askReason(r store.ResolvedAsk) Reason {
 	}
 	out := Reason{Kind: "ask", Text: store.WithoutWeightMark(store.OneLine(r.Ask.Question)), Note: short(strings.Join(context, "\n")),
 		Context: context, Ask: r.Note.Seq, Asker: r.Note.Author, Since: r.Note.At, To: r.Ask.To,
-		Options: r.Ask.Options, Weight: r.Ask.Weight, Identity: r.Ask.Identity}
+		Options: r.Ask.Options, Weight: r.Ask.Weight, Identity: r.Ask.Identity, ShowsCode: r.Ask.ShowsCode}
 	switch {
 	case r.Ask.Run != nil:
 		// The yard's own, and never shortened: the command as it would run.

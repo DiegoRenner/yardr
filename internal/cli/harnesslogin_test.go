@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -67,6 +68,16 @@ exit 1
 // loginPage is the address the stand-in prints.
 const loginPage = "https://claude.com/cai/oauth/authorize?code=true&state=s1"
 
+const codexLoginStandIn = `echo 'Welcome to Codex [v0.160.1]'
+echo 'Follow these steps to sign in with ChatGPT using device code authorization:'
+echo '1. Open this link in your browser and sign in to your account'
+echo '   https://auth.openai.com/codex/device'
+echo
+echo '2. Enter this one-time code (expires in 15 minutes)'
+echo '   E4OI-N0Y4B'
+exit 0
+`
+
 // ledLogin is a run of yardr harness login claude --json against the
 // stand-in, led as a program leads it: by the JSON lines it prints and the
 // JSON lines it is answered with, and by nothing else.
@@ -121,7 +132,11 @@ func leadStandInAs(t *testing.T, a *app, script string, args ...string) *ledLogi
 	noHome(t)
 	requireNonInteractive(t)
 	stub(t, &tryHarnessCall, realTry)
-	l := &ledLogin{t: t, dir: fakeTools(t, map[string]string{"claude": script}), lines: make(chan string, 16), exit: make(chan int, 1)}
+	kind := "claude"
+	if len(args) >= 3 {
+		kind = args[2]
+	}
+	l := &ledLogin{t: t, dir: fakeTools(t, map[string]string{kind: script}), lines: make(chan string, 16), exit: make(chan int, 1)}
 	in, answers := io.Pipe()
 	l.answers = answers
 	a.stdin = in
@@ -225,12 +240,11 @@ func (l *ledLogin) wrote(name string) string {
 	return string(b)
 }
 
-// A program leads Claude Code's login by JSON alone (yardr-p7ex): it is
-// asked for the method, which becomes the login command's flag, is given the
-// page to sign in on and asked for what the page gave, and that goes to the
-// login command and is printed nowhere. Once the command has ended well it
-// is asked whether to make the one real call, told that it costs a model
-// call, and no call is made before its yes. The end says the call answered.
+// A program leads Claude Code and Codex logins by JSON alone: each is asked
+// for a method, then the login needs are relayed until it ends. Claude Code's
+// page gives a code to the login command, which yardr keeps nowhere. Codex's
+// paired page takes the code directly and the login needs no input. Each
+// login asks whether to make the one real call after it ends.
 func TestHarnessLoginLedByJSON(t *testing.T) {
 	l := leadStandIn(t)
 	choose := l.need("choose")
@@ -273,6 +287,46 @@ func TestHarnessLoginLedByJSON(t *testing.T) {
 	}
 	if strings.Contains(l.printed.String(), "good#s1") {
 		t.Errorf("what was put in is printed:\n%s", l.printed.String())
+	}
+
+	codex := leadStandInAs(t, &app{}, codexLoginStandIn, "harness", "login", "codex", "--json")
+	choose = codex.need("choose")
+	if opts, _ := json.Marshal(choose["options"]); string(opts) != `["ChatGPT"]` ||
+		choose["text"] != "How do you log in to Codex?" {
+		t.Fatalf("choose: %v", choose)
+	}
+	codex.answer(`{"choose":"ChatGPT"}`)
+	open := codex.need("open_url")
+	if open["url"] != "https://auth.openai.com/codex/device" || open["code"] != "E4OI-N0Y4B" {
+		t.Fatalf("open_url: %v", open)
+	}
+	confirm = codex.need("confirm")
+	if text, _ := confirm["text"].(string); !strings.Contains(text, "Check that Codex answers?") {
+		t.Fatalf("confirm: %v", confirm)
+	}
+	codex.answer(`{"confirm":false}`)
+	done = codex.next()
+	if done["done"] != true || done["kind"] != "codex" || done["proved"] != false {
+		t.Fatalf("done: %v", done)
+	}
+	if code := codex.ends(); code != 0 {
+		t.Errorf("exit %d, want 0", code)
+	}
+
+	failure := strings.Replace(codexLoginStandIn, "exit 0", "echo 'Could not finish E4OI-N0Y4B' >&2\nexit 1", 1)
+	failed := leadStandInAs(t, &app{}, failure, "harness", "login", "codex", "--json")
+	failed.need("choose")
+	failed.answer(`{"choose":"ChatGPT"}`)
+	if open := failed.need("open_url"); open["code"] != "E4OI-N0Y4B" {
+		t.Fatalf("open_url: %v", open)
+	}
+	line := failed.next()
+	message, _ := line["error"].(string)
+	if line["error"] == nil || strings.Contains(message, "E4OI-N0Y4B") {
+		t.Errorf("a failed login repeated the device code: %v", line)
+	}
+	if code := failed.ends(); code != 1 {
+		t.Errorf("exit %d, want 1", code)
 	}
 }
 
@@ -546,11 +600,12 @@ func TestHarnessLoginWithoutARecipe(t *testing.T) {
 func TestHarnessLoginRecipeShown(t *testing.T) {
 	home := newHomeDir(t)
 	requireNonInteractive(t)
-	fakeTools(t, map[string]string{"claude": "echo '2.1.288 (Claude Code)'\n", "kimi": "echo 1.0\n"})
+	fakeTools(t, map[string]string{"claude": "echo '2.1.288 (Claude Code)'\n", "codex": "echo 'codex-cli 0.160.1'\n", "kimi": "echo 1.0\n"})
 	stub(t, &loginShell, func() string { return "" })
 	m := machineOf(t)
-	if claude, kimi := m["claude"], m["kimi"]; !claude.Found || !claude.HarnessLogin || !kimi.Found || kimi.HarnessLogin {
-		t.Errorf("harness_login: claude %+v, kimi %+v", claude, kimi)
+	if claude, codex, kimi := m["claude"], m["codex"], m["kimi"]; !claude.Found || !claude.HarnessLogin ||
+		!codex.Found || !codex.HarnessLogin || !kimi.Found || kimi.HarnessLogin {
+		t.Errorf("harness_login: claude %+v, codex %+v, kimi %+v", claude, codex, kimi)
 	}
 	if m["git"].HarnessLogin || m["herdr"].HarnessLogin {
 		t.Errorf("a program that is no harness has a login: %+v, %+v", m["git"], m["herdr"])
@@ -575,6 +630,22 @@ func TestHarnessLoginRecipeShown(t *testing.T) {
 		"(read from claude auth login, Claude Code 2.1.288 on 2026-10-13; it may stop matching when the harness prints something else)",
 		"API key it runs with, offered on the yard's first-login ask", "  variables: ANTHROPIC_API_KEY",
 		`Use-this-API-key dialog, drawn with no login: yardr answers "Do you want to use this API key?" with Yes`)
+	shown = store.Harness{}
+	if err := json.Unmarshal([]byte(show("codex", "--json")), &shown); err != nil || shown.LoginRecipe == nil {
+		t.Fatalf("show codex --json: %v, %+v", err, shown.LoginRecipe)
+	}
+	if r := shown.LoginRecipe; strings.Join(r.Argv, " ") != "login" || len(r.Methods) != 1 ||
+		r.Methods[0].Label != "ChatGPT" || strings.Join(r.Methods[0].Args, " ") != "--device-auth" ||
+		r.Code == "" || r.Input != "" {
+		t.Errorf("codex's recipe: %+v", r)
+	}
+	if !slices.Equal(shown.LoginEnv, []string{"CODEX_API_KEY"}) {
+		t.Errorf("codex's login_env: %v", shown.LoginEnv)
+	}
+	wantText(t, show("codex"), "Login led by a program, with no terminal (yardr harness login codex --json)",
+		"  the command: codex login", `  method "ChatGPT": --device-auth`,
+		"  the paired-device code:",
+		"API key it runs with, offered on the yard's first-login ask", "  variables: CODEX_API_KEY")
 	shown = store.Harness{}
 	if err := json.Unmarshal([]byte(show("kimi", "--json")), &shown); err != nil || shown.LoginRecipe != nil {
 		t.Fatalf("show kimi --json: %v, %+v", err, shown.LoginRecipe)

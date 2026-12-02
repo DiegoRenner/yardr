@@ -349,6 +349,51 @@ func givesALoginInput(t *testing.T, from string, header []string, via string, ho
 	}
 }
 
+// A device of the operator reads the sign-in code the yard holds for an open
+// code ask, from the yard's own machine and down the link in a plain call, as
+// a login's input is given; the code is in no answer once its holder ends, and
+// in no line of the listener's log. A device of another user is answered as
+// for a method the yard does not have.
+func TestUserReadsALoginCode(t *testing.T) {
+	const code = "ABCD-1234"
+	y := newSecretYard(t)
+	ctx := context.Background()
+	seq, err := y.st.AddAsk(ctx, "yd-crm", store.Ask{Question: "Sign in to Codex and type the code this card shows", To: "jo",
+		Context: []string{"Sign in on this page: https://auth.example.com/device"}, ShowsCode: true}, "yard")
+	if err != nil {
+		t.Fatal(err)
+	}
+	held, forget := context.WithCancel(ctx)
+	shown := make(chan error, 1)
+	go func() { shown <- y.st.ShowLoginCode(held, "yd-crm", seq, code) }()
+	body := fmt.Sprintf(`{"bead":"yd-crm","ask":%d}`, seq)
+	want := `{"result":{"code":"` + code + `"}}`
+	deadline := time.Now().Add(10 * time.Second)
+	for localCall(t, y.h, y.jo, "LoginCode", body) != want {
+		if time.Now().After(deadline) {
+			t.Fatalf("LoginCode never answered the held code: %s", localCall(t, y.h, y.jo, "LoginCode", body))
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if got := edgeCall(t, y.h, y.jo, "LoginCode", body); got != want {
+		t.Errorf("LoginCode down the link in a plain call = %s, want %s", got, want)
+	}
+	none, _ := json.Marshal(noSuchMethod("LoginCode"))
+	for _, from := range []string{onTheMachine, edgelink.RemoteAddr} {
+		if w := y.post("LoginCode", from, y.sam, strings.NewReader(body)); strings.TrimSpace(w.Body.String()) != string(none) {
+			t.Errorf("sam's device from %s is answered %s, want no such method", from, w.Body)
+		}
+	}
+	forget()
+	<-shown
+	if got := localCall(t, y.h, y.jo, "LoginCode", body); strings.Contains(got, code) || !strings.Contains(got, "This code is gone") {
+		t.Errorf("LoginCode once the holder ended = %s, want the code gone", got)
+	}
+	if strings.Contains(y.log.String(), code) {
+		t.Errorf("the listener logged the code: %s", y.log)
+	}
+}
+
 // addressDecl is a source that tells people: PUSH_USER is a user's own
 // address in it.
 const addressDecl = `name: push

@@ -25,6 +25,16 @@
   <p class="wv-ask__weight">WEIGHTY · {{.Class}}: {{.Line}}</p>
   {{- end}}
   <h2 class="wv-ask__q">{{.Question}}</h2>
+  {{- /* A code card shows the code the yard holds in memory for it, large
+         and selectable, for the person to type on the sign-in page; once
+         the yard holds none, the refusal stands in its place. */}}
+  {{- if .ShowsCode}}
+  {{- with .LoginCode}}
+  <p class="wv-ask__code">{{.}}</p>
+  {{- else}}
+  <p class="wv-ask__text">{{.LoginGone}}</p>
+  {{- end}}
+  {{- end}}
   {{- /* Away from its bead's page the card names the bead, its stage and
          its topic where it has one; the id links to the bead's page, whose
          body is the card's details. */}}

@@ -90,6 +90,12 @@ const linkRemoteAddr = "edge:0"
 // approval, the secret, the screen, the list and the filing are still
 // refused.
 func inTheClear(r *http.Request, name, router string, crosses, member, google bool) string {
+	// A sign-in code crosses the link plain or sealed, as the plain giving of
+	// one does (loginCode above): it is the same code, used once within
+	// minutes, and the operator's device reads it to type it.
+	if name == "LoginCode" {
+		return teammatesInTheClear(r, router, "a sign-in code", "read it on the yard's machine.")
+	}
 	if name == "SourceGrants" {
 		return sourceGrantsInTheClear(r, router)
 	}

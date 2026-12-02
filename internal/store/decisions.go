@@ -49,9 +49,8 @@ type OpenAsk struct {
 	// Secret is what a secret ask asks for, in the yard's words; absent on
 	// any other ask.
 	Secret *SecretAsked `json:"secret,omitempty"`
-	// Concealed says whether a secret ask's value is drawn hidden: false
-	// where the source marks every asked name as no secret, absent
-	// (concealed) on any other ask.
+	// Concealed says whether a secret ask's value is drawn hidden: false where
+	// the source marks every asked name as no secret, absent (concealed) else.
 	Concealed *bool `json:"concealed,omitempty"`
 	// Run is the command a run ask proposes, with the yard's words for
 	// what it changes; absent on any other ask.
@@ -64,10 +63,11 @@ type OpenAsk struct {
 	// DepotPush is the push a depot-push ask turns on or off, with the
 	// yard's words for it; absent on any other ask.
 	DepotPush *DepotPushAsked `json:"depot_push,omitempty"`
-	// Weight is the card's weight, each class with the yard's line, as
-	// the yard weighed it when it wrote the card; absent on a routine
-	// card.
+	// Weight is the card's weight, each class with the yard's line, as the
+	// yard weighed it when it wrote the card; absent on a routine card.
 	Weight []AskWeight `json:"weight,omitempty"`
+	// ShowsCode marks a code card, whose code LoginCode reads (Ask.ShowsCode).
+	ShowsCode bool `json:"shows_code,omitempty"`
 }
 
 // DecidedAsk is one ask the person answered, declined or put aside, or its
@@ -282,7 +282,7 @@ func (s *Store) userAsks(ctx context.Context, name, viewer string) (*AskQueue, t
 				q.Open = append(q.Open, OpenAsk{
 					Bead: b.ID, BeadTitle: b.Title, Topic: topic,
 					Ask: r.Note.Seq, Question: r.Ask.Question, Turn: r.Turn(),
-					Asker: r.Note.Author, Since: r.Note.At, Secret: r.Ask.asked(s.cat), Concealed: r.Ask.concealed(), Run: r.Ask.proposed(), Setup: r.Ask.setup(), Identity: r.Ask.identityAsked(), DepotPush: r.Ask.depotPushAsked(), Weight: r.Ask.Weight,
+					Asker: r.Note.Author, Since: r.Note.At, Secret: r.Ask.asked(s.cat), Concealed: r.Ask.concealed(), Run: r.Ask.proposed(), Setup: r.Ask.setup(), Identity: r.Ask.identityAsked(), DepotPush: r.Ask.depotPushAsked(), Weight: r.Ask.Weight, ShowsCode: r.Ask.ShowsCode,
 				})
 				continue
 			}
@@ -554,9 +554,8 @@ type BeadAsk struct {
 	About     []AboutBead `json:"about,omitempty"`
 	// State is open, answered, put aside, declined or taken back.
 	State string `json:"state"`
-	// Option is the picked option's number, with any words; words alone
-	// answer an ask with no options, or say why it is declined or taken
-	// back.
+	// Option is the picked option's number, with any words; words alone answer
+	// an ask with no options, or say why it is declined or taken back.
 	Option int    `json:"option,omitempty"`
 	Words  string `json:"words,omitempty"`
 	// By is who took the ask back; absent on any other state.
@@ -600,6 +599,8 @@ type BeadAsk struct {
 	// Weight is the card's weight, each class with the yard's line, as the
 	// yard weighed it when it wrote the card; absent on a routine card.
 	Weight []AskWeight `json:"weight,omitempty"`
+	// ShowsCode marks a code card, whose code LoginCode reads (Ask.ShowsCode).
+	ShowsCode bool `json:"shows_code,omitempty"`
 }
 
 // BeadView is one bead whole: body, stage, labels, notes, its asks, and
@@ -728,7 +729,7 @@ func (s *Store) Bead(ctx context.Context, id string, viewer ...string) (*BeadVie
 		a := BeadAsk{
 			Ask: r.Note.Seq, To: r.Ask.To, Asker: r.Note.Author, Since: r.Note.At, Turn: r.Turn(),
 			Question: r.Ask.Question, Context: r.Ask.Context, Options: r.Ask.Options,
-			Recommend: r.Ask.Recommend, Why: r.Ask.Why, State: r.State.String(), Secret: r.Ask.asked(s.cat), Concealed: r.Ask.concealed(), Run: r.Ask.proposed(), Setup: r.Ask.setup(), Identity: r.Ask.identityAsked(), DepotPush: r.Ask.depotPushAsked(), Weight: r.Ask.Weight,
+			Recommend: r.Ask.Recommend, Why: r.Ask.Why, State: r.State.String(), Secret: r.Ask.asked(s.cat), Concealed: r.Ask.concealed(), Run: r.Ask.proposed(), Setup: r.Ask.setup(), Identity: r.Ask.identityAsked(), DepotPush: r.Ask.depotPushAsked(), Weight: r.Ask.Weight, ShowsCode: r.Ask.ShowsCode,
 		}
 		if a.Options == nil {
 			a.Options = []AskOption{}

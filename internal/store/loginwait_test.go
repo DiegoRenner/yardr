@@ -22,6 +22,86 @@ func loginAsk(ref string) Ask {
 		Secret:  &AskSecret{Login: ref}}
 }
 
+// A code ask's code is held in memory while ShowLoginCode runs, for the
+// ask's recipient alone: another user, an ask taken back with its holder
+// still running, and a holder that ended are each refused as gone. The
+// yard holds a code only on an open code ask it asked itself.
+func TestLoginCodeAskAndOwner(t *testing.T) {
+	t.Parallel()
+	y, _ := secretYard(t)
+	codeAsk := func(author string) uint64 {
+		t.Helper()
+		seq, err := y.AddAsk(y.ctx, y.bead, Ask{
+			Question: "Sign in to Codex and type the code this card shows", To: "mckean",
+			Context:   []string{"Sign in on this page: https://auth.example.com/device"},
+			Options:   []AskOption{{Label: "Done", Consequence: "the login goes on"}},
+			ShowsCode: true,
+		}, author)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return seq
+	}
+	// hold holds code for seq until the returned func ends it, once
+	// LoginCode answers it.
+	hold := func(seq uint64, code string) func() {
+		t.Helper()
+		ctx, cancel := context.WithCancel(y.ctx)
+		done := make(chan error, 1)
+		go func() { done <- y.ShowLoginCode(ctx, y.bead, seq, code) }()
+		for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(time.Millisecond) {
+			if got, err := y.LoginCode(y.ctx, y.bead, seq, "mckean"); err == nil {
+				if got.Code != code {
+					t.Fatalf("LoginCode = %q, want %q", got.Code, code)
+				}
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatal("the code was never held")
+			}
+		}
+		return func() {
+			cancel()
+			if err := <-done; !errors.Is(err, context.Canceled) {
+				t.Fatalf("ShowLoginCode ended %v", err)
+			}
+		}
+	}
+	gone := func(what string, seq uint64, actor string) {
+		t.Helper()
+		if got, err := y.LoginCode(y.ctx, y.bead, seq, actor); !errors.Is(err, ErrLoginCodeGone) {
+			t.Errorf("%s: LoginCode = %+v, %v, want the code gone", what, got, err)
+		}
+	}
+	seq := codeAsk("yard")
+	end := hold(seq, "ABCD-1234")
+	gone("another user", seq, "ada")
+	end()
+	gone("the holder ended", seq, "mckean")
+
+	end = hold(seq, "WXYZ-9876")
+	if err := y.TakeBackAsk(y.ctx, y.bead, seq, "the login went on", "yard"); err != nil {
+		t.Fatal(err)
+	}
+	gone("the ask taken back", seq, "mckean")
+	if err := y.ShowLoginCode(y.ctx, y.bead, seq, "NOPE"); err == nil {
+		t.Error("ShowLoginCode held a code on an ask taken back")
+	}
+	end()
+
+	plain, err := y.AddAsk(y.ctx, y.bead, Ask{Question: "A plain question", To: "mckean",
+		Context: []string{"It shows no sign-in code."}}, "yard")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := y.ShowLoginCode(y.ctx, y.bead, plain, "NOPE"); err == nil {
+		t.Error("ShowLoginCode held a code on an ask without shows_code")
+	}
+	if err := y.ShowLoginCode(y.ctx, y.bead, codeAsk("mckean"), "NOPE"); err == nil {
+		t.Error("ShowLoginCode held a code on an ask the yard did not ask")
+	}
+}
+
 func TestLoginWaitReadyWaitsForRegistration(t *testing.T) {
 	t.Parallel()
 	y, _ := secretYard(t)

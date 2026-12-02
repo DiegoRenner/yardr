@@ -262,6 +262,7 @@ var listenerOnly = map[string]bool{
 // from the edge alike (UserServer.operatorCall).
 var OperatorCalls = map[string][]string{
 	"GiveSecret":           {"bead", "ask", "values", "actor", "weighed"},
+	"LoginCode":            {"bead", "ask", "actor"},
 	"ApproveAsk":           {"bead", "ask", "actor", "weighed", "values"},
 	"ApproveSetup":         {"bead", "ask", "option", "values", "account", "actor", "weighed", "host", "site"},
 	"SourceGrants":         {"source"},

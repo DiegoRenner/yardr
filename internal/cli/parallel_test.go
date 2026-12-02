@@ -125,7 +125,7 @@ var allowSerial = map[string]string{
 	"TestHarnessLoginGroupRefusals":                         "fakeTools,noHome",
 	"TestHarnessLoginInputGivenThroughSecretAsk":            "leadStandInGated",
 	"TestHarnessLoginInputTimesOut":                         "leadStandInAs,stub:loginInputTimeout",
-	"TestHarnessLoginLedByJSON":                             "leadStandIn",
+	"TestHarnessLoginLedByJSON":                             "leadStandIn,leadStandInAs",
 	"TestHarnessLoginRecipeShown":                           "fakeTools,stub:loginShell",
 	"TestHarnessLoginRedactsEchoedInput":                    "leadStandIn",
 	"TestHarnessLoginRefusesAnswers":                        "leadStandIn",

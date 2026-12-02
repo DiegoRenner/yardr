@@ -68,6 +68,10 @@ type BeadPage struct {
 	Asks []store.BeadAsk `json:"asks,omitempty"`
 	// HeldPayloads are identity card bodies visible only to the addressed person.
 	HeldPayloads map[uint64][]string `json:"-"`
+	// LoginCodes are the sign-in codes the yard holds in memory for the
+	// viewer's open code asks, by ask: never in the page's JSON, and read
+	// again on every load, so a copy goes stale with the login.
+	LoginCodes map[uint64]string `json:"-"`
 	// site is where the page's cards stand, for the ask partial: the yard
 	// and who the viewing user may write to. Set where the page carries
 	// an ask.

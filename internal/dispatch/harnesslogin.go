@@ -108,6 +108,7 @@ type leadLine struct {
 	Text    string   `json:"text"`
 	Options []string `json:"options"`
 	URL     string   `json:"url"`
+	Code    string   `json:"code"`
 	Login   string   `json:"login"`
 	Done    bool     `json:"done"`
 	Proved  bool     `json:"proved"`
@@ -133,6 +134,7 @@ type harnessLead struct {
 	leader *LoginLeader
 	lines  chan leadLine
 	ended  chan error
+	code   *codeHold // the code its code ask shows, while it waits on it
 	// stop ends the leader's context, which ends the leader, and the
 	// reading of its lines with it.
 	stop context.CancelFunc
@@ -777,6 +779,7 @@ func (d *Dispatcher) answerLeader(l *harnessLead, ans map[string]any) {
 
 // leadSaid acts on one line l's leader printed.
 func (d *Dispatcher) leadSaid(ctx context.Context, l *harnessLead, line leadLine) {
+	d.leaderURL(ctx, l, line)
 	switch {
 	case line.Error != "":
 		l.failed = line.Error
@@ -784,10 +787,6 @@ func (d *Dispatcher) leadSaid(ctx context.Context, l *harnessLead, line leadLine
 		l.done, l.proved = true, line.Proved
 	case line.Need == "choose":
 		d.answerLeader(l, map[string]any{"choose": l.method})
-	case line.Need == "open_url":
-		if strings.HasPrefix(line.URL, "https://") && !slices.Contains(l.urls, line.URL) {
-			l.urls = append(l.urls, line.URL)
-		}
 	case line.Need == "input":
 		d.askInput(ctx, l, line)
 	case line.Need == "confirm":
@@ -1039,6 +1038,7 @@ func (d *Dispatcher) endLead(ctx context.Context, l *harnessLead, why string) {
 	d.markLeadAsk(ctx, l.seat, nil)
 	head, _ := d.Store.Head(ctx)
 	d.loginRests[l.kind] = loginRest{head: head}
+	d.codeLost(l)
 	_ = d.Store.LogDispatch(ctx, l.seat.journal, "login_led", actor, map[string]any{
 		"crew": l.seat.member, "kind": l.kind, "step": "failed",
 		"reason": fmt.Sprintf("the login of %s ended without one: %s. The yard asks again when a %s session at its login screen is next sent mail", l.kind, why, l.kind)})

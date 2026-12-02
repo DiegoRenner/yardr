@@ -42,6 +42,16 @@ func TestHarnessKeyIsTheLoginsOwn(t *testing.T) {
 	home := t.TempDir()
 	keyFile(t, home, "op", "ANTHROPIC_API_KEY=sk-op\nYARDR_ACTOR=someone-else\nOTHER=1\n", 0o600)
 	keyFile(t, home, "ada", "ANTHROPIC_API_KEY=sk-ada\n", 0o600)
+	codexKey, err := store.HarnessKeyFile(home, "codex", "op")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(codexKey), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(codexKey, []byte("CODEX_API_KEY=sk-op\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	for _, c := range []struct {
 		name, home, kind, user string
 		want                   []string
@@ -49,7 +59,7 @@ func TestHarnessKeyIsTheLoginsOwn(t *testing.T) {
 		{"the operator's", home, "claude", "op", []string{"ANTHROPIC_API_KEY=sk-op"}},
 		{"ada's", home, "claude", "ada", []string{"ANTHROPIC_API_KEY=sk-ada"}},
 		{"an absent file", home, "claude", "hal", nil},
-		{"no login_env", home, "codex", "op", nil},
+		{"Codex login env", home, "codex", "op", []string{"CODEX_API_KEY=sk-op"}},
 		{"no user", home, "claude", "", nil},
 		{"no home", "", "claude", "op", nil},
 		{"a name with a separator", home, "claude", "../op", nil},
@@ -102,7 +112,7 @@ func TestGroupEnvReadsTheLoginsHarnessKey(t *testing.T) {
 		t.Errorf("the group's env_file under the key: %q, want the group's", got["ANTHROPIC_API_KEY"])
 	}
 	if got := env(t, "op", map[string]any{"kind": "codex"}); got["ANTHROPIC_API_KEY"] != "" {
-		t.Errorf("a kind with no login_env reads %q", got["ANTHROPIC_API_KEY"])
+		t.Errorf("a kind with its own login_env reads another key: %q", got["ANTHROPIC_API_KEY"])
 	}
 }
 

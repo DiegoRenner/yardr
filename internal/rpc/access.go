@@ -198,6 +198,8 @@ var Access = map[string]Class{
 	"GiveSecret":           Admin,
 	"LoginWait":            Admin,
 	"LoginWaitReady":       Read,
+	"LoginCode":            Operator,
+	"ShowLoginCode":        Admin,
 	"ApproveAsk":           Admin,
 	"ApproveSetup":         Admin,
 	// A dry run of a crew set card shows what the card would: the prompt

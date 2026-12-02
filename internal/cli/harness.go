@@ -406,6 +406,9 @@ func printHarness(w io.Writer, h store.Harness, has bool) {
 			fmt.Fprintf(w, "  method %q: %s\n", m.Label, strings.Join(m.Args, " "))
 		}
 		fmt.Fprintf(w, "  the page to sign in on: %s\n", r.OpenURL)
+		if r.Code != "" {
+			fmt.Fprintf(w, "  the paired-device code:  %s\n", r.Code)
+		}
 		if r.Input != "" {
 			fmt.Fprintf(w, "  where it takes input:   %s\n", r.Input)
 		}

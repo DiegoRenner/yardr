@@ -46,6 +46,33 @@ trust:
   answers: ["1. Trust and continue"]
   cursor: "›"
 
+# Codex's login command, read from codex-cli 0.160.1 on 2026-12-02
+# in an empty HOME and CODEX_HOME, on pipes with no terminal:
+#   codex login --help
+# lists --device-auth and --with-api-key. Device auth printed:
+#   https://auth.openai.com/codex/device
+#   E4OI-N0Y4B
+# on the pinned version's installed stand-in for the day. It ends by itself
+# after the person enters the code on that page, so the recipe has no input.
+login_recipe:
+  verified:
+    from: codex login --device-auth, codex-cli 0.160.1
+    on: 2026-12-02
+  argv: [login]
+  methods:
+    - label: ChatGPT
+      args: [--device-auth]
+  open_url: '^(\s*https://auth\.openai\.com/codex/device\s*)$'
+  code: '^([A-Z0-9]+-[A-Z0-9]+)$'
+
+# CODEX_API_KEY was read by codex-cli 0.160.1, which reached 401
+# "Incorrect API key provided: sk-test" from codex exec with a stand-in key
+# and no auth.json. OPENAI_API_KEY was tried too but did not name a recognized
+# bearer key. Codex therefore reads the key from this environment variable;
+# `codex login --with-api-key` is left for a later remove/key bead. No
+# API-key dialog appeared in a key session under a pseudo-terminal.
+login_env: [CODEX_API_KEY]
+
 # Codex begins a message it took with the mark of its input. Before a
 # message of its own it draws ■ or •; the other marks are a box's edge and
 # what any TUI may draw before an error.

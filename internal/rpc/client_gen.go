@@ -271,6 +271,12 @@ func (c *Client) LoginWait(ctx context.Context, id, group string) (string, error
 func (c *Client) LoginWaitReady(ctx context.Context, id string) error {
 	return c.call(ctx, "LoginWaitReady", nil, id)
 }
+func (c *Client) ShowLoginCode(ctx context.Context, bead string, ask uint64, code string) error {
+	return c.call(ctx, "ShowLoginCode", nil, bead, ask, code)
+}
+func (c *Client) LoginCode(ctx context.Context, bead string, ask uint64, actor string) (*store.LoginCodeShown, error) {
+	return callV[*store.LoginCodeShown](c, ctx, "LoginCode", bead, ask, actor)
+}
 func (c *Client) ApproveAsk(ctx context.Context, id string, ask uint64, actor string, weighed bool, values map[string]string) (*store.AskApproved, error) {
 	return callV[*store.AskApproved](c, ctx, "ApproveAsk", id, ask, actor, weighed, values)
 }

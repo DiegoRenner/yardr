@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -31,6 +32,11 @@ type standInLeader struct {
 	chosen []string
 	given  []string
 	fail   bool
+	// code makes the login a device-code sign-in, as Codex's is: the page
+	// and this code on one open_url line, no input, and the check once the
+	// person has typed the code, which the test says by closing typed.
+	code  string
+	typed chan struct{}
 	// gone is closed by a leader that was stopped (its stdin closed).
 	gone chan struct{}
 }
@@ -73,7 +79,27 @@ func (l *standInLeader) play(ctx context.Context, kind string, fail bool, out io
 	}
 	l.mu.Lock()
 	l.chosen = append(l.chosen, fmt.Sprint(a["choose"]))
+	code, typed := l.code, l.typed
 	l.mu.Unlock()
+	if code != "" {
+		say(map[string]any{"need": "open_url", "url": "https://auth.openai.com/codex/device", "code": code})
+		select {
+		case <-typed:
+		case <-ctx.Done():
+			return ctx.Err()
+		case _, ok := <-answers:
+			if !ok {
+				return errors.New("stdin closed")
+			}
+			return errors.New("an answer on stdin: a device-code sign-in takes none")
+		}
+		say(map[string]any{"need": "confirm", "text": "Check that Codex answers?"})
+		if a, ok = <-answers; !ok || a["confirm"] == nil {
+			return errors.New("the check was not answered")
+		}
+		say(map[string]any{"done": true, "kind": kind, "proved": false, "try": map[string]any{"state": "not tried"}})
+		return nil
+	}
 	say(map[string]any{"need": "open_url", "url": "https://claude.com/cai/oauth/authorize?code=true&state=s1"})
 	if fail {
 		say(map[string]any{"error": "no input was given within 10m0s: the login was stopped"})
@@ -131,7 +157,7 @@ func loginSetup(t *testing.T) (store.API, *crewRunner, *dispatch.Dispatcher, *st
 	must(t, s.SetSetting(ctx, store.OperatorSetting, "op", "op"))
 	l := &standInLeader{s: s}
 	d.LeadLogin = l.lead
-	d.HarnessInstalled = func(kind string) bool { return kind == "claude" }
+	d.HarnessInstalled = func(kind string) bool { return kind == "claude" || kind == "codex" }
 	f.login = "Select login method:"
 	f.input = "1. Claude account with subscription · Pro, Max, Team, or Enterprise"
 	return s, f, d, l
@@ -161,13 +187,17 @@ func openAsksOn(t *testing.T, s store.API, journal string) []store.ResolvedAsk {
 // passUntil runs passes until cond holds, as the daemon's loop runs one
 // on each write and on each line the leader prints.
 func passUntil(t *testing.T, d *dispatch.Dispatcher, what string, cond func() bool) {
+	passUntilContext(t, context.Background(), d, what, cond)
+}
+
+func passUntilContext(t *testing.T, ctx context.Context, d *dispatch.Dispatcher, what string, cond func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	for !cond() {
 		if time.Now().After(deadline) {
 			t.Fatalf("never: %s", what)
 		}
-		must(t, d.Reconcile(context.Background()))
+		must(t, d.Reconcile(ctx))
 	}
 }
 
@@ -220,6 +250,13 @@ func TestYardLeadsHarnessLoginThroughAsks(t *testing.T) {
 	pick := openAsks(t, s)[0]
 	if pick.Ask.To != "op" || len(pick.Ask.Options) < 2 || pick.Ask.Options[0].Label != "Claude Code: Claude subscription" {
 		t.Fatalf("first ask: %+v", pick.Ask)
+	}
+	var labels []string
+	for _, option := range pick.Ask.Options {
+		labels = append(labels, option.Label)
+	}
+	if !slices.Contains(labels, "Codex: ChatGPT") || !slices.Contains(labels, "Codex: API key") {
+		t.Fatalf("Codex is absent from the installed login choices: %q", labels)
 	}
 	if l.count() != 0 {
 		t.Fatalf("a leader ran before the ask was answered")
@@ -488,8 +525,8 @@ func TestLedKeyStartsBeadSessionsOnTheOperatorsLoginAgain(t *testing.T) {
 	}
 }
 
-// A kind whose harness file names no login_env offers no API-key option:
-// with every kind installed, the first ask holds Claude's key alone.
+// Kinds whose harness files name no login_env offer no API-key option:
+// with every kind installed, the first ask holds Claude and Codex keys.
 func TestAPIKeyOptionNeedsLoginEnv(t *testing.T) {
 	t.Parallel()
 	s, _, d, _ := loginSetup(t)
@@ -501,7 +538,7 @@ func TestAPIKeyOptionNeedsLoginEnv(t *testing.T) {
 			keys = append(keys, o.Label)
 		}
 	}
-	if len(keys) != 1 || keys[0] != "Claude Code: API key" {
+	if len(keys) != 2 || keys[0] != "Claude Code: API key" || keys[1] != "Codex: API key" {
 		t.Fatalf("API key options: %q", keys)
 	}
 }

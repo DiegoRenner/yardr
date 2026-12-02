@@ -127,6 +127,8 @@ type API interface {
 	GiveSecret(ctx context.Context, id string, ask uint64, values map[string]string, actor string, weighed bool) (*SourceKeyed, error)
 	LoginWait(ctx context.Context, id, group string) (string, error)
 	LoginWaitReady(ctx context.Context, id string) error
+	ShowLoginCode(ctx context.Context, bead string, ask uint64, code string) error
+	LoginCode(ctx context.Context, bead string, ask uint64, actor string) (*LoginCodeShown, error)
 	ApproveAsk(ctx context.Context, id string, ask uint64, actor string, weighed bool, values map[string]string) (*AskApproved, error)
 	ApproveSetup(ctx context.Context, id string, ask uint64, option int, values map[string]string, account, actor string, weighed bool, host, site string) (*AskSetupApproved, error)
 	// PlanRun is the card a run ask of the command would carry, stored

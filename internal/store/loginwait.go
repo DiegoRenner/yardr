@@ -4,16 +4,20 @@
 // leader registers its wait here, in the server's memory, prints the wait's
 // reference in its `input` need, and the yardmaster asks one secret ask
 // naming it per need. GiveSecret hands the value to the wait and records
-// only that it was given; the value is in no note, file, event or mail,
-// only "given". A wait is the login of one user, recorded when it is
-// registered, and an ask of any other user that names its reference is
-// refused at the giving. A server that stops forgets its waits with its
-// memory, as it forgets its pairings: a login led across one ends, and is
-// led again.
+// only that it was given: the value is in no note, file, event or mail. A
+// wait is the login of one user, recorded when it is registered, and an ask
+// of any other user that names its reference is refused at the giving.
+// A device-code login's code goes the other way, from the login to the
+// person, and is held the same way: by the open ask that shows it, for its
+// recipient alone, while the lead holds ShowLoginCode. A server that stops
+// forgets its waits and codes with its memory, as it forgets its pairings:
+// a login led across one ends, and is led again.
 package store
 
 import (
+	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -38,18 +42,65 @@ type loginWaits struct {
 	mu      sync.Mutex
 	waits   map[string]*loginWait
 	changed chan struct{}
+	codes   sync.Map // the codes cards show, by their ask (ShowLoginCode); no lock
 }
 
 // loginWait is one login's wait for one input: the channel carries the
 // value GiveSecret handed it, buffered so the handing never blocks the
-// write that records it. owner is the user whose login it is, as it was
-// when the wait was registered (loginOwner): the reference alone is
-// ephemeral and ties a wait to nobody, so a value is handed only to an ask
-// of that user (handLogin), and an ask of another user that names the
-// reference finds the wait still waiting.
+// write that records it. owner is the user whose login it is (loginOwner):
+// the reference alone ties a wait to nobody, so a value is handed only to an
+// ask of that user (handLogin), and another user's ask finds it waiting.
 type loginWait struct {
 	ch    chan string
 	owner string
+}
+
+//lint:ignore ST1005 a card shows the refusal as a sentence in the code's place.
+var ErrLoginCodeGone = errors.New("This code is gone: the login it was for has ended.")
+
+// LoginCodeShown is what LoginCode answers: the code a card shows.
+type LoginCodeShown struct {
+	Code string `json:"code"`
+}
+
+// codeAsk is ask seq of bead's key and recipient, ok while the yard's open code ask.
+func (s *Store) codeAsk(bead string, seq uint64) (key, to string, ok bool) {
+	_ = s.read(func(tx *bolt.Tx) error {
+		// A bead that is not there has no notes, so no ask either.
+		uuid, _ := resolve(tx, strings.TrimSpace(bead))
+		notes, _ := beadNotes(tx, uuid)
+		for _, r := range ResolveAsks(notes, now()) {
+			if r.Note.Seq == seq {
+				key, to = fmt.Sprintf("%s %d", uuid, seq), r.Ask.To
+				ok = r.AskErr == nil && r.State == AskOpen && r.Ask.ShowsCode && r.Note.Author == "yard"
+			}
+		}
+		return nil
+	})
+	return key, to, ok
+}
+
+// ShowLoginCode holds code for its code ask's recipient until ctx ends.
+func (s *Store) ShowLoginCode(ctx context.Context, bead string, seq uint64, code string) error {
+	key, _, ok := s.codeAsk(bead, seq)
+	if err := s.read(func(tx *bolt.Tx) error { return s.may(ctx, tx, "", ActWaitLogin, Object{Kind: KindYard}) }); err != nil || !ok {
+		return cmp.Or(err, fmt.Errorf("ask %d on %s is no open ask the yard asked to show a code on", seq, bead))
+	}
+	s.logins.codes.Store(key, code)
+	<-ctx.Done()
+	// Only its own code: a holder that took the card over keeps the newer one.
+	s.logins.codes.CompareAndDelete(key, code)
+	return ctx.Err()
+}
+
+// LoginCode answers the code held for actor's open code ask: one answered or
+// taken back is gone at once, though its login may run on.
+func (s *Store) LoginCode(ctx context.Context, bead string, seq uint64, actor string) (*LoginCodeShown, error) {
+	key, to, ok := s.codeAsk(bead, seq)
+	if code, held := s.logins.codes.Load(key); held && ok && to == actor {
+		return &LoginCodeShown{Code: code.(string)}, nil
+	}
+	return nil, ErrLoginCodeGone
 }
 
 // ownedBy reports whether the wait is for user's login. A wait with no
@@ -69,13 +120,11 @@ type loginSent struct {
 // LoginWait registers the login id as waiting for one input and waits for
 // it: it answers the value GiveSecret hands to the secret ask that names
 // id. The login is the one led for group ("" for the machine's own), and the
-// wait is its user's: the one whose login a session on the group burns
-// (loginOwner), recorded here so that GiveSecret hands the value only to an
-// ask of that user. The leader names the group; the yard says whose it is.
-// It refuses an id that already waits. When ctx ends first the wait is
-// forgotten, and a giving for it is refused as one for no login waiting: an
-// unanswered wait ends the leader, which times ctx out. Nothing of the value
-// is kept after it is answered.
+// wait is its user's (loginOwner), so GiveSecret hands the value only to an
+// ask of that user: the leader names the group, the yard says whose it is.
+// It refuses an id that already waits. When ctx ends first (an unanswered
+// wait ends the leader, which times ctx out) the wait is forgotten, and a
+// giving for it is refused. Nothing of the value is kept once answered.
 func (s *Store) LoginWait(ctx context.Context, id, group string) (string, error) {
 	id = strings.TrimSpace(id)
 	switch {
@@ -128,14 +177,12 @@ func (s *Store) LoginWait(ctx context.Context, id, group string) (string, error)
 }
 
 // loginOwner is the user whose login a login led for group is: whose login
-// a session on the group burns (loginOf), so a wait and a session cannot
-// disagree about it, and the operator's for a login led for no group. A
-// group the yard does not have is refused: loginOf would read it as the
-// operator's, and a mistyped name would bind a wait to the operator. It is
-// "" where the yard names nobody (no operator, and a group that declares no
-// login_for): the wait is still registered, so that a login led on stdin
-// alone in a yard with no operator yet is not stopped at its first prompt,
-// and nothing is handed to it (ownedBy).
+// a session on the group burns (loginOf), so a wait and a session agree on
+// it, and the operator's for no group. A group the yard does not have is
+// refused, or a mistyped name would bind a wait to the operator. It is ""
+// where the yard names nobody (no operator, a group with no login_for): the
+// wait still registers, so a login led on stdin in a yard with no operator
+// yet is not stopped at its first prompt, and nothing is handed to it.
 func loginOwner(tx *bolt.Tx, group string) (string, error) {
 	if group != "" {
 		if ok, err := get(tx, bGroups, group, new(Group)); err != nil {
@@ -200,13 +247,11 @@ func (s *Store) forgetLoginWait(id string, w *loginWait) {
 }
 
 // handLogin hands value to the login that waits under id, when that login is
-// the one of the user asked, and forgets the wait, so a second giving finds
-// no login waiting. It holds the lock across the claim and the handing: the
-// channel is empty and buffered, so the send never blocks. The owner is
-// compared before the wait is claimed, and a wait that is another user's is
-// left waiting, so that the giving that is its own finds it and the value
-// never crosses users. It answers whose login waits under id, whether one
-// does, and whether the value was handed.
+// the user asked's, and forgets the wait, so a second giving finds none. It
+// holds the lock across the claim and the handing (the channel is empty and
+// buffered, so the send never blocks). Another user's wait is left waiting,
+// for the giving that is its own, so the value never crosses users. It
+// answers whose login waits under id, whether one does, and if it was handed.
 func (s *Store) handLogin(id, asked, value string) (owner string, waits, handed bool) {
 	s.logins.mu.Lock()
 	defer s.logins.mu.Unlock()

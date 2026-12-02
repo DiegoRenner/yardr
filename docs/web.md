@@ -1218,6 +1218,7 @@ have is not drawn.
 | head | `<asker> asks you`, and `ask N · <age> ago`, the ask's number being the one `yardr bead answer` names |
 | weight | one line a class, `WEIGHTY · <class>: <line>`, in rust, before the question |
 | question | the question |
+| sign-in code | on a code card (`shows_code`), under the question: the code the yard holds in memory for it, large and selectable, read as the viewer at each load and never in the page's JSON; once the yard holds none, `This code is gone: the login it was for has ended.` in its place. The page is answered never to be stored (`Cache-Control: no-store`), as every page is |
 | about | away from the bead's page: the bead's id as a link, its title, `in <stage>` and its first `topic:` label where it has one. On its page the page is that line |
 | held messages | `Held messages · N`, each payload as text in a file block |
 | says, context | `<asker> says:` on a run or setup card, then the context lines |

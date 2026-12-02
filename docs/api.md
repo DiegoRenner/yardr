@@ -341,7 +341,7 @@ Mail was queued for one of a linked yard: the conversation with `<data.to>@<data
 
 ```json
 {
-  "seq": 207,
+  "seq": 208,
   "kind": "mail",
   "actor": "jo",
   "data": {
@@ -369,7 +369,7 @@ A user or a crew member acknowledged its mail: either everything through `data.t
 
 ```json
 {
-  "seq": 209,
+  "seq": 210,
   "kind": "mail_read",
   "data": {
     "reader": "jo",
@@ -392,13 +392,13 @@ A crew member acknowledged its inbox through at least one non-mail delivery, suc
 
 ```json
 {
-  "seq": 319,
+  "seq": 320,
   "kind": "inbox_read",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 317
+    "through": 318
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -420,13 +420,13 @@ The yard typed an inbox line into a crew member's pane and advanced its notified
 
 ```json
 {
-  "seq": 318,
+  "seq": 319,
   "kind": "inbox_shown",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 317
+    "through": 318
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -502,7 +502,7 @@ A crew member's session sat down at its harness's login screen or left it, or th
 
 ```json
 {
-  "seq": 141,
+  "seq": 142,
   "kind": "crew_login",
   "data": {
     "crew": "signalman",
@@ -546,11 +546,11 @@ The yard fetched the files of a kept hook delivery and recorded them: [`Delivery
 
 ```json
 {
-  "seq": 149,
+  "seq": 150,
   "kind": "hook_files",
   "actor": "hook:telegram",
   "data": {
-    "seq": 148
+    "seq": 149
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -570,7 +570,7 @@ A user acknowledged their notifications, in this client or another.
 
 ```json
 {
-  "seq": 211,
+  "seq": 212,
   "kind": "notifications_read",
   "data": {
     "reader": "jo",
@@ -620,7 +620,7 @@ A bead closed, by an explicit close or by entering a terminal stage of its flow.
 
 ```json
 {
-  "seq": 97,
+  "seq": 98,
   "bead": "yd-sweep",
   "kind": "closed",
   "actor": "jo",
@@ -650,7 +650,7 @@ An outcome of the bead's flow that limits how often it sends the bead back (`max
 
 ```json
 {
-  "seq": 103,
+  "seq": 104,
   "bead": "yd-hedge",
   "kind": "advanced",
   "actor": "yardmaster",
@@ -686,7 +686,7 @@ The limit of an outcome reported on the bead was used, and the bead went to the 
 
 ```json
 {
-  "seq": 104,
+  "seq": 105,
   "bead": "yd-hedge",
   "kind": "rounds_reached",
   "actor": "yard",
@@ -720,7 +720,7 @@ A hook's thread made its bounded few beads in a day, so the event that would hav
 
 ```json
 {
-  "seq": 197,
+  "seq": 198,
   "kind": "flap_held",
   "actor": "yard",
   "data": {
@@ -1397,18 +1397,18 @@ address that is `http://` unless its host is loopback** (`127.0.0.1`, `::1`,
 reads (mode 0600) or in the system's key store, never in a settings file.
 
 A secret, an approval, the grant list, the teammates list, a removal
-filing, a provider step filing, a session's screen, a depot's line and the yard's ready stages, the yard's providers and what the daemon last read of their limits, the telemetry switch, a stage
+filing, a provider step filing, a code card's sign-in code, a session's screen, a depot's line and the yard's ready stages, the yard's providers and what the daemon last read of their limits, the telemetry switch, a stage
 file's save, a copy of a depot's flows, the messages a mapping card holds and
 a webhook delivery's body are what the yard holds
 to this itself, as far as it can see.
 [`GiveSecret`, `ApproveAsk`, `ApproveSetup`, `SourceGrants`, `Teammates`,
-`UninviteTeammate`, `ProviderStep`, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, `TelemetryShow`, `TelemetrySet`,
+`UninviteTeammate`, `ProviderStep`, `LoginCode`, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, `TelemetryShow`, `TelemetrySet`,
 `PutStageFile`, `CopyRepoFlows`, `IdentityHeldPayloads` and
 `HookPayload`](#for-the-operator-alone) are taken only from a request
 that reached the listener from the yard's own machine, where the proxy or
 tunnel that ends TLS stands (or a client on that machine) — the two
 approvals, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, the teammates
-calls, `IdentityHeldPayloads` and `HookPayload` also down the link from
+calls, `LoginCode` (sealed or plain, as the code of a harness login is given), `IdentityHeldPayloads` and `HookPayload` also down the link from
 the edge, `PutStageFile` and `CopyRepoFlows` there on a hosted yard and, on any
 other, when the call came sealed, and `GiveSecret` there for every secret on a
 hosted yard and, on any
@@ -1597,7 +1597,7 @@ POST /call/Head
 {}
 
 {
-  "result": 204
+  "result": 205
 }
 ```
 
@@ -1652,8 +1652,8 @@ POST /call/Users
   "result": [
     {
       "name": "hal",
-      "cursor": 176,
-      "notification_cursor": 176
+      "cursor": 177,
+      "notification_cursor": 177
     },
     {
       "name": "jo",
@@ -1663,8 +1663,8 @@ POST /call/Users
     },
     {
       "name": "sam",
-      "cursor": 175,
-      "notification_cursor": 175
+      "cursor": 176,
+      "notification_cursor": 176
     }
   ]
 }
@@ -2112,7 +2112,7 @@ POST /call/Conversation
       "as": "jo"
     },
     {
-      "seq": 205,
+      "seq": 206,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2120,7 +2120,7 @@ POST /call/Conversation
       "read": false
     },
     {
-      "seq": 206,
+      "seq": 207,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2146,7 +2146,7 @@ POST /call/Conversation
 {
   "result": [
     {
-      "seq": 205,
+      "seq": 206,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2154,7 +2154,7 @@ POST /call/Conversation
       "read": false
     },
     {
-      "seq": 206,
+      "seq": 207,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2181,7 +2181,7 @@ POST /call/Conversation
 {
   "result": [
     {
-      "seq": 207,
+      "seq": 208,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "clerk@north",
@@ -2549,7 +2549,18 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 37,
+        "ask": 35,
+        "question": "Sign in to Codex and type the code this card shows",
+        "asker": "yard",
+        "since": "2026-10-08T09:30:00Z",
+        "turn": 0,
+        "shows_code": true
+      },
+      {
+        "bead": "yd-crm",
+        "bead_title": "Read the CRM",
+        "topic": "",
+        "ask": 38,
         "question": "The token it updates with",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -2572,7 +2583,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 40,
+        "ask": 41,
         "question": "Your CRM token",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -2599,7 +2610,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 41,
+        "ask": 42,
         "question": "The yard's account for gog",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -2622,7 +2633,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 44,
+        "ask": 45,
         "question": "Set up the courier source?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -2695,7 +2706,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 45,
+        "ask": 46,
         "question": "Set up the courier source for the night crew?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -2765,7 +2776,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 46,
+        "ask": 47,
         "question": "Update the ledger source?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -2823,7 +2834,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 47,
+        "ask": 48,
         "question": "Update the parcel source?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -2881,7 +2892,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 54,
+        "ask": 55,
         "question": "The API key Claude Code will use",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -2904,7 +2915,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 59,
+        "ask": 60,
         "question": "Hook the bot's messages up?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -2927,7 +2938,7 @@ POST /call/UserAsks
         "bead": "yd-links",
         "bead_title": "Move the links",
         "topic": "topic:linear-out",
-        "ask": 60,
+        "ask": 61,
         "question": "Turn push off for the yard depot?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -2950,7 +2961,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 65,
+        "ask": 66,
         "question": "Pair jo's watch?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -2972,7 +2983,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 66,
+        "ask": 67,
         "question": "Pair jo's second phone?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -2994,7 +3005,7 @@ POST /call/UserAsks
         "bead": "yd-greet",
         "bead_title": "The greeting",
         "topic": "",
-        "ask": 69,
+        "ask": 70,
         "question": "Welcome the newcomer on Monday?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3004,7 +3015,7 @@ POST /call/UserAsks
         "bead": "yd-greet",
         "bead_title": "The greeting",
         "topic": "",
-        "ask": 70,
+        "ask": 71,
         "question": "A lunch for the newcomer?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3014,7 +3025,7 @@ POST /call/UserAsks
         "bead": "yd-greet",
         "bead_title": "The greeting",
         "topic": "",
-        "ask": 71,
+        "ask": 72,
         "question": "A desk by the window?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3026,7 +3037,7 @@ POST /call/UserAsks
         "bead": "yd-letin",
         "bead_title": "A message reached talk from U111 in channel C1. Who is this?",
         "topic": "",
-        "ask": 72,
+        "ask": 73,
         "question": "A message reached talk from U111 in channel C1. Who is this?",
         "asker": "yard",
         "since": "2026-10-08T09:30:00Z",
@@ -3034,7 +3045,7 @@ POST /call/UserAsks
         "state": "answered",
         "option": 6,
         "option_label": "Let in, once",
-        "delivered": [202, 203],
+        "delivered": [203, 204],
         "weight": [
           {
             "class": "as-user",
@@ -3046,7 +3057,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 67,
+        "ask": 68,
         "question": "Invite Rhea to the yard?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3075,7 +3086,7 @@ POST /call/UserAsks
         "bead": "yd-links",
         "bead_title": "Move the links",
         "topic": "topic:linear-out",
-        "ask": 63,
+        "ask": 64,
         "question": "Can the note wait?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3087,7 +3098,7 @@ POST /call/UserAsks
         "bead": "yd-greet",
         "bead_title": "The greeting",
         "topic": "",
-        "ask": 61,
+        "ask": 62,
         "question": "Turn push off for the yard depot?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3115,7 +3126,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 57,
+        "ask": 58,
         "question": "May the builders write notes in the CRM?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3142,7 +3153,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 55,
+        "ask": 56,
         "question": "The API key Claude Code needs at first login",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3167,7 +3178,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 52,
+        "ask": 53,
         "question": "Update the parcel source for the elders too?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3227,7 +3238,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 50,
+        "ask": 51,
         "question": "Update the ledger source for the elders too?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3287,7 +3298,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 48,
+        "ask": 49,
         "question": "Set up the courier source for the elders too?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3362,7 +3373,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 42,
+        "ask": 43,
         "question": "The yard's other account for gog",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3387,7 +3398,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 38,
+        "ask": 39,
         "question": "Your CRM token for updates",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3416,7 +3427,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 35,
+        "ask": 36,
         "question": "The token it reads with",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3735,6 +3746,7 @@ POST /call/UserAsks
 | `decided[].depot_push.does` | array of string | what approving changes and what stands now, in the yard's words |
 | `decided[].depot_push.back` | string | the filing that takes the change back |
 | `decided[].depot_push.back_by` | string, may be absent | who may file `back`, in words that stand before `can take it back`; absent where that is anyone |
+| `open[].shows_code` | bool, may be absent | `true` on a code card, an open ask the yard asked that shows a sign-in code it holds in memory: read the code with [`LoginCode`](#for-the-operator-alone) and show it, large and selectable, under the question, or the refusal in its place. The code is in no field of the ask. Absent on any other ask, and on a row that is no longer open |
 | `decided[].given` | array of string, may be absent | the names a secret ask was given values for, or the account names a setup ask was approved with, which reads "gave `<names>`"; absent on any other ask |
 | `decided[].ran` | object, may be absent | the command the yard ran when a run ask was approved, which reads "approved, ran: `<command>`"; the setup a setup ask approved, which reads "approved, being carried out", "approved, ran" or "approved, failed" with the preset and the names given; or the carrying out of a depot-push card, which reads "approved, to be carried out", "approved, ran" or "approved, failed". Absent on any other ask and on an ask that was declined or put aside. A depot-push card and its `ran` are told only to a device of the current operator; other devices are told neither |
 | `decided[].ran.argv` | array of string | the command that ran, in words: the one the ask proposed; on a setup ask, `setup` with the connector's name. On a run ask that set a setting or added a source, a device of the current operator is told them, whoever the ask was put to. Any other device is told `[]`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. A depot-push card and its `ran` are absent for devices of nonoperators. The socket tells the whole result |
@@ -3959,7 +3971,18 @@ POST /call/UserOpenAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 37,
+        "ask": 35,
+        "question": "Sign in to Codex and type the code this card shows",
+        "asker": "yard",
+        "since": "2026-10-08T09:30:00Z",
+        "turn": 0,
+        "shows_code": true
+      },
+      {
+        "bead": "yd-crm",
+        "bead_title": "Read the CRM",
+        "topic": "",
+        "ask": 38,
         "question": "The token it updates with",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3982,7 +4005,7 @@ POST /call/UserOpenAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 40,
+        "ask": 41,
         "question": "Your CRM token",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4009,7 +4032,7 @@ POST /call/UserOpenAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 41,
+        "ask": 42,
         "question": "The yard's account for gog",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4032,7 +4055,7 @@ POST /call/UserOpenAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 44,
+        "ask": 45,
         "question": "Set up the courier source?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4105,7 +4128,7 @@ POST /call/UserOpenAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 45,
+        "ask": 46,
         "question": "Set up the courier source for the night crew?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4175,7 +4198,7 @@ POST /call/UserOpenAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 46,
+        "ask": 47,
         "question": "Update the ledger source?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4233,7 +4256,7 @@ POST /call/UserOpenAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 47,
+        "ask": 48,
         "question": "Update the parcel source?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4291,7 +4314,7 @@ POST /call/UserOpenAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 54,
+        "ask": 55,
         "question": "The API key Claude Code will use",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4314,7 +4337,7 @@ POST /call/UserOpenAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 59,
+        "ask": 60,
         "question": "Hook the bot's messages up?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4337,7 +4360,7 @@ POST /call/UserOpenAsks
         "bead": "yd-links",
         "bead_title": "Move the links",
         "topic": "topic:linear-out",
-        "ask": 60,
+        "ask": 61,
         "question": "Turn push off for the yard depot?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4360,7 +4383,7 @@ POST /call/UserOpenAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 65,
+        "ask": 66,
         "question": "Pair jo's watch?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4382,7 +4405,7 @@ POST /call/UserOpenAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 66,
+        "ask": 67,
         "question": "Pair jo's second phone?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4404,7 +4427,7 @@ POST /call/UserOpenAsks
         "bead": "yd-greet",
         "bead_title": "The greeting",
         "topic": "",
-        "ask": 69,
+        "ask": 70,
         "question": "Welcome the newcomer on Monday?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4414,7 +4437,7 @@ POST /call/UserOpenAsks
         "bead": "yd-greet",
         "bead_title": "The greeting",
         "topic": "",
-        "ask": 70,
+        "ask": 71,
         "question": "A lunch for the newcomer?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4424,7 +4447,7 @@ POST /call/UserOpenAsks
         "bead": "yd-greet",
         "bead_title": "The greeting",
         "topic": "",
-        "ask": 71,
+        "ask": 72,
         "question": "A desk by the window?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4496,6 +4519,7 @@ POST /call/UserOpenAsks
 | `open[].depot_push.does` | array of string | what approving changes and what stands now, in the yard's words |
 | `open[].depot_push.back` | string | the filing that takes the change back |
 | `open[].depot_push.back_by` | string, may be absent | who may file `back`, in words that stand before `can take it back`; absent where that is anyone |
+| `open[].shows_code` | bool, may be absent | `true` on a code card, an open ask the yard asked that shows a sign-in code it holds in memory: read the code with [`LoginCode`](#for-the-operator-alone) and show it, large and selectable, under the question, or the refusal in its place. The code is in no field of the ask. Absent on any other ask, and on a row that is no longer open |
 
 Read it again on every `noted` event, as [`UserAsks`](#userasks): a question asked, answered, put aside, declined or taken back arrives as `noted`. A put-aside ask also comes back on its own after 24 hours with no event, open again: read again then, as for [`UserAsks`](#userasks).
 
@@ -4833,7 +4857,7 @@ POST /call/Bead
         "turn": 1
       },
       {
-        "ask": 60,
+        "ask": 61,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4857,7 +4881,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 63,
+        "ask": 64,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -5261,6 +5285,27 @@ POST /call/Bead
       {
         "ask": 35,
         "to": "jo",
+        "asker": "yard",
+        "since": "2026-10-08T09:30:00Z",
+        "question": "Sign in to Codex and type the code this card shows",
+        "context": ["Sign in on this page: https://auth.openai.com/codex/device", "The code is held in the yard's memory while the login waits, and kept nowhere."],
+        "options": [
+          {
+            "label": "Done",
+            "consequence": "the login goes on by itself once you have typed it"
+          },
+          {
+            "label": "You decide",
+            "consequence": "leave it to yard"
+          }
+        ],
+        "state": "open",
+        "turn": 0,
+        "shows_code": true
+      },
+      {
+        "ask": 36,
+        "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
         "question": "The token it reads with",
@@ -5284,7 +5329,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 37,
+        "ask": 38,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -5308,7 +5353,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 38,
+        "ask": 39,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -5337,7 +5382,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 40,
+        "ask": 41,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -5365,7 +5410,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 41,
+        "ask": 42,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -5389,7 +5434,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 42,
+        "ask": 43,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -5414,7 +5459,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 44,
+        "ask": 45,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -5516,7 +5561,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 45,
+        "ask": 46,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -5613,7 +5658,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 46,
+        "ask": 47,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -5691,7 +5736,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 47,
+        "ask": 48,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -5769,7 +5814,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 48,
+        "ask": 49,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -5870,7 +5915,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 50,
+        "ask": 51,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -5949,7 +5994,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 52,
+        "ask": 53,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -6028,7 +6073,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 54,
+        "ask": 55,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -6052,7 +6097,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 55,
+        "ask": 56,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -6077,7 +6122,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 57,
+        "ask": 58,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -6104,7 +6149,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 59,
+        "ask": 60,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -6129,7 +6174,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 65,
+        "ask": 66,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -6152,7 +6197,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 66,
+        "ask": 67,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -6175,7 +6220,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 67,
+        "ask": 68,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -6233,7 +6278,7 @@ POST /call/Bead
     "notes": [],
     "asks": [
       {
-        "ask": 72,
+        "ask": 73,
         "to": "jo",
         "asker": "yard",
         "since": "2026-10-08T09:30:00Z",
@@ -6276,7 +6321,7 @@ POST /call/Bead
         "state": "answered",
         "option": 6,
         "turn": 1,
-        "delivered": [202, 203],
+        "delivered": [203, 204],
         "weight": [
           {
             "class": "as-user",
@@ -6362,6 +6407,7 @@ POST /call/Bead
 | `asks[].weight` | array, may be absent | the card's weight as the yard weighed it when it wrote the card: one entry a class, each a way approving it widens what the yard does ([weighty cards](#weighty-cards)). Absent on a routine card |
 | `asks[].weight[].class` | string | `credential`, `as-user`, `outside`, `code`, `trust` or `reads`. A later build may add a class: draw one a client does not know as weighty, with its line |
 | `asks[].weight[].line` | string | the yard's line for the class with what this card does, as a terminal card prints it after `WEIGHTY · <class>: ` |
+| `asks[].shows_code` | bool, may be absent | `true` on a code card, an open ask the yard asked that shows a sign-in code it holds in memory: read the code with [`LoginCode`](#for-the-operator-alone) and show it, large and selectable, under the question, or the refusal in its place. The code is in no field of the ask. Absent on any other ask, and on a row that is no longer open |
 | `asks[].secret` | object, may be absent | what a secret ask asks for; absent on any other ask. Such an ask has no options and takes no words: show it with a field that does not echo, and answer it with [`GiveSecret`](#for-the-operator-alone). `AnswerAsk` refuses a pick and words on it, and `DeclineAsk` words |
 | `asks[].secret.source` | string | the declared source the secret is the credential of; with `user`, `crew` or `as`, the source the address or credential is in; empty on a login or harness-key ask |
 | `asks[].secret.env` | array of string | the names to ask the person a value for, each a variable of the source's credential; with `user`, the one variable the source reads of a user's file; with `crew`, variables of the source's credential; with `as`, the names a call as that user mints or uses; on a login ask, the one name the input is asked for; on a harness-key ask, variables of the kind's `login_env` |
@@ -7099,14 +7145,14 @@ POST /call/DeclineAsk
 
 ```
 POST /call/AnswerAskExpected
-{"bead":"yd-greet","ask":69,"turn":0,"option":1,"words":"Monday it is","actor":"jo"}
+{"bead":"yd-greet","ask":70,"turn":0,"option":1,"words":"Monday it is","actor":"jo"}
 
 {}
 ```
 
 ```
 POST /call/AnswerAskExpected
-{"bead":"yd-greet","ask":69,"turn":1,"option":2,"actor":"jo"}
+{"bead":"yd-greet","ask":70,"turn":1,"option":2,"actor":"jo"}
 
 {}
 ```
@@ -7124,7 +7170,7 @@ POST /call/AnswerAskExpected
 
 ```
 POST /call/DeferAskExpected
-{"bead":"yd-greet","ask":70,"turn":0,"actor":"jo"}
+{"bead":"yd-greet","ask":71,"turn":0,"actor":"jo"}
 
 {}
 ```
@@ -7144,7 +7190,7 @@ POST /call/DeferAskExpected
 
 ```
 POST /call/DeclineAskExpected
-{"bead":"yd-greet","ask":71,"turn":0,"words":"the desk is taken","actor":"jo"}
+{"bead":"yd-greet","ask":72,"turn":0,"words":"the desk is taken","actor":"jo"}
 
 {}
 ```
@@ -7202,7 +7248,7 @@ The files a kept hook delivery carried, as the yard fetched them: a photo, a doc
 
 ```
 POST /call/DeliveryFiles
-{"seq":148}
+{"seq":149}
 
 {
   "result": [
@@ -7942,7 +7988,7 @@ POST /call/MailExchange
         ]
       },
       {
-        "seq": 241,
+        "seq": 242,
         "at": "2026-10-08T09:30:00Z",
         "from": "jo",
         "to": "yardmaster",
@@ -8237,6 +8283,33 @@ ever added, refuses each weighty ask in it by name and approves the rest.
 
 <!-- local: made by the test of internal/rpc from what a yard answers, not by hand; YARDR_UPDATE_GOLDEN=1 go test ./internal/rpc -run TestAPIDoc writes it again -->
 
+### `LoginCode`
+
+Reads the code a code card shows: the code a harness's device-code sign-in printed for the person to type on its page, which the yard holds in the server's memory while the login waits for it ([crew.md](crew.md#the-yard-leads-a-harnesss-login)). A code card is an ask the yard asked with `shows_code`; its question and context name the page and never the code, which is in no note, event, mail, log or file, and no other call reads it. The daemon's lead holds the code with `ShowLoginCode`, a call of the yard's own (as `LoginWait` is): the code is forgotten when the login goes on, ends, or the server stops, and a login whose code was forgotten starts again with a new one. It is the operator's: on the socket for the user the card is to, and on the listener for a device of the operator and no other caller, from the yard's own machine, over https, or down the link from the edge in a call sealed or plain, as the code a sign-in page shows is given: it is used once, within minutes. The answer goes into no log.
+
+| argument | type | |
+|---|---|---|
+| `bead` | string | the bead's handle or UUID |
+| `ask` | number | the code card's ask seq |
+| `actor` | string | the user reading it, the one the card is to; a device's is its user |
+
+```
+POST /call/LoginCode
+{"bead":"yd-crm","ask":35,"actor":"jo"}
+
+{
+  "result": {
+    "code": "K7QM-2XPD"
+  }
+}
+```
+
+| field of the result | type | |
+|---|---|---|
+| `code` | string | the code to type on the sign-in page |
+
+Refused with `This code is gone: the login it was for has ended.` for a card answered, declined or taken back (at once, though its login may run on), for a code the yard no longer holds, for an ask that is no code card, and for a user the card is not to; a client shows the refusal in the code's place.
+
 ### `GiveSecret`
 
 Answers a secret ask (an ask of `Bead` with `secret`): the values go into the file the source's credential is read from, and the answer on the bead holds the names and never a value. A value is kept in that file and nowhere else: not in the store, an event, a note or the log, and no call reads one back. It is what `yardr bead answer --secret` does. It is the operator's to give: on the socket it is refused for anyone else and for a call that comes from the pane of an agent, whatever `actor` says, and on the listener it is there for a device of the operator and for no other caller. An ask with `secret.user` asks for that user's own address in the source instead: the value goes into the user's `env_file`, or with none set into `users/<user>.env` in the yard's home, which is then set; it is that user's to give or the operator's, on the socket and from a device of either, and it does not set the user's `notify`. An ask with `secret.crew` asks for that crew member's own credential in the source instead: the value goes into the crew member's `env_file`, or with none set into `crew/<name>.env` in the yard's home, which is then set; it is the operator's to give, on the socket and from a device of the operator, restarts nothing, and takes effect when the crew member next starts. An ask with `secret.harness` asks for that harness kind's API key instead: the names come from the kind's `login_env`; the values go into the operator's key file of the kind, `harness/<kind>/<operator>.env` in the yard's home, which every session of the kind on the operator's login reads as it starts (the crew, groups without `login_for`, the operator's conversations), and no crew member's `env_file` is set. It is the operator's to give, on the socket and from a device of the operator; it is kept in that file and not in the store, an event, a note or the log. Giving it restarts the sessions of that kind on the operator's login waiting at the login screen, and new sessions use the key. An ask with `secret.as` asks for that user's own credential in the source instead: the value goes into the user's `env_file`, or with none set into `users/<user>.env` in the yard's home, which is then set; it is that user's to give or the operator's, on the socket and from a device of either, and the source needs no `notify` key. An ask with `secret.login` asks for the input of the harness login that waits under that reference instead: the value is handed to the waiting login and kept nowhere — not in a file, the store, an event, a note or the log — and the answer holds the names as any giving does; it is the operator's to give, on the socket and from a device of the operator, and is refused when no login waits under the reference. With `secret.as` beside it the login is that user's own (the sign-in `yardr user add --login` leads for them): the code its sign-in page shows is theirs to give, or the operator's for them, on the socket and from a device of either. A wait is the login of one user, recorded when its leader registers it (the user whose login the group it is led for carries, the operator's for a login led with no group), so a giving is refused, and the login left waiting, when the ask is for another user's login: `secret.as`, else the user it is asked of. Refused too: an ask that is declined or taken back, names that are not exactly `asks[].secret.env`, an empty value, and one with a line break or white space at either end; a refusal never repeats a value. Giving again replaces what was given. Every secret ask is weighty ([weighty cards](#weighty-cards)): the call is refused unless it says `weighed`, before anything is written, and the ask stays open. The answer is then a `noted` event in the stream.
@@ -8305,7 +8378,7 @@ POST /call/GiveSecret
 
 ```
 POST /call/GiveSecret
-{"bead":"yd-crm","ask":37,"values":{"CRM_UPDATE_TOKEN":"what-the-person-typed"},"actor":"jo","weighed":true}
+{"bead":"yd-crm","ask":38,"values":{"CRM_UPDATE_TOKEN":"what-the-person-typed"},"actor":"jo","weighed":true}
 
 {
   "result": {
@@ -8320,7 +8393,7 @@ POST /call/GiveSecret
 
 ```
 POST /call/GiveSecret
-{"bead":"yd-crm","ask":40,"values":{"CRM_TOKEN":"what-the-person-typed"},"actor":"jo","weighed":true}
+{"bead":"yd-crm","ask":41,"values":{"CRM_TOKEN":"what-the-person-typed"},"actor":"jo","weighed":true}
 
 {
   "result": {
@@ -8335,7 +8408,7 @@ POST /call/GiveSecret
 
 ```
 POST /call/GiveSecret
-{"bead":"yd-crm","ask":54,"values":{"ANTHROPIC_API_KEY":"what-the-person-typed"},"actor":"jo","weighed":true}
+{"bead":"yd-crm","ask":55,"values":{"ANTHROPIC_API_KEY":"what-the-person-typed"},"actor":"jo","weighed":true}
 
 {
   "result": {
@@ -8395,12 +8468,12 @@ POST /call/ApproveAsk
 
 ```
 POST /call/ApproveAsk
-{"bead":"yd-crm","ask":65,"actor":"jo","weighed":true}
+{"bead":"yd-crm","ask":66,"actor":"jo","weighed":true}
 
 {
   "result": {
     "bead": "yd-crm",
-    "ask": 65,
+    "ask": 66,
     "asker": "yardmaster",
     "argv": ["user", "device", "pair", "jo", "watch", "--url", "https://mac.example.net"],
     "does": ["opens a pairing for the device watch of jo, reached at https://mac.example.net.", "jo has 1 device: phone (never used).", "Approval opens the pairing for that device alone: its code is good for ten minutes and for one device, and whoever has the code within those minutes is answered with that device's token.", "Nothing in the yard keeps the code after it is used or runs out.", "The new device then calls as jo until yardr user device rm jo watch, and jo will then have 2 devices."],
@@ -8455,12 +8528,12 @@ Approves a setup ask (an ask of `Bead` with `setup`), and the yard then applies 
 
 ```
 POST /call/ApproveSetup
-{"bead":"yd-crm","ask":44,"option":1,"values":{"COURIER_ACCOUNT":"what-the-person-typed"},"site":"cloud-1","actor":"jo","weighed":true}
+{"bead":"yd-crm","ask":45,"option":1,"values":{"COURIER_ACCOUNT":"what-the-person-typed"},"site":"cloud-1","actor":"jo","weighed":true}
 
 {
   "result": {
     "bead": "yd-crm",
-    "ask": 44,
+    "ask": 45,
     "asker": "yardmaster",
     "pack": "courier",
     "preset": "read",
@@ -8473,12 +8546,12 @@ POST /call/ApproveSetup
 
 ```
 POST /call/ApproveSetup
-{"bead":"yd-crm","ask":45,"option":1,"account":"courier-existing","host":"courier.example.net","actor":"jo","weighed":true}
+{"bead":"yd-crm","ask":46,"option":1,"account":"courier-existing","host":"courier.example.net","actor":"jo","weighed":true}
 
 {
   "result": {
     "bead": "yd-crm",
-    "ask": 45,
+    "ask": 46,
     "asker": "yardmaster",
     "pack": "courier",
     "preset": "read",
@@ -8491,12 +8564,12 @@ POST /call/ApproveSetup
 
 ```
 POST /call/ApproveSetup
-{"bead":"yd-crm","ask":46,"option":1,"actor":"jo","weighed":true}
+{"bead":"yd-crm","ask":47,"option":1,"actor":"jo","weighed":true}
 
 {
   "result": {
     "bead": "yd-crm",
-    "ask": 46,
+    "ask": 47,
     "asker": "yardmaster",
     "pack": "ledger",
     "preset": "read",
@@ -8508,12 +8581,12 @@ POST /call/ApproveSetup
 
 ```
 POST /call/ApproveSetup
-{"bead":"yd-crm","ask":47,"option":1,"values":{"PARCEL_UPDATE_TOKEN":"what-the-person-typed"},"actor":"jo","weighed":true}
+{"bead":"yd-crm","ask":48,"option":1,"values":{"PARCEL_UPDATE_TOKEN":"what-the-person-typed"},"actor":"jo","weighed":true}
 
 {
   "result": {
     "bead": "yd-crm",
-    "ask": 47,
+    "ask": 48,
     "asker": "yardmaster",
     "pack": "parcel",
     "preset": "read",
@@ -8587,7 +8660,7 @@ POST /call/SourceGrants
           "at": "2026-10-08T09:30:00Z",
           "by": "jo",
           "bead": "yd-crm",
-          "ask": 57,
+          "ask": 58,
           "asker": "yardmaster"
         },
         "read": {
@@ -8703,7 +8776,7 @@ POST /call/Providers
         "provider": "OpenAI",
         "installed": false,
         "fetch": true,
-        "ways": [],
+        "ways": ["ChatGPT", "API key"],
         "signed_in": "",
         "in_use": false,
         "groups": [],
@@ -9047,7 +9120,7 @@ POST /call/ProviderStep
 {
   "result": {
     "bead": "yard-providers",
-    "ask": 99
+    "ask": 100
   }
 }
 ```
@@ -9918,7 +9991,7 @@ POST /call/UninviteTeammate
 {
   "result": {
     "bead": "yd-uninvite",
-    "ask": 100
+    "ask": 101
   }
 }
 ```
@@ -10325,7 +10398,7 @@ Reads the messages a mapping card holds: the bodies of the deliveries of a sende
 
 ```
 POST /call/IdentityHeldPayloads
-{"bead":"yd-held","ask":101,"actor":"jo"}
+{"bead":"yd-held","ask":102,"actor":"jo"}
 
 {
   "result": ["{\"channel\":\"C1\",\"sender\":\"U222\",\"text\":\"Is the shed still free on Monday?\"}"]
@@ -10346,7 +10419,7 @@ Reads the stored body of a hook event, as `yardr hook show <seq>` does: the deli
 
 ```
 POST /call/HookPayload
-{"seq":202}
+{"seq":203}
 
 {
   "result": "eyJjaGFubmVsIjoiQzEiLCJzZW5kZXIiOiJVMTExIiwidGV4dCI6IkNhbiB0aGUgc2hlZCBsYW5kIG9uIE1vbmRheT8ifQ=="
