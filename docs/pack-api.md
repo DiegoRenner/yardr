@@ -1,31 +1,34 @@
-# The pack API: what a pack may say, run and hear
+# The line and connector API
 
-A pack is a directory the yard imports ([lines.md](lines.md)): a **line**
-(a way of working for a depot), a **connector** (`kind: source`, a service
-the yard calls or hears), or a **frame alone** (`pageframe`, a page frame
-and nothing else). The commands (`yardr pack`) and `pack.yaml` keep the word
-`pack` for all three, and the record a connector declares stays a `source`.
-The packs in yardr's binary change with it. A pack built elsewhere, read from
-a directory or a URL, has to keep working when the Go inside yardr changes,
-and this page is the promise that lets it. It does for a pack author what
-[api.md](api.md) does for the author of a chat window: it lists what is
-stable, says that later builds only add to that list, and gives the list a
-number, so that a pack can say which list it is written for.
+A directory the yard imports ([lines.md](lines.md)) is a **line** (a way of
+working for a depot), a **connector** (`kind: source`, a service the yard
+calls or hears), or a **frame alone** (`pageframe`, a page frame and nothing
+else). The commands (`yardr pack`) and `pack.yaml` keep the word `pack` for
+all three, and the record a connector declares stays a `source`. The
+directories in yardr's binary change with it. A line, connector or frame
+alone built elsewhere, read from a directory or a URL, has to keep working when
+the Go inside yardr changes, and this page is the promise that lets it. It
+does for an author of one of these directories what [api.md](api.md) does
+for the author of a chat window: it lists what is stable, says that later
+builds only add to that list, and gives the list a number, so each can say
+which list it is written for.
 
 Three words:
 
-- A **seam** is one place where a pack meets the yard: a key it writes, a
-  variable its script reads, a command its script runs, an event it hears.
+- A **seam** is one place where an imported directory meets the yard: a key it
+  writes, a variable its script reads, a command its script runs, an event it
+  hears.
 - **Stable** means a seam is part of the contract. A later yardr keeps it, or
   raises the API number.
 - **Internal** means a seam is yardr's own and may change with any build. A
-  pack that uses one works today and is promised nothing for tomorrow. The
-  packs yardr ships use some, because they ship with the build that has
-  them. A pack built outside this repository must not.
+  An imported directory that uses one works today and is promised nothing for
+  tomorrow. The directories yardr ships use some, because they ship with the
+  build that has them. An imported directory built outside this repository
+  must not.
 
-## What applying a pack runs
+## What applying a line or connector runs
 
-A pack that names a program authorizes yardr to run its author's code as the
+A line or connector that names a program authorizes yardr to run its author's code as the
 user who runs the yard. A program is a script that a group runs with `run:`,
 or a file that a command of a declaration names. The one program git runs
 instead is the git credential helper (`git.credential`): the import
@@ -37,29 +40,29 @@ that names the programs, after the digest:
 ```
 digest sha256:<hex>
 
-runs 3 programs of the pack as you: acme/normalize, acme/thread, scripts/land
+runs 3 programs of the line or connector as you: acme/normalize, acme/thread, scripts/land
 ```
 
-The paths are the pack's own, sorted, each once. A pack with no program
+The paths are the line or connector's own, sorted, each once. A line or connector with no program
 prints no such line, and its digest remains the plan's last line.
 `pack check --json` carries the same list as
 `programs`, an empty array for none.
 
 A page frame (`frame:`, [API 4](#api-4)) is not a program. yardr never runs
 it: a reader's browser does, when the reader chooses to run a page, and
-applying the pack lets that script into every page made under it. The plan
+applying the line or connector lets that script into every page made under it. The plan
 names it on a line of its own after the programs, and the digest pins it
 with the rest:
 
 ```
-frame frames/page.html (11,842 bytes): copied into each new page made under this pack; its script runs in a reader's browser only when the reader chooses run
+frame frames/page.html (11,842 bytes): copied into each new page made under this line or connector; its script runs in a reader's browser only when the reader chooses run
 ```
 
 Applying is the consent. The digest makes sure that the code which runs is
-the code that was read. It covers every file the pack names, the programs
-among them, and `pack apply --sha256 <digest>` refuses a pack with any other
+the code that was read. It covers every file the line or connector names, the programs
+among them, and `pack apply --sha256 <digest>` refuses a line or connector with any other
 digest before it asks or writes anything ([Pinning a
-pack](lines.md#naming-a-line)).
+line or connector](lines.md#naming-a-line)).
 
 Nothing fences that code in. It runs as the OS user of the yard and can read
 every file under the yard's home. On the socket, a group's script is served
@@ -69,10 +72,10 @@ operator to every check but the ones the command line makes itself.
 [api.md](api.md#who-may-make-a-call) calls the socket's own checks "a line
 against mistakes, not a wall", and for a script they are less than that.
 **Planned:** a script is held to its group's name, as a pane is held to its
-agent's. A pack must not count on acting as anyone but `$YARDR_ACTOR`.
+agent's. A line or connector must not count on acting as anyone but `$YARDR_ACTOR`.
 
-What a pack asks for, the operator grants, at an ask or with a command. A
-pack asks for the calls of a declared source for its groups and crew members
+What a line or connector asks for, the operator grants, at an ask or with a command. A
+connector asks for the calls of a declared source for its groups and crew members
 with `calls`, for opening threads with `open_threads`, and for being seen by
 linked yards with `expose_to_peers`. It also asks for a source of its own and
 suggests presets. It never carries a secret, an identity or a person.
@@ -92,64 +95,65 @@ api: 1
 kind: git
 ```
 
-It is a whole number, 1 or more, and it is optional. A pack without it is a
-pack of API 1, so every pack written before the key needs no edit. A pack
-says the lowest number whose list holds everything it uses.
+It is a whole number, 1 or more, and it is optional. An imported directory
+without it is an entry of API 1, so every directory written before the key
+needs no edit. An imported directory says the lowest number whose list holds
+everything it uses.
 
 yardr reads every API from 1 to the highest number under [What each number
-added](#what-each-number-added). A pack that names a higher number is
+added](#what-each-number-added). An imported directory that names a higher number is
 refused before any other key is read. An older yardr that reads up to API 1,
-given a pack of API 2, says:
+given an imported directory of API 2, says:
 
 ```
-packs/mine/pack.yaml:2: api: this pack is written for pack API 2, and this yardr reads up to 1: upgrade yardr (yardr upgrade)
+packs/mine/pack.yaml:2: api: this file is written for API 2, and this yardr reads up to 1: upgrade yardr (yardr upgrade)
 ```
 
-That is the only mistake it lists. The pack's others are left out on
-purpose: they would be the older yardr's mistakes, not the pack's. Before the
-key, the same pack failed with "unknown key", which blames the pack for what
-yardr lacks.
+That is the only mistake it lists. The directory's other mistakes are left
+out on purpose: they would be the older yardr's mistakes, not the directory's.
+Before the key, the same entry failed with "unknown key", which blames the
+directory for what yardr lacks.
 
 ### When the number rises
 
 The number rises by one, in the release that adds it, on every addition to
 what is stable: a key, a value a key takes, a variable, a command or a flag,
 an event kind or a field of one. This page lists what each number added. So
-an author can say which yardr a pack needs, and a pack that is too new for
-the yardr it meets is refused with the cause.
+an author can say which yardr an imported directory needs, and a directory
+that is too new for the yardr it meets is refused with the cause.
 
 ### Taking something away
 
 A stable seam goes whole, in one release. A removal of one, or a change in
 what one means, raises the API number in the release that makes it, and that
-release stops reading the numbers below the one that names the change. A pack
-written for a lower number is refused, with its reason and the lowest number
+release stops reading the numbers below the one that names the change. An
+imported directory written for a lower number is refused, with its reason and the lowest number
 yardr reads. No old form is kept readable beside the new one, and no release
 marks a seam for removal ahead of the one that removes it. The commit that
 makes the change carries a `BREAKING CHANGE:` line
 ([line.md](line.md#landing-by-squash)).
 
-Today no number has been dropped, so yardr refuses no pack for being too old.
+Today no number has been dropped, so yardr refuses no imported directory for being too old.
 The lower bound is planned in `docs/contracts/pack.md`, in yardr's
 repository.
 
 ### A declaration added by hand
 
-A declaration belongs to the pack that names it and has no `api` key of its
-own. One added with `yardr source add <file>` belongs to no pack, so it
+A declaration belongs to the connector that names it and has no `api` key of its
+own. One added with `yardr source add <file>` belongs to no connector, so it
 carries no API number either. It is the yard's own, and it is read as the
 highest API here. Nothing is promised for it beyond what
 [integrations.md](integrations.md#a-declared-source) says of a declared
-source, and a yard accepts keys in it that a pack may not bring, such as
-`limits`. The day a declaration ships alone, outside a pack, it gets the key
+source, and a yard accepts keys in it that a connector may not bring, such as
+`limits`. The day a declaration ships alone, outside a connector, it gets the key
 and the rule above.
 
 ## What is stable
 
-Stable, for a pack to build on:
+Stable, for an imported directory to build on:
 
 - the keys of `pack.yaml`, the keys of a declaration, the placeholders, the
-  path rules, the digest and the rules for fetching a pack from a URL, as
+  path rules, the digest and the rules for fetching an imported directory from a URL, as
   [The files](#the-files) gives them;
 - the variables an exec group's script is started with, its stdin, and what
   yardr does with its exit ([What an exec group's script
@@ -160,11 +164,11 @@ Stable, for a pack to build on:
 - the commands a script runs as `"$YARDR_BIN"`, with the flags, exit codes and
   JSON fields listed ([The commands a script runs](#the-commands-a-script-runs));
 - the tables `says` and `makes`, the bead `makes` writes, and what a crew
-  member hears ([What a pack hears](#what-a-pack-hears));
-- a declared source, its calls and presets, and how a pack asks for grants
-  ([What a pack gives agents](#what-a-pack-gives-agents)).
+  member hears ([What a line or connector hears](#what-a-line-or-connector-hears));
+- a declared source, its calls and presets, and how a line or connector asks for grants
+  ([What a line or connector gives agents](#what-a-line-or-connector-gives-agents)).
 
-Not for a pack, whatever it happens to do today:
+Not for an imported directory, whatever it happens to do today:
 
 - every seam marked internal below;
 - a command, flag, variable, key or JSON field that this page does not list;
@@ -181,39 +185,39 @@ Not for a pack, whatever it happens to do today:
 
 | seam | | |
 |---|---|---|
-| every key of `pack.yaml` that the [table](lines.md#packyaml) lists, `api` among them, and what a pack is [refused for](lines.md#what-a-line-is-refused-for) | stable | |
-| every key of a declaration that [`packs/template/acme.yaml`](../packs/template/acme.yaml) shows, and the keys under them that [integrations.md](integrations.md#a-declared-source) gives. A pack for a depot brings `name`, `about`, `base`, `bases`, `base_template`, `path_template`, `credential`, `check`, `idempotency`, `calls` and `notify`, and a pack of kind `source` also `hear`, `hook`, `thread`, `link`, `identity`, `events` and `needs` | stable | `limits` is not one: a pack may not bring it. `git` is not one either: a pack of kind `source` may carry it (the github pack does), and this page does not promise it |
+| every key of `pack.yaml` that the [table](lines.md#packyaml) lists, `api` among them, and what an imported directory is [refused for](lines.md#what-a-line-is-refused-for) | stable | |
+| every key of a declaration that [`packs/template/acme.yaml`](../packs/template/acme.yaml) shows, and the keys under them that [integrations.md](integrations.md#a-declared-source) gives. A line brings `name`, `about`, `base`, `bases`, `base_template`, `path_template`, `credential`, `check`, `idempotency`, `calls` and `notify`, and a connector of kind `source` also `hear`, `hook`, `thread`, `link`, `identity`, `events` and `needs` | stable | `limits` is not one: a line or connector may not bring it. `git` is not one either: a connector of kind `source` may carry it (the github connector does), and this page does not promise it |
 | the placeholders `{{operator}}` and `{{<crew member>}}` in a role or stage file | stable | any other `{{...}}` there is refused |
-| a role, script, stage file, setup file, frame or declaration is a path relative to the pack's directory, inside it, to a regular file. A command program is a file beside its declaration, inside the pack | stable | |
-| the frame (API 4): `frame: <file>` at the root of `pack.yaml`, one HTML file of at most 256 KiB with one `<title>` element in its head, one `<!--yardr:title-->` where the page's title block stands in its body and one `<!--yardr:content-->` where the page's content stands, each a comment of its own that a browser reads as a comment, and neither in the head, a `<script>`, a `<style>`, a `<template>`, a tag, nor where the title or the content could not stand | stable | what else is in the frame, its class names, its tokens and its script, is its author's: yardr holds the two markers and the `<title>`, nothing more. A pack of kind `source` carries no frame, and a frame's path is no other file's of the pack. The frame is copied as it stands, never filled in, and is no program |
-| the publisher (API 5): `author: <name>` and `id: <address>` at the root of `pack.yaml`, each optional. The author is one line of printable characters that is not blank. The id is an https URL with a host, in ASCII with no space, and with no user, password, query or fragment. Each is kept as written | stable | both are the pack's own words, and yardr holds them to their form alone: it shows them in `pack show`, marked as the pack's, and decides nothing by them. There is no registry, two packs may say one id, and nothing checks that a pack is its author's or is served at its id. A plan prints neither, and the digest covers them as it covers the rest of `pack.yaml` |
-| the digest: sha256 over each file the pack names, as its path, a NUL, its length, a NUL and its bytes, in path order | stable | |
-| a pack at a URL: one GET per file, over https, or plain http to this machine alone. A redirect stays within the host and never goes down to http. A file is at most 1 MiB and takes at most 10 s. `pack check` and `pack apply` take `--auth <name>`, which sends the header in `<home>/packs/<name>.auth` with every GET, to the pack's host alone; the record keeps the name, never the value | stable | |
+| a role, script, stage file, setup file, frame or declaration is a path relative to the imported directory, inside it, to a regular file. A command program is a file beside its declaration, inside that directory | stable | |
+| the frame (API 4): `frame: <file>` at the root of `pack.yaml`, one HTML file of at most 256 KiB with one `<title>` element in its head, one `<!--yardr:title-->` where the page's title block stands in its body and one `<!--yardr:content-->` where the page's content stands, each a comment of its own that a browser reads as a comment, and neither in the head, a `<script>`, a `<style>`, a `<template>`, a tag, nor where the title or the content could not stand | stable | what else is in the frame, its class names, its tokens and its script, is its author's: yardr holds the two markers and the `<title>`, nothing more. A connector of kind `source` carries no frame, and a frame's path is no other file's in its directory. The frame is copied as it stands, never filled in, and is no program |
+| the publisher (API 5): `author: <name>` and `id: <address>` at the root of `pack.yaml`, each optional. The author is one line of printable characters that is not blank. The id is an https URL with a host, in ASCII with no space, and with no user, password, query or fragment. Each is kept as written | stable | both are the imported directory's own words, and yardr holds them to their form alone: it shows them in `pack show`, marked as that directory's, and decides nothing by them. There is no registry, two directories may say one id, and nothing checks that an imported directory is its author's or is served at its id. A plan prints neither, and the digest covers them as it covers the rest of `pack.yaml` |
+| the digest: sha256 over each file the imported directory names, as its path, a NUL, its length, a NUL and its bytes, in path order | stable | |
+| an imported directory at a URL: one GET per file, over https, or plain http to this machine alone. A redirect stays within the host and never goes down to http. A file is at most 1 MiB and takes at most 10 s. `pack check` and `pack apply` take `--auth <name>`, which sends the header in `<home>/packs/<name>.auth` with every GET, to the directory's host alone; the record keeps the name, never the value | stable | |
 | the start of a mistake, `file:line: key:`, and its JSON form in `pack check --json` (`file`, `line`, `key`, `error`) | stable | |
 | the words after that start | internal | |
-| a file the pack does not name | not read | no file is found by convention |
+| a file the imported directory does not name | not read | no file is found by convention |
 
 ## What an exec group's script gets
 
 A group with `run: scripts/land` runs that script when a bead reaches one of
 its stages. yardr starts it as `sh -c`, with the script's installed path
-after the pack's `env:` assignments. It gets these variables:
+after the line's `env:` assignments. It gets these variables:
 
 | variable | | value |
 |---|---|---|
 | `YARDR_BEAD`, `YARDR_SESSION`, `YARDR_STAGE` | stable | the bead, the session and the stage the bead is in |
-| `YARDR_GROUP`, `YARDR_ACTOR` | stable | the group's name in the yard, which is not the pack's name for it: `web-assembly`, not `assembly`. The script acts as that name |
+| `YARDR_GROUP`, `YARDR_ACTOR` | stable | the group's name in the yard, which is not the line's name for it: `web-assembly`, not `assembly`. The script acts as that name |
 | `YARDR_HOME` | stable | the yard's directory |
 | `YARDR_BIN` | stable | the yardr that runs the daemon. A script runs yardr as `"$YARDR_BIN"`, so that it reaches the build that started it |
 | `YARDR_TYPE`, `YARDR_TRAIN` | stable | the bead's type, and the id of the train it is a child of, set and empty for a bead with none |
 | `YARDR_DEPOT`, `YARDR_DEPOT_PATH`, `YARDR_DEPOT_KIND` | stable | the bead's depot, its path, and `git` or `dir` |
 | `YARDR_BRANCH`, `YARDR_BASE`, `YARDR_WORKTREE` | stable | for a bead of a git depot: its branch, what it lands on, and where the branch is checked out. A dir depot's bead has none of the three |
 | `YARDR_TEST` | stable | the depot's test command, unset when the depot has none |
-| the pack's `env:` assignments | stable | for a group the import creates. A group the yard already has keeps its own `cmd`, and the assignments in it are the operator's from then on |
+| the line's `env:` assignments | stable | for a group the import creates. A group the yard already has keeps its own `cmd`, and the assignments in it are the operator's from then on |
 | `TRACEPARENT` | stable if present | the W3C trace context of the bead's trace |
 | `YARDR_KIND`, `YARDR_MODEL`, `YARDR_GIT_SYSTEM_CLEAN`, `GIT_CONFIG_*`, `OTEL_RESOURCE_ATTRIBUTES` | internal | the yard's commit hooks and its tracing |
 | the working directory | internal | a script that needs the worktree runs `cd "$YARDR_WORKTREE"` |
-| the rest of the daemon's environment, and the group's `env_file` | internal | the operator's, not the pack's |
+| the rest of the daemon's environment, and the group's `env_file` | internal | the operator's, not the line's |
 
 Its stdin is `/dev/null`. Its stdout and stderr go to the session's log, and
 no timeout applies.
@@ -228,7 +232,7 @@ three such sessions for one stage the bead is held for a person.
 The commands a declaration names are `hook.normalize`, `thread.*`,
 `events.pr` and `events.ci`, `notify.image`, `call.<name>.build`,
 `call.<name>.run` and `credential.mint_command`. Each is a program of the
-pack. yardr runs one without a shell, for one job, and stops it after 30 s.
+connector. yardr runs one without a shell, for one job, and stops it after 30 s.
 
 | seam | | |
 |---|---|---|
@@ -236,7 +240,7 @@ pack. yardr runs one without a shell, for one job, and stops it after 30 s.
 | the time: 30 s, after which the command and everything it started are killed | stable | |
 | the environment: `PATH`, `HOME`, `USER`, `LOGNAME`, the proxy and CA variables that yardr's own process has, which are `HTTPS_PROXY`, `https_proxy`, `HTTP_PROXY`, `http_proxy`, `NO_PROXY`, `no_proxy`, `SSL_CERT_FILE`, `SSL_CERT_DIR` and `NODE_EXTRA_CA_CERTS`, the credential under the name `credential.env` gives, and `YARDR_SOURCE_BASE` | stable | nothing else of the yard's environment reaches a command |
 | `hook.normalize` and `credential.mint_command` are given no credential | stable | a mint command makes one from the values on its stdin |
-| the working directory is not the pack's directory | stable | a command finds the files it ships beside itself, through its own path, in the copy yardr makes under `<home>/sources/<name>/` |
+| the working directory is not the connector's directory | stable | a command finds the files it ships beside itself, through its own path, in the copy yardr makes under `<home>/sources/<name>/` |
 | which directory it is | internal | |
 | a command's stderr | internal | the error of a command that fails ends with it |
 | a `thread.*` command that exits 3 | internal | it refuses for good what it was asked, so the yard does not try again: a stage map's move that gets it is skipped at once, as `failed`. After any other failure the move is tried again |
@@ -248,12 +252,12 @@ another gws), and the install that gets it, an argv run without a
 shell. A relative install program is a file beside the declaration,
 carried and hashed as every command file is; an absolute one is the
 operator's own and runs in a terminal alone. The yard installs
-nothing by itself: `yardr doctor` and a pack's setup card name what
+nothing by itself: `yardr doctor` and a line or connector's setup card name what
 is missing with the command that installs it, and `yardr pack
 install <pack>` runs the installs, in a terminal directly or on a
 run card that shows each install file whole with its sha256 and runs
 exactly those bytes when the operator approves. An install runs with
-no credential, stdin closed and no pack directory as its working
+no credential, stdin closed and no line or connector directory as its working
 directory, for at most 15 minutes, and counts only where the program
 stands after; one file branches on `uname` itself, since `needs` has
 no per-platform keys.
@@ -347,18 +351,18 @@ declaration says. A script calls a source under the grants the operator gave
 its group, and the session in `$YARDR_SESSION` tells the yard who is calling
 ([integrations.md](integrations.md#a-declared-source)).
 
-## What a pack hears
+## What a line or connector hears
 
-A pack reacts through tables and beads, not through a script that hears
+A line or connector reacts through tables and beads, not through a script that hears
 events. An outside event reaches it through the `makes` and `says` lines of
-its `sources`. A pack that must run a program on such an event makes a bead
+its `sources`. A line or connector that must run a program on such an event makes a bead
 in a stage that an exec group works. The path is a `makes` line, a bead, a
 route and a `run:` script, and the bead is the record of the event and keeps
 it from running twice.
 
 | seam | | |
 |---|---|---|
-| the words of a `where` in `makes` and `says`: `event` for the event's own type, `action`, and the keys that the source's declaration lists under `hook.keys`. `says` also takes `stage` and `type`, the bead's | stable | the keys of a source are its pack's to keep. A pack whose lines read another pack's keys depends on that pack |
+| the words of a `where` in `makes` and `says`: `event` for the event's own type, `action`, and the keys that the source's declaration lists under `hook.keys`. `says` also takes `stage` and `type`, the bead's | stable | the keys of a source are its connector's to keep. A line or connector whose lines read another line or connector's keys depends on that other entry |
 | the bead a `makes` line makes: its title is the thread's title, else the thread's URL. Its body is the event's text, a blank line and the event's URL, else the thread's. It has a `tracks` link to the thread, by the thread's URL in the source's fixed form ([links.md](links.md#one-form-per-issue)), not as the event spelled it | stable | a script reads its event from this bead. A field of the event that the bead does not carry is out of its reach, and carrying one raises the number |
 | one bead for a thread: `makes` makes none while an open bead tracks the thread, decided in the same write, and an event with no thread makes nothing | stable | |
 | `says`: the outcome a matching line reports on the bead that tracks the event's thread, which its flow routes on | stable | |
@@ -370,28 +374,28 @@ it from running twice.
 | how an idle crew member is nudged in its pane | internal | |
 
 Nothing else hears an event. A subscription targets a crew member, a user or
-a manual group. A pack declares no timer. A script hears nothing, and the
+a manual group. A line or connector declares no timer. A script hears nothing, and the
 only one that runs because of an event without a bead reaching a stage is
 yardr's own quiet run.
 
-## What a pack gives agents
+## What a line or connector gives agents
 
-A connector (a pack of kind `source`) declares a service. Its `calls` are
+A connector (with kind `source`) declares a service. Its `calls` are
 HTTPS requests the yard makes with the credential, its commands are programs
-of the pack, and its `hook.verify` is data the yard checks. A line (a pack
-for a depot) asks for calls for its groups and crew members, and a connector
+of the connector, and its `hook.verify` is data the yard checks. A line
+for a depot asks for calls for its groups and crew members, and a connector
 suggests presets. Nothing is granted until the operator grants it, at an ask
 or with `yardr source grant`.
 
 | seam | | |
 |---|---|---|
-| a declared source: `sources.<name>.declaration`, and the keys the declaration may bring in a pack for a depot and in a pack of kind `source` | stable | [The files](#the-files) lists them |
+| a declared source: `sources.<name>.declaration`, and the keys the declaration may bring in a line and in a connector of kind `source` | stable | [The files](#the-files) lists them |
 | `hook.verify`: `scheme: hmac-sha256` with the keys integrations.md gives, or `scheme: secret` | stable | data, checked by the yard |
-| another signature algorithm, or a public-key signature | not open to a pack | it is Go |
-| `calls` of a group or a crew member, `open_threads`, `expose_to_peers` | stable | the pack asks and the operator grants |
-| `presets` in a pack of kind `source` | stable | they suggest, and a terminal `pack apply` ignores them |
+| another signature algorithm, or a public-key signature | not open to a line or connector | it is Go |
+| `calls` of a group or a crew member, `open_threads`, `expose_to_peers` | stable | the line or connector asks and the operator grants |
+| `presets` in a connector of kind `source` | stable | they suggest, and a terminal `pack apply` ignores them |
 | a process of its own that keeps running | not offered | |
-| state of its own | not offered | a pack keeps what it must remember on beads, with `bead update --meta`, notes and links |
+| state of its own | not offered | a line or connector keeps what it must remember on beads, with `bead update --meta`, notes and links |
 
 A mint input written as a mapping (`- name: <variable>`) takes `secret`
 and `bound` beside the name. `secret: false` marks a value that is no
@@ -402,11 +406,11 @@ refuses that value for any other holder, when it is given and when a
 call made as a user reads it. The binding is by name across the yard:
 once any source marks a name bound, every source that mints with that
 name is held to it, one that leaves the name unbound included, so
-installing a pack that marks a name protects the other sources that
+installing a line or connector that marks a name protects the other sources that
 mint with it from then on, and taking the last bound marking of a
 name away (the declaration writes are the operator's, as every source
 write is) ends the protection everywhere. A name no source marks
-bound is never held, however widely its value is shared. Both are read for every pack, as every key of a declaration is
+bound is never held, however widely its value is shared. Both are read for every line or connector, as every key of a declaration is
 ([A declaration added by hand](#a-declaration-added-by-hand)): a
 declaration carries no API number of its own.
 
@@ -417,18 +421,18 @@ against the connection's grant, in declaration order. A source that
 names none is not served by the hosted mint. The hosted mint takes its
 account from the declaration's one mint input marked `secret: false`;
 a declaration with no such input, or with more than one, names no
-account to mint for. It is read for every pack the same way, as every
+account to mint for. It is read for every line or connector the same way, as every
 key of a declaration is.
 
-A credential may name its pack's sign-in under `login`: `run`, the
+A credential may name its connector's sign-in under `login`: `run`, the
 shell lines a person runs on their own machine to make the login, in
 order, and `paste`, the one line that says what to paste into which
 card. The setup card shows them at its account step and a secret card
 for the same credential shows them above its field, marked as the
-pack's and as shown only: the yard never runs them, and the value
+connector's and as shown only: the yard never runs them, and the value
 still travels the secret path alone, so no new transport comes with
 them. A credential without `login` shows neither card any differently.
-It is read for every pack the same way, as every key of a declaration
+It is read for every line or connector the same way, as every key of a declaration
 is, and refused beside `credential.url: true`, whose credential is
 its address and signs nobody in.
 
@@ -441,9 +445,9 @@ The last heading here is the highest API this yardr reads.
 The first. It is everything this page marks stable: [the files](#the-files),
 [the variables of a script](#what-an-exec-groups-script-gets), [what a
 source's command gets](#what-a-sources-command-gets), [the commands a script
-runs](#the-commands-a-script-runs), [what a pack hears](#what-a-pack-hears)
-and [what it gives agents](#what-a-pack-gives-agents), with `yardr call` among
-the commands. It is also the meaning of a pack that has no `api` key. Later
+runs](#the-commands-a-script-runs), [what a line or connector hears](#what-a-line-or-connector-hears)
+and [what it gives agents](#what-a-line-or-connector-gives-agents), with `yardr call` among
+the commands. It is also the meaning of an imported directory that has no `api` key. Later
 numbers list only what they add.
 
 ### API 2
@@ -461,19 +465,19 @@ caller leaves it out, yardr sends the default.
 
 ### API 4
 
-The `frame` key at the root of `pack.yaml`: one HTML file of the pack, the
-page frame that pages made under the pack are made in (`frame:
+The `frame` key at the root of `pack.yaml`: one HTML file used as the page
+frame for pages made in the scope that applies the import (`frame:
 frames/page.html`). It is held to [what the files table above says of
 it](#the-files), pinned by the digest and named on its own line of the plan,
-and it is no program. A pack that carries a frame says `api: 4`.
+and it is no program. An imported directory that carries a frame says `api: 4`.
 
 ### API 5
 
 The `author` and `id` keys at the root of `pack.yaml`: who published the
-pack, and the address it is published at (`author: Ada Lovelace`, `id:
+imported directory, and the address it is published at (`author: Ada Lovelace`, `id:
 https://packs.example.com/acme`). Both are optional and kept as written, and
 [the files table above says what each is held to](#the-files). `pack show`
-prints them first, as the pack's own words. A pack that carries either says
+prints them first, as the directory's own words. An imported directory that carries either says
 `api: 5`.
 
 ### API 6
@@ -481,7 +485,7 @@ prints them first, as the pack's own words. A pack that carries either says
 The `permissions` field of a mint command's stdin: beside `inputs` and
 `scope`, an object of the permissions the minted token is narrowed to
 (`{"pull_requests": "write"}`), which the command posts when it mints.
-Absent, the token keeps the whole grant, as before. A pack whose mint
+Absent, the token keeps the whole grant, as before. A connector whose mint
 command reads the field says `api: 6`.
 
 ### API 7
@@ -490,7 +494,7 @@ The `body` key of a hook's `verify.signature`: with scheme `secret`
 the secret itself may arrive as a JSON string, number or boolean at the dot
 path (`signature: { body: token }`), compared in constant time as written.
 The field is removed before the normalize command receives the body and
-before the body is stored or hashed for deduplication. A pack whose
+before the body is stored or hashed for deduplication. A connector whose
 declaration names it says `api: 7`.
 
 ### API 8
@@ -503,12 +507,12 @@ file call is granted by its name alone, as an update is, and is marked
 `(file)` wherever a call is listed, beside `(update)`. `yardr call
 --json` of one prints `{"file":{"name","bytes"}}` (the name actually
 written, and how many bytes it holds), and `yardr call --note` notes the
-marking line and the file line, with no bytes. A pack whose declaration
+marking line and the file line, with no bytes. A connector whose declaration
 declares a file call says `api: 8`.
 
 ### API 9
 
-The `needs` key at the root of `pack.yaml` on a line (refused on a pack of
+The `needs` key at the root of `pack.yaml` on a line (refused on a connector of
 kind `source`, which keeps its declaration's own `needs`): one non-empty list
 of tools and connectors the line needs. Each entry is a bare tool name, a
 mapping with `name` and optional `any` (list of program names on PATH or
@@ -518,7 +522,7 @@ absolute executable paths), `env` (variable name checked first) and `check`
 <source name>` and no other key. A `check` runs only for an applied line (in
 `pack apply` after confirmation, in `pack needs`, and in `doctor`); `pack
 check`, `pack show` and a card's plan run nothing and print `its check runs
-when the line is applied`. A pack that uses `needs` says `api: 9`.
+when the line is applied`. A line that uses `needs` says `api: 9`.
 
 ### API 10
 
@@ -533,29 +537,29 @@ refused. A call's request and JSON answer are held to five minutes in place
 of 30 seconds when its body carries a file, raw or multipart, since the
 service reads the whole file before it answers. A call that sends no file
 keeps 30 seconds. A file answer is then downloaded under its separate
-five-minute bound. A pack whose declaration has such a body says `api: 10`.
+five-minute bound. A connector whose declaration has such a body says `api: 10`.
 
 ## Left out
 
 These are not in the API, and each can join it by a rise of the number if a
-pack needs it.
+line or connector needs it.
 
 - **A script that hears the yard's events.** That would be a subscription
-  whose target is a script, or a timer that a pack declares. An outside
+  whose target is a script, or a timer that a line or connector declares. An outside
   event already reaches a script through `makes`, a bead and an exec group,
   and the bead is a record that a person can read. A yard event already
   reaches an agent. A script fired by an event directly would be a third
   kind of hearer with no bead to dedupe on.
-- **A long-lived process of a pack.** yardr would have to supervise it,
+- **A long-lived process of a line or connector.** yardr would have to supervise it,
   restart it, log it and show it in `doctor`, and a process that never stops
-  is where a pack's code would hide from review. A service a pack needs runs
-  outside yardr, and the pack talks to it as a source.
-- **A store of a pack's own.** Beads, their metadata, notes and links hold
-  what a pack must remember, and a person can see them there.
-- **Dependencies between packs.** A pack that needs a shipped one names it in
+  is where a line or connector's code would hide from review. A service a connector needs runs
+  outside yardr, and the connector talks to it as a source.
+- **A store of a line or connector's own.** Beads, their metadata, notes and links hold
+  what it must remember, and a person can see them there.
+- **Dependencies between lines or connectors.** A line or connector that needs a shipped one names it in
   its setup notes.
-- **Signing a pack, payment and licences.** The files a pack installs are
+- **Signing a line or connector, payment and licences.** The files a line or connector installs are
   plain files in the yard's home, readable by whoever runs the yard. A
   licence is an agreement between people, and yardr does not enforce it.
-- **A wall around a pack's scripts.** Another OS user or a container would be
+- **A wall around a line or connector's scripts.** Another OS user or a container would be
   one. It is the only real fence, and it needs a design of its own.
