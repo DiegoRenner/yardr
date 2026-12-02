@@ -1410,45 +1410,45 @@ role prompt comes back as this build's when its file is deleted and
 
 ### Seeding a depot: `yardr depot init`
 
-`yardr depot init <depot> [--pack <pack>]` sets a registered depot up from a
-[pack](packs.md): the yard's default pack, or the one `--pack` names.
+`yardr depot init <depot> [--line <line>]` sets a registered depot up from a
+[line](packs.md): the yard's default line, or the one `--line` names.
 
 | what | where |
 |---|---|
-| the pack's roles, scripts and stage files; the depot's groups, routes and flow pointer | the yard's home and store, exactly as `yardr pack apply <pack> --depot <depot>` writes them ([packs.md](packs.md#yardr-pack-apply)) |
+| the line's roles, scripts and stage files; the depot's groups, routes and flow pointer | the yard's home and store, exactly as `yardr line apply <line> --depot <depot>` writes them ([packs.md](packs.md#yardr-pack-apply)) |
 | the depot's [test command](#tests) | the store, for a git depot that has none, when the checkout says how it is tested: a guess. A test script of the repository's own is named by its path (`.yardr/test`, `scripts/test`); else `go.mod` gives `go vet ./... && go test ./...`, a `package.json` with a real `test` script `npm test` (`pnpm`/`yarn` by lockfile), `Cargo.toml` `cargo test`, a Makefile with a `test` target `make test`. A repository that says none of that gets no test command |
 
 Nothing goes into the depot: no roles, no flow, no stage files, no script. They are
-the pack's, changed in the pack and brought to the yard by `yardr pack
+the line's, changed in the line and brought to the yard by `yardr line
 apply` ([why](#why-the-repo-holds-what-the-work-is)).
 
-**Which pack.** Without `--pack` it is the yard's `default_pack`
-[setting](#settings). Unset, it is one of the two packs in the binary, by the
-depot's kind: `starter` for a git depot, `dir` for a dir depot. A pack
+**Which line.** Without `--line` it is the yard's `default_pack`
+[setting](#settings). Unset, it is one of the two lines in the binary, by the
+depot's kind: `starter` for a git depot, `dir` for a dir depot. A line
 declares the kind of depot it is for (`kind: git` or `kind: dir` in its
 pack.yaml, as those two do), and one that declares the other kind than the
-depot's is refused with nothing written; a pack without the key fits both
-([packs.md](packs.md#yardr-depot-init)). `<pack>` and
-the setting name a pack as `yardr pack apply` does
-([packs.md](packs.md#naming-a-pack)): a directory, or a name. When the pack
-is the setting's, the command says so first (`pack <pack>: the yard's
+depot's is refused with nothing written; a line without the key fits both
+([packs.md](packs.md#yardr-depot-init)). `<line>` and
+the setting name a line as `yardr line apply` does
+([packs.md](packs.md#naming-a-pack)): a directory, or a name. When the line
+is the setting's, the command says so first (`line <line>: the yard's
 default_pack setting`, on stderr).
 
-The plan is printed first and the import asks what `pack apply` asks,
+The plan is printed first and the import asks what `line apply` asks,
 answered by the same flags (`--group`, `--bind`, `--members`, `--crew`,
 `--flow`, `--open-threads`, `--calls`, `--depot-roles`). Nothing is written, and the
 test command is not set, before a yes in the terminal or `--yes`. A second
 run changes nothing and keeps the test command the depot has. To apply the
-pack again after it changed, use `yardr pack apply`, which never sets one.
+line again after it changed, use `yardr line apply`, which never sets one.
 
 A depot that already has `.yardr/roles/` keeps the files. A new group or
-crew member uses a pack role by default, and the plan names a depot role it
+crew member uses a line role by default, and the plan names a depot role it
 shadows as `shadows .yardr/roles/<name>.md`; `--depot-roles` gives a new
-group the depot's own role instead. New crew members always use the pack's
+group the depot's own role instead. New crew members always use the line's
 copied role. Existing groups and crew members keep their current prompts.
 `yardr depot sources <depot>` shows the result. A depot that already has
 `.yardr/flows/` keeps those files too,
-shadowed by a new pointer to the pack's flow; `yardr depot source <depot>
+shadowed by a new pointer to the line's flow; `yardr depot source <depot>
 flow depot` makes the depot's flow govern again
 ([switching](#switching-one-of-them)).
 
@@ -1456,7 +1456,7 @@ A dir depot gets no guess ([dir-depots.md](dir-depots.md#1-register-the-folder-a
 nothing in a folder of documents says how it is tested, and nothing is
 written into the directory. `starter` is refused there, since its
 flow lands a bead on a base branch through an assembly and nothing merges in
-a directory, and `dir` is refused on a git depot, whether `--pack` or the
+a directory, and `dir` is refused on a git depot, whether `--line` or the
 setting named it.
 
 ```
@@ -1464,7 +1464,7 @@ $ yardr depot add web ~/src/web --base main
 $ yardr depot init web --yes \
     --bind builders=claude --bind reviewers=claude --members backlog= --members decisions=jo
 …the plan, then:
-applied pack starter to depot web: 23 created, 0 changed, 2 unchanged
+applied line starter to depot web: 23 created, 0 changed, 2 unchanged
 
 test: depot web is tested with go vet ./... && go test ./... (a guess from ~/src/web: check it with yardr depot show web)
 To change it:
@@ -1585,7 +1585,7 @@ value; `--json` has where it is from.
 | key | meaning |
 |---|---|
 | `default_kind` | the agent kind a herdr group or crew member gets when `group add` or `crew add` is given no `--set kind`; also the kind their forms start at. One of the kinds herdr starts. Its presence marks the yard set up. |
-| `default_pack` | the pack `yardr depot init` sets a depot up from when it is given no `--pack`, and the pack `yardr init` reads for a crew member called `yardmaster` (the yardmaster's role itself is seeded from the base yardr carries, never from a pack): a pack's name (one the yard has imported, or one in the binary) or its directory as an absolute path ([packs.md](packs.md#naming-a-pack)). Unset, `starter`, and `dir` for a dir depot. A relative directory is refused, since the setting is read wherever `depot init` is run, and so is a directory with no `pack.yaml`. Changing it moves nothing: it is read when a depot is set up. |
+| `default_pack` | the line `yardr depot init` sets a depot up from when it is given no `--line`, and the line `yardr init` reads for a crew member called `yardmaster` (the yardmaster's role itself is seeded from the base yardr carries, never from a line): a line's name (one the yard has imported, or one in the binary) or its directory as an absolute path ([packs.md](packs.md#naming-a-pack)). Unset, `starter`, and `dir` for a dir depot. A relative directory is refused, since the setting is read wherever `depot init` is run, and so is a directory with no `pack.yaml`. Changing it moves nothing: it is read when a depot is set up. |
 | `hearer` | the crew member an approved claim subscribes to the claimed address beside writing it, who then hears that chat ([integrations.md](integrations.md)); `yardr init` stores the yardmaster's name unless one is stored already. Unset, or naming no crew member, an approval writes the address alone. A crew member may propose it as a run ask. |
 | `operator` | the person the role prompts name, agents bring decisions to; `yardr init` stores it (`--operator`, the form's "Your name") and an import fills a pack's roles with it. The operator is a user ([users.md](users.md)): setting a name adds the user when there is none, a crew member's name is refused, and only the operator adds and removes other users. |
 | `operator_style` | how agents should work with the operator: `guide`, `show`, `work` or `report` ([what each tells an agent](#how-agents-work-with-you)). `yardr init` stores it (`--style`, the form's "How should agents work with you?"); both primes print it as instructions, so a change reaches the next session that starts. Unset, the primes say nothing about it. |

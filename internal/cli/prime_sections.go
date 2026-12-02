@@ -39,6 +39,7 @@ const (
 type primeSection struct {
 	Pack    string `json:"pack"`
 	Noun    string `json:"-"`
+	Command string `json:"-"`
 	File    string `json:"file"`
 	First   string `json:"first"`
 	Text    string `json:"text,omitempty"`
@@ -46,12 +47,28 @@ type primeSection struct {
 	Invalid bool   `json:"invalid,omitempty"`
 }
 
+// primeSetup carries the command family separately because a frame has no
+// command of its own.
+type primeSetup struct {
+	Pack    string
+	Command string
+}
+
+// primeSetupNames keeps the command family out of the JSON setup list.
+func primeSetupNames(setup []primeSetup) []string {
+	names := make([]string, len(setup))
+	for i, s := range setup {
+		names[i] = s.Pack
+	}
+	return names
+}
+
 // primePacks reads the yard's imports once for the prime: the packs
 // that carry setup notes, each once by name, and the packs' yardmaster
 // sections in alphabetical order, whole or as one-liners by the budget.
 // includeSections is true only for the yardmaster, and home is where a
 // pack at a URL is fetched with its credential.
-func primePacks(ctx context.Context, st store.API, home string, includeSections bool) (setup []string, sections []primeSection, err error) {
+func primePacks(ctx context.Context, st store.API, home string, includeSections bool) (setup []primeSetup, sections []primeSection, err error) {
 	recs, err := st.Packs(ctx)
 	if err != nil {
 		return nil, nil, err
@@ -61,18 +78,18 @@ func primePacks(ctx context.Context, st store.API, home string, includeSections 
 	for _, r := range recs {
 		if r.Setup && !seenSetup[r.Pack] {
 			seenSetup[r.Pack] = true
-			setup = append(setup, r.Pack)
+			setup = append(setup, primeSetup{Pack: r.Pack, Command: recordCommandNoun(r)})
 		}
 		if includeSections && r.Section != "" && !seenSection[r.Pack] {
 			seenSection[r.Pack] = true
 			picked = append(picked, r)
 		}
 	}
-	slices.Sort(setup)
+	slices.SortFunc(setup, func(a, b primeSetup) int { return strings.Compare(a.Pack, b.Pack) })
 	slices.SortFunc(picked, func(a, b store.PackImport) int { return strings.Compare(a.Pack, b.Pack) })
 	total, past := 0, false
 	for _, r := range picked {
-		s := primeSection{Pack: r.Pack, Noun: pack.RecordNoun(r), File: r.Section}
+		s := primeSection{Pack: r.Pack, Noun: pack.RecordNoun(r), Command: recordCommandNoun(r), File: r.Section}
 		fsys, closeFS, err := packFS(r, home)
 		if err != nil {
 			s.Invalid = true
@@ -194,6 +211,7 @@ func readPackSection(p *pack.Pack, home, rel string) ([]byte, error) {
 func printPrimeSections(w io.Writer, sections []primeSection) {
 	for _, s := range sections {
 		noun := or(s.Noun, "line")
+		command := or(s.Command, "line")
 		fmt.Fprintf(w, "yardmaster section of %s %s, from %s (from the %s, not checked by yardr):\n", noun, s.Pack, sectionPathForPrint(s.File), noun)
 		switch {
 		case s.Invalid:
@@ -202,7 +220,7 @@ func printPrimeSections(w io.Writer, sections []primeSection) {
 			fmt.Fprintln(w, s.Text)
 		default:
 			fmt.Fprintln(w, s.First)
-			fmt.Fprintf(w, "yardr pack show %s prints the rest\n", s.Pack)
+			fmt.Fprintf(w, "yardr %s show %s prints the rest\n", command, s.Pack)
 		}
 		fmt.Fprintln(w)
 	}

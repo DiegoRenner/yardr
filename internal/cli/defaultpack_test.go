@@ -48,6 +48,9 @@ func TestDepotInitUsesTheDefaultPack(t *testing.T) {
 	t.Parallel()
 	a, repo := packYard(t, nil)
 	requireNonInteractive(t)
+	if help, err := run(t, a.settingsCmd(), "--help"); err != nil || !strings.Contains(help, "given no --line:") {
+		t.Fatalf("settings help does not explain the default line: %v\n%s", err, help)
+	}
 	// The command's error stream, where depot init says the pack is the
 	// setting's; every init run below shares the buffer.
 	var errs bytes.Buffer

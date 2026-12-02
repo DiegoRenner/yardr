@@ -44,6 +44,24 @@ func sourcesLine(t *testing.T, a *app, prefix string) string {
 	return ""
 }
 
+func TestMissingSourceHintUsesConnectorCommand(t *testing.T) {
+	t.Parallel()
+	a, _, _ := sourcesYard(t)
+	ctx := context.Background()
+	if got := packHint(ctx, a.st, "linear"); got != "; yardr connector apply linear brings it" {
+		t.Errorf("missing source hint = %q", got)
+	}
+	if got := packHint(ctx, a.st, "signal"); got != "" {
+		t.Errorf("uncarried source hint = %q", got)
+	}
+	if _, err := a.st.PutSource(ctx, "linear.yaml", linearPackDecl, "me"); err != nil {
+		t.Fatal(err)
+	}
+	if got := packHint(ctx, a.st, "linear"); got != "" {
+		t.Errorf("declared source hint = %q", got)
+	}
+}
+
 // refused runs depot source and wants an error holding each of want, with
 // depot sources as it was. It returns the listing after, for a test with
 // one refusal after another to hand to refusedSince.
@@ -83,7 +101,7 @@ func TestDepotSourceRoleOfAGroup(t *testing.T) {
 	a, home, sha := packedYard(t)
 	copied := filepath.Join(config.At(home).PackRoles("starter"), "builder.md")
 	depots := "role web-builders depot (.yardr/roles/builder.md@" + sha + ") line starter has a copy"
-	packs := "role web-builders pack starter (" + copied + ") shadows .yardr/roles/builder.md"
+	packs := "role web-builders line starter (" + copied + ") shadows .yardr/roles/builder.md"
 
 	out, err := run(t, a.depotSourceCmd(), "web", "role", "web-builders", "depot")
 	if err != nil {
@@ -163,8 +181,8 @@ func TestDepotSourceRoleAgainstTheRecord(t *testing.T) {
 	if out, err := run(t, a.packCmd(), append([]string{"apply", "../../packs/starter", "--depot", "web", "--yes", "--depot-roles"}, starterFlags...)...); err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
-	out, err := run(t, a.depotSourceCmd(), "web", "role", "web-reviewers", "pack")
-	if err != nil || !strings.HasPrefix(sourceLines(t, out)[0], "role web-reviewers pack starter ") || !strings.Contains(out, "new groups only") {
+	out, err := run(t, a.depotSourceCmd(), "web", "role", "web-reviewers", "line")
+	if err != nil || !strings.HasPrefix(sourceLines(t, out)[0], "role web-reviewers line starter ") || !strings.Contains(out, "new groups only") {
 		t.Errorf("%v\n%s", err, out)
 	}
 	if out, err = run(t, a.packCmd(), append([]string{"apply", "../../packs/starter", "--depot", "web", "--yes"}, starterFlags...)...); err != nil {
@@ -187,7 +205,7 @@ func TestDepotSourceRoleRefusals(t *testing.T) {
 	ctx := context.Background()
 	before := refused(t, a, []string{"web", "role", "web-builders", "pack"}, "no line is imported into depot web")
 	before = refusedSince(t, a, before, []string{"web", "role", "nobody", "depot"}, "depot web has no role nobody")
-	before = refusedSince(t, a, before, []string{"web", "role", "web-builders", "home"}, "depot or pack")
+	before = refusedSince(t, a, before, []string{"web", "role", "web-builders", "home"}, "depot or line")
 	refusedSince(t, a, before, []string{"web", "role", "web-builders"}, "give role")
 
 	// A group prompted from the home, with a role neither the depot nor the
@@ -241,11 +259,11 @@ func TestDepotSourceFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := sourceLines(t, out)
-	if len(got) != 9 || !strings.HasPrefix(got[0], "flow default pack starter (store starter.default) shadows .yardr/flows/default.flow") ||
-		got[2] != "stage new pack starter ("+filepath.Join(home, "flows", "starter.default", "new.md")+") shadows .yardr/flows/default/new.md; "+differsWords || !strings.HasPrefix(got[8], "the flow switched whole") {
+	if len(got) != 9 || !strings.HasPrefix(got[0], "flow default line starter (store starter.default) shadows .yardr/flows/default.flow") ||
+		got[2] != "stage new line starter ("+filepath.Join(home, "flows", "starter.default", "new.md")+") shadows .yardr/flows/default/new.md; "+differsWords || !strings.HasPrefix(got[8], "the flow switched whole") {
 		t.Errorf("to the pack's:\n%s", out)
 	}
-	if got := sourcesLine(t, a, "flow default"); !strings.HasPrefix(got, "flow default pack starter ") {
+	if got := sourcesLine(t, a, "flow default"); !strings.HasPrefix(got, "flow default line starter ") {
 		t.Errorf("depot sources after: %s", got)
 	}
 	if out, err = run(t, a.depotSourceCmd(), "web", "flow", "pack"); err != nil || !strings.Contains(out, "unchanged") {
@@ -270,7 +288,7 @@ func TestDepotSourceFlowOfAType(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := sourceLines(t, out); got[0] != "flow type/decision pack ask (store code) shadows .yardr/flows/type/decision.flow, .yardr/flows/type/decision/ask.md; "+differsWords {
+	if got := sourceLines(t, out); got[0] != "flow type/decision line ask (store code) shadows .yardr/flows/type/decision.flow, .yardr/flows/type/decision/ask.md; "+differsWords {
 		t.Errorf("to the pack's:\n%s", out)
 	}
 	if _, err = run(t, a.depotSourceCmd(), "web", "flow", "pack"); err != nil {

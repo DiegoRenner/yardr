@@ -291,7 +291,7 @@ func TestPackApplyAsksTheOperatorAboutOpeningThreads(t *testing.T) {
 	}
 	for _, want := range []string{
 		"\nopen threads, for crew member boss\n  the line asks for linear, github\n  asks      linear: the operator is asked, and the answer without one is no\n",
-		"  optional github       the yard has no source github (yardr connector apply github brings it)\n",
+		"  optional github       the yard has no source github (yardr pack apply github brings it)\n",
 		"\nan import would ask\n",
 		"  the operator: let boss open threads in linear (--open-threads yardmaster=linear, or =none)? [no]\n",
 	} {

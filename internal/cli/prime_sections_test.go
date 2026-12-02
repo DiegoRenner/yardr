@@ -113,7 +113,7 @@ func TestPrimePrintsPackSectionsWholeThenOneLiners(t *testing.T) {
 		{"Gamma applies when the yard is full.", "GAMMA-END", "gamma"},
 		{"Zeta applies rarely.", "ZETA-END", "zeta"},
 	} {
-		if !strings.Contains(out, one.first) || !strings.Contains(out, "yardr pack show "+one.pack+" prints the rest") {
+		if !strings.Contains(out, one.first) || !strings.Contains(out, "yardr line show "+one.pack+" prints the rest") {
 			t.Errorf("the one-liner of %s lacks its line or command:\n%s", one.pack, out)
 		}
 		if strings.Contains(out, one.marker) {
@@ -158,6 +158,83 @@ func TestPrimePrintsPackSectionsWholeThenOneLiners(t *testing.T) {
 		v.Sections[4].Whole || v.Sections[5].Whole || v.Sections[4].First != "Gamma applies when the yard is full." ||
 		!strings.Contains(v.Sections[0].Text, "ALPHA-END") || strings.Contains(v.Sections[4].Text, "GAMMA-END") {
 		t.Errorf("prime --json sections = %+v", v.Sections)
+	}
+}
+
+func TestPrimeNamesSetupNotesByRecordCommand(t *testing.T) {
+	t.Parallel()
+	st := userYard(t)
+	ctx := context.Background()
+	if err := st.PutDepot(ctx, store.Depot{Name: "web", Base: "main"}, "jo"); err != nil {
+		t.Fatal(err)
+	}
+	for _, rec := range []store.PackImport{
+		{Pack: "linear", Source: "embedded in yardr test", Setup: true},
+		{Pack: "linear", Depot: "web", Source: "packs/linear", Setup: true},
+		{Pack: "starter", Depot: "web", Source: "packs/starter", Setup: true},
+		{Pack: "team", Depot: "web", Source: "packs/team"},
+	} {
+		if _, err := st.RecordPack(ctx, rec, true, "jo"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out := mustAs(t, st, "yardmaster", "prime", "--crew", "yardmaster")
+	for _, want := range []string{
+		"A setup starts with its notes, its author's words on what it takes: yardr line show linear\n",
+		"A setup starts with its notes, its author's words on what it takes: yardr line show starter\n",
+	} {
+		if strings.Count(out, want) != 1 {
+			t.Errorf("prime names it %d times, want once %q:\n%s", strings.Count(out, want), want, out)
+		}
+	}
+	if strings.Contains(out, "line show team") {
+		t.Errorf("prime names a record without setup notes:\n%s", out)
+	}
+}
+
+func TestPrimeUsesLineCommandForFrameRecords(t *testing.T) {
+	t.Parallel()
+	st := userYard(t)
+	ctx := context.Background()
+	const rel = "sections/yardmaster.md"
+	for _, name := range []string{"alpha", "bravo", "charlie", "delta"} {
+		recordPrimePack(t, st, name, "", writePrimePack(t, rel, sectionBytes(t, name+" section.", 2048, "END")), rel)
+	}
+	dir := t.TempDir()
+	section := filepath.Join(dir, filepath.FromSlash(rel))
+	if err := os.MkdirAll(filepath.Dir(section), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(section, []byte(sectionBytes(t, "Frame section.", 128, "FRAME-END")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	frame := filepath.Join(dir, "frames", "page.html")
+	if err := os.MkdirAll(filepath.Dir(frame), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(frame, []byte("<html></html>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	rec := store.PackImport{
+		Pack: "framepack", Source: dir, Frame: frame,
+		Setup: true, Section: rel, Groups: map[string]string{}, Crew: map[string]string{},
+	}
+	if _, err := st.RecordPack(ctx, rec, true, "jo"); err != nil {
+		t.Fatal(err)
+	}
+
+	out := mustAs(t, st, "yardmaster", "prime", "--crew", "yardmaster")
+	for _, want := range []string{
+		"A setup starts with its notes, its author's words on what it takes: yardr line show framepack",
+		"yardmaster section of frame framepack, from " + rel + " (from the frame, not checked by yardr):",
+		"yardr line show framepack prints the rest",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("prime lacks %q:\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "yardr frame show") {
+		t.Errorf("prime prints a command for a nonexistent frame family:\n%s", out)
 	}
 }
 

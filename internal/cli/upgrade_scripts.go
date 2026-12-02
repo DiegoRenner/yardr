@@ -166,6 +166,7 @@ func upgradeScriptSyntax(ctx context.Context, path string) error {
 type upgradeStalePackScript struct {
 	pack, name string
 	depot      string
+	command    string
 	recorded   bool
 	readable   bool
 }
@@ -231,7 +232,11 @@ func upgradeStalePackLine(checkout string, homes, names []string, packsOf func(h
 					out = append(out, where+" is stale; "+stale.pack+" has no recorded import, so re-apply it by hand")
 					continue
 				}
-				cmd := "yardr pack apply " + stale.pack
+				command := stale.command
+				if command == "" {
+					command = "line"
+				}
+				cmd := "yardr " + command + " apply " + stale.pack
 				if stale.depot != "" {
 					cmd += " --depot " + stale.depot
 				}
@@ -288,6 +293,7 @@ func upgradeStalePackCopies(home, name string, fresh []byte, recs []store.PackIm
 		for _, r := range recs {
 			if r.Pack == e.Name() {
 				stale.depot, stale.recorded = r.Depot, true
+				stale.command = recordCommandNoun(r)
 				break
 			}
 		}

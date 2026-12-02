@@ -66,7 +66,7 @@ func PresetOfSource(fsys fs.FS, source, preset string) (string, []string, error)
 	}
 	i := slices.IndexFunc(presets[name], func(pr Preset) bool { return pr.Name == preset })
 	if i < 0 {
-		return "", nil, fmt.Errorf("connector %s has no preset %s (yardr connector show %s prints its presets numbered): grant by name in a terminal (%s)", name, preset, name, byName("read|<call>"))
+		return "", nil, fmt.Errorf("connector %s has no preset %s (yardr pack show %s prints its presets numbered): grant by name in a terminal (%s)", name, preset, name, byName("read|<call>"))
 	}
 	j := slices.IndexFunc(presets[name][i].Grants, func(g CallsAsked) bool { return g.Source == source })
 	if j < 0 {

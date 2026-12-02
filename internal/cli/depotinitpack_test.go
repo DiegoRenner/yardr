@@ -68,8 +68,19 @@ func TestDepotInitPack(t *testing.T) {
 	t.Parallel()
 	a, repo := packYard(t, nil)
 	requireNonInteractive(t)
+	initCmd := a.depotInitCmd()
+	lineFlag, packFlag := initCmd.Flags().Lookup("line"), initCmd.Flags().Lookup("pack")
+	if lineFlag == nil || packFlag == nil || !packFlag.Hidden {
+		t.Fatalf("line flag = %v, hidden pack alias = %v", lineFlag, packFlag)
+	}
+	if !strings.Contains(initCmd.UsageString(), "--line <name>") || strings.Contains(initCmd.UsageString(), "--pack") {
+		t.Fatalf("depot init help does not show only --line:\n%s", initCmd.UsageString())
+	}
+	if out, err := run(t, a.depotCmd(), "init", "web", "--line", "starter", "--pack", "other"); err == nil || !strings.Contains(err.Error(), "name different lines") {
+		t.Fatalf("different line and alias values were not refused: %v\n%s", err, out)
+	}
 	before := snapshot(t, repo)
-	args := append([]string{"init", "web", "--pack", "starter", "--yes"}, starterFlags...)
+	args := append([]string{"init", "web", "--line", "starter", "--yes"}, starterFlags...)
 	out, err := run(t, a.depotCmd(), args...)
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
@@ -112,20 +123,20 @@ func TestDepotInitPack(t *testing.T) {
 	stages := filepath.Join(a.cfg.Home, "flows", "starter.default")
 	trainStages := filepath.Join(a.cfg.Home, "flows", "starter.train")
 	wantLines(t, out,
-		"flow default pack starter (store starter.default)",
-		"stage default:backlog pack starter ("+filepath.Join(stages, "backlog.md")+")",
-		"stage default:new pack starter ("+filepath.Join(stages, "new.md")+")",
-		"stage default:review pack starter ("+filepath.Join(stages, "review.md")+")",
-		"stage default:review-security pack starter ("+filepath.Join(stages, "review-security.md")+")",
-		"stage default:clear pack starter ("+filepath.Join(stages, "clear.md")+")",
-		"stage default:approved pack starter ("+filepath.Join(stages, "approved.md")+")",
-		"stage default:decide pack starter ("+filepath.Join(stages, "decide.md")+")",
-		"flow type/train pack starter (store starter.train)",
+		"flow default line starter (store starter.default)",
+		"stage default:backlog line starter ("+filepath.Join(stages, "backlog.md")+")",
+		"stage default:new line starter ("+filepath.Join(stages, "new.md")+")",
+		"stage default:review line starter ("+filepath.Join(stages, "review.md")+")",
+		"stage default:review-security line starter ("+filepath.Join(stages, "review-security.md")+")",
+		"stage default:clear line starter ("+filepath.Join(stages, "clear.md")+")",
+		"stage default:approved line starter ("+filepath.Join(stages, "approved.md")+")",
+		"stage default:decide line starter ("+filepath.Join(stages, "decide.md")+")",
+		"flow type/train line starter (store starter.train)",
 		"stage train:backlog none", "stage train:open none", "stage train:review none", "stage train:review-security none", "stage train:approved none",
-		"stage train:in-pr pack starter ("+filepath.Join(trainStages, "in-pr.md")+")", "stage train:land none", "stage train:merge pack starter ("+filepath.Join(trainStages, "merge.md")+")", "stage train:decide none",
-		"role web-builders pack starter ("+filepath.Join(roles, "builder.md")+")",
-		"role web-reviewers pack starter ("+filepath.Join(roles, "reviewer.md")+")",
-		"role web-security-reviewers pack starter ("+filepath.Join(roles, "review-security.md")+")",
+		"stage train:in-pr line starter ("+filepath.Join(trainStages, "in-pr.md")+")", "stage train:land none", "stage train:merge line starter ("+filepath.Join(trainStages, "merge.md")+")", "stage train:decide none",
+		"role web-builders line starter ("+filepath.Join(roles, "builder.md")+")",
+		"role web-reviewers line starter ("+filepath.Join(roles, "reviewer.md")+")",
+		"role web-security-reviewers line starter ("+filepath.Join(roles, "review-security.md")+")",
 		"role boss none",
 		"rules web none",
 	)
@@ -360,8 +371,8 @@ func TestDepotInitSaysUnusedSourcesOnceAsOptional(t *testing.T) {
 		t.Errorf("a source is called missing:\n%s", out)
 	}
 	for _, want := range []string{
-		"  optional linear       the yard has no source linear (yardr connector apply linear brings it)\n",
-		"  optional github       the yard has no source github (yardr connector apply github brings it)\n",
+		"  optional linear       the yard has no source linear (yardr pack apply linear brings it)\n",
+		"  optional github       the yard has no source github (yardr pack apply github brings it)\n",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q:\n%s", want, out)

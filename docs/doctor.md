@@ -55,7 +55,7 @@ without the store:
 - the daemon, and of the optional parts the web view, the login service
   (without its notes on depots) and the login service for herdr's server;
 - the yardmaster, the crew, the held beads, the setup steps, hooks, sources,
-  peers, packs and limits as `skipped: the server is not running`, each on the line it
+  peers, lines or connectors, and limits as `skipped: the server is not running`, each on the line it
   always has. Cycles, mail, names, config and codex, which have a line only when there is
   something to say, are skipped without one.
 
@@ -279,7 +279,7 @@ Not printed on a home with no yard.
 | `note codex depot <depot> (<path>) is not trusted by Codex, and group <group> runs on it: a session there waits on Codex's "Trust this folder?" until someone answers it in its pane. Add to <file> the two lines `[projects."<root>"]` and `trust_level = "trusted"` ` | no fault: a route sends the depot's beads to a herdr group whose `kind` is `codex` (one that names no depot sends every depot's), and Codex's `config.toml` (in `$CODEX_HOME`, else `~/.codex`) has no such table for the depot's root. `<root>` is the depot's path with its symlinks resolved, as Codex names a folder. This check is for the depot path; Codex may require a separate entry for a worktree path. Doctor reads the file as this command finds it (the daemon's `CODEX_HOME` is its own) and only the table form Codex itself writes; it never writes the file. `note codex whether Codex trusts the depots its groups work is not known: <error>` when the file is there and cannot be read |
 | `note kimi <file> has no StopFailure hook that tells herdr the agent is idle, so a Kimi turn that ends on a provider error stays working to herdr: herdr's Kimi integration maps Stop and Interrupt to idle but hears no StopFailure. Append to <file>:` followed by the block to append in a fenced `toml` block (`[[hooks]]`, `event = "StopFailure"`, `command = "bash '<home>/.kimi-code/hooks/herdr-agent-state.sh' idle"`, `timeout = 10`, with `<home>` expanded) | no fault: the yard runs on `kimi` (its default, a herdr group or a crew member names it) and Kimi's `config.toml` (`~/.kimi-code`) has no `[[hooks]]` table with `event = "StopFailure"` whose command runs `herdr-agent-state.sh` with `idle`. Without it a turn that ends on a provider error leaves the agent `working` to herdr, unless yardr's Status knows the error line. Doctor reads the file as this command finds it and never writes it. `note kimi whether Kimi tells herdr when a turn fails is not known: <error>` when the file is there and cannot be read; no line at all when the file is missing |
 | `note kimi <file> lists the herdr hook for <events> twice: each hook runs twice. Remove the doubled [[hooks]] tables so each stands once (a second herdr integration install kimi wrote them again)` | no fault: the same herdr `[[hooks]]` table (the same event with the same command running `herdr-agent-state.sh`) stands more than once, so each hook runs twice. One line however many are doubled (`the herdr hooks for <events>` for more than one), after the missing-hook line when both apply |
-| `note packs: pack <pack> in <depot \| the yard>: <parts>` | no fault, never quieted: an import of an embedded pack whose copied files differ from or are missing against what the running binary carries (a directory, URL or earlier record is not compared; equal scripts are not named). Each differing script is named with its take command (`scripts/<script> differs from yardr <build> (take it: <yardr> pack apply <pack>[ --depot <depot>] --replace scripts/<script>)`), other differing files are counted (`<n> [other ]file[s] differ[s] … (<yardr> pack check <pack>[ --depot <depot>] --diff)`), and files not yet copied keep the `pack apply` command ([packs.md](packs.md#comparing-a-line-with-its-original), [upgrade.md](upgrade.md#the-scripts)) |
+| `note line or connector: <line|connector> <name> in <depot \| the yard>: <parts>` | no fault, never quieted: an import of an embedded line or connector whose copied files differ from or are missing against what the running binary carries (a directory, URL or earlier record is not compared; equal scripts are not named). Each differing script is named with its take command (`scripts/<script> differs from yardr <build> (take it: <yardr> <line|connector> apply <name>[ --depot <depot>] --replace scripts/<script>)`), other differing files are counted (`<n> [other ]file[s] differ[s] … (<yardr> <line|connector> check <name>[ --depot <depot>] --diff)`), and files not yet copied keep the matching apply command ([packs.md](packs.md#comparing-a-line-with-its-original), [upgrade.md](upgrade.md#the-scripts)) |
 
 ### Setup
 
@@ -299,7 +299,7 @@ never a `todo`, and it is passed over when the next step is named.
 | step (`key` in JSON) | done when |
 |---|---|
 | `a depot` (`depot`) | the yard has a depot |
-| `the depot's .yardr files on its base` (`depot_files`) | every depot has a flow where yardr reads it: in the store when the depot follows a pack's flow (an import: `yardr depot init <depot>` in the operator's terminal for a pack outside yardr, or a run card proposing an embedded `pack apply`), under `.yardr/flows/` on its base branch for a depot that keeps its own, or in a dir depot's directory |
+| `the depot's .yardr files on its base` (`depot_files`) | every depot has a flow where yardr reads it: in the store when the depot follows a line's flow (an import: `yardr depot init <depot>` in the operator's terminal for a line outside yardr, or a run card proposing an embedded `line apply`), under `.yardr/flows/` on its base branch for a depot that keeps its own, or in a dir depot's directory |
 | `a group that builds` (`builders`) | a route sends stage `new` to a group |
 | `a group that reviews` (`reviewers`) | the same for stage `review` |
 | `a group or person that lands approved beads` (`landing`) | the same for stage `approved`: an assembly or people who merge by hand, either counts once it is routed |
@@ -309,14 +309,14 @@ never a `todo`, and it is passed over when the next step is named.
 | `a first merged bead` (`merged_bead`) | a bead of a depot was closed by reaching its flow's terminal stage; one closed by hand does not count |
 
 A group is told by its route and not by its role or its name, so the list
-reads the same for a yard set up from a pack and for one set up by hand. The
+reads the same for a yard set up from a line and for one set up by hand. The
 command named for each of the five steps above while it is `todo` is a run
 card proposing the import that does them all, `yardr bead ask --new -` with
-`Q: Set up depot <depot> from <pack>?`, `C: the operator must approve the
-pack's import` and `R: pack apply <pack> --depot <depot>` lines on stdin,
+`Q: Set up depot <depot> from <line>?`, `C: the operator must approve the
+line's import` and `R: line apply <line> --depot <depot>` lines on stdin,
 with the selected
-embedded depot pack, for the operator to approve. When the selected default
-pack resolves outside yardr, the command is `yardr depot init <depot>` for
+embedded depot line, for the operator to approve. When the selected default
+line resolves outside yardr, the command is `yardr depot init <depot>` for
 the operator to run in a terminal. [`yardr setup`](setup.md)
 runs the same import as one page in the operator's terminal.
 
@@ -335,7 +335,7 @@ never a fault. Not printed on a home with no yard.
 
 | line | meaning |
 |---|---|
-| `skipped hooks: the server is not running` | the yard's server is not running; the same for `sources`, `peers`, `packs` and `limits` |
+| `skipped hooks: the server is not running` | the yard's server is not running; the same for `sources`, `peers`, `lines or connectors` and `limits` |
 | `not configured web view: not running, and nothing keeps it running; yardr web serve shows the yard in a browser while it runs, yardr web install keeps it running from login on (docs/web.md)` | no web view runs, and no login service for one is installed for this home |
 | `not configured web view: running at <URL> (pid <pid>, this machine only), …; nothing keeps it running: yardr web install keeps it running from login on (docs/web.md)` | a view started by hand (`yardr web serve`, `yardr web start`) runs, each with the URL to open; no login service is installed. `not configured` is about the service alone. A view that is `open to the network (--unsafe), no login` says that in place of `this machine only` |
 | `configured web view: kept running as a login service at http://<addr>/ (<file>); running at <URL> (pid <pid>, this machine only), …` | `yardr web install` wrote `<file>` ([web.md](web.md#keeping-it-running)), and these views run now, the service's or others; whether the service manager has it loaded is not asked |
@@ -369,7 +369,7 @@ never a fault. Not printed on a home with no yard.
 | `note sources: source <name>: its last call that was answered (<call>, <when>) was answered <401 or 403>: the service did not take what <NAME> is set to. yardr source check <name> asks it again` | the last `source_call` event of the source that has a status of the service's says the service refused the credential: one that is wrong, expired or rotated away. Read from the yard's last 500 `source_call` events; a call refused before it was sent (`not_granted`, `limit`) or left without an answer (`timeout`) says nothing of the credential and is passed over. The note goes when a later call is answered otherwise; `yardr source check` logs no event, so it goes with the next `yardr call`, or under `--try` |
 | `note sources: source <name>: nobody is granted a call of it, so only the operator makes one (yardr source grant <name> read --group <group>)` | the source has calls, no group and no crew member is granted any, and no user is told through it (`notify`): it is set up and used by nobody |
 | `note sources: source <name>: its file is not read by this yardr (yardr source show <name>)` | a file a later yardr added, with a key this build does not read |
-| `note sources: line <pack> in <depot>: <tool>: missing` / `missing connector <name>: yardr pack apply <name>` | a tool or connector recorded on an applied line's `needs` list is missing on this machine (or undeclared in this yard); worded the same as `yardr pack needs` ([packs.md](packs.md#yardr-pack-needs)). Not reported when every group of the line is worked by `peer`. A note, never a fault |
+| `note sources: line <pack> in <depot>: <tool>: missing` / `missing connector <name>: yardr connector apply <name>` | a tool or connector recorded on an applied line's `needs` list is missing on this machine (or undeclared in this yard); worded the same as `yardr line needs` ([packs.md](packs.md#yardr-pack-needs)). Not reported when every group of the line is worked by `peer`. A note, never a fault |
 | `note sources: tried: source <name>: its check call <call> (<METHOD> <path> or runs <program>) was answered <status> in <n>ms` | `--try`: the call the source's file names as `check` was made, as `yardr source check <name>` makes it, and answered with a success |
 | `note sources: tried: source <name>: its check call <call> (<METHOD> <path> or runs <program>) was answered <status>: the service does not take what <NAME> is set to` | `--try`: answered with no success; the part after the status is there for a 401 or a 403 |
 | `note sources: tried: source <name>: its check call <call> (<METHOD> <path> or runs <program>) got no answer: <why>` | `--try`: nothing came back within 30 seconds, a redirect, a refused connection; for a check call that names `run`, a command that exited non-zero (the last lines of its stderr are the `<why>`), printed no object or ran out of time |
@@ -392,8 +392,8 @@ never a fault. Not printed on a home with no yard.
 | `note peers: the link with peer <name> trusts <name>@<peer> as <user>, and <name> exposes nobody called <name>: yardr peer allow <name> --no-trust <name>@<peer>` | the same for a name the peer does not expose, or a peer that has not said whom it does |
 | `note peers: the link with peer <name> sends the asks for <user> to <name>@<peer>, and the link does not trust <name>@<peer> as <user>: yardr peer allow <name> --no-reach <name>@<peer>` | a grant of [reach](peers.md#reach-a-users-asks-are-also-sent-to-the-name) stands on no trust grant for the same user. The store drops reach with the trust it stands on, so this is one that came another way; it sends nothing and takes no answer |
 | `note peers: the link with peer <name> sends the asks for <user> to <name>@<peer>, and <name> exposes no person called <name>: yardr peer allow <name> --no-reach <name>@<peer>` | the same for a name the peer's roster does not have as a person |
-| `not configured packs: no pack is imported; yardr pack apply <dir> --depot <depot> (docs/packs.md)` | |
-| `configured packs: <pack> into <depot>, …` | |
+| `not configured lines or connectors: nothing is imported; <yardr> line apply <dir> --depot <depot>` | |
+| `configured lines or connectors: <line|connector> <name> into <depot | the yard>, …` | |
 | `not configured limits: no source says what a harness kind's subscription still carries, so a usage limit is known only by the harness stopping on it; a source with a limits key says it (yardr source --help, docs/integrations.md)` | no declared source has a `limits` key ([integrations.md](integrations.md#say-what-a-subscription-still-carries)) |
 | `configured limits: <source> for <kind>, <kind>; …; not asked (yardr limits asks, and yardr doctor --try)` | which source says the limits of which harness kinds (`<source> answers for itself` for one with no kinds, `machine (built in) answers for itself` for the yard's own). Its command was not run: a provider is slow, and asking is a person's to want |
 | `configured limits: <source> for <kind>, <kind>; …` | the same under `--try`, followed by a `tried:` line per provider and per source that answers for itself |

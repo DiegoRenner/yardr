@@ -22,10 +22,10 @@ The yardmaster's first job is the setup, as a conversation with you: it asks
 what you want to hand over first, in plain words, and goes on in the words of
 your answer. Work on code goes to a depot: it asks for the repository and its
 base branch, registers the depot, proposes setting it up from the yard's
-default pack, and offers an approval card when that pack is embedded in
+default line, and offers an approval card when that line is embedded in
 yardr. A folder of files goes to a dir depot, for which it asks for the
 folder's path and nothing else. A process or a service goes to `yardr docs
-flows designing a process` and the source packs. A selected pack from a
+flows designing a process` and the source packs. A selected line from a
 directory or non-embedded import is set up by you in a terminal with
 `yardr depot init <depot>`. The setup imports the flow, the groups that build, review and land,
 their roles and their routes, all kept in the yard and nothing in the
@@ -97,20 +97,20 @@ The steps, as the yardmaster takes them:
    folder of files goes to a dir depot: it asks for the folder's path, then
    `yardr depot add <name> <path> --kind dir`.
 2. **The depot's way of working.** The depot is set up in one import, from
-   the yard's default pack: the flow and its stage files, the groups that
+   the yard's default line: the flow and its stage files, the groups that
    build, review and land, and their routes. That is every step of the list
    from the depot's files to the routes
    ([one page](#one-page-sets-the-depot-up) does it for the operator). The
-   default pack is the setting `default_pack` (`yardr settings get`); unset,
+   default line is the setting `default_pack` (`yardr settings get`); unset,
    it is `starter`, and `dir` for a depot that is a plain directory. Only
-   the operator records an import. For an embedded depot pack, the yardmaster
+   the operator records an import. For an embedded depot line, the yardmaster
    proposes a run card for the operator to approve: `yardr bead ask --new -`
-   with `Q: Set up depot <depot> from <pack>?`, `C: the operator must approve
-   the pack's import` and `R: pack apply <pack> --depot <depot>` lines on
+   with `Q: Set up depot <depot> from <line>?`, `C: the operator must approve
+   the line's import` and `R: line apply <line> --depot <depot>` lines on
    stdin, with the mappings that answer its plan
    ([packs.md](packs.md#proposing-an-embedded-pack); `yardr bead ask --help`).
    A card carries no questions, so
-   the yardmaster first reads `yardr pack check <pack> --depot <depot>`
+   the yardmaster first reads `yardr line check <line> --depot <depot>`
    ([packs.md](packs.md#yardr-pack-check)): it prints the plan and, under
    "an import would ask", what is open. The operator gives those answers by
    mail (the agent and model of each group of agents, who is in each group of
@@ -118,9 +118,9 @@ The steps, as the yardmaster takes them:
    --bind reviewers=<kind>`, `--members backlog= --members decisions=<them>`
    and `--crew yardmaster=<the yardmaster's own name>`. Approving runs the
    import as the operator, so the record is the operator's. The card sets no
-   test command: that is the next step's. When the selected default pack
+   test command: that is the next step's. When the selected default line
    resolves outside the yardr binary, the operator runs `yardr depot init
-   <depot>` in a terminal; it reads that pack and its plan there.
+   <depot>` in a terminal; it reads that line and its plan there.
 3. **The test command.** `yardr depot show <depot>` prints it as `test:`. For
    a git depot an import in a terminal sets one when the repository says how
    it is tested ([below](#the-test-command)): a guess, so the yardmaster asks
@@ -163,7 +163,7 @@ the pages show them.
 | step | the page asks | and runs |
 |---|---|---|
 | a depot | the repository's path (it starts at the directory you are in, when that is a checkout's top), the depot's name (the directory's, in lowercase), the base branch (the branch checked out) | `yardr depot add <depot> <path> --base <branch>`. A directory that is no git checkout is asked for no base and becomes a dir depot |
-| the depot's `.yardr` files on its base; a group that builds; a group that reviews; a group or person that lands approved beads; routes for new, review and approved | what the import asks (below) | `yardr depot init <depot>`, which takes the yard's default pack |
+| the depot's `.yardr` files on its base; a group that builds; a group that reviews; a group or person that lands approved beads; routes for new, review and approved | what the import asks (below) | `yardr depot init <depot>`, which takes the yard's default line |
 | a first bead | its title and its goal | `yardr bead create - --depot <depot> -b -`, the title and then the goal on stdin, then `yardr bead advance <id> --to new` |
 
 The subscriptions' limits (`yardr source add aiquokka`, once aiquokka is on
@@ -182,30 +182,31 @@ so when no daemon is running, since nothing is dispatched then.
 
 Five of the steps are one import, so they have one page between them:
 [`yardr depot init <depot>`](packs.md#yardr-depot-init)
-with the yard's default pack: the `default_pack` setting, else the pack
+with the yard's default line: the `default_pack` setting, else the line
 yardr carries for the depot's kind, `starter` for a git depot and `dir` for
 a dir depot ([packs.md](packs.md#the-default-pack)). It gives the depot its flow and stage files, the
 groups that build, review and (in a git depot) land, the two groups of
 people the flow names, and a route for each stage. The roles, the flow and
-the assembly's `merge-local` are the pack's, installed under
+the assembly's `merge-local` are the line's, installed under
 `<home>/packs/<pack>/` and `<home>/flows/`; nothing of them goes into the
 repository.
 
 The command prints its plan first: every file, group, flow and route it
-would write. Then it asks what [`yardr pack apply`](packs.md#yardr-pack-apply)
+would write. `yardr line check <line> --depot <depot>` prints the plan in a terminal.
+Then it asks what [`yardr line apply`](packs.md#yardr-pack-apply)
 asks:
 
 - for each group of agents, the agent, the model and the permissions (it
   starts at the yard's `default_kind`, with the flags that keep it from
   stopping to ask);
 - for each group of people, who is in it (empty for anyone);
-- which crew member takes the pack's yardmaster, when the yard has more than
+- which crew member takes the line's yardmaster, when the yard has more than
   one;
-- `Apply pack <pack> to depot <depot>?`. Nothing is written before this yes.
+- `Apply line <line> to depot <depot>?`. Nothing is written before this yes.
 
 A yard where part of this was done by hand gets the same page for the rest,
 under the title of the first step not done. The plan says what the import
-would change there: a group that exists under the pack's name is changed,
+would change there: a group that exists under the line's name is changed,
 and a role the depot has under `.yardr/roles/` is named as shadowed
 ([packs.md](packs.md#how-a-pack-maps-to-the-yard)). A step counts as done by its
 route alone, so a group that was added and never routed is not a group that
@@ -455,7 +456,7 @@ Scripts skip the forms and the yardmaster's conversation (`yardr init --help`):
 yardr init --harness claude [--yardmaster yardmaster] [--dir ~/projects] [--model opus] [--operator Jo] [--style show] [--about "..."]
 yardr depot add webapp ~/projects/webapp --base main
 
-# the depot's way of working, from the yard's default pack (starter, unless
+# the depot's way of working, from the yard's default line (starter, unless
 # yardr settings set default_pack names another): the groups that build, review
 # and land, their roles, the flow and the routes go into the yard, and nothing
 # into the repository; the depot's test command is guessed from it

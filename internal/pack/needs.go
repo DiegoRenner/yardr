@@ -410,7 +410,7 @@ func checkLineNeedsWith(ctx context.Context, srcs []store.Source, needs []LineNe
 			if haveSource[n.Connector] {
 				out = append(out, LineNeedStatus{Need: n.Connector, Kind: LineNeedConnector, Status: NeedOK})
 			} else {
-				out = append(out, LineNeedStatus{Need: n.Connector, Kind: LineNeedConnector, Status: NeedMissing, Detail: "yardr connector apply " + n.Connector})
+				out = append(out, LineNeedStatus{Need: n.Connector, Kind: LineNeedConnector, Status: NeedMissing, Detail: "yardr pack apply " + n.Connector})
 			}
 			continue
 		}
@@ -509,7 +509,7 @@ func FormatLineNeed(s LineNeedStatus, yardr string) string {
 	if s.Kind == LineNeedConnector {
 		switch s.Status {
 		case NeedMissing:
-			return fmt.Sprintf("missing connector %s: %s connector apply %s", s.Need, yardr, s.Need)
+			return fmt.Sprintf("missing connector %s: %s pack apply %s", s.Need, yardr, s.Need)
 		default:
 			return fmt.Sprintf("connector %s: %s", s.Need, s.Status)
 		}

@@ -102,6 +102,12 @@ func TestHelpListsEveryCommandAndFlag(t *testing.T) {
 				}
 				return
 			}
+			if c.CommandPath() == "yardr depot init" && f.Name == "pack" {
+				if !f.Hidden {
+					t.Errorf("%s --%s must be hidden", c.CommandPath(), f.Name)
+				}
+				return
+			}
 			if f.Hidden {
 				t.Errorf("%s --%s is hidden", c.CommandPath(), f.Name)
 			}

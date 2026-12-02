@@ -214,7 +214,7 @@ func (s setupState) packNext(depot string) string {
 		return "yardr depot init " + depot
 	}
 	return fmt.Sprintf("yardr bead ask --new - with Q: %s, C: %s and R: %s on stdin",
-		"Set up depot "+depot+" from "+name+"?", "the operator must approve the line's import", "pack apply "+name+" --depot "+depot)
+		"Set up depot "+depot+" from "+name+"?", "the operator must approve the line's import", "line apply "+name+" --depot "+depot)
 }
 
 // embeddedDepotPack reports whether name resolves to a depot pack the server

@@ -29,7 +29,7 @@ func TestGeneralCommandNamed(t *testing.T) {
 	}
 	// A general card never runs under line or connector: cards normalize those
 	// words to pack at ask time, and carrying out refuses them directly too.
-	const wantPackOnly = "a general card carries a yardr pack command, not yardr line or yardr connector. Nothing ran"
+	const wantPackOnly = "a general card uses the command name it was approved with; this run used a line or connector alias. Nothing ran"
 	for _, words := range [][]string{
 		{"line", "install", "design", "--tool", "ffmpeg", "--", "echo", "hi"},
 		{"connector", "install", "linear"},

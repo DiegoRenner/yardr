@@ -14,6 +14,10 @@ import (
 	"yardr.dev/yardr/packs"
 )
 
+func packImportSummary(rec store.PackImport) string {
+	return fmt.Sprintf("%s %s into %s", pack.RecordNoun(rec), rec.Pack, inDepot(rec.Depot))
+}
+
 // stalePackNotes are the imports of embedded packs whose copied files
 // differ from or are missing against what the running binary carries.
 // Each differing script names its --replace command, missing files keep
@@ -70,10 +74,12 @@ func stalePackNotes(ctx context.Context, st store.API, cfg *config.Config) ([]st
 		if rec.Depot != "" {
 			depot = " --depot " + rec.Depot
 		}
+		noun := pack.RecordNoun(rec)
+		command := recordCommandNoun(rec)
 		var parts []string
 		for _, s := range diffScripts {
-			parts = append(parts, fmt.Sprintf("%s differs from yardr %s (take it: %s pack apply %s%s --replace %s)",
-				s, build, yardr, rec.Pack, depot, s))
+			parts = append(parts, fmt.Sprintf("%s differs from yardr %s (take it: %s %s apply %s%s --replace %s)",
+				s, build, yardr, command, rec.Pack, depot, s))
 		}
 		if len(diffOther) > 0 {
 			verb := "differs"
@@ -81,11 +87,11 @@ func stalePackNotes(ctx context.Context, st store.API, cfg *config.Config) ([]st
 				verb = "differ"
 			}
 			if len(diffScripts) > 0 {
-				parts = append(parts, fmt.Sprintf("%s %s (%s pack check %s%s --diff)",
-					plural(len(diffOther), "other file"), verb, yardr, rec.Pack, depot))
+				parts = append(parts, fmt.Sprintf("%s %s (%s %s check %s%s --diff)",
+					plural(len(diffOther), "other file"), verb, yardr, command, rec.Pack, depot))
 			} else {
-				parts = append(parts, fmt.Sprintf("%s %s from yardr %s (%s pack check %s%s --diff)",
-					plural(len(diffOther), "file"), verb, build, yardr, rec.Pack, depot))
+				parts = append(parts, fmt.Sprintf("%s %s from yardr %s (%s %s check %s%s --diff)",
+					plural(len(diffOther), "file"), verb, build, yardr, command, rec.Pack, depot))
 			}
 		}
 		if len(missing) > 0 {
@@ -93,11 +99,11 @@ func stalePackNotes(ctx context.Context, st store.API, cfg *config.Config) ([]st
 			if len(names) > 3 {
 				names = append(slices.Clone(names[:3]), "...")
 			}
-			parts = append(parts, fmt.Sprintf("%s not yet copied (%s): %s pack apply %s%s",
-				plural(len(missing), "file"), strings.Join(names, ", "), yardr, rec.Pack, depot))
+			parts = append(parts, fmt.Sprintf("%s not yet copied (%s): %s %s apply %s%s",
+				plural(len(missing), "file"), strings.Join(names, ", "), yardr, command, rec.Pack, depot))
 		}
 		notes = append(notes, fmt.Sprintf("%s %s in %s: %s",
-			p.Noun(), rec.Pack, inDepot(rec.Depot), strings.Join(parts, "; ")))
+			noun, rec.Pack, inDepot(rec.Depot), strings.Join(parts, "; ")))
 	}
 	return notes, nil
 }

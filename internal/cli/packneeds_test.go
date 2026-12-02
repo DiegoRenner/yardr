@@ -90,7 +90,7 @@ groups:
 	if strings.Contains(out, "--tool mytool") || strings.Contains(out, "--tool github") {
 		t.Errorf("pack check offered install for not-run tool or connector:\n%s", out)
 	}
-	if !strings.Contains(out, "missing connector github") || !strings.Contains(out, "yardr connector apply github") {
+	if !strings.Contains(out, "missing connector github") || !strings.Contains(out, "yardr pack apply github") {
 		t.Errorf("pack check output lacks missing connector advice:\n%s", out)
 	}
 	if _, err := os.Stat(marker); !errors.Is(err, os.ErrNotExist) {
@@ -123,7 +123,7 @@ groups:
 	if !strings.Contains(out, wantApplyTool) {
 		t.Errorf("pack apply output lacks %q:\n%s", wantApplyTool, out)
 	}
-	if !strings.Contains(out, "missing connector github") || !strings.Contains(out, "yardr connector apply github") {
+	if !strings.Contains(out, "missing connector github") || !strings.Contains(out, "yardr pack apply github") {
 		t.Errorf("pack apply output lacks missing connector github:\n%s", out)
 	}
 }

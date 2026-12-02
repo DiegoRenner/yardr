@@ -254,7 +254,7 @@ groups:
 		t.Fatalf("LineNeeds = %+v", plan.LineNeeds)
 	}
 	connLine := pack.FormatLineNeed(plan.LineNeeds[1], "yardr")
-	if !strings.Contains(connLine, "missing connector github") || !strings.Contains(connLine, "yardr connector apply github") {
+	if !strings.Contains(connLine, "missing connector github") || !strings.Contains(connLine, "yardr pack apply github") {
 		t.Fatalf("connector line = %q", connLine)
 	}
 	// ToolInstallForm and FormatLineNeedLine append the install offer for
@@ -271,7 +271,7 @@ groups:
 		t.Errorf("missing tool line = %q, want %q", toolLine, want)
 	}
 	connNeedLine := pack.FormatLineNeedLine("connline", "web", plan.LineNeeds[1], "")
-	if strings.Contains(connNeedLine, "install it with") || !strings.Contains(connNeedLine, "yardr connector apply github") {
+	if strings.Contains(connNeedLine, "install it with") || !strings.Contains(connNeedLine, "yardr pack apply github") {
 		t.Errorf("missing connector line = %q", connNeedLine)
 	}
 

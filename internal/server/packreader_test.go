@@ -343,7 +343,7 @@ func TestPresetReaderFor(t *testing.T) {
 	}
 	if _, err := read("google-mail", "nosuch"); err == nil ||
 		!strings.Contains(err.Error(), "connector google-mail has no preset nosuch") ||
-		!strings.Contains(err.Error(), "yardr connector show google-mail") ||
+		!strings.Contains(err.Error(), "yardr pack show google-mail") ||
 		!strings.Contains(err.Error(), "in a terminal") {
 		t.Fatalf("an unknown preset = %v", err)
 	}

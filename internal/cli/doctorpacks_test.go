@@ -27,6 +27,7 @@ func TestDoctorNamesStaleEmbeddedPackCopy(t *testing.T) {
 	if rep := doctorPackJSON(t, a); len(rep.State.StalePacks) != 0 {
 		t.Fatalf("an up-to-date import is named: %v", rep.State.StalePacks)
 	}
+	a.json = false
 
 	// A copied role alone differing counts it with pack check --diff and
 	// names no equal script.
@@ -39,8 +40,8 @@ func TestDoctorNamesStaleEmbeddedPackCopy(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, _ := run(t, a.doctorCmd())
-	for _, want := range []string{"note", "packs", "line starter in depot web", "1 file differs from yardr",
-		"pack check starter --depot web --diff"} {
+	for _, want := range []string{"note", "line or connector", "line starter in depot web", "1 file differs from yardr",
+		"line check starter --depot web --diff"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("doctor lacks %q:\n%s", want, out)
 		}
@@ -48,8 +49,8 @@ func TestDoctorNamesStaleEmbeddedPackCopy(t *testing.T) {
 	if strings.Contains(out, "scripts/merge-local") {
 		t.Errorf("equal script named by doctor:\n%s", out)
 	}
-	if strings.Contains(out, "pack apply starter") {
-		t.Errorf("differing role advises pack apply:\n%s", out)
+	if strings.Contains(out, "line apply starter") {
+		t.Errorf("differing role advises line apply:\n%s", out)
 	}
 
 	// Editing the script too names the script with --replace and counts the
@@ -61,11 +62,11 @@ func TestDoctorNamesStaleEmbeddedPackCopy(t *testing.T) {
 	for runNo := 1; runNo <= 2; runNo++ {
 		out, _ = run(t, a.doctorCmd())
 		for _, want := range []string{
-			"note", "packs", "line starter in depot web",
+			"note", "line or connector", "line starter in depot web",
 			"scripts/merge-local differs from yardr",
-			"pack apply starter --depot web --replace scripts/merge-local",
+			"line apply starter --depot web --replace scripts/merge-local",
 			"1 other file differs",
-			"pack check starter --depot web --diff",
+			"line check starter --depot web --diff",
 		} {
 			if !strings.Contains(out, want) {
 				t.Errorf("run %d: doctor lacks %q:\n%s", runNo, want, out)
@@ -77,8 +78,8 @@ func TestDoctorNamesStaleEmbeddedPackCopy(t *testing.T) {
 		t.Errorf("stale_packs = %v", rep.State.StalePacks)
 	}
 	for _, f := range rep.Faults {
-		if strings.Contains(f, "pack starter") {
-			t.Errorf("the stale pack is a fault: %q", f)
+		if strings.Contains(f, "line starter") {
+			t.Errorf("the stale line is a fault: %q", f)
 		}
 	}
 
@@ -92,7 +93,7 @@ func TestDoctorNamesStaleEmbeddedPackCopy(t *testing.T) {
 		"scripts/merge-local differs from yardr",
 		"1 other file differs",
 		"1 file not yet copied (roles/reviewer.md)",
-		"pack apply starter --depot web",
+		"line apply starter --depot web",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("doctor with missing file lacks %q:\n%s", want, out)
@@ -112,6 +113,14 @@ func TestDoctorNamesStaleEmbeddedPackCopy(t *testing.T) {
 	}
 	if !strings.Contains(out, "1 file differs from yardr") {
 		t.Errorf("remaining differing role not counted:\n%s", out)
+	}
+
+	if out, err := run(t, a.packCmd(), "apply", "linear", "--yes"); err != nil {
+		t.Fatalf("apply connector: %v\n%s", err, out)
+	}
+	out, _ = run(t, a.doctorCmd())
+	if !strings.Contains(out, "lines or connectors: connector linear into the yard") {
+		t.Errorf("doctor lacks connector summary:\n%s", out)
 	}
 }
 

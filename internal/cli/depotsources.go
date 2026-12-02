@@ -45,6 +45,7 @@ type depotSource struct {
 	Type   string `json:"type,omitempty"`
 	Source string `json:"source"`
 	Pack   string `json:"pack,omitempty"`
+	Noun   string `json:"-"`
 	// Path is the file: relative to the depot's root for a file of the depot,
 	// else absolute. A flow in the store has none.
 	Path string `json:"path,omitempty"`
@@ -80,7 +81,7 @@ depot comes from, and which file of the depot's repository it shadows:
          after the role, or none where the depot keeps no file
 
 The source is one of: depot (` + store.RepoFlowDir + `, .yardr/roles, .yardr/depot.md on the base
-branch, with the commit read), pack <name> (the line's flow in the store, a
+branch, with the commit read), line <name> (the line's flow in the store, a
 stage file of that flow or the line's installed role, under the yard's home),
 store (a named flow no line of the depot brought), home (a file under the
 yard's home), file (any other path) and none.
@@ -97,7 +98,7 @@ whether the copy was edited or the repository changed since.
 
 This view changes nothing. yardr depot source switches one flow or role
 between the depot's and the line's; yardr depot flow points the depot at any flow,
-and yardr pack apply --depot-roles or --pack-roles chooses the default role for
+and yardr line apply --depot-roles or --line-roles chooses the default role for
 new groups.
 Rules are not switched: writing the file adopts it, deleting it removes it.`,
 		Example: `  yardr depot sources yard
@@ -149,6 +150,9 @@ func (l depotSource) where() string {
 		at = "store " + l.Flow
 	}
 	out := l.Source
+	if l.Source == sourcePack {
+		out = or(l.Noun, "line")
+	}
 	if l.Pack != "" {
 		out += " " + l.Pack
 	}
@@ -283,6 +287,15 @@ type sourcer struct {
 	needRules bool
 }
 
+func (b *sourcer) packNoun(name string) string {
+	for _, rec := range b.packs {
+		if rec.Pack == name {
+			return pack.RecordNoun(rec)
+		}
+	}
+	return "line"
+}
+
 // flowPack names the pack of the depot that brought the store flow name.
 func (b *sourcer) flowPack(name string) string {
 	for _, p := range b.packs {
@@ -342,6 +355,7 @@ func (b *sourcer) flows() error {
 			fl.Source, fl.Path, fl.Commit = sourceDepot, g.Source.Path, g.Source.Commit
 		case b.flowPack(f.Name) != "":
 			fl.Source, fl.Pack = sourcePack, b.flowPack(f.Name)
+			fl.Noun = b.packNoun(fl.Pack)
 		default:
 			fl.Source = sourceStore
 		}
@@ -569,6 +583,7 @@ func (b *sourcer) role(l *depotSource, src runner.PromptSource) {
 		l.Source = sourceHome
 		if parts := strings.Split(filepath.ToSlash(rel), "/"); len(parts) > 2 && parts[0] == "packs" {
 			l.Source, l.Pack = sourcePack, parts[1]
+			l.Noun = b.packNoun(l.Pack)
 		}
 	}
 	dir, name := filepath.Split(src.Path)

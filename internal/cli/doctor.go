@@ -213,7 +213,7 @@ func (a *app) doctorCmd() *cobra.Command {
                           done or todo, and the command for the first one
                           not done. Then what a yard runs without, as
                           configured or not configured: the web view, hooks,
-                          sources, peers, packs, limits, the daemon as a
+                          sources, peers, lines or connectors, limits, the daemon as a
                           login service.
 
 It is read-only: it installs nothing (it prints where to get a program and
@@ -222,7 +222,7 @@ server. It runs each harness's version flag, for up to ` + versionTimeout.String
 yardr knows no version flag for is not run. On a yard whose server is not
 running it says so, checks the machine and the daemon, and lists what only
 the store knows (the yardmaster, the crew, held beads, the setup steps,
-hooks, sources, peers, packs, limits) as skipped: that is a note, not a fault. On a home with
+hooks, sources, peers, lines or connectors, limits) as skipped: that is a note, not a fault. On a home with
 no yard it says so, checks the machine and creates nothing. For a program
 that is not on PATH it runs your login shell ($SHELL -l -c) once, to ask
 where that finds it.
@@ -327,7 +327,7 @@ func stoppedYard(ctx context.Context, cfg *config.Config) *doctorReport {
 	}
 	// The login service's notes on its depots are the store's too, and left
 	// out.
-	rep.Optional = []optionalPart{webPart(cfg), skip("hooks", "hooks"), skip("sources", "sources"), skip("peers", "peers"), skip("packs", "packs"), skip("limits", "limits"), servicePart(cfg), herdrLoginPart(cfg)}
+	rep.Optional = []optionalPart{webPart(cfg), skip("hooks", "hooks"), skip("sources", "sources"), skip("peers", "peers"), skip("packs", "lines or connectors"), skip("limits", "limits"), servicePart(cfg), herdrLoginPart(cfg)}
 	rep.faults()
 	return rep
 }
@@ -651,12 +651,12 @@ func optionalParts(ctx context.Context, cfg *config.Config, st store.API, uses [
 	if err != nil {
 		return nil, err
 	}
-	pack := optionalPart{Key: "packs", Title: "packs",
-		Detail: fmt.Sprintf("nothing is imported; %s pack apply <dir> --depot <depot> (docs/packs.md)", yardr)}
+	pack := optionalPart{Key: "packs", Title: "lines or connectors",
+		Detail: fmt.Sprintf("nothing is imported; %s line apply <dir> --depot <depot>", yardr)}
 	if len(packs) > 0 {
 		var names []string
 		for _, p := range packs {
-			names = append(names, fmt.Sprintf("%s into %s", p.Pack, p.Depot))
+			names = append(names, packImportSummary(p))
 		}
 		pack.Configured, pack.Detail = true, strings.Join(names, ", ")
 	}
@@ -949,7 +949,7 @@ func (s *yardState) lines(home string) []docLine {
 		out = append(out, docLine{tagNote, "kimi", n})
 	}
 	for _, n := range s.StalePacks {
-		out = append(out, docLine{tagNote, "packs", n})
+		out = append(out, docLine{tagNote, "line or connector", n})
 	}
 	return out
 }

@@ -958,7 +958,7 @@ func (r *initResult) printYard(w io.Writer) {
 	if r.Prompt != "" {
 		fmt.Fprintf(w, "  roles      %s (the yard's own)\n"+
 			"             the yardmaster's prompt is %s there, naming %s, seeded from the base\n"+
-			"             yardr carries (%s pack show starter prints it) and frozen as written:\n"+
+			"             yardr carries (%s line show starter prints it) and frozen as written:\n"+
 			"             yours to edit, and no line overwrites it. A depot's builders and reviewers\n"+
 			"             get their roles from the line when the depot is set up (%s depot init <depot>).\n",
 			r.Roles, filepath.Base(r.Prompt), r.Operator, yardr, yardr)
@@ -1157,18 +1157,18 @@ accept screen once, in their first pane.
 
 The yardmaster's role is the yard's own file: init seeds
 <home>/roles/yardmaster.md from the base role yardr carries (the starter
-line's text, which yardr pack show starter prints), naming --operator as
+line's text, which yardr line show starter prints), naming --operator as
 the person the yardmaster brings decisions to, and makes it the
 yardmaster's prompt. It is seeded once, only where there is none, and is
 never overwritten: a change to the base reaches new yards only, and no
 line replaces the file — a yardmaster still prompted from a line's role
 under <home>/packs/ is moved to it, seeded from that role, by the next
-pack apply that names the yardmaster. The yard's default line (the
+line apply that names the yardmaster. The yard's default line (the
 default_pack setting, else starter) is read for whether it names a crew
 member called yardmaster: one with none gets the yard no yardmaster.
 Init again on a yard that has its yardmaster reads no line and writes no
 role. A script that sets the yard up from a default line at a URL gives
---sha256 <digest>, as yardr pack check prints it for that line, and init
+--sha256 <digest>, as yardr line check prints it for that line, and init
 then refuses any other line, naming both digests, before it writes
 anything. A depot's builders and reviewers get their roles from the line
 when the depot is set up (yardr depot init).
@@ -1308,7 +1308,7 @@ Unattended flags per harness:
 		" (default: none; a set-up yard keeps its operator_style setting)")
 	cmd.Flags().StringVar(&o.About, "about", "", "one line agents should know about you (a set-up yard keeps its operator_note setting)")
 	cmd.Flags().StringVar(&o.Permissions, "permissions", "", "the harness permission preset new agents run with, as yardr harness show <kind> lists them (for claude: auto, accept edits, bypass, read only); stored as permissions_preset (default: the harness's unattended flags; a set-up yard keeps its permissions_preset setting)")
-	cmd.Flags().Var(&o.Pin, "sha256", "install the yardmaster's role only from the default line whose digest this is, the last line of pack check's plan (digest sha256:<hex>); another line, or the same one changed since it was read, is refused before anything is written. A yard that has its yardmaster reads no line and checks nothing")
+	cmd.Flags().Var(&o.Pin, "sha256", "install the yardmaster's role only from the default line whose digest this is, the last line of line check's plan (digest sha256:<hex>); another line, or the same one changed since it was read, is refused before anything is written. A yard that has its yardmaster reads no line and checks nothing")
 	return cmd
 }
 
@@ -1444,7 +1444,7 @@ nothing. The styles:
 ` + styleHelp() + `
 
 default_pack is the line yardr depot init sets a depot up from when it is
-given no --pack: a name (of a line the yard has imported, or of one yardr
+given no --line: a name (of a line the yard has imported, or of one yardr
 carries), a directory as an absolute path, or a URL. Unset, a git depot gets
 starter and a directory depot dir, the two lines yardr carries. yardr init
 takes the yardmaster's role from it. Changing it moves nothing: it is read

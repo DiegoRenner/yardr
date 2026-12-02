@@ -248,7 +248,7 @@ func missingProgramNotes(ctx context.Context, st store.API, srcs []store.Source,
 					continue
 				}
 				seenPack[key] = true
-				notes = append(notes, fmt.Sprintf("%s %s: %s is not on this machine: %s pack install %s installs it", info.noun, info.name, n.Program, yardr, info.name))
+				notes = append(notes, fmt.Sprintf("%s %s: %s is not on this machine: %s connector install %s installs it", info.noun, info.name, n.Program, yardr, info.name))
 			} else {
 				notes = append(notes, fmt.Sprintf("source %s: %s is not on this machine", d.Name, n.Program))
 			}

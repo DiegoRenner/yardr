@@ -1411,14 +1411,14 @@ func (a *app) primeCrew(w io.Writer, ctx context.Context, st store.API, name, us
 		return err
 	}
 	if len(setup) > 0 {
-		v["setup"] = setup
+		v["setup"] = primeSetupNames(setup)
 	}
 	if len(sections) > 0 {
 		v["sections"] = sections
 	}
 	notes := ""
-	for _, packName := range setup {
-		notes += fmt.Sprintf("- A setup starts with its notes, its author's words on what it takes: yardr pack show %s\n", packName)
+	for _, s := range setup {
+		notes += fmt.Sprintf("- A setup starts with its notes, its author's words on what it takes: yardr %s show %s\n", s.Command, s.Pack)
 	}
 	return a.out(w, v, func(w io.Writer) {
 		fmt.Fprintf(w, "# yardr crew member: %s\n\n", name)

@@ -256,7 +256,7 @@ func TestDoctorFreshYard(t *testing.T) {
 		"the harness of the yard's default, crew member yardmaster: answers its version flag (tool 1.2.3)",
 		"FAULT  daemon ", hereAt(home, "yardr init --start"), "FAULT  yardmaster  ", "yardmaster is not running: the daemon starts it",
 		"ok     crew ", "ok     held ", "note   the subscriptions' limits, from aiquokka (optional): no source named aiquokka is declared",
-		"not configured  web view: ", "not configured  hooks: ", "not configured  sources: ", "not configured  packs: ", "not configured  login service: ",
+		"not configured  web view: ", "not configured  hooks: ", "not configured  sources: ", "not configured  lines or connectors: ", "not configured  login service: ",
 		"2 faults", "The setup is complete.")
 	if strings.Contains(out, "done ") || strings.Contains(out, "todo ") || strings.Contains(out, "Next step") {
 		t.Errorf("a fresh yard names a depot step or a next step:\n%s", out)
@@ -1350,7 +1350,7 @@ func TestSetupStepsDirDepot(t *testing.T) {
 	if !slices.Equal(keys, []string{stepDepot, stepDepotFiles, stepBuilders, stepReviewers, stepRoutes, stepLimits, stepFirstBead, stepMerged}) {
 		t.Fatalf("keys = %v", keys)
 	}
-	if n := nextStep(steps); n.Key != stepDepotFiles || n.Next != `yardr bead ask --new - with Q: Set up depot docs from dir?, C: the operator must approve the line's import and R: pack apply dir --depot docs on stdin` {
+	if n := nextStep(steps); n.Key != stepDepotFiles || n.Next != `yardr bead ask --new - with Q: Set up depot docs from dir?, C: the operator must approve the line's import and R: line apply dir --depot docs on stdin` {
 		t.Fatalf("next = %+v", n)
 	}
 	if err := st.SetSetting(ctx, defaultPackSetting, "research", "me"); err != nil {
@@ -1509,7 +1509,7 @@ func TestDoctorLeavesAStoppedServerStopped(t *testing.T) {
 		"  not configured  web view: not running",
 		"  skipped         hooks: the server is not running\n",
 		"  skipped         peers: the server is not running\n",
-		"  skipped         packs: the server is not running\n",
+		"  skipped         lines or connectors: the server is not running\n",
 		"  not configured  login service: ",
 		"\nNothing that was checked is missing; what the yard's store holds was not checked (skipped above).\n")
 	for _, not := range []string{"FAULT", "this command started", "Next step", "The setup is complete", "--try", "Nothing the yard needs"} {
@@ -2136,7 +2136,7 @@ func TestDoctorNamesMissingPackPrograms(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "connector google-mail: fake-tool is not on this machine: " + yardrAt(cfg.Home) + " pack install google-mail installs it"
+	want := "connector google-mail: fake-tool is not on this machine: " + yardrAt(cfg.Home) + " connector install google-mail installs it"
 	if !slices.Contains(part.Notes, want) {
 		t.Fatalf("notes = %q, want %q among them", part.Notes, want)
 	}

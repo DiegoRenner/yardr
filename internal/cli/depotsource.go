@@ -33,7 +33,7 @@ type sourceSwitch struct {
 func (a *app) depotSourceCmd() *cobra.Command {
 	var flowType string
 	cmd := &cobra.Command{
-		Use:   "source <depot> (role <group|crew> | flow [--type <type>]) (depot | pack)",
+		Use:   "source <depot> (role <group|crew> | flow [--type <type>]) (depot | line)",
 		Short: "Switch one role or flow of a depot between the depot's own and the line's",
 		Long: `Switch one line of yardr depot sources between the depot's repository and the
 line imported into the depot, and print the line as it is afterwards.
@@ -44,7 +44,7 @@ line imported into the depot, and print the line as it is afterwards.
         crew member is the yard's and reads a path as it is, so its depot's role
         is the file in the depot's checkout, by its absolute path.
   flow  clears the depot's flow pointer (depot), or points it at the line's flow
-        in the store (pack); with --type, the pointer of that type's beads.
+        in the store (line); with --type, the pointer of that type's beads.
         A flow switches whole: its stage files come with it, the depot's
         beside its flow file, the line's from the yard's home.
 
@@ -56,17 +56,20 @@ the beads, while an open bead sits in a stage the new flow lacks.
 The line's recorded role choice is the default for new groups only; new crew
 members use the line's copied role. Later imports leave this prompt as set.`,
 		Example: `  yardr depot source web role web-builders depot
-  yardr depot source web role yardmaster pack
+  yardr depot source web role yardmaster line
   yardr depot source web flow depot
-  yardr depot source web flow --type decision pack`,
+  yardr depot source web flow --type decision line`,
 		Args: cobra.RangeArgs(3, 4),
 		RunE: func(c *cobra.Command, args []string) error {
 			depot, kind, to := args[0], args[1], args[len(args)-1]
+			if to == "line" {
+				to = sourcePack
+			}
 			if (kind != "role" || len(args) != 4) && (kind != "flow" || len(args) != 3) {
-				return fmt.Errorf("give role <group|crew> depot|pack, or flow [--type <type>] depot|pack")
+				return fmt.Errorf("give role <group|crew> depot|line, or flow [--type <type>] depot|line")
 			}
 			if to != sourceDepot && to != sourcePack {
-				return fmt.Errorf("the source is depot or pack, not %q", to)
+				return fmt.Errorf("the source is depot or line, not %q", to)
 			}
 			if kind == "role" && flowType != "" {
 				return fmt.Errorf("--type is for a flow")
@@ -217,7 +220,7 @@ func switchRole(ctx context.Context, st store.API, depotName, name, to, home, ac
 		}
 	} else {
 		if len(packs) == 0 {
-			return nil, fmt.Errorf("no line is imported into depot %s (yardr pack list): there is no line's role to switch %s to", depotName, name)
+			return nil, fmt.Errorf("no line is imported into depot %s (yardr line list): there is no line's role to switch %s to", depotName, name)
 		}
 		// Of several packs with a copy, the one whose import named the
 		// group or crew member.
@@ -344,7 +347,7 @@ func switchFlow(ctx context.Context, st store.API, depotName, typ, to, home, act
 			return nil, err
 		}
 		if len(packs) == 0 {
-			return nil, fmt.Errorf("no line is imported into depot %s (yardr pack list): there is no line's flow for %s to switch to", depotName, whose)
+			return nil, fmt.Errorf("no line is imported into depot %s (yardr line list): there is no line's flow for %s to switch to", depotName, whose)
 		}
 		// The flows the imports pointed the depot, or the type, at.
 		var flows []string
@@ -371,7 +374,7 @@ func switchFlow(ctx context.Context, st store.API, depotName, typ, to, home, act
 			return nil, fmt.Errorf("the lines imported into depot %s have several flows for %s (%s): point the depot at one yourself (yardr depot flow)", depotName, whose, strings.Join(flows, ", "))
 		}
 		if _, err := st.GetFlow(ctx, name); errors.Is(err, store.ErrNotFound) {
-			return nil, fmt.Errorf("the line's flow %s is no longer in the store: apply the line again (yardr pack apply)", name)
+			return nil, fmt.Errorf("the line's flow %s is no longer in the store: apply the line again (yardr line apply)", name)
 		} else if err != nil {
 			return nil, err
 		}

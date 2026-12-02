@@ -161,7 +161,7 @@ func TestShippedRolePointersResolve(t *testing.T) {
 			"every line marked `FAULT`",
 			"`yardr mail <operator> - <<'MAIL'`",
 			"It stays by mail for as long as they write by mail",
-			"`yardr pack check <pack> --depot <depot>`",
+			"`yardr line check <line> --depot <depot>`",
 			"`--bind builders=<kind>[:<model>] --bind reviewers=<kind>`",
 			"`--members backlog= --members decisions=<them>`",
 			"`--crew yardmaster=<the yardmaster's own name>`",

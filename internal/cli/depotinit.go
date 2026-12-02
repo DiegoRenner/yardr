@@ -19,16 +19,32 @@ import (
 	"yardr.dev/yardr/packs"
 )
 
+// depotInitLineValue shares one argument while retaining each alias's value
+// so depot init can refuse conflicting inputs.
+type depotInitLineValue struct {
+	target *string
+	value  *string
+}
+
+func (v *depotInitLineValue) Set(value string) error {
+	*v.target, *v.value = value, value
+	return nil
+}
+
+func (v *depotInitLineValue) String() string { return *v.target }
+
+func (v *depotInitLineValue) Type() string { return "string" }
+
 func (a *app) depotInitCmd() *cobra.Command {
-	var packArg string
+	var lineArg, lineFlag, packFlag string
 	var imp importFlags
 	cmd := &cobra.Command{
-		Use:   "init <depot> [--pack <name>]",
+		Use:   "init <depot> [--line <name>]",
 		Short: "Set a depot up from a line (the yard's default unless one is named): its groups, roles, flow and routes in the yard, and a guess at its test command",
-		Long: `Set a depot up from a line: the yard's default line, or the one --pack
+		Long: `Set a depot up from a line: the yard's default line, or the one --line
 names. It does two things.
 
-It imports the line as yardr pack apply <name> --depot <depot> does: the
+It imports the line as yardr line apply <name> --depot <depot> does: the
 line's roles, scripts and stage files are installed under the yard's home,
 and the depot's groups, its routes and its pointer to the line's flow go into
 the store. The plan is printed first, and what the import asks is answered
@@ -47,18 +63,18 @@ and a script group gets it as YARDR_TEST (docs/configuration.md, "Tests").
 
 Nothing is written into the depot: no roles, no flow, no stage files, no
 script. Those are the line's, and they are changed in the line and brought
-to the yard by yardr pack apply. A depot that keeps a flow of its own commits
+to the yard by yardr line apply. A depot that keeps a flow of its own commits
 it under .yardr/flows/ on its base and says so with yardr depot source <depot>
 flow depot; one that keeps a role of its own, with yardr depot source
 <depot> role <group> depot (docs/configuration.md). Nothing is set, the test
 command included, before a yes in the terminal or --yes.
 
-Without --pack the line is the yard's default_pack setting (yardr settings
+Without --line the line is the yard's default_pack setting (yardr settings
 set default_pack <name|directory>). Unset, it is one of the two lines yardr
 carries, by the depot's kind: starter for a git depot, dir for a directory
-depot. <name> is named as for yardr pack apply: a directory with a path
+depot. <name> is named as for yardr line apply: a directory with a path
 separator in it, else the name of a line the yard has imported or yardr
-carries. Applying the line again later is yardr pack apply.
+carries. Applying the line again later is yardr line apply.
 
 A dir depot gets no guess: nothing in a folder of documents says how it is
 tested. Of the two lines yardr carries each is for one kind of depot: starter is refused on a
@@ -69,11 +85,17 @@ depot. See docs/packs.md and docs/dir-depots.md.`,
     --bind builders=claude:opus --bind reviewers=codex --members backlog= --members decisions=jo
   yardr depot init invoices --yes --bind builders=claude --bind reviewers=claude \
     --members backlog= --members decisions=jo          # a dir depot
-  yardr depot init notes --pack ~/lines/research
-  yardr depot init signalbox --pack contributors --yes --group builders=yardr-builders \
+  yardr depot init notes --line ~/lines/research
+  yardr depot init signalbox --line contributors --yes --group builders=yardr-builders \
     --group reviewers=yardr-reviewers --group maintainers=decisions   # groups the yard has`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
+			lineChanged := c.Flags().Changed("line")
+			packChanged := c.Flags().Changed("pack")
+			if lineChanged && packChanged && lineFlag != packFlag {
+				return fmt.Errorf("--line and --pack name different lines: --line %q, --pack %q", lineFlag, packFlag)
+			}
+			packArg := lineArg
 			st, err := a.store(c.Context())
 			if err != nil {
 				return err
@@ -96,7 +118,9 @@ depot. See docs/packs.md and docs/dir-depots.md.`,
 			return a.depotInitPack(c.OutOrStdout(), c.ErrOrStderr(), c.Context(), *depot, packArg, &imp)
 		},
 	}
-	cmd.Flags().StringVar(&packArg, "pack", "", "the line to set the depot up from: a directory, a URL, or the name of an imported or embedded line (default: the yard's default_pack setting, else starter, and dir for a dir depot)")
+	cmd.Flags().Var(&depotInitLineValue{target: &lineArg, value: &lineFlag}, "line", "the line to set the depot up from: a directory, a URL, or the name of an imported or embedded line (default: the yard's default_pack setting, else starter, and dir for a dir depot)")
+	cmd.Flags().Var(&depotInitLineValue{target: &lineArg, value: &packFlag}, "pack", "alias for --line")
+	_ = cmd.Flags().MarkHidden("pack")
 	imp.registerShape(cmd)
 	imp.registerAnswers(cmd)
 	return cmd
@@ -191,7 +215,7 @@ func packFits(p *pack.Pack, depot store.Depot) error {
 		return nil
 	}
 	if p.Kind == pack.KindSource {
-		return fmt.Errorf("depot %s is set up from a line, and connector %s is imported into the yard, not into a depot (yardr pack apply %s)", depot.Name, p.Name, p.Name)
+		return fmt.Errorf("depot %s is set up from a line, and connector %s is imported into the yard, not into a depot (yardr connector apply %s)", depot.Name, p.Name, p.Name)
 	}
 	// The explanation is of yardr's own pack where the refused one is that,
 	// and of the kind where it is the operator's, whose flow yardr has not
@@ -205,7 +229,7 @@ func packFits(p *pack.Pack, depot store.Depot) error {
 			"a line for a repository lands a bead on a base branch, and nothing merges in a directory"
 	}
 	if p.Name == other {
-		return fmt.Errorf("depot %s is %s, and %s %s is for %s: %s. yardr's line for %s is %s: yardr depot init %s --pack %s",
+		return fmt.Errorf("depot %s is %s, and %s %s is for %s: %s. yardr's line for %s is %s: yardr depot init %s --line %s",
 			depot.Name, depotIs, p.Noun(), p.Name, packIs, its, depotIs, fits, depot.Name, fits)
 	}
 	return fmt.Errorf("depot %s is %s, and %s %s declares kind: %s in its %s: %s. A line with no kind fits either",

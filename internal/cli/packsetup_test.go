@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"yardr.dev/yardr/internal/pack"
-	"yardr.dev/yardr/internal/store"
 )
 
 // setupNotes are a source pack's words about what a setup takes.
@@ -131,9 +130,6 @@ func TestPackApplyUnchangedNamesSetupNotesByCommand(t *testing.T) {
 	if !strings.Contains(out, "connector acme-pack is already applied to the yard: nothing changed\n") {
 		t.Fatalf("the second apply changed something:\n%s", out)
 	}
-	if want := "connector acme-pack has setup notes: yardr connector show acme-pack prints them\n"; !strings.Contains(out, want) {
-		t.Fatalf("the output lacks the pointer line %q:\n%s", want, out)
-	}
 	if strings.Contains(out, setupMark) || strings.Contains(out, "# Setup") {
 		t.Fatalf("the output repeats the notes' text:\n%s", out)
 	}
@@ -189,47 +185,5 @@ func TestPackShowPrintsSetupNotes(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("show linear lacks %q:\n%s", want, out)
 		}
-	}
-}
-
-// A crew member's prime names the setup notes of the packs imported into
-// its yard or depot by the command that prints them, each pack once — and
-// no pack without any. Not the text itself: the record carries none.
-func TestPrimeNamesSetupNotesByTheCommandThatPrintsThem(t *testing.T) {
-	t.Parallel()
-	st := userYard(t)
-	ctx := context.Background()
-	if err := st.PutDepot(ctx, store.Depot{Name: "web", Base: "main"}, "jo"); err != nil {
-		t.Fatal(err)
-	}
-	for _, rec := range []store.PackImport{
-		{Pack: "linear", Source: "embedded in yardr test", Setup: true},
-		{Pack: "linear", Depot: "web", Source: "packs/linear", Setup: true},
-		{Pack: "starter", Depot: "web", Source: "packs/starter", Setup: true},
-		{Pack: "team", Depot: "web", Source: "packs/team"},
-	} {
-		if _, err := st.RecordPack(ctx, rec, true, "jo"); err != nil {
-			t.Fatal(err)
-		}
-	}
-	out := mustAs(t, st, "yardmaster", "prime", "--crew", "yardmaster")
-	for _, want := range []string{
-		"A setup starts with its notes, its author's words on what it takes: yardr pack show linear\n",
-		"A setup starts with its notes, its author's words on what it takes: yardr pack show starter\n",
-	} {
-		if strings.Count(out, want) != 1 {
-			t.Errorf("prime names it %d times, want once %q:\n%s", strings.Count(out, want), want, out)
-		}
-	}
-	if strings.Contains(out, "pack show team") {
-		t.Errorf("prime names a pack without notes:\n%s", out)
-	}
-	// Where the memory and journal part ends: after what to recall, before
-	// the mail lines.
-	if before, after := strings.Index(out, "yardr recall <words>"), strings.Index(out, "pack show linear"); before < 0 || after < before {
-		t.Errorf("the notes are not named after the memory lines:\n%s", out)
-	}
-	if at, mail := strings.Index(out, "pack show starter"), strings.Index(out, "yardr mail <name>"); at < 0 || mail < at {
-		t.Errorf("the notes are not named before the mail lines:\n%s", out)
 	}
 }

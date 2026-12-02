@@ -54,7 +54,7 @@ it runs:
                         for the depot's kind: starter, or dir for a dir
                         depot): one import for the flow, the groups that
                         build, review and land, and their routes. It prints
-                        its plan, asks what yardr pack apply asks (each
+                        its plan, asks what yardr line apply asks (each
                         group's agent, model and permissions, who is in a
                         group of people) and writes nothing before a yes.
                         It sets the depot's test command when the

@@ -507,7 +507,7 @@ the source, one a later file adds included: yardr source add says who gets a
 call that is new or changed. An update call is granted by its name and no
 other way: there is no word for every update. --preset <name> grants one
 preset's calls of the source instead, from the embedded connector that declares
-it (yardr pack show <name> prints a connector's). Granting plainly is the
+it (yardr connector show <name> prints a connector's). Granting plainly is the
 operator's, and is refused from the pane of an agent whatever --actor says;
 a grant --as <user> is that user's to give alone, and the operator is
 refused it. Anyone may revoke, by the same words. Removing a source removes
@@ -1366,7 +1366,7 @@ pane of an agent whatever --actor says.
 
 With --preset <name> the source alone is named, and the preset's calls
 of it are granted, each as if by name: the preset of the embedded connector
-that declares the source (yardr pack show <name> prints a connector's). An
+that declares the source (yardr connector show <name> prints a connector's). An
 unknown preset, a source no embedded connector declares, and two connectors
 declaring one source are refused, to grant by name instead. A grantee
 who comes later gets the same preset on one card, as a run ask.
@@ -1483,7 +1483,7 @@ may revoke.`,
 		cmd.Flags().StringArrayVar(&crew, "crew", nil, "a crew member (repeatable)")
 		cmd.Flags().StringVar(&grantAs, "as", "", "make the call with this user's credential, from their env_file; a grant of it is theirs alone to give")
 	}
-	grant.Flags().StringVar(&grantPreset, "preset", "", "grant the preset's calls of the source, from the embedded connector that declares it (yardr pack show <name> prints a connector's)")
+	grant.Flags().StringVar(&grantPreset, "preset", "", "grant the preset's calls of the source, from the embedded connector that declares it (yardr connector show <name> prints a connector's)")
 
 	var checkUser, checkAs string
 	check := &cobra.Command{

@@ -62,7 +62,7 @@ func CheckGoogleScopes(source, addr string, needed, granted []string, pack strin
 	if len(needed) == 0 {
 		cure := ""
 		if pack != "" {
-			cure = fmt.Sprintf("; re-apply its connector (`yardr connector apply %s`)", pack)
+			cure = fmt.Sprintf("; re-apply its connector (`yardr pack apply %s`)", pack)
 		}
 		return fmt.Errorf("source %s declares no mint_scopes, so the hosted mint does not serve it%s", source, cure)
 	}

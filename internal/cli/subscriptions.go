@@ -44,7 +44,7 @@ func threadSource(ctx context.Context, st store.API, src string) error {
 	return checkSource(ctx, st, src)
 }
 
-// packHint is "; yardr pack apply <source> brings it" when the binary
+// packHint is "; yardr connector apply <source> brings it" when the binary
 // carries a pack of that name and the yard declares no source of that
 // name, else "".
 func packHint(ctx context.Context, st store.API, source string) string {
@@ -54,7 +54,7 @@ func packHint(ctx context.Context, st store.API, source string) string {
 	if _, err := st.GetSource(ctx, source); err == nil {
 		return ""
 	}
-	return "; yardr pack apply " + source + " brings it"
+	return "; yardr connector apply " + source + " brings it"
 }
 
 // declaredSource is the yard's declared source of that name and its record,

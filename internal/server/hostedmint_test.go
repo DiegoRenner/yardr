@@ -79,8 +79,8 @@ func TestHostedMintFor(t *testing.T) {
 	// locally), since applying that one cures nothing.
 	mints := len(edge.State().Mints)
 	for _, c := range []struct{ source, cure string }{
-		{"google-drive", "; re-apply its connector (`yardr connector apply google-drive`)"},
-		{"google-slides", "; re-apply its connector (`yardr connector apply google-docs`)"},
+		{"google-drive", "; re-apply its connector (`yardr pack apply google-drive`)"},
+		{"google-slides", "; re-apply its connector (`yardr pack apply google-docs`)"},
 		{"google-mail", ""},
 	} {
 		stored := "name: " + c.source + "\nbase: https://google.example.com\ncredential:\n  env: GOOGLE_TOKEN\n  mint:\n    - name: GOOGLE_ACCOUNT\n      secret: false\ncalls:\n  files: { kind: read, request: { method: GET, path: /files } }\n"

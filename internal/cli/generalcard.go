@@ -37,7 +37,7 @@ func (a *app) generalCommandNamed(root *cobra.Command, args []string) error {
 	}
 	path := strings.Fields(cmd.CommandPath())[1:]
 	if len(path) > 0 && (path[0] == "line" || path[0] == "connector") {
-		return fmt.Errorf("a general card carries a yardr pack command, not yardr line or yardr connector. Nothing ran")
+		return fmt.Errorf("a general card uses the command name it was approved with; this run used a line or connector alias. Nothing ran")
 	}
 	if len(words) < len(path) || !slices.Equal(words[:len(path)], path) {
 		return fmt.Errorf("a general card names its command by its first words, with no flag among them: %s would run yardr %s, which the card did not name first. Nothing ran", strings.Join(words, " "), strings.Join(path, " "))

@@ -158,18 +158,18 @@ func TestDepotInitSetsADirDepotUpFromTheDirPack(t *testing.T) {
 	}
 	home := a.cfg.Home
 	wantLines(t, out,
-		"flow default pack dir (store dir.default)",
-		"stage default:backlog pack dir ("+filepath.Join(home, "flows", "dir.default", "backlog.md")+")",
-		"stage default:new pack dir ("+filepath.Join(home, "flows", "dir.default", "new.md")+")",
-		"stage default:review pack dir ("+filepath.Join(home, "flows", "dir.default", "review.md")+")",
-		"stage default:decide pack dir ("+filepath.Join(home, "flows", "dir.default", "decide.md")+")",
-		"flow type/train pack dir (store dir.train)",
-		"stage train:backlog pack dir ("+filepath.Join(home, "flows", "dir.train", "backlog.md")+")",
-		"stage train:open pack dir ("+filepath.Join(home, "flows", "dir.train", "open.md")+")",
-		"stage train:review pack dir ("+filepath.Join(home, "flows", "dir.train", "review.md")+")",
-		"stage train:decide pack dir ("+filepath.Join(home, "flows", "dir.train", "decide.md")+")",
-		"role invoices-builders pack dir ("+filepath.Join(config.At(home).PackRoles("dir"), "builder.md")+")",
-		"role invoices-reviewers pack dir ("+filepath.Join(config.At(home).PackRoles("dir"), "reviewer.md")+")",
+		"flow default line dir (store dir.default)",
+		"stage default:backlog line dir ("+filepath.Join(home, "flows", "dir.default", "backlog.md")+")",
+		"stage default:new line dir ("+filepath.Join(home, "flows", "dir.default", "new.md")+")",
+		"stage default:review line dir ("+filepath.Join(home, "flows", "dir.default", "review.md")+")",
+		"stage default:decide line dir ("+filepath.Join(home, "flows", "dir.default", "decide.md")+")",
+		"flow type/train line dir (store dir.train)",
+		"stage train:backlog line dir ("+filepath.Join(home, "flows", "dir.train", "backlog.md")+")",
+		"stage train:open line dir ("+filepath.Join(home, "flows", "dir.train", "open.md")+")",
+		"stage train:review line dir ("+filepath.Join(home, "flows", "dir.train", "review.md")+")",
+		"stage train:decide line dir ("+filepath.Join(home, "flows", "dir.train", "decide.md")+")",
+		"role invoices-builders line dir ("+filepath.Join(config.At(home).PackRoles("dir"), "builder.md")+")",
+		"role invoices-reviewers line dir ("+filepath.Join(config.At(home).PackRoles("dir"), "reviewer.md")+")",
 		"rules invoices none",
 	)
 
@@ -350,12 +350,12 @@ func TestDepotInitPackIsForTheDepotsKind(t *testing.T) {
 		want []string
 	}{
 		{append([]string{"init", "notes", "--pack", "starter", "--yes"}, starterFlags...),
-			[]string{"depot notes is a directory depot, and line starter is for a git depot", "yardr depot init notes --pack dir"}},
+			[]string{"depot notes is a directory depot, and line starter is for a git depot", "yardr depot init notes --line dir"}},
 		// By what the pack is, not by how it was named.
 		{append([]string{"init", "notes", "--pack", filepath.FromSlash("../../packs/starter"), "--yes"}, starterFlags...),
-			[]string{"line starter is for a git depot", "--pack dir"}},
+			[]string{"line starter is for a git depot", "--line dir"}},
 		{append([]string{"init", "web", "--pack", "dir", "--yes"}, dirFlags...),
-			[]string{"depot web is a git depot, and line dir is for a directory depot", "yardr depot init web --pack starter"}},
+			[]string{"depot web is a git depot, and line dir is for a directory depot", "yardr depot init web --line starter"}},
 	} {
 		out, err := run(t, a.depotCmd(), tc.args...)
 		for _, want := range tc.want {
@@ -436,7 +436,7 @@ func TestDepotInitGoesByThePacksDeclaredKind(t *testing.T) {
 	}{
 		{"web", own("ledgers", "kind: dir\n"), []string{"depot web is a git depot, and line ledgers declares kind: dir in its pack.yaml", "nothing built on a branch would land"}},
 		{"notes", own("ships", "kind: git\n"), []string{"depot notes is a directory depot, and line ships declares kind: git in its pack.yaml", "nothing merges in a directory"}},
-		{"web", kindPack(t), []string{"depot web is set up from a line, and connector acme-pack is imported into the yard, not into a depot (yardr pack apply acme-pack)"}},
+		{"web", kindPack(t), []string{"depot web is set up from a line, and connector acme-pack is imported into the yard, not into a depot (yardr connector apply acme-pack)"}},
 	} {
 		out, err := run(t, a.depotCmd(), append([]string{"init", tc.depot, "--pack", tc.pack, "--yes"}, dirFlags...)...)
 		for _, want := range tc.want {
