@@ -104,6 +104,12 @@ const askRunList = `  peer add <name> <invite>
       sha256, and approving runs exactly those bytes (strong, code);
       a program that is here stays silent, and an install that names
       an absolute program stays in a terminal
+  harness install <kind>
+      a pinned harness executable is installed on the yard's machine:
+      the card names its version, machine and path, downloads only the
+      pinned file, checks its size and sha256, and runs no shell
+      (strong, code); an executable already at the path or on PATH is
+      left alone
   hook add <name> --source <declared source> [--unknown unknown|allow|ignore] [--as <crew member>] [--map <type>:<stage>=<state>]
       a new webhook endpoint POST /hooks/<name> for the declared
       source, or the hook that stands replaced whole, verified with

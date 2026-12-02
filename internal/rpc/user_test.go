@@ -14,6 +14,7 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
@@ -1295,6 +1296,22 @@ func TestUserTeammates(t *testing.T) {
 // Device retries must share one open card, while the card stays addressed to
 // the first operator who asked for it.
 func TestUserProviderStep(t *testing.T) {
+	codex, ok := agents.Lookup("codex")
+	if !ok || codex.Fetch == nil {
+		t.Fatal("the Codex harness has no fetch pin to stand in for")
+	}
+	oldFetch := *codex.Fetch
+	defer func() { *codex.Fetch = oldFetch }()
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("PATH", t.TempDir())
+	*codex.Fetch = store.Fetch{
+		Version: "0.162.1",
+		Path:    "~/.local/bin/codex",
+		Targets: map[string]store.FetchFile{runtime.GOOS + "/" + runtime.GOARCH: {
+			URL: "https://downloads.example.test/codex.tar.gz", SHA256: strings.Repeat("a", 64), Size: 1024, Member: "codex",
+		}},
+	}
 	ctx := context.Background()
 	st, u, token := userYard(t)
 	h := u.Handler()
@@ -1378,8 +1395,43 @@ func TestUserProviderStep(t *testing.T) {
 	if got := localCall(t, h, token, "ProviderStep", `{"kind":"nosuch","step":"use"}`); !strings.Contains(got, "unknown harness kind") {
 		t.Errorf("unknown ProviderStep kind = %s", got)
 	}
-	if got := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"install"}`); !strings.Contains(got, "cannot take step") {
-		t.Errorf("ProviderStep install = %s, want unsupported step", got)
+	install := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"install","actor":"jo"}`)
+	var installFiled struct {
+		Result struct {
+			Bead string `json:"bead"`
+			Ask  uint64 `json:"ask"`
+		} `json:"result"`
+	}
+	if err := json.Unmarshal([]byte(install), &installFiled); err != nil || installFiled.Result.Bead != "yard-providers" || installFiled.Result.Ask == 0 {
+		t.Fatalf("ProviderStep install = %s, want a card on the providers journal", install)
+	}
+	installNotes, err := st.Notes(ctx, installFiled.Result.Bead)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var installAsk *store.ResolvedAsk
+	for _, resolved := range store.ResolveAsks(installNotes, time.Now()) {
+		if resolved.Note.Seq == installFiled.Result.Ask {
+			installAsk = &resolved
+			break
+		}
+	}
+	if installAsk == nil || installAsk.State != store.AskOpen || installAsk.Note.Author != "yard" ||
+		installAsk.Ask.Question != "Install Codex 0.162.1 on "+runtime.GOOS+"/"+runtime.GOARCH+"?" {
+		t.Fatalf("ProviderStep install card = %+v, want the pinned version and machine", installAsk)
+	}
+	if installAsk.Ask.Run == nil || installAsk.Ask.Run.Command() != "yardr harness install codex" ||
+		len(installAsk.Ask.Weight) != 1 || installAsk.Ask.Weight[0].Class != store.WeightCode {
+		t.Fatalf("ProviderStep install run = %+v, want a weighty harness install", installAsk.Ask.Run)
+	}
+	installDoes := strings.Join(installAsk.Ask.Run.Does, "\n")
+	for _, want := range []string{"on " + runtime.GOOS + "/" + runtime.GOARCH, filepath.Join(home, ".local", "bin", "codex"), "run no shell"} {
+		if !strings.Contains(installDoes, want) {
+			t.Errorf("ProviderStep install card says nothing of %q:\n%s", want, installDoes)
+		}
+	}
+	if got := localCall(t, h, token, "ProviderStep", `{"kind":"kimi","step":"install","actor":"jo"}`); !strings.Contains(got, "pins no file") {
+		t.Errorf("ProviderStep install with no pin = %s, want no-pin refusal", got)
 	}
 
 	if _, err := st.ApproveAsk(ctx, filed.Result.Bead, filed.Result.Ask, "jo", true, nil); err != nil {

@@ -73,6 +73,7 @@ knows no marks, no error lines and no flags of it, and it may stop to ask.`,
 		},
 	})
 	cmd.AddCommand(a.harnessLoginCmd())
+	cmd.AddCommand(a.harnessInstallCmd())
 	return cmd
 }
 

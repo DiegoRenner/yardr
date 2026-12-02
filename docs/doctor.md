@@ -577,6 +577,23 @@ pins; nothing of it was kept.`); the command that runs herdr's own installer is
 then printed, as for a no. ctrl+c while the file comes down ends the
 onboarding, as it does in a form. herdr's own installer is never run by yardr.
 
+### The install card
+
+`ProviderStep {kind, step: install}` files an install card on the yard's
+machine. The card names the pinned harness version, the machine's system and
+architecture, and the executable path. It proposes `yardr harness install
+<kind>` as a weighty carried command. No shell line or package-manager command
+is run: yardr downloads the pinned file over https and checks its size and
+sha256. It extracts the named member where the pin names an archive. A pinned
+installer command is run directly, without a shell; otherwise the downloaded
+program is checked with `--version` before it is placed. The resulting
+executable must answer `--version` within 20 seconds.
+
+The card is refused when that kind has no pin for this system and architecture,
+or when an executable is already at the pin's path or is already on PATH.
+Approval runs the command on the yard's machine, whichever device filed or
+approved the card. An existing executable is never replaced or updated.
+
 ## A harness's login led by a program
 
 A harness is logged in on its own screen, in a terminal, and the person a

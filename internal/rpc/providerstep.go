@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"os/exec"
+	"runtime"
 	"slices"
 	"sync"
 	"time"
@@ -67,6 +70,48 @@ func providerStep(ctx context.Context, st *store.Store, kind, step, actor string
 	h, ok := agents.Lookup(kind)
 	if !ok {
 		return nil, fmt.Errorf("unknown harness kind %q", kind)
+	}
+	if step == "install" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return nil, fmt.Errorf("provider step: find the home directory: %w", err)
+		}
+		if h.Fetch == nil {
+			return nil, fmt.Errorf("%s: yardr pins no file for %s/%s; see https://yardr.dev/docs/doctor", h.Label, runtime.GOOS, runtime.GOARCH)
+		}
+		d := h.Fetch.For(runtime.GOOS, runtime.GOARCH, home)
+		if d == nil {
+			return nil, fmt.Errorf("%s: yardr pins no file for %s/%s; see https://yardr.dev/docs/doctor", h.Label, runtime.GOOS, runtime.GOARCH)
+		}
+		if fi, err := os.Lstat(d.Path); err == nil && fi.Mode().IsRegular() && fi.Mode()&0o111 != 0 {
+			return nil, fmt.Errorf("%s %s is installed already at %s", h.Label, d.Version, d.Path)
+		}
+		if p, err := exec.LookPath(kind); err == nil {
+			return nil, fmt.Errorf("%s %s is installed already at %s", h.Label, d.Version, p)
+		}
+		argv := []string{"harness", "install", kind}
+		ask := store.Ask{
+			Question: fmt.Sprintf("Install %s %s on %s/%s?", h.Label, d.Version, runtime.GOOS, runtime.GOARCH),
+			To:       actor,
+			Context: []string{
+				fmt.Sprintf("Install %s %s at %s. No shell runs.", h.Label, h.Fetch.Version, h.Fetch.Path),
+				fmt.Sprintf("requested_by: %s", actor),
+				providerStepMarker(kind, step),
+			},
+			Run: &store.AskRun{
+				Argv:        argv,
+				Description: "Install a pinned harness on the yard's machine",
+				Does: []string{
+					fmt.Sprintf("Install %s %s on the yard's machine at %s.", h.Label, h.Fetch.Version, h.Fetch.Path),
+					"Download only yardr's pinned file, check it, and run no shell.",
+				},
+			},
+		}
+		seq, err := st.AddAsk(store.WithYardRunAsk(ctx), journal.ID, ask, "yard")
+		if err != nil {
+			return nil, fmt.Errorf("provider step: file the provider card: %w", err)
+		}
+		return &providerStepResult{Bead: journal.ID, Ask: seq}, nil
 	}
 	if step != "use" {
 		return nil, fmt.Errorf("%s cannot take step %q now", h.Label, step)

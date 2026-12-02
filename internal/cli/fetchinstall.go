@@ -1,6 +1,9 @@
 package cli
 
 import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -143,9 +146,6 @@ func pathAdd(dir string) bool {
 // of an archive, or is run to put the program in place, is for a program that
 // fetches those steps.
 func installDownload(ctx context.Context, hc *http.Client, d *store.Download) (string, error) {
-	if d.Member != "" || len(d.Run) > 0 {
-		return "", errors.New("the pinned file is not the program itself, and only that is installed here")
-	}
 	if err := requireAbsent(d.Path); err != nil {
 		return "", err
 	}
@@ -153,7 +153,94 @@ func installDownload(ctx context.Context, hc *http.Client, d *store.Download) (s
 	if err != nil {
 		return "", err
 	}
+	if d.Member != "" {
+		file, err = extractMember(file, d.Member)
+		if err != nil {
+			return "", err
+		}
+	}
+	if len(d.Run) > 0 {
+		return runFetched(ctx, d, file)
+	}
 	return placeProgram(ctx, d.Path, file)
+}
+
+// runFetched runs the verified installer with its pinned arguments, with no
+// shell and stdin closed, and keeps only its result at d.Path.
+func runFetched(ctx context.Context, d *store.Download, file []byte) (string, error) {
+	dir := filepath.Dir(d.Path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", fmt.Errorf("the installer cannot be written: %w", err)
+	}
+	tmp, err := os.CreateTemp(dir, "."+filepath.Base(d.Path)+".fetch-*")
+	if err != nil {
+		return "", fmt.Errorf("the installer cannot be written: %w", err)
+	}
+	defer os.Remove(tmp.Name())
+	if _, writeErr := tmp.Write(file); writeErr == nil {
+		err = tmp.Close()
+	} else {
+		err = writeErr
+	}
+	if err == nil {
+		err = os.Chmod(tmp.Name(), 0o755)
+	}
+	if err != nil {
+		return "", fmt.Errorf("the installer cannot be written: %w", err)
+	}
+	ctx, cancel := context.WithTimeout(ctx, versionTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, tmp.Name(), d.Run...)
+	cmd.Stdin = strings.NewReader("")
+	ownGroup(cmd)
+	out, err := cmd.CombinedOutput()
+	switch {
+	case ctx.Err() != nil:
+		return "", fmt.Errorf("the installer did not finish within %s", versionTimeout)
+	case err != nil:
+		return "", fmt.Errorf("the installer failed (%s)", strings.TrimSuffix(strings.TrimSpace(err.Error()+": "+versionLine(string(out))), ":"))
+	}
+	if fi, err := os.Lstat(d.Path); err != nil || !fi.Mode().IsRegular() || fi.Mode()&0o111 == 0 {
+		return "", fmt.Errorf("the installer did not put an executable at %s", d.Path)
+	}
+	says, err := versionOf(ctx, d.Path)
+	if err != nil {
+		return "", err
+	}
+	_ = out
+	return says, nil
+}
+
+// extractMember takes the named regular file from a gzipped tar and no
+// other member: no member name is used as a filesystem path.
+func extractMember(archive []byte, member string) ([]byte, error) {
+	gz, err := gzip.NewReader(bytes.NewReader(archive))
+	if err != nil {
+		return nil, fmt.Errorf("the download is not the gzipped archive yardr pins: %w", err)
+	}
+	defer gz.Close()
+	tr := tar.NewReader(gz)
+	for {
+		head, err := tr.Next()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return nil, fmt.Errorf("the archive cannot be read: %w", err)
+		}
+		if head.Name != member {
+			continue
+		}
+		if head.Typeflag != tar.TypeReg {
+			return nil, fmt.Errorf("archive member %s is not a regular file", member)
+		}
+		out, err := io.ReadAll(tr)
+		if err != nil {
+			return nil, fmt.Errorf("archive member %s cannot be read: %w", member, err)
+		}
+		return out, nil
+	}
+	return nil, fmt.Errorf("archive member %s is missing", member)
 }
 
 // requireAbsent is an error when something is at path, which nothing here

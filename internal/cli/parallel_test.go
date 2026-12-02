@@ -117,6 +117,7 @@ var allowSerial = map[string]string{
 	"TestFakeToolsVersionTimeout":                           "fakeTools",
 	"TestHandOverAsSomeoneWhoIsNoUser":                      "setupYard,stubChat,stubFocus,stubPane",
 	"TestHandOverReportsAViewThatFails":                     "setupYard,stub:runChat,stubPane",
+	"TestHarnessInstall":                                    "assign:fetchHTTP,t.Setenv,harness fetch pin",
 	"TestHarnessListAndShow":                                "noHome",
 	"TestHarnessLoginEndsInTheBrowser":                      "leadStandIn",
 	"TestHarnessLoginFails":                                 "leadStandIn",

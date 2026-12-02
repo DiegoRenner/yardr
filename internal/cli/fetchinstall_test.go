@@ -1,7 +1,10 @@
 package cli
 
 import (
+	"archive/tar"
+	"bytes"
 	"cmp"
+	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -14,6 +17,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -23,6 +27,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/huh"
 
+	"yardr.dev/yardr/internal/agents"
 	"yardr.dev/yardr/internal/store"
 )
 
@@ -106,6 +111,20 @@ func TestInstallDownload(t *testing.T) {
 	const failing = "#!/bin/sh\necho no good >&2\nexit 3\n"
 	const silent = "#!/bin/sh\nexit 0\n"
 	const hangs = "#!/bin/sh\nexec sleep 60\n"
+	tarBody := func(member, body string) string {
+		var buf bytes.Buffer
+		gz := gzip.NewWriter(&buf)
+		tw := tar.NewWriter(gz)
+		_ = tw.WriteHeader(&tar.Header{Name: member, Mode: 0o755, Size: int64(len(body)), Typeflag: tar.TypeReg})
+		_, _ = tw.Write([]byte(body))
+		_ = tw.Close()
+		_ = gz.Close()
+		return buf.String()
+	}
+	archive := tarBody("codex-darwin-arm64", herdrScript)
+	otherArchive := tarBody("another-member", herdrScript)
+	flippedArchive := []byte(archive)
+	flippedArchive[len(flippedArchive)-1] ^= 1
 	// What was at the place is there still.
 	stillMine := func(t *testing.T, path string) {
 		t.Helper()
@@ -130,7 +149,9 @@ func TestInstallDownload(t *testing.T) {
 		{name: "installs", serve: serves(herdrScript), hits: 1, left: []string{"herdr"}, madeDir: true},
 		{name: "follows a redirect to https storage", serve: func(string) http.HandlerFunc { return storage }, hits: 2, left: []string{"herdr"}, madeDir: true},
 		{name: "another sha256 of the same size", serve: serves(string(flipped)), hits: 1, want: "sha256 ("},
+		{name: "another archive sha256 of the same size", pin: archive, serve: serves(string(flippedArchive)), member: "codex-darwin-arm64", hits: 1, want: "sha256 ("},
 		{name: "a shorter file", serve: serves(herdrScript[:20]), hits: 1, want: fmt.Sprintf("is 20 bytes, not the %d yardr pins", n)},
+		{name: "a short archive", pin: archive, serve: serves(archive[:len(archive)-1]), member: "codex-darwin-arm64", hits: 1, want: fmt.Sprintf("is %d bytes, not the %d yardr pins", len(archive)-1, len(archive))},
 		{name: "a longer file", serve: serves(herdrScript + "more"), hits: 1, want: fmt.Sprintf("larger than the %d bytes yardr pins", n)},
 		{name: "a refusal", serve: func(string) http.HandlerFunc { return http.NotFound }, hits: 1, want: "answered with HTTP 404"},
 		{name: "a redirect to http", serve: redirectTo("http://" + closed + "/x"), hits: 1, want: "not https"},
@@ -174,7 +195,10 @@ func TestInstallDownload(t *testing.T) {
 					io.WriteString(w, herdrScript)
 				}
 			}, after: stillMine, hits: 1, want: "is there already, and is not replaced", left: []string{"herdr"}, madeDir: true},
-		{name: "a member of an archive", serve: serves(herdrScript), member: "herdr", want: "not the program itself"},
+		{name: "an archive member", pin: archive, serve: serves(archive), member: "codex-darwin-arm64",
+			hits: 1, left: []string{"herdr"}, madeDir: true},
+		{name: "an archive without its pinned member", pin: otherArchive, serve: serves(otherArchive), member: "codex-darwin-arm64",
+			hits: 1, want: "archive member codex-darwin-arm64 is missing"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			stub(t, &versionTimeout, cmp.Or(tc.timeout, fakeToolsTimeout))
@@ -226,6 +250,123 @@ func TestInstallDownload(t *testing.T) {
 				t.Errorf("the version flag said %q", says)
 			}
 		})
+	}
+}
+
+// The harness command uses the pinned archive, refuses missing pins, and
+// leaves an executable already at its destination or on PATH alone.
+func TestHarnessInstall(t *testing.T) {
+	h, ok := agents.Lookup("codex")
+	if !ok || h.Fetch == nil {
+		t.Fatal("the Codex harness has no fetch pin to stand in for")
+	}
+	oldFetch := *h.Fetch
+	defer func() { *h.Fetch = oldFetch }()
+
+	program := "#!/bin/sh\n[ \"$1\" = \"--version\" ] || exit 1\nprintf yes > \"$YARDR_INSTALL_MARKER\"\nprintf 'Codex 0.162.1\\n'\n"
+	var archive bytes.Buffer
+	gz := gzip.NewWriter(&archive)
+	tarWriter := tar.NewWriter(gz)
+	if err := tarWriter.WriteHeader(&tar.Header{Name: "codex", Mode: 0o755, Size: int64(len(program)), Typeflag: tar.TypeReg}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := io.WriteString(tarWriter, program); err != nil {
+		t.Fatal(err)
+	}
+	if err := tarWriter.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := gz.Close(); err != nil {
+		t.Fatal(err)
+	}
+	var hits atomic.Int32
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		hits.Add(1)
+		_, _ = w.Write(archive.Bytes())
+	}))
+	defer srv.Close()
+	oldHTTP := fetchHTTP
+	fetchHTTP = trusting(srv)
+	defer func() { fetchHTTP = oldHTTP }()
+
+	sum := sha256.Sum256(archive.Bytes())
+	*h.Fetch = store.Fetch{
+		Version: "0.162.1",
+		Path:    "~/.local/bin/codex",
+		Targets: map[string]store.FetchFile{runtime.GOOS + "/" + runtime.GOARCH: {
+			URL: srv.URL, SHA256: hex.EncodeToString(sum[:]), Size: int64(archive.Len()), Member: "codex",
+		}},
+	}
+	home := t.TempDir()
+	path := filepath.Join(home, ".local", "bin", "codex")
+	t.Setenv("HOME", home)
+	t.Setenv("PATH", t.TempDir())
+	marker := filepath.Join(t.TempDir(), "version-ran")
+	t.Setenv("YARDR_INSTALL_MARKER", marker)
+	run := func(args ...string) (string, error) {
+		t.Helper()
+		cmd := (&app{}).harnessCmd()
+		cmd.SetArgs(args)
+		var out, stderr bytes.Buffer
+		cmd.SetOut(&out)
+		cmd.SetErr(&stderr)
+		err := cmd.Execute()
+		return out.String(), err
+	}
+	if _, err := run("install", "kimi"); err == nil || !strings.Contains(err.Error(), "pins no file") {
+		t.Fatalf("install kimi = %v, want a no-pin refusal", err)
+	}
+	out, err := run("install", "codex")
+	if err != nil {
+		t.Fatalf("install codex: %v", err)
+	}
+	if want := "Codex 0.162.1 installed at ~/.local/bin/codex\n"; out != want {
+		t.Errorf("install codex printed %q, want %q", out, want)
+	}
+	if b, err := os.ReadFile(path); err != nil || string(b) != program {
+		t.Errorf("installed codex = %q, %v", b, err)
+	}
+	if fi, err := os.Stat(path); err != nil || fi.Mode().Perm() != 0o755 {
+		t.Errorf("installed codex mode = %v, %v; want 0755", fi, err)
+	}
+	if b, err := os.ReadFile(marker); err != nil || string(b) != "yes" {
+		t.Errorf("--version marker = %q, %v", b, err)
+	}
+	if got := hits.Load(); got != 1 {
+		t.Fatalf("the pinned file was fetched %d times, want once", got)
+	}
+	out, err = run("install", "codex")
+	if err != nil || !strings.Contains(out, "is installed at ~/.local/bin/codex") || hits.Load() != 1 {
+		t.Errorf("reinstall at the pinned path = %q, %v, %d requests", out, err, hits.Load())
+	}
+
+	otherHome := t.TempDir()
+	otherPath := filepath.Join(otherHome, ".local", "bin", "codex")
+	if err := os.MkdirAll(filepath.Dir(otherPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(otherPath, []byte("mine"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", otherHome)
+	out, err = run("install", "codex")
+	if err == nil || !strings.Contains(err.Error(), "is there already, and is not replaced") || strings.Contains(out, "installed at") || hits.Load() != 1 {
+		t.Errorf("install over a non-executable file = %q, %v, %d requests", out, err, hits.Load())
+	}
+	if b, readErr := os.ReadFile(otherPath); readErr != nil || string(b) != "mine" {
+		t.Errorf("the non-executable file changed to %q, %v", b, readErr)
+	}
+
+	pathHome, pathBin := t.TempDir(), t.TempDir()
+	pathExe := filepath.Join(pathBin, "codex")
+	if err := os.WriteFile(pathExe, []byte(program), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("HOME", pathHome)
+	t.Setenv("PATH", pathBin)
+	out, err = run("install", "codex")
+	if err != nil || !strings.Contains(out, "is installed at "+pathExe) || hits.Load() != 1 {
+		t.Errorf("install with codex on PATH = %q, %v, %d requests", out, err, hits.Load())
 	}
 }
 

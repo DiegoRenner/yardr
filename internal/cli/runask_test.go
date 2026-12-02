@@ -893,6 +893,7 @@ func TestRunListIsTheCLIs(t *testing.T) {
 		"yardr source move <from> <to>":                                {"source move crm linear"},
 		"yardr user device pair <user> <device> [--url <address>]":     {"user device pair ada tablet --url https://mac.example.net"},
 		"yardr user set <user> role=operator|member":                   {"user set ada role=operator"},
+		"yardr harness install <kind>":                                 {"harness install codex"},
 	}
 	if len(asks) != len(store.RunCommands()) {
 		t.Errorf("this test has asks for %d commands, and the list has %d", len(asks), len(store.RunCommands()))
@@ -931,6 +932,13 @@ func TestRunListIsTheCLIs(t *testing.T) {
 			// with fixture programs in the store's tests
 			// (runask_packinstall_test.go). This test holds its row
 			// to the CLI's help, as the call row's is.
+			continue
+		}
+		if use == "yardr harness install <kind>" {
+			// Installing a harness downloads and executes a pinned
+			// program on the yard's machine, outside this two-yard
+			// CLI fixture. The row's card and weight are exercised
+			// with fixtures in the store and CLI fetch tests.
 			continue
 		}
 		if use == "yardr user key <user> <source>" {
