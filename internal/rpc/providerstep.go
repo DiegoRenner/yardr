@@ -2,12 +2,12 @@ package rpc
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"runtime"
-	"strings"
 	"sync"
 	"time"
 
@@ -19,21 +19,15 @@ import (
 // One process-wide lock spans both adapters' check-and-add pass.
 var providerStepMu sync.Mutex
 
-// providerCards are the carried command and the question of each step that
-// changes what the yard runs on a kind, or its sign-in; the store's row draws
-// the card, and refuses in one line what the step is not for now.
-var providerCards = map[string][2]string{
-	"off":    {"provider off", "Turn %s off?"},
-	"on":     {"provider on", "Turn %s on?"},
-	"remove": {"harness logout", "Remove %s's sign-in from the yard?"},
-}
-
+// providerStepResult is the card a step filed, or, for the steps that file
+// none (off, on and remove), what the step did.
 type providerStepResult struct {
 	Bead string `json:"bead"`
 	Ask  uint64 `json:"ask"`
+	Done string `json:"done,omitempty"`
 }
 
-func providerStep(ctx context.Context, st *store.Store, kind, step, actor string) (*providerStepResult, error) {
+func providerStep(ctx context.Context, st *store.Store, kind, step, actor string, weighed bool) (*providerStepResult, error) {
 	if st == nil {
 		return nil, fmt.Errorf("provider step: the yard is unavailable")
 	}
@@ -46,6 +40,9 @@ func providerStep(ctx context.Context, st *store.Store, kind, step, actor string
 	}
 	if !user.IsOperator() {
 		return nil, fmt.Errorf("provider step: only an operator may file a provider step")
+	}
+	if step == "off" || step == "on" || step == "remove" {
+		return providerTurn(ctx, st, kind, step, actor, weighed)
 	}
 
 	journal, err := st.GetBead(ctx, "yard-providers")
@@ -61,13 +58,11 @@ func providerStep(ctx context.Context, st *store.Store, kind, step, actor string
 		}
 	}
 	if step != "install" && step != "sign_in" {
-		if _, ok := providerCards[step]; !ok {
-			h, ok := agents.Lookup(kind)
-			if !ok {
-				return nil, fmt.Errorf("unknown harness kind %q", kind)
-			}
-			return nil, fmt.Errorf("%s cannot take step %q now", h.Label, step)
+		h, ok := agents.Lookup(kind)
+		if !ok {
+			return nil, fmt.Errorf("unknown harness kind %q", kind)
 		}
+		return nil, fmt.Errorf("%s cannot take step %q now", h.Label, step)
 	}
 	if journal != nil {
 		notes, err := st.Notes(ctx, journal.ID)
@@ -135,27 +130,27 @@ func providerStep(ctx context.Context, st *store.Store, kind, step, actor string
 		}
 		return &providerStepResult{Bead: journal.ID, Ask: seq}, nil
 	}
-	if step == "sign_in" {
-		return providerSignIn(ctx, st, h, journal, actor)
+	return providerSignIn(ctx, st, h, journal, actor)
+}
+
+// providerTurn is off, on and remove, the operator's own writes: the store does
+// the step now and the answer says what it did. Removing a sign-in cannot be
+// undone, so it asks for weighed as the approval of its card does, and says it
+// weighs outside, as that card does, where the store's refusal of a write
+// without weighed names code.
+func providerTurn(ctx context.Context, st *store.Store, kind, step, actor string, weighed bool) (*providerStepResult, error) {
+	if step == "remove" && !weighed {
+		h, ok := agents.Lookup(kind)
+		if !ok {
+			return nil, fmt.Errorf("unknown harness kind %q", kind)
+		}
+		return nil, fmt.Errorf("removing %s's sign-in is %s: %s", h.Label, store.WeightWords([]store.AskWeight{{Class: store.WeightOutside}}), store.WeighedSays)
 	}
-	card := providerCards[step]
-	if err := st.ProviderRefusal(ctx, kind, step); err != nil {
-		return nil, err
-	}
-	if journal, err = providersJournal(ctx, st, journal, kind, step); err != nil {
-		return nil, err
-	}
-	ask := store.Ask{
-		Question: fmt.Sprintf(card[1], h.Label),
-		To:       actor,
-		Context:  []string{fmt.Sprintf("requested_by: %s", actor), agents.ProviderStepMarker(kind, step)},
-		Run:      &store.AskRun{Argv: append(strings.Fields(card[0]), kind)},
-	}
-	seq, err := st.AddAsk(store.WithYardRunAsk(ctx), journal.ID, ask, "yard")
+	done, err := st.ProviderTurn(ctx, kind, step, actor)
 	if err != nil {
-		return nil, fmt.Errorf("provider step: file the provider card: %w", err)
+		return nil, err
 	}
-	return &providerStepResult{Bead: journal.ID, Ask: seq}, nil
+	return &providerStepResult{Done: done}, nil
 }
 
 // providersJournal is the providers journal, made by the yard where journal,
@@ -173,10 +168,17 @@ func providersJournal(ctx context.Context, st *store.Store, journal *store.Bead,
 }
 
 // A ProviderStep ask is authored by the yard, so its device audit follows that
-// author instead of the operator who requested it.
-func userCallVia(ctx context.Context, method, user, via string) context.Context {
+// author instead of the operator who requested it. Only install and sign_in
+// file one: off, on and remove are the operator's own writes, and carry the
+// device's mark as the operator's.
+func userCallVia(ctx context.Context, method, user, via string, args json.RawMessage) context.Context {
 	if method == "ProviderStep" {
-		user = "yard"
+		var call struct {
+			Step string `json:"step"`
+		}
+		if json.Unmarshal(args, &call) == nil && (call.Step == "install" || call.Step == "sign_in") {
+			user = "yard"
+		}
 	}
 	return store.WithVia(ctx, user, via)
 }

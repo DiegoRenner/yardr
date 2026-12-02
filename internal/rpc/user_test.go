@@ -1390,15 +1390,17 @@ func checkUserGroupsAndRoutes(t *testing.T, st *store.Store, u *UserServer, toke
 	}
 }
 
-// Device retries must share one open card, while the card stays addressed to
-// the first operator who asked for it.
-func TestUserProviderStep(t *testing.T) {
+// codexInstallable makes Codex's install card fileable on any machine: it is
+// installed nowhere (a PATH and a home of the test's own) and pinned to a file
+// at a host that is not real. It answers that home.
+func codexInstallable(t *testing.T) string {
+	t.Helper()
 	codex, ok := agents.Lookup("codex")
 	if !ok || codex.Fetch == nil {
 		t.Fatal("the Codex harness has no fetch pin to stand in for")
 	}
 	oldFetch := *codex.Fetch
-	defer func() { *codex.Fetch = oldFetch }()
+	t.Cleanup(func() { *codex.Fetch = oldFetch })
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("PATH", t.TempDir())
@@ -1409,6 +1411,13 @@ func TestUserProviderStep(t *testing.T) {
 			URL: "https://downloads.example.test/codex.tar.gz", SHA256: strings.Repeat("a", 64), Size: 1024, Member: "codex",
 		}},
 	}
+	return home
+}
+
+// Device retries must share one open card, while the card stays addressed to
+// the first operator who asked for it.
+func TestUserProviderStep(t *testing.T) {
+	home := codexInstallable(t)
 	ctx := context.Background()
 	st, u, token := userYard(t)
 	h := u.Handler()
@@ -1427,7 +1436,7 @@ func TestUserProviderStep(t *testing.T) {
 		t.Errorf("ProviderStep for a credential with no device = %s, want %s", got, none)
 	}
 	u.resolve = u.device
-	if _, err := providerStep(ctx, st, "codex", "install", "sam"); err == nil || !strings.Contains(err.Error(), "only an operator") {
+	if _, err := providerStep(ctx, st, "codex", "install", "sam", false); err == nil || !strings.Contains(err.Error(), "only an operator") {
 		t.Fatalf("ProviderStep with a non-operator socket actor = %v, want an operator refusal", err)
 	}
 
@@ -2667,13 +2676,14 @@ func TestDeviceConversationHasTheTrustedName(t *testing.T) {
 // write is never handed back as the yard's standing card: an agent can make
 // either before the first step is asked.
 func TestUserProviderStepIgnoresAPlantedCard(t *testing.T) {
+	codexInstallable(t)
 	ctx := context.Background()
 	st, u, token := userYard(t)
 	h := u.Handler()
 	if _, err := st.CreateBead(ctx, store.NewBead{ID: "yard-providers", Title: "Provider steps", Type: store.TypeJournal, Stage: "journal"}, "sam"); err != nil {
 		t.Fatal(err)
 	}
-	if got := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"off"}`); !strings.Contains(got, "not the yard's providers journal") {
+	if got := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"install"}`); !strings.Contains(got, "not the yard's providers journal") {
 		t.Fatalf("ProviderStep on a journal sam made = %s, want a refusal", got)
 	}
 
@@ -2682,19 +2692,16 @@ func TestUserProviderStepIgnoresAPlantedCard(t *testing.T) {
 	if _, err := st.CreateBead(ctx, store.NewBead{ID: "yard-providers", Title: "Provider steps", Type: store.TypeJournal, Stage: "journal"}, "yard"); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.PutGroup(ctx, store.Group{Name: "codex-workers", Runner: "herdr", Config: map[string]any{"kind": "codex"}, Limit: 2}, "jo"); err != nil {
-		t.Fatal(err)
-	}
 	planted, err := st.AddAsk(ctx, "yard-providers", store.Ask{
-		Question: "Turn Codex off?",
+		Question: "Install Codex?",
 		To:       "jo",
-		Options:  []store.AskOption{{Label: "yes", Consequence: "its groups are paused"}, {Label: "no", Consequence: "nothing changes"}},
-		Context:  []string{`provider_step: {"kind":"codex","step":"off"}`},
+		Options:  []store.AskOption{{Label: "yes", Consequence: "it is installed"}, {Label: "no", Consequence: "nothing changes"}},
+		Context:  []string{`provider_step: {"kind":"codex","step":"install"}`},
 	}, "sam")
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"off"}`)
+	got := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"install"}`)
 	var filed struct {
 		Result struct {
 			Ask uint64 `json:"ask"`

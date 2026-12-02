@@ -157,12 +157,12 @@ func weighedRefusal(seq uint64, weight []AskWeight, weighed bool) error {
 	if len(weight) == 0 || weighed {
 		return nil
 	}
-	return fmt.Errorf("ask %d is %s: approve it where its weight is shown; %s", seq, WeightWords(weight), weighedSays)
+	return fmt.Errorf("ask %d is %s: approve it where its weight is shown; %s", seq, WeightWords(weight), WeighedSays)
 }
 
-// weighedSays is the tail of every refusal for a missing weighed, so that a
-// client reads one sentence whatever it was refused for.
-const weighedSays = `a client sends "weighed": true once its person has passed its gate`
+// WeighedSays is the tail of every refusal for a missing weighed, so that a
+// client reads one sentence whatever it was refused for, rpc's included.
+const WeighedSays = `a client sends "weighed": true once its person has passed its gate`
 
 // weighedWriteRefusal is weighedRefusal for a write that is no ask: saving a
 // stage file and copying a depot's repository flows, which the yard weighs as
@@ -176,7 +176,7 @@ func weighedWriteRefusal(doing string, weighed bool) error {
 	if weighed {
 		return nil
 	}
-	return fmt.Errorf("%s is %s: %s", doing, WeightWords([]AskWeight{{Class: WeightCode}}), weighedSays)
+	return fmt.Errorf("%s is %s: %s", doing, WeightWords([]AskWeight{{Class: WeightCode}}), WeighedSays)
 }
 
 // StrongWeight reports whether the card's stored weight makes it a strong

@@ -112,7 +112,7 @@ func inTheClear(r *http.Request, name, router string, crosses, member, google bo
 		return teammatesInTheClear(r, router, "filing a teammate's removal", "file it on the yard's machine.")
 	}
 	if name == "ProviderStep" {
-		return teammatesInTheClear(r, router, "filing a provider step", "file it on the yard's machine.")
+		return teammatesInTheClear(r, router, "a provider step", "file it on the yard's machine.")
 	}
 	if name == "IdentityHeldPayloads" {
 		return teammatesInTheClear(r, router, "a mapping card's held messages", "read them on the yard's machine.")

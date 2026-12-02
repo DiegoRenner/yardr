@@ -1750,12 +1750,14 @@ crew members do not count toward `max_sessions`.
 
 #### A provider turned off and on
 
-Providers turns a harness kind off and on with one card each, which the
-yard files on its providers journal and the operator approves:
-`yardr provider off <kind>` and `yardr provider on <kind>`. There is no such
-command at a terminal; there a group is paused and resumed one at a time,
-as above. The groups of a kind are the herdr groups whose own `kind`, or the
-yard's `default_kind`, is the kind.
+Providers turns a harness kind off and on at once from the operator's paired
+device, with no card ([`ProviderStep`](api.md#providerstep)), and each step is
+the undo of the other. Crew and a terminal propose the same as a card, which
+the operator approves: `yardr ask --run provider off <kind>` and
+`yardr ask --run provider on <kind>`. There is no `yardr provider` command at a
+terminal; there a group is paused and resumed one at a time, as above. The
+groups of a kind are the herdr groups whose own `kind`, or the yard's
+`default_kind`, is the kind.
 
 Off sets each group of the kind to limit 0 and keeps the limit it had in
 the group's `paused_limit` (`yardr group show <name> --json`). A group that
@@ -1768,7 +1770,10 @@ it. A paused group with nothing remembered, one paused by hand, gets 1, and
 the card says so: `group builders: limit 0 now, 1 after, nothing
 remembered.` Each card names every group it changes, with its limit now and
 after; one approved after a group of the kind was added, removed or had its
-limit set is refused as stale, and changes nothing.
+limit set is refused as stale, and changes nothing. A step from the device
+answers each group it changed with its limit before and after (`group
+builders: limit 0 -> 1`), and an off or on that has nothing to do is refused in
+one line.
 
 `paused_limit` travels with the group. A group redefined with
 `yardr group add` keeps it, as it keeps its subscriptions, and a group

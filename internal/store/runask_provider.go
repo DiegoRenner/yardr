@@ -11,8 +11,6 @@ import (
 	"os/exec"
 	"strings"
 	"time"
-
-	bolt "go.etcd.io/bbolt"
 )
 
 const providerUse, harnessLogoutUse = "yardr provider off|on <kind>", "yardr harness logout <kind>"
@@ -49,13 +47,30 @@ func init() {
 	})
 }
 
-// ProviderRefusal is why the step off, on or remove of kind files no card now,
-// in the card's one line, or nil: ProviderStep reads it before it files one.
-func (s *Store) ProviderRefusal(ctx context.Context, kind, step string) error {
-	return s.read(func(tx *bolt.Tx) error {
-		_, err := (&wtx{Tx: tx, store: s}).providerGroups(kind, step)
+// ProviderTurn does the step off, on or remove of kind at once, as the
+// operator's paired device makes it, and files no card: it is the card's own
+// write, so each refusal is the card's one line and the answer is what its
+// approval answers. A sign-in is taken away by whoever may give one, and the
+// pane a call comes from is its actor, not the name the call gives.
+func (s *Store) ProviderTurn(ctx context.Context, kind, step, actor string) (done string, err error) {
+	err = s.writeVia(ctx, func(w *wtx) error {
+		actor, err := paneAuthor(w.Tx, callerOf(ctx), actor)
+		if err != nil {
+			return err
+		}
+		switch step {
+		case "off", "on":
+			done, err = runProvider(ctx, w, []string{"provider", step, kind}, actor, nil)
+		case "remove":
+			if err = w.may(ctx, actor, ActGiveHarnessKey, Object{Kind: KindHarness, Name: kind, Does: "remove the sign-in of " + kind}); err == nil {
+				done, err = runHarnessLogout(ctx, w, []string{"harness", "logout", kind}, actor, nil)
+			}
+		default:
+			err = fmt.Errorf("a provider is turned off or on, or its sign-in removed, not %q", step)
+		}
 		return err
 	})
+	return done, err
 }
 
 // providerGroups are the herdr groups that run kind, by their own kind or the
@@ -169,9 +184,9 @@ func providerWeight(_ *wtx, run AskRun) ([]AskWeight, error) {
 	return []AskWeight{weighs(WeightCode, fmt.Sprintf("the paused groups of %s, whose sessions the yard starts again as each group shows", run.Argv[2]))}, nil
 }
 
-// runProvider writes every group of the kind the card changes, in the
-// approval's one write, through putGroup with the limit named: off
-// remembers the limit it pauses from, and on clears what it gave back.
+// runProvider writes every group of the kind the card changes, in the one
+// write of an approval or of ProviderTurn, through putGroup with the limit
+// named: off remembers the limit it pauses from, and on clears what it gave back.
 func runProvider(ctx context.Context, w *wtx, argv []string, actor string, _ *approvedOn) (string, error) {
 	on := argv[1] == "on"
 	groups, err := w.providerGroups(argv[2], argv[1])
@@ -247,7 +262,7 @@ func harnessLogoutWeight(_ *wtx, run AskRun) ([]AskWeight, error) {
 	return []AskWeight{weighs(WeightOutside, fmt.Sprintf("the sign-in of %s on the yard's machine, its API key file and its own login", run.Argv[2]))}, nil
 }
 
-// runHarnessLogout runs the approved sign-out and returns its result.
+// runHarnessLogout runs the sign-out, approved or ProviderTurn's, and returns its result.
 func runHarnessLogout(ctx context.Context, w *wtx, argv []string, _ string, _ *approvedOn) (string, error) {
 	file, there, logout, err := w.harnessLogout(argv[2])
 	if err != nil {

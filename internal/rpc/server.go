@@ -211,10 +211,10 @@ func newAPI(st *store.Store, writeTimeout time.Duration) *api {
 			return providerStatus(ctx, st)
 		})}
 	methods["ProviderStep"] = method{"ProviderStep", reflect.ValueOf(
-		func(ctx context.Context, kind, step, actor string) (*providerStepResult, error) {
+		func(ctx context.Context, kind, step, actor string, weighed bool) (*providerStepResult, error) {
 			providerStepMu.Lock()
 			defer providerStepMu.Unlock()
-			return providerStep(ctx, st, kind, step, actor)
+			return providerStep(ctx, st, kind, step, actor, weighed)
 		})}
 	// A file in parts, which wait on the yard until it is whole
 	// (internal/blobpart). They are the caller's own: the user the listener

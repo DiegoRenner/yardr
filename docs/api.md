@@ -393,13 +393,13 @@ A crew member acknowledged its inbox through at least one non-mail delivery, suc
 
 ```json
 {
-  "seq": 332,
+  "seq": 329,
   "kind": "inbox_read",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 330
+    "through": 327
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -421,13 +421,13 @@ The yard typed an inbox line into a crew member's pane and advanced its notified
 
 ```json
 {
-  "seq": 331,
+  "seq": 328,
   "kind": "inbox_shown",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 330
+    "through": 327
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -1402,7 +1402,7 @@ address that is `http://` unless its host is loopback** (`127.0.0.1`, `::1`,
 reads (mode 0600) or in the system's key store, never in a settings file.
 
 A secret, an approval, the grant list, the teammates list, a removal
-filing, a provider step filing, a code card's sign-in code, a session's screen, a depot's line and the yard's ready stages, the yard's providers and what the daemon last read of their limits, the yard's groups and routes, the telemetry switch, a stage
+filing, a provider step, a code card's sign-in code, a session's screen, a depot's line and the yard's ready stages, the yard's providers and what the daemon last read of their limits, the yard's groups and routes, the telemetry switch, a stage
 file's or a prompt's save, a group's settings save, a route's change, a copy of a depot's flows, the messages a mapping card holds and
 a webhook delivery's body are what the yard holds
 to this itself, as far as it can see.
@@ -8129,7 +8129,8 @@ takes `weighed`, the client's word that its person saw the card's weight,
 and the yard refuses a weighty card without it ([weighty
 cards](#weighty-cards)); so do `PutStageFile`, `PutPrompt`, `PutRoute` and
 `CopyRepoFlows`, which are weighty code and no card, and `PutGroupSettings`, which is so but for
-an effort alone or a limit alone. Where they are served, and to whom:
+an effort alone or a limit alone, and `ProviderStep`, whose step `remove` is weighty (outside)
+and no card. Where they are served, and to whom:
 
 - **On the socket**, the class table above applies; a call with `actor`
   is held to the store's caller on a pane. `UninviteTeammate` is filed as
@@ -8311,6 +8312,14 @@ group <name> is weighty (code):` and the same tail, and one that changes an
 effort alone or a limit alone is routine and is taken without it. `PutRoute` is
 weighty code whatever it does, an add, a set or a removal alike, and is refused
 without `weighed` with `changing a route is weighty (code):` and the same tail.
+
+`ProviderStep` takes `weighed` for its step `remove` alone. It deletes the
+operator's key file and signs the harness out on the yard's machine, which
+cannot be undone, and the yard weighs the card of the same command `outside`.
+Without `weighed` it is refused before anything is read or written, with
+`removing <label>'s sign-in is weighty (outside):` and the same tail. Its steps
+`off` and `on` change only group limits, as a limit alone of `PutGroupSettings`
+does, and take it so.
 
 A card the yard weighs `trust` or `code` is *strong*. A strong card is
 approved from a device as any weighty card is: `ApproveAsk` and
@@ -9189,13 +9198,14 @@ POST /call/ProviderStatus
 
 ### `ProviderStep`
 
-Files the yard's next card for one step of one harness kind on the provider journal `yard-providers` and answers the journal bead handle and open ask seq. It is the operator's device call. On the socket it takes `actor` as UninviteTeammate does, and on the listener the authenticated device user is the recipient and an `actor` in the body is ignored; a member's device and a credential with no device are answered as for a method the yard does not have. The yard is the asker, never the calling operator. `requested_by` records the calling user and the filing carries the device as its audit. The same open kind-and-step card is returned on replay and for another operator; only the first operator receives it. For a supported step, dedupe precedes refusals about its current state. `install` files a weighty card to install the harness pinned for this machine. Approval downloads the pinned file over https, checks its size and sha256, extracts its named archive member when specified, and runs any pinned installer arguments directly without a shell; the resulting executable must answer `--version`. It runs on the yard's machine, whichever operator device approved it, and is refused when the harness is already installed or has no pin for this system and architecture. `sign_in` files the yard's own ask `How should <label> sign in?`, one option per way of the kind (its login recipe's methods, then `API key` where it names a `login_env`), marks it on the journal's metadata as `harness_login_ask:<kind>`, and logs `login_led` `asked` there; the daemon takes the mark up and leads the login on the journal as it leads a crew member's ([crew.md](crew.md#the-yard-leads-a-harnesss-login)): the page and code asks or the `secret.harness` key ask, then the check. While a login of the kind is led, from Providers or for a crew session at its login screen, `sign_in` answers that lead's ask (on the crew member's journal for a seat's) and files nothing. `off` files `Turn <label> off?`, the card `yardr provider off <kind>`, which starts nothing and weighs nothing: approval pauses every herdr group whose own kind, or the yard's default kind, is the kind, each remembering the limit it had (`paused_limit`), and sets each limit to 0. `on` files `Turn <label> on?`, the weighty card `yardr provider on <kind>` (code: the groups start sessions again): approval gives each paused group of the kind its remembered limit back and clears it, and 1 to a group with nothing remembered, which the card says (`1 after, nothing remembered`). `remove` files `Remove <label>'s sign-in from the yard?`, the weighty card `yardr harness logout <kind>` (outside): approval deletes the operator's API key file of the kind and runs the harness's own logout (`logout` in its harness file) where it is installed; its groups stay paused and the harness stays installed. Each card names each group and its limit now and after, or the key file and the logout it runs, and an approval after the kind's groups or their limits changed is refused as stale. The operator's device token goes with the request. A plain call down the link may expose it to the edge; if the edge says it came in plain HTTP, the listener refuses and warns that the token may have crossed in the clear, so remove and pair the device again. The listener otherwise takes the call only over https or from the yard's own machine, and down the edge link from a paired operator device.
+Takes one step of one harness kind. `install` and `sign_in` file the yard's next card on the provider journal `yard-providers` and answer the journal bead handle and open ask seq; `off`, `on` and `remove` are the operator's own writes, done at once with no card, and answer what they did. It is the operator's device call. On the socket it takes `actor` as UninviteTeammate does, and on the listener the authenticated device user is the recipient and an `actor` in the body is ignored; a member's device and a credential with no device are answered as for a method the yard does not have. The yard is the asker of a card, never the calling operator. `requested_by` records the calling user and the filing carries the device as its audit. For `install` and a `sign_in` that files a card, the same open kind-and-step card is returned on replay and for another operator; only the first operator receives it. For those steps, dedupe precedes refusals about their current state; `off`, `on` and `remove` read no journal. `install` files a weighty card to install the harness pinned for this machine. Approval downloads the pinned file over https, checks its size and sha256, extracts its named archive member when specified, and runs any pinned installer arguments directly without a shell; the resulting executable must answer `--version`. It runs on the yard's machine, whichever operator device approved it, and is refused when the harness is already installed or has no pin for this system and architecture. `sign_in` files the yard's own ask `How should <label> sign in?`, one option per way of the kind (its login recipe's methods, then `API key` where it names a `login_env`), marks it on the journal's metadata as `harness_login_ask:<kind>`, and logs `login_led` `asked` there; the daemon takes the mark up and leads the login on the journal as it leads a crew member's ([crew.md](crew.md#the-yard-leads-a-harnesss-login)): the page and code asks or the `secret.harness` key ask, then the check. While a login of the kind is led, from Providers or for a crew session at its login screen, `sign_in` answers that lead's ask (on the crew member's journal for a seat's) and files nothing. `off` pauses every herdr group whose own kind, or the yard's default kind, is the kind, each remembering the limit it had (`paused_limit`), and sets each limit to 0. `on` gives each paused group of the kind its remembered limit back and clears it, and 1 to a group with nothing remembered. Neither takes `weighed`: each changes only group limits, as a save of a group's limit alone does ([`PutGroupSettings`](#putgroupsettings)), and each is the undo of the other, which the yard keeps no record of. `remove` deletes the operator's API key file of the kind and runs the harness's own logout (`logout` in its harness file) where it is installed; its groups stay paused and the harness stays installed. It cannot be undone, so it is refused without `weighed`, before it reads or deletes anything of the kind, in the words of a weighty card of the class outside. `off` and `on` are written as the operator, as a save of a group is, and each `group_set` they write says the device it came by (`via`). A call from the pane of a crew member or of a bead's agent on the socket is made as that member or session, whatever `actor` names: `off` and `on` are written as them, as a group's limit set there is, and `remove` is refused, as it is to anyone but the operator. A card the yard filed for one of them before it did them at once stays open and is approved as before, and a terminal files one with `yardr ask --run provider off <kind>` and `yardr ask --run harness logout <kind>`. The operator's device token goes with the request. A plain call down the link may expose it to the edge; if the edge says it came in plain HTTP, the listener refuses and warns that the token may have crossed in the clear, so remove and pair the device again. The listener otherwise takes the call only over https or from the yard's own machine, and down the edge link from a paired operator device.
 
 | argument | type | |
 |---|---|---|
 | `kind` | string | the harness kind |
 | `step` | string | the provider step: `install`, `sign_in`, `off`, `on` or `remove` |
 | `actor` | string | who calls: the operator's name on the socket |
+| `weighed` | bool | `true` once the person has seen that removing a sign-in cannot be undone and has passed the client's gate; left out, `false`, and `remove` is refused with `removing <label>'s sign-in is weighty (outside)`; no other step asks for it |
 
 ```
 POST /call/ProviderStep
@@ -9203,18 +9213,20 @@ POST /call/ProviderStep
 
 {
   "result": {
-    "bead": "yard-providers",
-    "ask": 102
+    "bead": "",
+    "ask": 0,
+    "done": "group reviewers: limit 0 -\u003e 1"
   }
 }
 ```
 
 | field of the result | type | |
 |---|---|---|
-| `bead` | string | the `yard-providers` journal handle |
-| `ask` | number | the seq of the open ask on that journal |
+| `bead` | string | the `yard-providers` journal handle of the card `install` or `sign_in` filed; empty for any other step |
+| `ask` | number | the seq of the open ask on that journal; `0` for any other step |
+| `done` | string, may be absent | for `off`, `on` and `remove`, what the step did, a line for each: `group <name>: limit <was> -> <is>` for each group `off` or `on` changed, and `deleted <file>` or `no API key file at <file>`, then `ran <logout>: <what it printed>` or `ran no logout`, for `remove`; absent for a card |
 
-An unknown kind and an unsupported step are refused without filing. Each refusal of `off`, `on` and `remove` is one line: `off` and `remove` while a crew member runs the kind (`Codex is run by crew porter: move them to another harness first`; `crew set <name> kind=<other>` moves one), `off` for a kind no group runs (`No group runs Codex: nothing to turn off`) or whose groups are all paused (`Codex is off already`), `on` for a kind no group runs (`No group runs Codex: make one in Build`) or none of whose groups is paused (`Codex is on already`), and `remove` while a group of the kind is not paused (`Codex is on: turn it off first`); a kind no group runs is off. `sign_in` is refused for a kind not installed on the yard's machine or with no way to sign in; after a replay, an existing open card is returned before that refusal. An `off` or `on` approval is refused as stale if the kind's group set, limits or remembered limits changed after filing. A `remove` approval is refused as stale if the key file appears or disappears, or its logout command changes. The card is marked `provider_step: {kind, step}` in its journal and ask context. Only an open ask the yard wrote is returned as the standing card, and a bead named `yard-providers` that the yard did not make as its journal refuses every step: any agent can make that bead, or put an ask on it, before the first step is asked.
+An unknown kind and an unsupported step are refused without doing or filing anything. Each refusal of `off`, `on` and `remove` is one line: `off` and `remove` while a crew member runs the kind (`Codex is run by crew porter: move them to another harness first`; `crew set <name> kind=<other>` moves one), `off` for a kind no group runs (`No group runs Codex: nothing to turn off`) or whose groups are all paused (`Codex is off already`), `on` for a kind no group runs (`No group runs Codex: make one in Build`) or none of whose groups is paused (`Codex is on already`), and `remove` while a group of the kind is not paused (`Codex is on: turn it off first`); a kind no group runs is off. `sign_in` is refused for a kind not installed on the yard's machine or with no way to sign in; after a replay, an existing open card is returned before that refusal. The approval of a card for `off` or `on` is refused as stale if the kind's group set, limits or remembered limits changed after filing, and one for `remove` if the key file appears or disappears, or its logout command changes. A card is marked `provider_step: {kind, step}` in its journal and ask context. Only an open ask the yard wrote is returned as the standing card, and a bead named `yard-providers` that the yard did not make as its journal refuses `install` and `sign_in`: any agent can make that bead, or put an ask on it, before the first step is asked. `off`, `on` and `remove` read no journal.
 
 ### `Line`
 
@@ -10084,7 +10096,7 @@ POST /call/UninviteTeammate
 {
   "result": {
     "bead": "yd-uninvite",
-    "ask": 103
+    "ask": 100
   }
 }
 ```
@@ -10737,7 +10749,7 @@ Reads the messages a mapping card holds: the bodies of the deliveries of a sende
 
 ```
 POST /call/IdentityHeldPayloads
-{"bead":"yd-held","ask":104,"actor":"jo"}
+{"bead":"yd-held","ask":101,"actor":"jo"}
 
 {
   "result": ["{\"channel\":\"C1\",\"sender\":\"U222\",\"text\":\"Is the shed still free on Monday?\"}"]
@@ -10864,7 +10876,7 @@ POST /call/Groups
       "config": {
         "kind": "codex"
       },
-      "limit": 0
+      "limit": 1
     },
     {
       "name": "sam-workers",

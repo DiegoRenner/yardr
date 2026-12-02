@@ -1,8 +1,11 @@
 package store
 
 import (
+	"os"
 	"strings"
 	"testing"
+
+	"yardr.dev/yardr/internal/peer"
 )
 
 // The limit provider off remembers travels with the group: a redefinition
@@ -67,5 +70,42 @@ func TestRunAskProviderPausedLimit(t *testing.T) {
 	}
 	if limit, paused := pausedLimit(codex.Name); limit != 2 || paused != 0 {
 		t.Fatalf("after a device saved limit 2 the group is limit %d, paused limit %d; want 2 and none", limit, paused)
+	}
+}
+
+// ProviderTurn is the card's own write made at once: a step that is none of
+// the three is refused, a sign-in is taken away by the operator alone, and a
+// call from the pane of a crew member is that member's, whatever name it
+// gives, so a pane that names the operator removes nothing, and the groups
+// it pauses are recorded as the crew member's.
+func TestProviderTurn(t *testing.T) {
+	t.Parallel()
+	y, _ := runYard(t)
+	if err := y.PutGroup(y.ctx, Group{Name: "codex-workers", Runner: "herdr", Config: map[string]any{"kind": "codex"}, Limit: 2}, "mckean"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := y.ProviderTurn(y.ctx, "codex", "install", "mckean"); err == nil || !strings.Contains(err.Error(), `not "install"`) {
+		t.Fatalf("ProviderTurn install = %v, want it refused as no step of a provider", err)
+	}
+	if _, err := y.ProviderTurn(y.ctx, "codex", "remove", "ada"); err == nil || !strings.Contains(err.Error(), "only the operator (mckean) may remove the sign-in of codex; this is ada") {
+		t.Fatalf("ProviderTurn remove by ada = %v, want it the operator's", err)
+	}
+	me := os.Getpid()
+	ps, err := peer.Describe(me)
+	if err != nil {
+		t.Skipf("this process cannot be described: %v", err)
+	}
+	if err := y.Store.CrewStarted(y.ctx, "yardmaster", map[string]any{"shell_pid": me, "shell_start": ps.Start}); err != nil {
+		t.Fatal(err)
+	}
+	pane := WithCaller(y.ctx, me)
+	if _, err := y.ProviderTurn(pane, "codex", "remove", "mckean"); err == nil || !strings.Contains(err.Error(), "only the operator (mckean) may remove the sign-in of codex; this is yardmaster") {
+		t.Fatalf("ProviderTurn remove from the yardmaster's pane naming mckean = %v, want it refused as the yardmaster's", err)
+	}
+	if done, err := y.ProviderTurn(pane, "codex", "off", "mckean"); err != nil || done != "group codex-workers: limit 2 -> 0" {
+		t.Fatalf("ProviderTurn off from the yardmaster's pane = %q, %v", done, err)
+	}
+	if evs, err := y.EventsOfKind(y.ctx, "group_set", 1); err != nil || len(evs) != 1 || evs[0].Actor != "yardmaster" {
+		t.Fatalf("the pause from the pane is recorded as %+v, %v, want a group_set by yardmaster", evs, err)
 	}
 }

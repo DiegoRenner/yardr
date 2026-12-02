@@ -594,13 +594,16 @@ or when an executable is already at the pin's path or is already on PATH.
 Approval runs the command on the yard's machine, whichever device filed or
 approved the card. An existing executable is never replaced or updated.
 
-### The remove card
+### Removing a sign-in
 
-`ProviderStep {kind, step: remove}` files `Remove <label>'s sign-in from the
-yard?`, which proposes `yardr harness logout <kind>` as a weighty carried
-command. There is no such command at a terminal, where the harness's own
-logout (`claude auth logout`, `codex logout`) is typed instead. Approval does
-two things on the yard's machine, and says each:
+`ProviderStep {kind, step: remove}` from the operator's paired device removes a
+harness's sign-in at once, with no card. It cannot be undone, so the call is
+refused unless its client says `weighed`, once its person has passed its gate.
+Crew and a terminal propose the same as a weighty card (outside) that carries
+`yardr harness logout <kind>`, filed with `yardr ask --run harness logout
+<kind>`; there is no such command typed at a terminal, where the harness's own
+logout (`claude auth logout`, `codex logout`) is typed instead. Either does two
+things on the yard's machine, and says each:
 
 - It deletes the operator's API key file of the kind, the one a harness-key
   ask writes (`harness/<kind>/<operator>.env` in the yard's home), where there
@@ -609,7 +612,7 @@ two things on the yard's machine, and says each:
   (`yardr harness show <kind>`), where the file names one and the harness is
   installed. It asks nothing, and is given 20 seconds.
 
-The card is refused while the kind is on: while a group of it is not paused
+The step is refused while the kind is on: while a group of it is not paused
 (`Codex is on: turn it off first`) or a crew member runs it. A kind no group
 runs is off. Its groups stay as they are, paused, and the harness stays
 installed. A card approved after the key file came or went, or the logout

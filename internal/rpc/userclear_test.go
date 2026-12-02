@@ -185,7 +185,7 @@ func TestProvidersCallsAreServedDownTheLinkInTheirOwnWords(t *testing.T) {
 	for _, call := range []struct{ name, what, key string }{
 		{"Providers", "the providers board", `"kinds"`},
 		{"ProviderStatus", "the providers' status", `"limits"`},
-		{"ProviderStep", "filing a provider step", `"bead":"yard-providers"`},
+		{"ProviderStep", "a provider step", `"done":"group grok-workers: limit 0 `},
 	} {
 		t.Run(call.name, func(t *testing.T) {
 			if got := inTheClear(clearRequest(linkRemoteAddr, ""), call.name, "", false, false, false); got != "" {
@@ -221,29 +221,9 @@ func TestProvidersCallsAreServedDownTheLinkInTheirOwnWords(t *testing.T) {
 				t.Errorf("a device of the operator down the link is answered %s, refused %q, want the call's result", result, refused)
 			}
 			if call.name == "ProviderStep" {
-				var filed struct {
-					Bead string `json:"bead"`
-					Ask  uint64 `json:"ask"`
-				}
-				if err := json.Unmarshal(result, &filed); err != nil {
-					t.Fatal(err)
-				}
-				notes, err := y.st.Notes(context.Background(), filed.Bead)
-				if err != nil {
-					t.Fatal(err)
-				}
-				found := false
-				for _, note := range notes {
-					if note.Seq == filed.Ask {
-						if note.Author != "yard" || note.Via != "phone via edge" {
-							t.Errorf("ProviderStep filing = %+v, want yard's filing audited as phone via edge", note)
-						}
-						found = true
-						break
-					}
-				}
-				if !found {
-					t.Errorf("ProviderStep filing %s/%d is absent", filed.Bead, filed.Ask)
+				// The step is the operator's own write, not a card of the yard's.
+				if evs := y.events(t, "group_set"); len(evs) == 0 || evs[len(evs)-1].Actor != "jo" || store.Via(evs[len(evs)-1]) != "phone via edge" {
+					t.Errorf("ProviderStep recorded %+v, want a group_set by jo via phone via edge", evs)
 				}
 			}
 			none, _ := json.Marshal(noSuchMethod(call.name))
