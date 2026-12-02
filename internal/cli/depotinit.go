@@ -79,7 +79,7 @@ carries. Applying the line again later is yardr line apply.
 A dir depot gets no guess: nothing in a folder of documents says how it is
 tested. Of the two lines yardr carries each is for one kind of depot: starter is refused on a
 dir depot, whose beads have no base branch to land on, and dir on a git
-depot. See docs/packs.md and docs/dir-depots.md.`,
+depot. See docs/lines.md and docs/dir-depots.md.`,
 		Example: `  yardr depot init webapp
   yardr depot init webapp --yes --crew yardmaster=boss \
     --bind builders=claude:opus --bind reviewers=codex --members backlog= --members decisions=jo

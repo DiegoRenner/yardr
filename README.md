@@ -136,7 +136,7 @@ likeliest to be taken. A contribution is given under the project's
 says yes to one commit before it is read or run. The yard reviews it and posts
 its review as a comment, then runs its own CI; a maintainer merges. The yard
 may push a fix onto your pull request's branch as its GitHub App, so keep
-"Allow edits by maintainers" on. [More](docs/packs.md#the-contributors-pack).
+"Allow edits by maintainers" on. [More](docs/lines.md#the-contributors-line).
 
 ## Licence
 

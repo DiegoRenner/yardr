@@ -2019,7 +2019,7 @@ gives only as a secret ask does, on its bead's page in a hosted
 window, under the fresh sign-in above.
 
 A depot pack too large for a whole card is written as a summary card
-([packs.md](packs.md#an-integration-pack-kind-source)). Its sentences name the
+([connectors.md](connectors.md#yardr-connector-apply)). Its sentences name the
 pack by its digest and each file by its hash, and the texts stay in the ask.
 The operator the card is asked of reads them file by file on the bead's page.
 Each file's sentence links to that file's page,

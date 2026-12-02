@@ -493,7 +493,7 @@ wagon with no train may not be put in any stage but its flow's first. A refusal 
 stage as they were, and a stage ask answered with a pick that fires a limited
 outcome redirects the bead the same way.
 
-The packs that ship with yardr carry limits ([packs.md](packs.md#packyaml)).
+The packs that ship with yardr carry limits ([lines.md](lines.md#packyaml)).
 The starter pack's default flow limits its four ways back to `new` (`changes`
 from `review`, from `review-security` and from `clear`, `failed` from
 `approved`) to 3 rounds, counted together, and sends the fourth round to
@@ -642,7 +642,7 @@ depot:
 The store holds no prose, as with role prompts. Every depot that follows the
 flow reads the same files, as they are on disk when the brief is written,
 and no bead's branch can change them. A pack's import copies the stage
-files of its flows there ([packs.md](packs.md#how-a-pack-maps-to-the-yard)).
+files of its flows there ([lines.md](lines.md#how-a-line-maps-to-the-yard)).
 The depot's repository is not asked: a
 `.yardr/flows/code/review.md` in a depot that follows the store flow `code` is
 shown to nobody (`yardr flow show <depot>` warns of it, below). A name that a pin or a
@@ -688,7 +688,7 @@ or `stage-history` is a symbolic link or no directory. Nothing prunes the
 directory (`yardr store prune` sweeps `blobs/` alone), so a kept text stays
 until its file is removed. An import of a pack that writes a stage file over
 a text that stands keeps it the same way ([A pack is a starting
-point](packs.md#yardr-pack-apply)), and so does a `flow copy-repo` that writes
+point](lines.md#yardr-line-apply)), and so does a `flow copy-repo` that writes
 over a stage file or removes one of the earlier copy it replaces
 ([Copying again](#copying-a-repositorys-flows-into-the-store)). Saving a kept
 file puts its text back:

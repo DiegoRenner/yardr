@@ -1301,7 +1301,7 @@ takes `--open-threads yardmaster=linear`), only for a source the yard has a hook
 and the crew member a credential for, and only when the operator is the one
 applying. A yes adds the source to the setting, keeps what is there, and is
 logged as `open_threads_granted`
-([packs.md](packs.md#yardr-pack-apply)).
+([lines.md](lines.md#yardr-line-apply)).
 
 **A thread is opened once.** Like a reply, the thread is on record with a
 key (a UUID) before anything is sent, under the source, the place, the

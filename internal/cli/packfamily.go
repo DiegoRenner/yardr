@@ -288,7 +288,7 @@ source it dropped is listed and removed only with --prune; applying a
 line never removes what the yard has. A running
 crew member whose role or subscriptions change is not restarted; the output
 says so. After what it did come setup notes, when there are any, as
-after ` + use + ` check. The import is recorded (yardr ` + use + ` list). See docs/packs.md.
+after ` + use + ` check. The import is recorded (yardr ` + use + ` list). See docs/lines.md.
 ` + naming,
 		Example: examplesOf(use,
 			example{"line", "apply starter --depot web"},

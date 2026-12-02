@@ -11,7 +11,7 @@
 # and yardr never reads it.
 # No stored checksum covers this connector: the digest `connector check` prints is
 # computed at apply time over pack.yaml and the files it names alone
-# (docs/packs.md, Pinning a connector), and app-manifest.yaml is none of them.
+# (docs/lines.md, Pinning a connector), and app-manifest.yaml is none of them.
 name: slack
 kind: source
 setup: SETUP.md

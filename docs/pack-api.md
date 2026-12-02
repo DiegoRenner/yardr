@@ -1,6 +1,6 @@
 # The pack API: what a pack may say, run and hear
 
-A pack is a directory the yard imports ([packs.md](packs.md)): a **line**
+A pack is a directory the yard imports ([lines.md](lines.md)): a **line**
 (a way of working for a depot), a **connector** (`kind: source`, a service
 the yard calls or hears), or a **frame alone** (`pageframe`, a page frame
 and nothing else). The commands (`yardr pack`) and `pack.yaml` keep the word
@@ -59,7 +59,7 @@ Applying is the consent. The digest makes sure that the code which runs is
 the code that was read. It covers every file the pack names, the programs
 among them, and `pack apply --sha256 <digest>` refuses a pack with any other
 digest before it asks or writes anything ([Pinning a
-pack](packs.md#naming-a-pack)).
+pack](lines.md#naming-a-line)).
 
 Nothing fences that code in. It runs as the OS user of the yard and can read
 every file under the yard's home. On the socket, a group's script is served
@@ -181,7 +181,7 @@ Not for a pack, whatever it happens to do today:
 
 | seam | | |
 |---|---|---|
-| every key of `pack.yaml` that the [table](packs.md#packyaml) lists, `api` among them, and what a pack is [refused for](packs.md#what-a-pack-is-refused-for) | stable | |
+| every key of `pack.yaml` that the [table](lines.md#packyaml) lists, `api` among them, and what a pack is [refused for](lines.md#what-a-line-is-refused-for) | stable | |
 | every key of a declaration that [`packs/template/acme.yaml`](../packs/template/acme.yaml) shows, and the keys under them that [integrations.md](integrations.md#a-declared-source) gives. A pack for a depot brings `name`, `about`, `base`, `bases`, `base_template`, `path_template`, `credential`, `check`, `idempotency`, `calls` and `notify`, and a pack of kind `source` also `hear`, `hook`, `thread`, `link`, `identity`, `events` and `needs` | stable | `limits` is not one: a pack may not bring it. `git` is not one either: a pack of kind `source` may carry it (the github pack does), and this page does not promise it |
 | the placeholders `{{operator}}` and `{{<crew member>}}` in a role or stage file | stable | any other `{{...}}` there is refused |
 | a role, script, stage file, setup file, frame or declaration is a path relative to the pack's directory, inside it, to a regular file. A command program is a file beside its declaration, inside the pack | stable | |

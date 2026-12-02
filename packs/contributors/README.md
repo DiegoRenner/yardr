@@ -18,7 +18,7 @@ contributors --depot <depot>` shows what importing it would change, and
 `yardr line apply contributors --depot <depot>` imports it. yardr carries
 this line in its binary, so the name is enough; `packs/contributors`, with
 the separator, is this directory in a checkout. The format and how a line
-maps to a yard are in [docs/packs.md](../../docs/packs.md).
+maps to a yard are in [docs/lines.md](../../docs/lines.md).
 
 - `pack.yaml`: the two flows, the groups, the crew member, and what
   GitHub's events make and say (`sources.github`).

@@ -1,6 +1,6 @@
 // Package pack reads a pack, a directory holding one yard's way of working
 // (pack.yaml, roles/, scripts/, flows/), and plans what importing it into a yard
-// would change. It writes nothing: see docs/packs.md. The directory is read
+// would change. It writes nothing: see docs/lines.md. The directory is read
 // as an fs.FS, so it may as well be one yardr embeds (package packs).
 package pack
 

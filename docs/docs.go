@@ -26,6 +26,12 @@ var FS embed.FS
 // the test below, which holds Order against the embedded files.
 var Order = order()
 
+// aliases lets compatibility names resolve to a current page without
+// listing compatibility names in the documentation index.
+var aliases = map[string]string{
+	"packs": "lines",
+}
+
 // order reads the page names from README.md's index table: one
 // `| [name.md](name.md) | ... |` row per page, in order.
 func order() []string {
@@ -57,6 +63,9 @@ func Lookup(name string) (page string, ok bool) {
 		if strings.EqualFold(n, name) {
 			return n, true
 		}
+	}
+	if n, found := aliases[strings.ToLower(name)]; found {
+		return n, true
 	}
 	return "", false
 }

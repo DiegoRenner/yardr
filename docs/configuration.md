@@ -10,7 +10,7 @@ yardr reads its configuration from two places:
   commit needed.
 
 A depot's way of working (its flow, the stage files and the roles of its
-groups) comes from a [pack](packs.md): `yardr depot init` imports the yard's
+groups) comes from a [pack](lines.md): `yardr depot init` imports the yard's
 default pack into the store and the yard's home, and writes nothing into the
 repository ([below](#seeding-a-depot-yardr-depot-init)).
 
@@ -43,14 +43,14 @@ A flow or a role a depot keeps under `.yardr/` is part of its repository:
 Most depots keep none.
 The flow and the roles describe a way of working: which stages a change
 passes, who works each, how a builder or a reviewer goes about it. That is
-the same for every depot worked that way, so it is a [pack's](packs.md), and
+the same for every depot worked that way, so it is a [pack's](lines.md), and
 `yardr depot init` writes no flow, stage file or role into a repository. A
 copy in each depot was a copy that fell behind the day the wording changed.
 
 - **Where it is reviewed.** A change to a pack's flow or role is reviewed
   where the pack is kept, a repository of its own for a pack of yours, and
   reaches the yard when the operator runs `yardr pack apply`, which shows
-  every change before it writes one ([packs.md](packs.md#yardr-pack-apply)).
+  every change before it writes one ([lines.md](lines.md#yardr-line-apply)).
   The import records the pack's commit.
 - **A depot that keeps its own flow keeps the review.** Commit
   `.yardr/flows/default.flow` and its stage files on the base and run
@@ -440,7 +440,7 @@ the flow switched whole: its stage files are the ones above now
   `--json` prints `{"depot", "changed", "lines", "notes"}`, the lines as
   `depot sources --json` has them.
 - The pack's record holds the default role choice for new groups
-  ([packs.md](packs.md#how-a-pack-maps-to-the-yard)); new crew members always
+  ([lines.md](lines.md#how-a-line-maps-to-the-yard)); new crew members always
   use the pack's copied role. Later imports leave existing prompts as set. An
   existing flow pointer also stays in place on
   later imports.
@@ -598,9 +598,9 @@ Everything yardr keeps for itself lives in one directory, the yard's
 | `logs/sessions/yard-<session>.log` | what the command of an exec group's session printed, for a group that sets no `log` ([groups.md](groups.md#runners)); nothing prunes them |
 | `worktrees/<depot>/<bead>` | herdr bead worktrees |
 | `depots/<name>` | depots registered with `depot add --clone`; `depot rm` leaves the clone here |
-| `packs/<pack>/` | a pack's roles and scripts as an import installed them, filled with the yard's names ([packs.md](packs.md#how-a-pack-maps-to-the-yard)): what the groups and crew members of a depot set up from the pack read. The yardmaster's prompt is never one of them: it is the yard's own file under `roles/` |
+| `packs/<pack>/` | a pack's roles and scripts as an import installed them, filled with the yard's names ([lines.md](lines.md#how-a-line-maps-to-the-yard)): what the groups and crew members of a depot set up from the pack read. The yardmaster's prompt is never one of them: it is the yard's own file under `roles/` |
 | `flows/<pack>.<flow>/` | the stage files of a pack's flow, installed the same way |
-| `stage-history/<sha256>` | the text a save of a store flow's stage file replaced (`yardr flow set-stage`, the approval of its card, a pack's import that writes the file, [packs.md](packs.md#yardr-pack-apply), or a `yardr flow copy-repo` that writes over the file or removes it, [flows.md](flows.md#copying-a-repositorys-flows-into-the-store)): one read-only file for each text, named by the SHA-256 of its bytes, kept before the file is replaced. `yardr flow set-stage <flow> <stage> -f <home>/stage-history/<sha256>` puts a text back ([flows.md](flows.md#stage-files-what-a-stage-is-for)). Nothing prunes it, and `yardr store prune` leaves it be |
+| `stage-history/<sha256>` | the text a save of a store flow's stage file replaced (`yardr flow set-stage`, the approval of its card, a pack's import that writes the file, [lines.md](lines.md#yardr-line-apply), or a `yardr flow copy-repo` that writes over the file or removes it, [flows.md](flows.md#copying-a-repositorys-flows-into-the-store)): one read-only file for each text, named by the SHA-256 of its bytes, kept before the file is replaced. `yardr flow set-stage <flow> <stage> -f <home>/stage-history/<sha256>` puts a text back ([flows.md](flows.md#stage-files-what-a-stage-is-for)). Nothing prunes it, and `yardr store prune` leaves it be |
 | `roles/` | the yard's own role prompts: `yardmaster.md`, seeded by `yardr init` from the base yardr carries and frozen as written (yours to edit; `yardr pack show starter` prints the current base), and, in a yard from before packs, the generic prompts an old init installed (builder, merger, reviewer). Still the last place a group's relative `prompt` is looked up, and no longer written or refreshed but for that one seeding; `.shipped.json` there is no longer read |
 | `linear.secret`, `github.secret`, `crew/<name>.env`, `groups/<group>.env` | credential files, if you keep them here as the examples do ([crew.md](crew.md#outbound-credentials)): yours, yardr creates none of them and reads only the paths a hook, crew member or group names |
 
@@ -802,7 +802,7 @@ yardr:
    set up from it ([below](#seeding-a-depot-yardr-depot-init)).
    `--sha256 <digest>`, the digest `yardr pack check` prints for the pack,
    holds the default pack read to that digest and refuses another, naming
-   both, before anything is written ([Pinning a pack](packs.md#naming-a-pack));
+   both, before anything is written ([Pinning a pack](lines.md#naming-a-line));
    init again on a yard that has its yardmaster reads no pack and checks
    nothing. A default pack with no crew member called `yardmaster` gets
    the yard none: init says so, and step 3 adds nothing;
@@ -1411,11 +1411,11 @@ role prompt comes back as this build's when its file is deleted and
 ### Seeding a depot: `yardr depot init`
 
 `yardr depot init <depot> [--line <line>]` sets a registered depot up from a
-[line](packs.md): the yard's default line, or the one `--line` names.
+[line](lines.md): the yard's default line, or the one `--line` names.
 
 | what | where |
 |---|---|
-| the line's roles, scripts and stage files; the depot's groups, routes and flow pointer | the yard's home and store, exactly as `yardr line apply <line> --depot <depot>` writes them ([packs.md](packs.md#yardr-pack-apply)) |
+| the line's roles, scripts and stage files; the depot's groups, routes and flow pointer | the yard's home and store, exactly as `yardr line apply <line> --depot <depot>` writes them ([lines.md](lines.md#yardr-line-apply)) |
 | the depot's [test command](#tests) | the store, for a git depot that has none, when the checkout says how it is tested: a guess. A test script of the repository's own is named by its path (`.yardr/test`, `scripts/test`); else `go.mod` gives `go vet ./... && go test ./...`, a `package.json` with a real `test` script `npm test` (`pnpm`/`yarn` by lockfile), `Cargo.toml` `cargo test`, a Makefile with a `test` target `make test`. A repository that says none of that gets no test command |
 
 Nothing goes into the depot: no roles, no flow, no stage files, no script. They are
@@ -1428,9 +1428,9 @@ depot's kind: `starter` for a git depot, `dir` for a dir depot. A line
 declares the kind of depot it is for (`kind: git` or `kind: dir` in its
 pack.yaml, as those two do), and one that declares the other kind than the
 depot's is refused with nothing written; a line without the key fits both
-([packs.md](packs.md#yardr-depot-init)). `<line>` and
+([lines.md](lines.md#yardr-depot-init)). `<line>` and
 the setting name a line as `yardr line apply` does
-([packs.md](packs.md#naming-a-pack)): a directory, or a name. When the line
+([lines.md](lines.md#naming-a-line)): a directory, or a name. When the line
 is the setting's, the command says so first (`line <line>: the yard's
 default_pack setting`, on stderr).
 
@@ -1585,7 +1585,7 @@ value; `--json` has where it is from.
 | key | meaning |
 |---|---|
 | `default_kind` | the agent kind a herdr group or crew member gets when `group add` or `crew add` is given no `--set kind`; also the kind their forms start at. One of the kinds herdr starts. Its presence marks the yard set up. |
-| `default_pack` | the line `yardr depot init` sets a depot up from when it is given no `--line`, and the line `yardr init` reads for a crew member called `yardmaster` (the yardmaster's role itself is seeded from the base yardr carries, never from a line): a line's name (one the yard has imported, or one in the binary) or its directory as an absolute path ([packs.md](packs.md#naming-a-pack)). Unset, `starter`, and `dir` for a dir depot. A relative directory is refused, since the setting is read wherever `depot init` is run, and so is a directory with no `pack.yaml`. Changing it moves nothing: it is read when a depot is set up. |
+| `default_pack` | the line `yardr depot init` sets a depot up from when it is given no `--line`, and the line `yardr init` reads for a crew member called `yardmaster` (the yardmaster's role itself is seeded from the base yardr carries, never from a line): a line's name (one the yard has imported, or one in the binary) or its directory as an absolute path ([lines.md](lines.md#naming-a-line)). Unset, `starter`, and `dir` for a dir depot. A relative directory is refused, since the setting is read wherever `depot init` is run, and so is a directory with no `pack.yaml`. Changing it moves nothing: it is read when a depot is set up. |
 | `hearer` | the crew member an approved claim subscribes to the claimed address beside writing it, who then hears that chat ([integrations.md](integrations.md)); `yardr init` stores the yardmaster's name unless one is stored already. Unset, or naming no crew member, an approval writes the address alone. A crew member may propose it as a run ask. |
 | `operator` | the person the role prompts name, agents bring decisions to; `yardr init` stores it (`--operator`, the form's "Your name") and an import fills a pack's roles with it. The operator is a user ([users.md](users.md)): setting a name adds the user when there is none, a crew member's name is refused, and only the operator adds and removes other users. |
 | `operator_style` | how agents should work with the operator: `guide`, `show`, `work` or `report` ([what each tells an agent](#how-agents-work-with-you)). `yardr init` stores it (`--style`, the form's "How should agents work with you?"); both primes print it as instructions, so a change reaches the next session that starts. Unset, the primes say nothing about it. |

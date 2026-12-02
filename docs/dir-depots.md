@@ -40,7 +40,7 @@ yardr depot init invoices
 explicitly, and makes even a folder inside a checkout a dir depot. `depot
 init` sets the depot up from the yard's default pack, which for a dir depot
 is `dir`, the pack yardr carries for a plain directory
-([packs.md](packs.md#the-default-pack)); `--pack <pack>` names another.
+([lines.md](lines.md#the-default-line)); `--pack <pack>` names another.
 
 It prints the plan and asks which agent, model and permissions the two new
 agent groups run with and, in a yard that lacks the groups `backlog` and
@@ -77,7 +77,7 @@ commits, name your files by path.
 
 The starter pack is refused on a dir depot, and `dir` on a git depot: each
 of the two declares the kind it is written for (`kind` in its pack.yaml,
-[packs.md](packs.md#packyaml)).
+[lines.md](lines.md#packyaml)).
 
 The bead flow:
 

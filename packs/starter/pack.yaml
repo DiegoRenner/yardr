@@ -18,7 +18,7 @@ kind: git
 #            it and when each outcome applies, shown to whoever works a bead there
 #   outcomes: outcome reported -> next stage. An outcome that sends a bead back
 #            may be a mapping { to, max, then }: it takes the bead back to `to`
-#            for `max` rounds, and after that sends it to `then` (docs/packs.md)
+#            for `max` rounds, and after that sends it to `then` (docs/lines.md)
 #   manual:  stages a person or a crew member may move the bead to by hand
 #   end:     the bead closes here
 #

@@ -2,7 +2,7 @@
 # website the yard builds and deploys to the user's own Void platform.
 # Like the starter line it names no agent product, model, depot, person or
 # secret: the import asks, and they stay in the yard. The format is the
-# starter's (packs/starter/pack.yaml, docs/packs.md).
+# starter's (packs/starter/pack.yaml, docs/lines.md).
 #
 # The roles, the stage files but merged.md's, and scripts/merge-local are
 # the starter's, copied: a line names a group together with the role or the

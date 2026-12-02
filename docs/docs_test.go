@@ -50,6 +50,9 @@ func TestLookup(t *testing.T) {
 		{"README", "README"},
 		{"readme", "README"},
 		{"Line", "line"},
+		{"lines", "lines"},
+		{"connectors", "connectors"},
+		{"packs", "lines"},
 	} {
 		if got, ok := Lookup(tc.in); !ok || got != tc.want {
 			t.Errorf("Lookup(%q) = %q, %v, want %q, true", tc.in, got, ok, tc.want)
@@ -99,7 +102,7 @@ func TestSection(t *testing.T) {
 	// each section ended at that line, with its fence open.)
 	for _, c := range []struct{ page, words, fenced string }{
 		{"flows", "ask template", "\n## Ask\nkind: choice\n"},
-		{"packs", "integration pack", "\n# packs/linear/pack.yaml\nname: linear\n"},
+		{"connectors", "connector", "\n# packs/linear/pack.yaml\nname: linear\n"},
 	} {
 		section, ok := Section(c.page, c.words)
 		if !ok {

@@ -11,7 +11,7 @@ yardmaster's prompt is the yard's own file, which `yardr init` seeds from
 the base yardr carries — this line's former yardmaster text, now in the
 binary, which `yardr line show starter` prints. Where they say `{{operator}}` and `{{yardmaster}}`, an
 import puts the yard's operator and the crew member that takes `yardmaster`. The
-format and how a line maps to a yard are in [docs/packs.md](../../docs/packs.md).
+format and how a line maps to a yard are in [docs/lines.md](../../docs/lines.md).
 
 `yardr line check starter --depot <depot>` shows what importing it would
 change, and `yardr line apply starter --depot <depot>` imports it. yardr
@@ -64,7 +64,7 @@ predates this opts in by hand (`yardr group show <depot>-assembly` shows the
 cmd; `yardr group set <depot>-assembly 'cmd=YARDR_LAND=squash <the rest of the
 cmd>'` sets it), and a depot that wants rebase sets the cmd to the script
 alone (`YARDR_LAND=rebase` says it in words). The design, contributors and
-website lines set nothing, so they land by rebase (docs/packs.md).
+website lines set nothing, so they land by rebase (docs/lines.md).
 
 Importing sets the yard to this state: what exists under the same name is
 overwritten, nothing is added twice, and what the yard chose locally (agent,

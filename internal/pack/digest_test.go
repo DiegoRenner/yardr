@@ -48,7 +48,7 @@ func digestFiles() map[string]string {
 }
 
 // recordsDigest is the digest of a pack whose every file is named, worked
-// out as docs/packs.md says: for each file in path order, its path, a NUL,
+// out as docs/lines.md says: for each file in path order, its path, a NUL,
 // its length, a NUL and its bytes.
 func recordsDigest(files map[string]string) string {
 	h := sha256.New()

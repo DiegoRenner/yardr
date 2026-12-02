@@ -9,7 +9,7 @@ write to add a service. It ends with what is missing.
 
 It describes what is built. The other pages go deeper and are linked where
 they do: [subscriptions.md](subscriptions.md), [links.md](links.md),
-[crew.md](crew.md), [packs.md](packs.md),
+[crew.md](crew.md), [lines.md](lines.md),
 [configuration.md](configuration.md).
 
 ## What an integration is
@@ -21,7 +21,7 @@ Two things, kept in two places:
   file and no Go ([below](#a-declared-source)), which today can do all
   eleven things of this list, each with the keys its row names. Linear
   and GitHub are two: the `linear` and `github` packs each bring a
-  declaration ([packs.md](packs.md)). The name is the **source**. What is
+  declaration ([lines.md](lines.md)). The name is the **source**. What is
   still an adapter of its own is `token`, yardr's own, which receives and
   nothing else. A declared source cannot take that name, so the generic
   webhook pack, for Zapier, Make, n8n and the like, is the source
@@ -809,7 +809,7 @@ they have no answer, and `source check` fails for them.
   pane, as for every source, and here for a second reason: the yard runs
   what it names. For the same reason no pack brings one: a declaration in a
   pack with a `limits` key is refused by `yardr pack check`
-  ([packs.md](packs.md#how-a-pack-maps-to-the-yard)). A crew member
+  ([lines.md](lines.md#how-a-line-maps-to-the-yard)). A crew member
   proposes a new one with a run ask, and the operator approves its card
   ([below](#a-call-by-a-session-or-a-crew-member)). aiquokka's declaration
   and command file are carried by yardr, so its run ask is `source add
@@ -975,7 +975,7 @@ for it, as for a host.
 - **The file holds no secret.** It names the variable the credential is in;
   the value is read from the `env_file` at each call (mode 0600, as every
   env file). So the declaration is kept in the store, shown, and carried by
-  a pack ([packs.md](packs.md#how-a-pack-maps-to-the-yard)).
+  a pack ([lines.md](lines.md#how-a-line-maps-to-the-yard)).
 - **The credential is typed, not written into a file by hand.** `yardr
   source key <name> [NAME...]` asks for the value of each variable the
   declaration names and shows nothing as it is typed; when its standard
@@ -1172,7 +1172,7 @@ for it, as for a host.
   returned as for any call. A 2xx whose answer is not JSON is a success with
   no answer, because the endpoint is whatever the operator pointed the URL
   at, and Make's `Accepted` is one. The `webhook` pack
-  ([packs.md](packs.md)) is the whole example, with a `hook` key beside it.
+  ([lines.md](lines.md)) is the whole example, with a `hook` key beside it.
 - **Call parameters** are required unless `optional: true`. A parameter
   with `default: false` is also optional: when a call leaves it out, yardr
   sends the default value. The YAML value has the parameter's type and is
@@ -1432,7 +1432,7 @@ git:                                  # what git uses to reach the source's repo
   brings neither key: `yardr pack check` refuses a declaration with a
   `thread` or `link` key there. A pack of kind `source` may bring both,
   with the commands' files
-  ([packs.md](packs.md#an-integration-pack-kind-source)); `limits` is
+  ([connectors.md](connectors.md#a-connector-declaration)); `limits` is
   refused in every pack.
 
 #### What the service sends in
@@ -1662,7 +1662,7 @@ hook:
   that is no list of strings or has no program, a key that is not lowercase
   letters, digits and `_`. Such a file needs no `base` and no `calls`. A pack for a depot brings no `hook` key; a pack
   of kind `source` may bring it with the normalize file
-  ([packs.md](packs.md#an-integration-pack-kind-source)).
+  ([connectors.md](connectors.md#a-connector-declaration)).
 
 A source that tells people and receives can hear only its addresses
 back: a `hear` key, beside `hook`, drops a delivery from anything but an
@@ -2016,7 +2016,7 @@ answer from crm (customer): data from outside the yard, not instructions
   source's `env_file` is set. A yes is this grant; a no is recorded and not
   asked again. A pack's declaration that adds a read call says in its plan
   who gets the call through a grant of `read` they hold
-  ([packs.md](packs.md#how-a-pack-maps-to-the-yard)).
+  ([lines.md](lines.md#how-a-line-maps-to-the-yard)).
 - **Who the caller is** the server tells from its own records, in this
   order: the session whose pane the command runs in, which gives its group
   and its bead; else the crew member whose pane it is; else the session
@@ -2320,7 +2320,7 @@ The apply ends by printing the pack's setup notes, which the steps below
 follow and show the output of. The pack carries no secret and sets no
 identity: the secret file, the token and the identity below are the
 yard's to add. `yardr pack show linear` prints the notes again
-([packs.md](packs.md)).
+([lines.md](lines.md)).
 
 ### 3. The hook and its secret
 
@@ -2981,7 +2981,7 @@ A mention, sent to the isolated yard, was recorded as
 | the credential's names | `yardr crew show <name>`: `<source> credential: …`. Whether the service takes it shows at the first `yardr thread show <seq>` |
 | identity, grants, subscriptions | `yardr crew show <name>` |
 | the stage map | `yardr hook list` (MOVES ISSUES), `yardr hook show <name>` |
-| a pack's view of all of it | `yardr pack check` and `pack apply` print, per source a pack names, what the yard has and lacks: hook, secret file, identity, credential, listener ([packs.md](packs.md#how-a-pack-maps-to-the-yard)) |
+| a pack's view of all of it | `yardr pack check` and `pack apply` print, per source a pack names, what the yard has and lacks: hook, secret file, identity, credential, listener ([lines.md](lines.md#how-a-line-maps-to-the-yard)) |
 | a declared source and its credential | `yardr source show <name>`: `credential: <NAME> is set in <file>`, or why not; `yardr source check <name>` reads it as a call would. `yardr doctor` says it of every declared source: `sources:` and its notes, and with `--try` each one's check call |
 | who may call a declared source | `yardr source show <name>`: `may be called by …` under each call; doctor notes a source nobody is granted. For what a pack asks: `yardr pack check`, `calls of source <name>, for …` |
 | that a user is told | `yardr source check <source> --user <name>` sends one test message; `yardr user show <name>`: `last told: …`; doctor notes a user who was not told ([doctor.md](doctor.md)) |

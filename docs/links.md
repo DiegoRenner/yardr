@@ -123,7 +123,7 @@ yardr events --bead webapp-k3f9 # thread_state, thread_state_skipped
 A pack can carry the map with the flow it speaks about (`sources.<source>`
 in `pack.yaml`): `yardr pack apply` then sets it on the yard's hook of that
 source, and neither makes the hook nor grants `set_state`
-([packs.md](packs.md#how-a-pack-maps-to-the-yard)).
+([lines.md](lines.md#how-a-line-maps-to-the-yard)).
 
 **The map.** `--map <bead type>:<stage>=<state>`, repeatable. The state is
 one of `started`, `review`, `done`, the words of `yardr thread state`, and
@@ -382,7 +382,7 @@ source; the outcome is reported as the hook's `as` crew member when it has
 one, so a table whose outcomes cross a stage of people needs that member
 to belong to it, while a table with `event=ci` lines needs the `as`
 member and its identity in any case: the reads run with that member's
-credential ([packs.md](packs.md#how-a-pack-maps-to-the-yard)).
+credential ([lines.md](lines.md#how-a-line-maps-to-the-yard)).
 
 ## One form per issue
 

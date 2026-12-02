@@ -14,7 +14,7 @@ would change, and `yardr line apply design --depot <depot>` imports it.
 yardr carries this line in its binary, so the name is enough;
 `packs/design`, with the separator, is this directory in a checkout. The
 format and how a line maps to a yard are in
-[docs/packs.md](../../docs/packs.md).
+[docs/lines.md](../../docs/lines.md).
 
 - `pack.yaml`: the flow, the groups that work it, and the crew member its
   roles name.

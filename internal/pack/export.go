@@ -882,7 +882,7 @@ func (e *exporter) write(dir string) error {
 
 const exportHead = `# Written by yardr line export: one depot's way of working, as a line.
 # Its role and stage files are copied as the yard has them. Read them
-# through before you share the line; docs/packs.md says what each key means.
+# through before you share the line; docs/lines.md says what each key means.
 
 `
 

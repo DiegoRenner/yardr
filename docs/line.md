@@ -648,7 +648,7 @@ A depot chooses how its beads land with one option in the assembly group's
 in) or `YARDR_LAND=squash`; any other value holds the bead before anything
 moves. The starter pack makes its assembly group with the option set
 (`env: { YARDR_LAND: squash }`,
-[packs.md](packs.md#how-a-pack-maps-to-the-yard)), so a depot set up from it
+[lines.md](lines.md#how-a-line-maps-to-the-yard)), so a depot set up from it
 lands by squash; a group that exists is never changed by the pack, and opts in
 with `yardr group set <group> 'cmd=YARDR_LAND=squash <the rest of the cmd>'`.
 In squash mode merge-local replaces the branch's commits with one,
@@ -1581,7 +1581,7 @@ yardr hook add gh --source github --secret-file ~/.yardr/github.secret \
 These are the lines the starter pack sets on the hook, each for trains alone
 (`type=train`): the hook's table is shared with the packs that carry the same
 source, whose lines are for the beads of other types, and an import of the
-starter pack sets only these among them ([packs.md](packs.md#how-a-pack-maps-to-the-yard)).
+starter pack sets only these among them ([lines.md](lines.md#how-a-line-maps-to-the-yard)).
 A yard whose hook serves trains alone may leave `type=train` out.
 
 The hook acts as a crew member because the table's `event=ci` lines are
@@ -1882,7 +1882,7 @@ The reviewer of a pull request from outside reads a stranger's text, and it
 holds no key on purpose: whatever talks it into something would have what the
 yard's GitHub App has. So its review is data, and a script posts it, as the
 public line's reviews are posted ([below](#the-public-line)). A `pr` bead of
-the contributors pack ([packs.md](packs.md#the-contributors-pack)) that the
+the contributors pack ([lines.md](lines.md#the-contributors-line)) that the
 reviewer found ready, or that needs changes, goes to `review-post`, and
 [`contrib/assembly/post-review`](../contrib/assembly/post-review), the `cmd` of
 an `exec` group of the yard's own, posts the review the reviewer stored, as the
@@ -1995,7 +1995,7 @@ nothing stored or posted.
 
 The yard is the CI of a pull request, whether or not the repository has GitHub
 Actions. A `pr` bead of the contributors pack
-([packs.md](packs.md#the-contributors-pack)) that the reviewer found ready
+([lines.md](lines.md#the-contributors-line)) that the reviewer found ready
 waits in `ciwait`, and [`contrib/assembly/pr-ci`](../contrib/assembly/pr-ci),
 the `cmd` of an `exec` group of its own (`pr-ci`, limit 1, so one run at a
 time) that the pack's flow gives the stage to, runs the depot's own test
@@ -2177,7 +2177,7 @@ accepted_head=<sha>`, and unholds it.
 ## Fixing a pull request and pushing the fix
 
 A pull request from outside that the reviewer found wanting is a `pr` bead of
-the contributors pack ([packs.md](packs.md#the-contributors-pack)) waiting in
+the contributors pack ([lines.md](lines.md#the-contributors-line)) waiting in
 `contributor`, and a maintainer's pick sends it to a fix round: the label
 `fix-ok` with the reviewed head, then by hand to `fix`:
 
@@ -2306,7 +2306,7 @@ the pack carries a copy that a test holds equal.
 ## Merging pull requests
 
 A pull request from outside is a `pr` bead of the contributors pack
-([packs.md](packs.md#the-contributors-pack)). Reviewed, and green on the
+([lines.md](lines.md#the-contributors-line)). Reviewed, and green on the
 yard's CI (the section above), it waits in `approved`, and from there either a
 maintainer merges it on GitHub or the yard does. The yard does for the beads
 that carry the label `merge-ok`, with [`contrib/assembly/merge-pr`](../contrib/assembly/merge-pr),

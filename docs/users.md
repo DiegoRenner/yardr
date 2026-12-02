@@ -515,7 +515,7 @@ A pack of the packs repository has a card of its own beside this road:
 `pack apply <url> --sha256 <digest>` is asked as a run ask and approved
 as an embedded pack's is, with the URL and the digest whole on the card.
 An operator who wants to read every line of one before it runs asks the
-card. [packs.md](packs.md) says where the card stands beside this road.
+card. [lines.md](lines.md) says where the card stands beside this road.
 
 ## Mail
 

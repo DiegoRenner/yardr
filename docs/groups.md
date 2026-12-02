@@ -225,7 +225,7 @@ yardr group rename webapp-builders builders
   renamed group, as the pack's own or as one that took the pack's, and makes
   no group by the old name beside it: a record that kept the old name would
   find no group by it, and make one from the depot's name for it
-  ([packs.md](packs.md#how-a-pack-maps-to-the-yard)).
+  ([lines.md](lines.md#how-a-line-maps-to-the-yard)).
 
 The old name is free afterwards and reaches nothing. The event log, the notes
 and the sessions that ended keep it, since they say what happened, and

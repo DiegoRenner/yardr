@@ -137,7 +137,7 @@ come setup notes (pack.yaml's setup), when it has any: the author's words
 about what a setup takes, marked as its own, not checked by yardr. --diff
 prints, for each differing object, the yard's version, the original
 and their unified diff. --json prints the plan as data, carrying yard_text,
-original_text and diff on each differing object. See docs/packs.md.
+original_text and diff on each differing object. See docs/lines.md.
 ` + naming,
 		Example: examplesOf(use,
 			example{"line", "check starter --depot yardr"},

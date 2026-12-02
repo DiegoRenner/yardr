@@ -5,7 +5,7 @@
 # the bead that tracks its thread, and that a stage HEARS back to the source.
 # Like the starter line it names no agent product, model, depot, person,
 # repository or secret: the import asks, and they stay in the yard. The
-# format is the starter's (packs/starter/pack.yaml, docs/packs.md).
+# format is the starter's (packs/starter/pack.yaml, docs/lines.md).
 
 name: contributors
 

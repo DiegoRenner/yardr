@@ -108,10 +108,10 @@ The steps, as the yardmaster takes them:
    with `Q: Set up depot <depot> from <line>?`, `C: the operator must approve
    the line's import` and `R: line apply <line> --depot <depot>` lines on
    stdin, with the mappings that answer its plan
-   ([packs.md](packs.md#proposing-an-embedded-pack); `yardr bead ask --help`).
+   ([lines.md](lines.md#yardr-line-apply); `yardr bead ask --help`).
    A card carries no questions, so
    the yardmaster first reads `yardr line check <line> --depot <depot>`
-   ([packs.md](packs.md#yardr-pack-check)): it prints the plan and, under
+   ([lines.md](lines.md#yardr-line-check)): it prints the plan and, under
    "an import would ask", what is open. The operator gives those answers by
    mail (the agent and model of each group of agents, who is in each group of
    people), and the card carries them: `--bind builders=<kind>[:<model>]
@@ -181,10 +181,10 @@ so when no daemon is running, since nothing is dispatched then.
 ### One page sets the depot up
 
 Five of the steps are one import, so they have one page between them:
-[`yardr depot init <depot>`](packs.md#yardr-depot-init)
+[`yardr depot init <depot>`](lines.md#yardr-depot-init)
 with the yard's default line: the `default_pack` setting, else the line
 yardr carries for the depot's kind, `starter` for a git depot and `dir` for
-a dir depot ([packs.md](packs.md#the-default-pack)). It gives the depot its flow and stage files, the
+a dir depot ([lines.md](lines.md#the-default-line)). It gives the depot its flow and stage files, the
 groups that build, review and (in a git depot) land, the two groups of
 people the flow names, and a route for each stage. The roles, the flow and
 the assembly's `merge-local` are the line's, installed under
@@ -193,7 +193,7 @@ repository.
 
 The command prints its plan first: every file, group, flow and route it
 would write. `yardr line check <line> --depot <depot>` prints the plan in a terminal.
-Then it asks what [`yardr line apply`](packs.md#yardr-pack-apply)
+Then it asks what [`yardr line apply`](lines.md#yardr-line-apply)
 asks:
 
 - for each group of agents, the agent, the model and the permissions (it
@@ -208,7 +208,7 @@ A yard where part of this was done by hand gets the same page for the rest,
 under the title of the first step not done. The plan says what the import
 would change there: a group that exists under the line's name is changed,
 and a role the depot has under `.yardr/roles/` is named as shadowed
-([packs.md](packs.md#how-a-pack-maps-to-the-yard)). A step counts as done by its
+([lines.md](lines.md#how-a-line-maps-to-the-yard)). A step counts as done by its
 route alone, so a group that was added and never routed is not a group that
 builds yet. To finish such a yard by hand instead, add the routes
 (`yardr route add --stage <stage> --depot <depot> --group <group>`) and the

@@ -61,21 +61,25 @@ func TestEmbeddedPacksAreValid(t *testing.T) {
 	}
 }
 
-// The pack table of docs/packs.md names every embedded pack, so a pack
-// added to the binary is added to the doc with it: a directory with no
-// row fails here.
+// The tables in docs/lines.md and docs/connectors.md name every embedded pack,
+// so adding one to the binary also adds a documentation row.
 func TestDocsPackTableNamesEveryEmbeddedPack(t *testing.T) {
 	entries, err := fs.ReadDir(packs.FS, ".")
 	if err != nil {
 		t.Fatal(err)
 	}
-	body, err := os.ReadFile("../docs/packs.md")
+	lines, err := os.ReadFile("../docs/lines.md")
 	if err != nil {
 		t.Fatal(err)
 	}
+	connectors, err := os.ReadFile("../docs/connectors.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := append(lines, connectors...)
 	for _, e := range entries {
 		if !strings.Contains(string(body), "| `"+e.Name()+"` |") {
-			t.Errorf("docs/packs.md has no pack-table row for the embedded pack %s", e.Name())
+			t.Errorf("neither docs/lines.md nor docs/connectors.md has a table row for the embedded pack %s", e.Name())
 		}
 	}
 }

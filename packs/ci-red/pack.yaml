@@ -5,7 +5,7 @@
 # line that makes the bead.
 # Like the starter line it names no agent product, model, depot, person or
 # secret: the import asks nothing, and they stay in the yard. The format is
-# the starter's (packs/starter/pack.yaml, docs/packs.md).
+# the starter's (packs/starter/pack.yaml, docs/lines.md).
 
 name: ci-red
 api: 1

@@ -4,7 +4,7 @@
 # document lands on the base as any change does.
 # Like the starter line it names no agent product, model, depot, person or
 # secret: the import asks, and they stay in the yard. The format is the
-# starter's (packs/starter/pack.yaml, docs/packs.md).
+# starter's (packs/starter/pack.yaml, docs/lines.md).
 
 name: design
 

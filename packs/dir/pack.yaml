@@ -4,7 +4,7 @@
 # bead is done. Like the starter line it names no agent product, model,
 # depot, person or secret: those are asked for when the line is imported and
 # stay in the yard. The format is the starter's (packs/starter/pack.yaml,
-# docs/packs.md).
+# docs/lines.md).
 
 name: dir
 

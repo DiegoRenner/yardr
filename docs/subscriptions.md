@@ -587,7 +587,7 @@ The name goes where a kind goes, and what is stored is the name:
   `backup_failed`, about no bead, and `crew_gave_up`, which is on a crew
   member's journal, come through `--on` alone.
 - **In a pack.** `hears: events: [attention]`, as the starter pack has it
-  ([packs.md](packs.md)).
+  ([lines.md](lines.md)).
 
 The name is looked up when an event is matched: for `--on` when the inbox
 is read, for a filter when the event is logged. So a kind that joins the

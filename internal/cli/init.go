@@ -1448,7 +1448,7 @@ given no --line: a name (of a line the yard has imported, or of one yardr
 carries), a directory as an absolute path, or a URL. Unset, a git depot gets
 starter and a directory depot dir, the two lines yardr carries. yardr init
 takes the yardmaster's role from it. Changing it moves nothing: it is read
-when a depot is set up (docs/packs.md).
+when a depot is set up (docs/lines.md).
 
 timer_limit and timer_min_every bound the yard's timers (yardr timer): how
 many live ones one crew member or user may have set, and the shortest period of
