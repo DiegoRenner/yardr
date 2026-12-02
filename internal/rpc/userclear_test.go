@@ -2,6 +2,8 @@ package rpc
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -59,6 +61,7 @@ func TestStageWriteInTheClear(t *testing.T) {
 		for _, call := range []struct{ name, here string }{
 			{"PutStageFile", "yardr flow set-stage"},
 			{"CopyRepoFlows", "yardr flow copy-repo"},
+			{"PutPrompt", "yardr group set <group> prompt=<file>"},
 		} {
 			t.Run(c.name+"/"+call.name, func(t *testing.T) {
 				r := httptest.NewRequest(http.MethodPost, "/user/call/"+call.name, nil)
@@ -268,7 +271,7 @@ func TestOperatorInTheClearChangesNoOtherCall(t *testing.T) {
 			t.Fatal(err)
 		}
 		for name := range OperatorCalls {
-			if name == "PutStageFile" || name == "CopyRepoFlows" {
+			if name == "PutStageFile" || name == "CopyRepoFlows" || name == "PutPrompt" {
 				continue
 			}
 			for i, request := range requests {
@@ -278,10 +281,10 @@ func TestOperatorInTheClearChangesNoOtherCall(t *testing.T) {
 				}
 			}
 		}
-		// The router is no door for the two calls that write what agents are
+		// The router is no door for the calls that write what agents are
 		// told: its peer is refused as from any other machine, though the
 		// grant list is taken from it.
-		for _, name := range []string{"PutStageFile", "CopyRepoFlows"} {
+		for _, name := range []string{"PutStageFile", "CopyRepoFlows", "PutPrompt"} {
 			if got := u.operatorInTheClear(clearRequest("192.0.2.15:40000", "https"), name); !strings.Contains(got, "in plain HTTP from another machine") {
 				t.Errorf("%s from the router's peer, router %q: %q, want it refused as from another machine", name, setting.router, got)
 			}
@@ -459,6 +462,7 @@ func (y *writeYard) copied(t *testing.T) bool {
 const (
 	putStage   = `{"flow":"code","stage":"work","text":"Build it.\n","weighed":true}`
 	copyFlows  = `{"depot":"web","weighed":true}`
+	putPrompt  = `{"group":"builders","text":"Build well.\n","weighed":true}`
 	weightyPut = "saving a stage file is weighty (code): a client sends \"weighed\": true once its person has passed its gate"
 	weightyCpy = "copying a depot's repository flows is weighty (code): a client sends \"weighed\": true once its person has passed its gate"
 )
@@ -484,6 +488,7 @@ func TestUserSavesAStageFileAndCopiesFlows(t *testing.T) {
 			{"CopyRepoFlows", `{"depot":"web"}`, weightyCpy},
 			{"CopyRepoFlows", `{"depot":"web","weighed":false}`, weightyCpy},
 			{"CopyRepoFlows", `{"depot":"no-depot"}`, weightyCpy},
+			{"PutPrompt", `{"group":"no-group","text":"Build.\n"}`, "saving a prompt is weighty (code): a client sends \"weighed\": true once its person has passed its gate"},
 		} {
 			if _, refused := answer(t, y.post(phone, y.jo, c.name, strings.NewReader(c.body), "")); refused != c.want {
 				t.Errorf("%s %s is refused %q, want %q", c.name, c.body, refused, c.want)
@@ -494,7 +499,7 @@ func TestUserSavesAStageFileAndCopiesFlows(t *testing.T) {
 		}
 		// A device of a member is told there is no such method, before its
 		// body is read, wherever it calls from.
-		for _, name := range []string{"PutStageFile", "CopyRepoFlows"} {
+		for _, name := range []string{"PutStageFile", "CopyRepoFlows", "PutPrompt"} {
 			none, _ := json.Marshal(noSuchMethod(name))
 			for _, remote := range []string{phone, "203.0.113.9:40000", linkRemoteAddr} {
 				if got := strings.TrimSpace(y.post(remote, y.sam, name, unread{t}, "").Body.String()); got != string(none) {
@@ -504,8 +509,8 @@ func TestUserSavesAStageFileAndCopiesFlows(t *testing.T) {
 		}
 		// Whom the call is made as is the device's user: another name is
 		// refused without being said back, and none is the user.
-		for _, name := range []string{"PutStageFile", "CopyRepoFlows"} {
-			body := strings.Replace(map[string]string{"PutStageFile": putStage, "CopyRepoFlows": copyFlows}[name], `"weighed"`, `"actor":"sam","weighed"`, 1)
+		for _, name := range []string{"PutStageFile", "CopyRepoFlows", "PutPrompt"} {
+			body := strings.Replace(map[string]string{"PutStageFile": putStage, "CopyRepoFlows": copyFlows, "PutPrompt": putPrompt}[name], `"weighed"`, `"actor":"sam","weighed"`, 1)
 			if _, refused := answer(t, y.post(phone, y.jo, name, strings.NewReader(body), "")); refused != `this device calls as jo: "actor" is jo or left out` {
 				t.Errorf("%s as another actor is refused %q", name, refused)
 			}
@@ -538,6 +543,27 @@ func TestUserSavesAStageFileAndCopiesFlows(t *testing.T) {
 		if err := json.Unmarshal(raw, &copiedFlows); refused != "" || err != nil || len(copiedFlows.Flows) != 1 || copiedFlows.Flows[0].Flow != "web.default" || !y.copied(t) {
 			t.Fatalf("CopyRepoFlows from the yard's own machine is answered %s (%q, %v), want web.default copied", raw, refused, err)
 		}
+		// A prompt is saved from the device as the card would save it.
+		old := filepath.Join(y.home, "roles", "builder.md")
+		if err := os.MkdirAll(filepath.Dir(old), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(old, []byte("Build.\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if err := y.st.PutGroup(context.Background(), store.Group{Name: "builders", Runner: "herdr", Limit: 1, Config: map[string]any{"kind": "claude", "prompt": old}}, "jo"); err != nil {
+			t.Fatal(err)
+		}
+		sum := sha256.Sum256([]byte("Build.\n"))
+		body := strings.Replace(putPrompt, `"weighed"`, `"expect_digest":"`+hex.EncodeToString(sum[:])+`","weighed"`, 1)
+		raw, refused = answer(t, y.post(phone, y.jo, "PutPrompt", strings.NewReader(body), ""))
+		var prompt store.LinePrompt
+		if err := json.Unmarshal(raw, &prompt); refused != "" || err != nil || prompt.Text != "Build well.\n" || prompt.PriorPath != old {
+			t.Fatalf("PutPrompt from the yard's own machine is answered %s (%q, %v), want the prompt saved", raw, refused, err)
+		}
+		if evs := y.events(t, "group_set"); len(evs) == 0 || store.Via(evs[len(evs)-1]) != "phone" {
+			t.Errorf("the prompt's save is recorded as %+v, want a group_set via phone", evs)
+		}
 		// Each write is marked with the device and written as its user.
 		for _, kind := range []string{"flow_set", "flow_pointer_set"} {
 			evs := y.events(t, kind)
@@ -558,7 +584,7 @@ func TestUserSavesAStageFileAndCopiesFlows(t *testing.T) {
 		if err := y.st.SetSetting(context.Background(), store.RouterAddrSetting, "192.0.2.15", "jo"); err != nil {
 			t.Fatal(err)
 		}
-		for _, name := range []string{"PutStageFile", "CopyRepoFlows"} {
+		for _, name := range []string{"PutStageFile", "CopyRepoFlows", "PutPrompt"} {
 			for _, c := range []struct{ name, remote, proto, want string }{
 				{"another machine", "203.0.113.9:40000", "", from},
 				{"another machine that says https", "203.0.113.9:40000", "https", from},
@@ -579,7 +605,7 @@ func TestUserSavesAStageFileAndCopiesFlows(t *testing.T) {
 
 	t.Run("down the link on a yard that is not hosted", func(t *testing.T) {
 		y := newWriteYard(t)
-		for _, name := range []string{"PutStageFile", "CopyRepoFlows"} {
+		for _, name := range []string{"PutStageFile", "CopyRepoFlows", "PutPrompt"} {
 			// Plain: the edge read the token with the call, so the call is
 			// refused before its body is read, naming the two fixes.
 			_, refused := answer(t, y.post(linkRemoteAddr, y.jo, name, unread{t}, ""))

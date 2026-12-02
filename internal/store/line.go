@@ -208,9 +208,15 @@ type LinePrompt struct {
 	// Commit is the base commit a depot's file was read at.
 	Commit string `json:"commit,omitempty"`
 	Text   string `json:"text"`
-	// Digest is the digest a yard-written prompt file is named by, in
-	// hex; absent where the file is none the yard wrote so.
+	// Digest is the digest a yard-written prompt file is named by, in hex;
+	// for any other prompt a card can carry (a relative one found in the
+	// home among them), the SHA-256 of its text, as stageDigest names it.
+	// PutPrompt holds a save to it. Absent where neither is.
 	Digest string `json:"digest,omitempty"`
+	// PriorPath and PriorDigest name the file that held the text a save
+	// (PutPrompt) replaced, which stays on disk for a restore; absent on a read.
+	PriorPath   string `json:"prior_path,omitempty"`
+	PriorDigest string `json:"prior_digest,omitempty"`
 	// Carriable says a card can carry the prompt whole; Why says why not
 	// where it cannot, absent where it can.
 	Carriable bool     `json:"carriable"`
@@ -457,8 +463,14 @@ func (s *Store) groupPrompt(ctx context.Context, d *Depot, p string) *LinePrompt
 		return lp
 	}
 	lp.Source, lp.Found, lp.Commit = linePromptSource(src, s.home), src.Path, src.Commit
+	if lp.Source == PromptHome && !filepath.IsAbs(p) {
+		// The file found is what a save writes in place, so it is the one a
+		// card would have to carry.
+		_, why, _ = promptCarriage(s.home, src.Path)
+		lp.Carriable, lp.Why = why == "", why
+	}
 	lp.Text = string(text)
-	lp.Digest = yardPromptDigest(s.home, src.Path)
+	lp.Digest = lineDigest(lp, s.home)
 	return lp
 }
 
@@ -482,8 +494,16 @@ func (s *Store) crewPrompt(ctx context.Context, m CrewMember, p string) *LinePro
 	lp.Found = path
 	lp.Source = linePromptSource(PromptSource{Kind: PromptFile, Path: path}, s.home)
 	lp.Text = string(text)
-	lp.Digest = yardPromptDigest(s.home, path)
+	lp.Digest = lineDigest(lp, s.home)
 	return lp
+}
+
+// lineDigest is the Digest of the prompt lp found (LinePrompt's words).
+func lineDigest(lp *LinePrompt, home string) string {
+	if d := yardPromptDigest(home, lp.Found); d != "" || !lp.Carriable {
+		return d
+	}
+	return stageDigest([]byte(lp.Text))
 }
 
 // linePromptSource is a prompt's source in the Line's words: the lookup's

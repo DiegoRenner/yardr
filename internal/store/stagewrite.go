@@ -225,15 +225,21 @@ func (st *stageStand) held(expect string) error {
 	return nil
 }
 
-// write puts text where the stage file stands, whole or not at all: it is
-// written to a file of the same directory, set to the mode the stage file is
-// kept at, and renamed over it, so a reader sees the old file or the new and
-// never half of one. The directories that are missing are made.
-func (st *stageStand) write(text string) (err error) {
+// write puts text where the stage file stands, whole or not at all
+// (renameOver), at the mode the stage file is kept at. The directories that
+// are missing are made.
+func (st *stageStand) write(text string) error {
 	dir := filepath.Dir(st.disk)
 	if _, err := stageDirs(st.root, dir, true); err != nil {
 		return err
 	}
+	return renameOver(dir, st.disk, text, st.mode)
+}
+
+// renameOver puts text at disk, in the directory dir, whole or not at all: it
+// is written to a file of the same directory, set to mode, and renamed over
+// disk, so a reader sees the old file or the new and never half of one.
+func renameOver(dir, disk, text string, mode fs.FileMode) (err error) {
 	f, err := os.CreateTemp(dir, ".yardr-stage-*")
 	if err != nil {
 		return err
@@ -248,11 +254,11 @@ func (st *stageStand) write(text string) (err error) {
 	if _, err = f.WriteString(text); err != nil {
 		return err
 	}
-	if err = f.Chmod(st.mode); err != nil {
+	if err = f.Chmod(mode); err != nil {
 		return err
 	}
 	if err = f.Close(); err != nil {
 		return err
 	}
-	return os.Rename(tmp, st.disk)
+	return os.Rename(tmp, disk)
 }

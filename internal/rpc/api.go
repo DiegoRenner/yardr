@@ -239,6 +239,9 @@ var listenerOnly = map[string]bool{
 // peer, and down the link from the edge from a device of the operator on a
 // hosted yard and, on any other, in a call that came sealed alone
 // (stageWriteInTheClear). What they write says it came by the device (via).
+// PutPrompt saves a group's or a crew member's prompt, as an approved group
+// set or crew set prompt card does, under the same rules (ActChangeGroup,
+// ActChangeCrew in the store).
 //
 // IdentityHeldPayloads reads the bodies a mapping card holds: the deliveries
 // of a sender no user maps, kept beside the card until its answer, open or put
@@ -285,6 +288,7 @@ var OperatorCalls = map[string][]string{
 	"TelemetrySet":         {"on", "actor"},
 	"PutStageFile":         {"flow", "stage", "text", "expect_digest", "actor", "weighed"},
 	"CopyRepoFlows":        {"depot", "actor", "weighed"},
+	"PutPrompt":            {"depot", "group", "crew", "text", "expect_digest", "actor", "weighed"},
 	"IdentityHeldPayloads": {"bead", "ask", "actor"},
 	"HookPayload":          {"seq"},
 	"DevicePairOpen":       {"user", "name", "actor"},

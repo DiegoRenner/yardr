@@ -289,16 +289,10 @@ type promptWords struct{ otherwise, spelled string }
 // is never shown, so nothing of it reaches an asker who cannot already write
 // it out.
 func (w *wtx) heldPrompt(name, subject, path, text string, say promptWords) (string, error) {
-	switch {
-	case strings.TrimSpace(text) == "":
-		return "", fmt.Errorf("%s: the ask carries no prompt text: the text goes beside --run, read from the file prompt= names, which yardr bead ask does", subject)
-	case len(text) > MaxRunCrewRole:
-		return "", fmt.Errorf("%s: the prompt text it carries is %d bytes, past the %d a card holds and shows whole: %s", subject, len(text), MaxRunCrewRole, say.otherwise)
-	case !utf8.ValidString(text):
-		return "", fmt.Errorf("%s: the prompt text is not valid UTF-8, so a card cannot carry it whole", subject)
-	case strings.IndexFunc(text, crewRoleHidden) >= 0 || strings.Contains(text, NoteFilesMark) || strings.Contains(text, WeightMark):
-		return "", fmt.Errorf("%s: the prompt text holds control characters or a mark the yard draws on a card itself, which a card would not show as written: %s", subject, say.otherwise)
-	case !filepath.IsAbs(path):
+	if err := promptTextRefusal(subject, text, say); err != nil {
+		return "", err
+	}
+	if !filepath.IsAbs(path) {
 		return "", fmt.Errorf("%s: prompt %q is no absolute path: a relative one is read against the yard's own directory, which a card cannot show: name the file the text was read from, under the yard's home, as %s", subject, path, say.spelled)
 	}
 	real, held, _, err := w.homeFile(subject, path, len(text), false)
@@ -322,6 +316,23 @@ func (w *wtx) heldPrompt(name, subject, path, text string, say promptWords) (str
 		return "", err
 	}
 	return saved, nil
+}
+
+// promptTextRefusal says why a card cannot carry text as subject's prompt,
+// nil where it can: a prompt saved from a device (PutPrompt) is held to the
+// same rule, so it is never text the next card would refuse to show.
+func promptTextRefusal(subject, text string, say promptWords) error {
+	switch {
+	case strings.TrimSpace(text) == "":
+		return fmt.Errorf("%s: the ask carries no prompt text: the text goes beside --run, read from the file prompt= names, which yardr bead ask does", subject)
+	case len(text) > MaxRunCrewRole:
+		return fmt.Errorf("%s: the prompt text it carries is %d bytes, past the %d a card holds and shows whole: %s", subject, len(text), MaxRunCrewRole, say.otherwise)
+	case !utf8.ValidString(text):
+		return fmt.Errorf("%s: the prompt text is not valid UTF-8, so a card cannot carry it whole", subject)
+	case strings.IndexFunc(text, crewRoleHidden) >= 0 || strings.Contains(text, NoteFilesMark) || strings.Contains(text, WeightMark):
+		return fmt.Errorf("%s: the prompt text holds control characters or a mark the yard draws on a card itself, which a card would not show as written: %s", subject, say.otherwise)
+	}
+	return nil
 }
 
 // homeDirs is the yard's home as named and as its symlinks resolve it, in the

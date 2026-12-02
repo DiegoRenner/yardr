@@ -392,13 +392,13 @@ A crew member acknowledged its inbox through at least one non-mail delivery, suc
 
 ```json
 {
-  "seq": 324,
+  "seq": 325,
   "kind": "inbox_read",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 322
+    "through": 323
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -420,13 +420,13 @@ The yard typed an inbox line into a crew member's pane and advanced its notified
 
 ```json
 {
-  "seq": 323,
+  "seq": 324,
   "kind": "inbox_shown",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 322
+    "through": 323
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -1402,18 +1402,18 @@ reads (mode 0600) or in the system's key store, never in a settings file.
 
 A secret, an approval, the grant list, the teammates list, a removal
 filing, a provider step filing, a code card's sign-in code, a session's screen, a depot's line and the yard's ready stages, the yard's providers and what the daemon last read of their limits, the telemetry switch, a stage
-file's save, a copy of a depot's flows, the messages a mapping card holds and
+file's or a prompt's save, a copy of a depot's flows, the messages a mapping card holds and
 a webhook delivery's body are what the yard holds
 to this itself, as far as it can see.
 [`GiveSecret`, `ApproveAsk`, `ApproveSetup`, `SourceGrants`, `Teammates`,
 `UninviteTeammate`, `ProviderStep`, `LoginCode`, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, `TelemetryShow`, `TelemetrySet`,
-`PutStageFile`, `CopyRepoFlows`, `IdentityHeldPayloads` and
+`PutStageFile`, `PutPrompt`, `CopyRepoFlows`, `IdentityHeldPayloads` and
 `HookPayload`](#for-the-operator-alone) are taken only from a request
 that reached the listener from the yard's own machine, where the proxy or
 tunnel that ends TLS stands (or a client on that machine) — the two
 approvals, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, the teammates
 calls, `LoginCode` (sealed or plain, as the code of a harness login is given), `IdentityHeldPayloads` and `HookPayload` also down the link from
-the edge, `PutStageFile` and `CopyRepoFlows` there on a hosted yard and, on any
+the edge, `PutStageFile`, `PutPrompt` and `CopyRepoFlows` there on a hosted yard and, on any
 other, when the call came sealed, and `GiveSecret` there for every secret on a
 hosted yard and, on any
 other, for every secret when the call came sealed from the operator's device and
@@ -9808,7 +9808,7 @@ POST /call/Line
 | `flows[].stages[].route.chain[].prompt.found` | string, may be absent | where the text was found: relative to the depot's root for a file of the depot, else absolute; absent where none was |
 | `flows[].stages[].route.chain[].prompt.commit` | string, may be absent | the depot base commit the prompt was read at; absent where it was read from elsewhere or a directory |
 | `flows[].stages[].route.chain[].prompt.text` | string | the prompt whole; `""` where it cannot be read, which `tried` and `error` then say |
-| `flows[].stages[].route.chain[].prompt.digest` | string, may be absent | the digest a yard-written prompt file is named by, in hex; absent where the file is none the yard wrote so |
+| `flows[].stages[].route.chain[].prompt.digest` | string, may be absent | the digest a yard-written prompt file is named by, in hex; for any other prompt a card can carry, the SHA-256 of its text: what a save by `PutPrompt` is held to; absent otherwise |
 | `flows[].stages[].route.chain[].prompt.carriable` | bool | whether a card can carry the prompt whole |
 | `flows[].stages[].route.chain[].prompt.why` | string, may be absent | why a card cannot carry it, by the card's own rules; absent where it can |
 | `flows[].stages[].route.chain[].prompt.tried` | array of string, may be absent | the paths the lookup tried, in order; an unreadable prompt names every path whose read failed; absent where none were tried |
@@ -9840,7 +9840,7 @@ POST /call/Line
 | `crew[].prompt.source` | string, may be absent | `depot`, `home`, `pack <name>` for a line's installed copy, or `file` for a file as it stands; absent where the prompt was not found |
 | `crew[].prompt.found` | string, may be absent | where the text was found: relative to the depot's root for a file of the depot, else absolute; absent where none was |
 | `crew[].prompt.text` | string | the prompt whole; `""` where it cannot be read, which `tried` and `error` then say |
-| `crew[].prompt.digest` | string, may be absent | the digest a yard-written prompt file is named by, in hex; absent where the file is none the yard wrote so |
+| `crew[].prompt.digest` | string, may be absent | the digest a yard-written prompt file is named by, in hex; for any other prompt a card can carry, the SHA-256 of its text: what a save by `PutPrompt` is held to; absent otherwise |
 | `crew[].prompt.carriable` | bool | whether a card can carry the prompt whole |
 | `crew[].prompt.why` | string, may be absent | why a card cannot carry it, by the card's own rules; absent where it can |
 | `crew[].prompt.tried` | array of string, may be absent | the prompt path the crew read; present where that file could not be read |
@@ -10456,6 +10456,51 @@ POST /call/CopyRepoFlows
 | `kept` | array of string, may be absent | the places that governed the depot from the store already and were left as they are: `default`, or `type/<type>`; absent where there were none |
 
 A depot's pointers are copied together, so run the `back` commands in the order of `flows`: the depot's pointer stands in front of the repository's files, so it is pointed back first. The flows, pointers and events are one write, all in place or none. When the call ends without a reply (the server went away), a client cannot know whether the copy was made: say "the yard did not answer; read the depot's flows again", never "copied", and read [`Line`](#line) of the depot again, which says which flow governs each stage.
+
+### `PutPrompt`
+
+Saves the prompt of a herdr group or of a crew member, as the approval of a `group set` or `crew set` prompt card does, at once and with no card. The text is written to a read-only file of the yard's own, `<home>/roles/<name>.<sha256>.md`, named by the SHA-256 of the text, and the group or member is pointed at it, so the next session started for it reads the new text. A group's relative prompt (`roles/<name>.md`) that the yard's home holds, for a depot without its own file, is written in place over that file instead, keeping its mode, and the config stays the relative path: every depot without its own file reads the new text, and one with its own keeps reading it. The file that held the old text stays on disk (the in-place save keeps a copy at `<home>/roles/<group>.<sha256>.md` first), and the answer names it, so one more save of the old text puts it back. The save is held to the prompt as the client read it: `expect_digest` is the `digest` of the prompt [`Line`](#line) answered, and a prompt that moved since is refused, naming both digests. A prompt a card cannot carry is refused with the Line's `why`; a depot's own role file is changed in its repository and is refused; text a card would refuse (blank, over 8192 bytes, not UTF-8, control characters or a mark the yard draws) is refused. A prompt is weighty code, as the card is ([weighty cards](#weighty-cards)): without `weighed` the call is refused before anything is read or written. The operator makes it. On the socket the store refuses anyone else, whatever `actor` says, so a crew member or a bead's agent proposes the card instead. On the listener it is there for a device of the operator and for no other caller, and taken as `PutStageFile` is ([TLS is yours](#tls-is-yours-and-the-clients-rule)). A save that points a group or member at the new file is recorded as the `group_set` or crew event that change records; a save in place as `group_set` with `group`, `prompt` (the file written), `digest` and `prev_digest`; no event carries the text.
+
+| argument | type | |
+|---|---|---|
+| `depot` | string, may be absent | the depot a group's prompt is read for, as the Line reads it; ignored for a crew member |
+| `group` | string, may be absent | the herdr group whose prompt is saved; name this or `crew` |
+| `crew` | string, may be absent | the crew member whose prompt is saved; name this or `group` |
+| `text` | string | the prompt whole: UTF-8 text a card can carry |
+| `expect_digest` | string | the `digest` of the prompt as the Line read it |
+| `actor` | string | who saves: the operator's name; a device calls as its user, and the field may be left out |
+| `weighed` | bool | `true` once the person has seen that a prompt is weighty and has passed the client's gate; left out, `false`, and the call is refused before anything is read or written |
+
+```
+POST /call/PutPrompt
+{"depot":"notes","group":"keepers","text":"Keep the inbox, and say what you kept.\n","expect_digest":"c34328a2b18796ffa525e37ab5a91bb12a4c43108f583a5fce0e2a4a92f83be1","actor":"jo","weighed":true}
+
+{
+  "result": {
+    "path": "/home/jo/.yardr/roles/keepers.26bc3e5ebb3a20c6e5672dd8d4818c075d6f1b5adefdafd8ecb4666a506769d0.md",
+    "source": "file",
+    "found": "/home/jo/.yardr/roles/keepers.26bc3e5ebb3a20c6e5672dd8d4818c075d6f1b5adefdafd8ecb4666a506769d0.md",
+    "text": "Keep the inbox, and say what you kept.\n",
+    "digest": "26bc3e5ebb3a20c6e5672dd8d4818c075d6f1b5adefdafd8ecb4666a506769d0",
+    "prior_path": "/home/jo/.yardr/roles/keepers.c34328a2b18796ffa525e37ab5a91bb12a4c43108f583a5fce0e2a4a92f83be1.md",
+    "prior_digest": "c34328a2b18796ffa525e37ab5a91bb12a4c43108f583a5fce0e2a4a92f83be1",
+    "carriable": true,
+    "tried": ["/home/jo/.yardr/roles/keepers.26bc3e5ebb3a20c6e5672dd8d4818c075d6f1b5adefdafd8ecb4666a506769d0.md"]
+  }
+}
+```
+
+| field of the result | type | |
+|---|---|---|
+| `path` | string | the prompt as the config now names it |
+| `source` | string | where the text is now read from, as the Line says it |
+| `found` | string | the file that holds the text now |
+| `text` | string | the text now standing, whole |
+| `digest` | string | what the next save's `expect_digest` holds it to |
+| `prior_path` | string, may be absent | the file that holds the text this save replaced; absent where it replaced none |
+| `prior_digest` | string, may be absent | the SHA-256 of the text this save replaced; absent as `prior_path` is |
+| `carriable` | bool | `true`: a card can carry the text |
+| `tried` | array of string, may be absent | the paths the read tried, as the Line says them |
 
 ### `IdentityHeldPayloads`
 
