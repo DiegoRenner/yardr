@@ -75,6 +75,24 @@ func Lookup(kind string) (store.Harness, bool) {
 	return h, ok
 }
 
+// LoginWays is the sign-in choices the first-login ask offers for h: each
+// login_recipe method's label, then API key when h names login_env.
+func LoginWays(h store.Harness) []string {
+	var out []string
+	if h.LoginRecipe != nil {
+		if len(h.LoginRecipe.Methods) == 0 {
+			out = append(out, h.Label)
+		}
+		for _, method := range h.LoginRecipe.Methods {
+			out = append(out, method.Label)
+		}
+	}
+	if len(h.LoginEnv) > 0 {
+		out = append(out, "API key")
+	}
+	return out
+}
+
 // HasModelLister reports whether kind has an installed-agent model lister.
 func HasModelLister(kind string) bool {
 	return modelLists[kind] != nil

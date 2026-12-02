@@ -244,6 +244,8 @@ func providersBoard(ctx context.Context, st *store.Store) (*ProvidersBoard, erro
 	for _, h := range agents.Harnesses {
 		row := ProviderKind{
 			Kind: h.Kind, Label: h.Label, Provider: h.Provider,
+			Installed: providerInstalled(h.Kind), Fetch: providerFetch(h),
+			Ways:   append([]string{}, agents.LoginWays(h)...),
 			Groups: []ProviderUse{}, Crew: []ProviderUse{}, Models: []string{},
 		}
 		board.Kinds = append(board.Kinds, row)
@@ -279,6 +281,13 @@ func providersBoard(ctx context.Context, st *store.Store) (*ProvidersBoard, erro
 				break
 			}
 		}
+	}
+	signedIn, err := providerSignedIns(ctx, st, board.Kinds)
+	if err != nil {
+		return nil, err
+	}
+	for i := range board.Kinds {
+		board.Kinds[i].SignedIn = signedIn[board.Kinds[i].Kind]
 	}
 	type modelResult struct {
 		index  int

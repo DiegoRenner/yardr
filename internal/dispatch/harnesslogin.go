@@ -199,54 +199,6 @@ func seatKind(r store.CrewMember, handle map[string]any, def string) string {
 	return agents.DefaultKind
 }
 
-// loginChoice is one option of the first ask: a kind, and one of its
-// methods ("" for a kind with none), or its API key.
-type loginChoice struct {
-	kind, method string
-	apiKey       bool
-}
-
-// loginChoices are the kinds the yard can lead a login of, each by method,
-// and each by API key: installed here, with a login recipe or a login_env
-// in their file. The key follows the kind's methods, so the recommended
-// option stays the kind's own login.
-func (d *Dispatcher) loginChoices() []loginChoice {
-	var out []loginChoice
-	for _, h := range agents.Harnesses {
-		if !d.harnessInstalled(h.Kind) {
-			continue
-		}
-		if h.LoginRecipe != nil {
-			if len(h.LoginRecipe.Methods) == 0 {
-				out = append(out, loginChoice{kind: h.Kind})
-			}
-			for _, m := range h.LoginRecipe.Methods {
-				out = append(out, loginChoice{kind: h.Kind, method: m.Label})
-			}
-		}
-		if len(h.LoginEnv) > 0 {
-			out = append(out, loginChoice{kind: h.Kind, method: apiKeyMethod, apiKey: true})
-		}
-	}
-	return out
-}
-
-func (d *Dispatcher) harnessInstalled(kind string) bool {
-	if d.HarnessInstalled != nil {
-		return d.HarnessInstalled(kind)
-	}
-	_, err := exec.LookPath(agents.Executable(kind))
-	return err == nil
-}
-
-func (c loginChoice) label() string {
-	h, _ := agents.Lookup(c.kind)
-	if c.method == "" {
-		return h.Label
-	}
-	return h.Label + ": " + c.method
-}
-
 // harnessLogins leads the logins of the kinds crew sessions of rs sit at
 // the login screen of: it carries on the logins it leads, and offers one
 // for a kind that has none. rs is the crew as the pass read it.

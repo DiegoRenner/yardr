@@ -29,6 +29,81 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
+func checkProvidersKindsSayInstallLoginAndKeyStatus(t *testing.T) {
+	t.Helper()
+	st, err := store.Open(filepath.Join(t.TempDir(), "yard.db"), agents.Catalogue())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close(context.Background())
+	ctx := context.Background()
+
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(st.SetSetting(ctx, store.OperatorSetting, "jo", "jo"))
+
+	bin := t.TempDir()
+	claude := filepath.Join(bin, "claude")
+	must(os.WriteFile(claude, []byte("#!/bin/sh\n"), 0o755))
+	t.Setenv("PATH", bin)
+
+	oldGOOS, oldGOARCH := providerGOOS, providerGOARCH
+	t.Cleanup(func() {
+		providerGOOS, providerGOARCH = oldGOOS, oldGOARCH
+	})
+	providerGOOS, providerGOARCH = "darwin", "arm64"
+
+	key, err := store.HarnessKeyFile(st.HomeDir(), "claude", "jo")
+	must(err)
+	must(os.MkdirAll(filepath.Dir(key), 0o700))
+	must(os.WriteFile(key, []byte("ANTHROPIC_API_KEY=stand-in-key\n"), 0o600))
+
+	board, err := providersBoard(ctx, st)
+	must(err)
+	byKind := map[string]ProviderKind{}
+	for _, row := range board.Kinds {
+		byKind[row.Kind] = row
+	}
+	claudeRow := byKind["claude"]
+	if !claudeRow.Installed || !claudeRow.Fetch || claudeRow.SignedIn != "key" ||
+		!slices.Equal(claudeRow.Ways, []string{"Claude subscription", "Anthropic Console (API usage billing)", "API key"}) {
+		t.Errorf("claude row = %+v", claudeRow)
+	}
+	codexRow := byKind["codex"]
+	if codexRow.Installed || !codexRow.Fetch || codexRow.Ways == nil || len(codexRow.Ways) != 0 || codexRow.SignedIn != "" {
+		t.Errorf("codex row = %+v", codexRow)
+	}
+	if byKind["copilot"].Fetch {
+		t.Errorf("copilot row has a fetch: %+v", byKind["copilot"])
+	}
+
+	must(st.LogDispatch(ctx, "", "session_harness_error", "yard", map[string]any{"kind": "codex", "reason": store.ReasonNotLoggedIn}))
+	must(st.LogDispatch(ctx, "", "login_led", "yard", map[string]any{"kind": "codex", "step": "logged_in_elsewhere"}))
+	kinds := []ProviderKind{{Kind: "codex"}, {Kind: "kimi", InUse: true}}
+	signedIn, err := providerSignedIns(ctx, st, kinds)
+	must(err)
+	if signedIn["codex"] != "login" {
+		t.Errorf("codex signed_in after logged_in_elsewhere = %q, want login", signedIn["codex"])
+	}
+
+	must(st.LogDispatch(ctx, "", "session_harness_error", "yard", map[string]any{"kind": "kimi", "reason": store.ReasonNotLoggedIn}))
+	signedIn, err = providerSignedIns(ctx, st, kinds)
+	must(err)
+	if signedIn["kimi"] != "" {
+		t.Errorf("kimi signed_in after latest error = %q, want empty", signedIn["kimi"])
+	}
+	must(st.LogDispatch(ctx, "", "login_led", "yard", map[string]any{"kind": "kimi", "step": "logged_in_elsewhere"}))
+	signedIn, err = providerSignedIns(ctx, st, kinds)
+	must(err)
+	if signedIn["kimi"] != "login" {
+		t.Errorf("kimi signed_in after later login = %q, want login", signedIn["kimi"])
+	}
+}
+
 func TestProvidersListsGroupsCrewAndModels(t *testing.T) {
 	st, err := store.Open(filepath.Join(t.TempDir(), "yard.db"), agents.Catalogue())
 	if err != nil {
@@ -95,7 +170,7 @@ func TestProvidersListsGroupsCrewAndModels(t *testing.T) {
 	if claude == nil {
 		t.Fatal("claude kind absent")
 	}
-	if !claude.InUse || len(claude.Groups) != 2 || claude.Groups[0].Name != "builders" || claude.Groups[0].Model != "opus" ||
+	if !claude.InUse || claude.SignedIn != "login" || len(claude.Groups) != 2 || claude.Groups[0].Name != "builders" || claude.Groups[0].Model != "opus" ||
 		len(claude.Crew) != 1 || claude.Crew[0].Name != "yardmaster" || claude.Crew[0].Model != "sonnet" {
 		t.Fatalf("claude row = %+v", claude)
 	}
@@ -180,6 +255,7 @@ func TestProvidersListsGroupsCrewAndModels(t *testing.T) {
 			if string(row.Models) != `[]` || row.ModelsUnknown != "codex models unavailable" {
 				t.Fatalf("codex JSON row = %s", data)
 			}
+			checkProvidersKindsSayInstallLoginAndKeyStatus(t)
 			return
 		}
 	}
