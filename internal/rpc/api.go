@@ -172,6 +172,13 @@ var listenerOnly = map[string]bool{
 // a device of the operator alone, as a screen is, so it stands here
 // beside SessionScreen under the same transport rule.
 //
+// Groups and Routes read every group and every route of the yard, whole and
+// as the store has them, where Line reads what governs one depot: a device
+// draws from them how the yard routes its work. A group's config holds a
+// cmd, a prompt and the path of an env file, so both are the operator's to
+// read here, under Line's transport rule; on the socket they stay reads as
+// any other.
+//
 // Prime reads what a crew member's session is given at prime from files and
 // settings: its role file as the session reads it (the First run section
 // folded once the setup is done, as `yardr prime --crew` folds it), what
@@ -277,6 +284,8 @@ var OperatorCalls = map[string][]string{
 	"SourceGrants":         {"source"},
 	"SessionScreen":        {"session"},
 	"Line":                 {"depot"},
+	"Groups":               {},
+	"Routes":               {},
 	"ReadyStages":          {"type"},
 	"Providers":            {},
 	"ProviderStatus":       {},

@@ -392,13 +392,13 @@ A crew member acknowledged its inbox through at least one non-mail delivery, suc
 
 ```json
 {
-  "seq": 325,
+  "seq": 328,
   "kind": "inbox_read",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 323
+    "through": 326
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -420,13 +420,13 @@ The yard typed an inbox line into a crew member's pane and advanced its notified
 
 ```json
 {
-  "seq": 324,
+  "seq": 327,
   "kind": "inbox_shown",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 323
+    "through": 326
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -1401,17 +1401,17 @@ address that is `http://` unless its host is loopback** (`127.0.0.1`, `::1`,
 reads (mode 0600) or in the system's key store, never in a settings file.
 
 A secret, an approval, the grant list, the teammates list, a removal
-filing, a provider step filing, a code card's sign-in code, a session's screen, a depot's line and the yard's ready stages, the yard's providers and what the daemon last read of their limits, the telemetry switch, a stage
+filing, a provider step filing, a code card's sign-in code, a session's screen, a depot's line and the yard's ready stages, the yard's providers and what the daemon last read of their limits, the yard's groups and routes, the telemetry switch, a stage
 file's or a prompt's save, a copy of a depot's flows, the messages a mapping card holds and
 a webhook delivery's body are what the yard holds
 to this itself, as far as it can see.
 [`GiveSecret`, `ApproveAsk`, `ApproveSetup`, `SourceGrants`, `Teammates`,
-`UninviteTeammate`, `ProviderStep`, `LoginCode`, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, `TelemetryShow`, `TelemetrySet`,
+`UninviteTeammate`, `ProviderStep`, `LoginCode`, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, `Groups`, `Routes`, `TelemetryShow`, `TelemetrySet`,
 `PutStageFile`, `PutPrompt`, `CopyRepoFlows`, `IdentityHeldPayloads` and
 `HookPayload`](#for-the-operator-alone) are taken only from a request
 that reached the listener from the yard's own machine, where the proxy or
 tunnel that ends TLS stands (or a client on that machine) — the two
-approvals, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, the teammates
+approvals, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, `Groups`, `Routes`, the teammates
 calls, `LoginCode` (sealed or plain, as the code of a harness login is given), `IdentityHeldPayloads` and `HookPayload` also down the link from
 the edge, `PutStageFile`, `PutPrompt` and `CopyRepoFlows` there on a hosted yard and, on any
 other, when the call came sealed, and `GiveSecret` there for every secret on a
@@ -1455,7 +1455,11 @@ either, and cross the link as a session's screen does: the board names the
 harness kinds, groups and models the yard runs, and the status holds the usage
 windows of the operator's subscriptions and the words of a limits command that
 failed, which begin with the command that was run. A plain call lets the edge
-read them with the token that made it; one that came sealed it cannot. A
+read them with the token that made it; one that came sealed it cannot. `Groups`
+and `Routes` hold none either, and cross the link the same way. What a group's
+`config` names is the operator's to read: a script's command, the file its
+prompt is read from and the path of its env file, never what that file holds.
+So the two are held to the rule as `Line` is. A
 save of a stage file and a copy of a depot's flows hold no secret and approve
 nothing, but they write what every bead of a flow is then shown, and the
 operator's device token goes with the request. They are held to the rule for
@@ -10545,6 +10549,262 @@ POST /call/HookPayload
 | field of the result | type | |
 |---|---|---|
 | `(the result)` | string | the body, in base64 (standard, padded), as the yard kept it |
+
+### `Groups`
+
+Reads every group of the yard, by name: who works a stage, how, and how many sessions at once. `runner` says how the group works, `limit` how many of its sessions may run at once, and `config` holds the runner's settings, whole as the store has them: a script's command, the file a prompt is read from, the path of the env file its sessions carry (never what the file holds) and the user whose login they run on. [`Line`](#line) reads what governs one depot, with its prompts whole; this reads every group, with the limit and the login each has. It changes nothing. It is the operator's to read: on the socket it is a read like any other, and on the listener it is there for a device of the operator and for no other caller, to whom it is a method the yard does not have. The operator's device token goes with the request, so the listener takes it only over https or from the yard's own machine, like the other calls of this list, and down the link from the edge from a paired device of the operator, as an approval ([edge.md](edge.md#footplate-through-the-link)).
+
+```
+POST /call/Groups
+{}
+
+{
+  "result": [
+    {
+      "name": "builders",
+      "runner": "herdr",
+      "config": {
+        "kind": "claude",
+        "model": "opus"
+      },
+      "limit": 5
+    },
+    {
+      "name": "elders",
+      "runner": "manual",
+      "config": {},
+      "limit": 5,
+      "members": ["jo"],
+      "subscriptions": [
+        {
+          "source": "yardr",
+          "scope": "all",
+          "where": {
+            "bead": "yd-shed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "grok-workers",
+      "runner": "herdr",
+      "config": {
+        "kind": "grok"
+      },
+      "limit": 0,
+      "paused_limit": 3
+    },
+    {
+      "name": "joiners",
+      "runner": "herdr",
+      "config": {},
+      "limit": 5
+    },
+    {
+      "name": "keepers",
+      "runner": "herdr",
+      "config": {
+        "kind": "claude",
+        "prompt": "/home/jo/.yardr/roles/keepers.26bc3e5ebb3a20c6e5672dd8d4818c075d6f1b5adefdafd8ecb4666a506769d0.md"
+      },
+      "limit": 1
+    },
+    {
+      "name": "line-builder",
+      "runner": "herdr",
+      "config": {
+        "kind": "claude",
+        "prompt": "roles/builder.md"
+      },
+      "limit": 2
+    },
+    {
+      "name": "line-missing",
+      "runner": "herdr",
+      "config": {
+        "kind": "claude",
+        "prompt": "roles/missing.md"
+      },
+      "limit": 1
+    },
+    {
+      "name": "line-peer",
+      "runner": "peer",
+      "config": {},
+      "limit": 1
+    },
+    {
+      "name": "line-script",
+      "runner": "exec",
+      "config": {},
+      "limit": 1
+    },
+    {
+      "name": "reviewers",
+      "runner": "herdr",
+      "config": {
+        "kind": "codex"
+      },
+      "limit": 0
+    },
+    {
+      "name": "sam-workers",
+      "runner": "herdr",
+      "config": {
+        "kind": "claude",
+        "login_for": "sam",
+        "model": "sonnet"
+      },
+      "limit": 1
+    },
+    {
+      "name": "workers",
+      "runner": "herdr",
+      "config": {
+        "kind": "claude",
+        "prompt": "roles/worker.md"
+      },
+      "limit": 2
+    },
+    {
+      "name": "yard-assembly",
+      "runner": "exec",
+      "config": {},
+      "limit": 1
+    }
+  ]
+}
+```
+
+| field of the result | type | |
+|---|---|---|
+| `[].name` | string | the group's name |
+| `[].runner` | string | `herdr`, `exec`, `manual` or `peer` |
+| `[].limit` | number | how many sessions of the group may run at once; `0` pauses it, and it starts no new session |
+| `[].config` | object | the runner's settings by key, whole; the keys below are the ones a client reads |
+| `[].config.kind` | string, may be absent | a herdr group's harness kind; absent where the group names none and the yard's default kind applies |
+| `[].config.model` | string, may be absent | a herdr group's model; absent where the harness's own default applies |
+| `[].config.prompt` | string, may be absent | a herdr group's role prompt file, as the config names it; absent where it names none |
+| `[].config.login_for` | string, may be absent | the user whose login the group's sessions run on; absent where it names none, which is the operator's |
+| `[].members` | array of string, may be absent | a manual group's members, who may move a bead out of its stages; absent where none are listed, and anyone may |
+| `[].subscriptions` | array, may be absent | what a manual group's members that are crew members are told of; absent where it has none |
+| `[].subscriptions[].source` | string | the source the events are of |
+| `[].subscriptions[].scope` | string | `all`, `mentions` or `involved` |
+| `[].subscriptions[].where` | object, may be absent | the filter, each key to the value an event must have; absent where there is none |
+| `[].paused_limit` | number, may be absent | the limit `yardr provider off` paused the group from, which `yardr provider on` gives back; absent where nothing is remembered |
+
+The other keys of a `config` are the runner's own, which [groups.md](groups.md#runners) lists by runner: a client reads those of the table, and a later build may change the rest.
+
+### `Routes`
+
+Reads every route of the yard, by stage: which group takes the beads of a stage, and what a bead must be for the route to take it. A route with no `depot` is a yard default, which serves every depot that has no route of its own with the same filters; a route with one is that depot's own. The filters are `type`, `label` with `and_labels`, `bead_priority` and `originator`: one left out takes a bead of any value, but for `originator`, whose absence takes the operator's beads alone ([groups.md](groups.md#which-beads-a-route-takes)). `group` is the first group of the route's chain, taken where `when` holds, and `else` the groups tried after it, each under its own condition; `wait` ends the chain, and the bead waits ([groups.md](groups.md#a-route-with-further-groups-and-quota-conditions)). Within a stage the routes stand in the order the yard tries them. It changes nothing. It is the operator's to read, as [`Groups`](#groups) is, and the listener holds it to the same rule.
+
+```
+POST /call/Routes
+{}
+
+{
+  "result": [
+    {
+      "id": "r-1",
+      "stage": "ask",
+      "depot": "linegit",
+      "originator": "any",
+      "group": "line-peer"
+    },
+    {
+      "id": "r-2",
+      "stage": "draft",
+      "type": "task",
+      "depot": "linegit",
+      "label": "eyes",
+      "bead_priority": 1,
+      "originator": "any",
+      "group": "line-builder"
+    },
+    {
+      "id": "r-3",
+      "stage": "draft",
+      "depot": "linegit",
+      "group": "line-builder",
+      "when": "Weekly\u003c80",
+      "else": [
+        {
+          "name": "line-missing",
+          "when": "5h\u003c90"
+        }
+      ]
+    },
+    {
+      "id": "r-4",
+      "stage": "inbox",
+      "group": "workers"
+    },
+    {
+      "id": "r-5",
+      "stage": "limbo",
+      "group": "keepers"
+    },
+    {
+      "id": "r-6",
+      "stage": "new",
+      "label": "docs",
+      "and_labels": ["eyes"],
+      "originator": "sam",
+      "group": "sam-workers",
+      "note": "sam's docs beads, on sam's login"
+    },
+    {
+      "id": "r-7",
+      "stage": "new",
+      "group": "builders"
+    },
+    {
+      "id": "r-8",
+      "stage": "parked",
+      "depot": "linegit",
+      "group": "line-missing"
+    },
+    {
+      "id": "r-9",
+      "stage": "proof",
+      "originator": "any",
+      "group": "elders"
+    },
+    {
+      "id": "r-10",
+      "stage": "review",
+      "depot": "linegit",
+      "originator": "any",
+      "group": "line-script",
+      "when": "machine.load\u003c80"
+    },
+    {
+      "id": "r-11",
+      "stage": "shipped",
+      "originator": "any",
+      "group": "elders"
+    }
+  ]
+}
+```
+
+| field of the result | type | |
+|---|---|---|
+| `[].id` | string | the route's id |
+| `[].stage` | string | the stage whose beads the route takes |
+| `[].type` | string, may be absent | the bead type it takes; absent takes any |
+| `[].depot` | string, may be absent | the depot whose own route it is; absent for a yard default |
+| `[].label` | string, may be absent | a label a bead must have; absent where none is asked |
+| `[].and_labels` | array of string, may be absent | the labels a bead must have besides `label`; absent where there are none |
+| `[].bead_priority` | number, may be absent | takes beads of this priority or more urgent: `1` is P0 and P1; absent takes any |
+| `[].originator` | string, may be absent | the user whose beads it takes, or `any` for every user's; absent takes the operator's alone |
+| `[].group` | string | the first group of the route's chain |
+| `[].when` | string, may be absent | the condition the first group is taken under, as `yardr route add` takes it after `@`; absent where it always holds |
+| `[].else` | array, may be absent | the groups tried after the first, in order; absent where there are none |
+| `[].else[].name` | string | the group, or `wait`, which ends the chain |
+| `[].else[].when` | string, may be absent | the condition the group is taken under; absent where it always holds |
+| `[].note` | string, may be absent | why the route is there, in words; it takes no part in matching, and is absent where none is given |
 
 <!-- /local -->
 

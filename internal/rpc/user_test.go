@@ -209,8 +209,8 @@ func TestUserServesTheCallsAndNoOther(t *testing.T) {
 	if len(served) != len(Calls) || len(served) != wantCalls {
 		t.Errorf("%d calls are served and Calls has %d, want %d of each: %v", len(served), len(Calls), wantCalls, served)
 	}
-	if !slices.Equal(operators, []string{"ApproveAsk", "ApproveSetup", "CopyRepoFlows", "GiveSecret", "HookPayload", "IdentityHeldPayloads", "Line", "LoginCode", "PutPrompt", "PutStageFile", "ReadyStages", "SessionScreen", "SourceGrants", "Teammates", "TelemetrySet", "TelemetryShow", "UninviteTeammate", "ProviderStatus", "ProviderStep", "Providers"}) || len(OperatorCalls) != wantOperatorCalls {
-		t.Errorf("a device of the operator is served %v besides, and OperatorCalls is %v: want ApproveAsk, ApproveSetup, CopyRepoFlows, GiveSecret, HookPayload, IdentityHeldPayloads, Line, LoginCode, PutPrompt, PutStageFile, ReadyStages, SessionScreen, SourceGrants, Teammates, TelemetrySet, TelemetryShow, UninviteTeammate, ProviderStatus, ProviderStep, Providers and no other of its %d", operators, OperatorCalls, wantOperatorCalls)
+	if !slices.Equal(operators, []string{"ApproveAsk", "ApproveSetup", "CopyRepoFlows", "GiveSecret", "Groups", "HookPayload", "IdentityHeldPayloads", "Line", "LoginCode", "PutPrompt", "PutStageFile", "ReadyStages", "Routes", "SessionScreen", "SourceGrants", "Teammates", "TelemetrySet", "TelemetryShow", "UninviteTeammate", "ProviderStatus", "ProviderStep", "Providers"}) || len(OperatorCalls) != wantOperatorCalls {
+		t.Errorf("a device of the operator is served %v besides, and OperatorCalls is %v: want ApproveAsk, ApproveSetup, CopyRepoFlows, GiveSecret, Groups, HookPayload, IdentityHeldPayloads, Line, LoginCode, PutPrompt, PutStageFile, ReadyStages, Routes, SessionScreen, SourceGrants, Teammates, TelemetrySet, TelemetryShow, UninviteTeammate, ProviderStatus, ProviderStep, Providers and no other of its %d", operators, OperatorCalls, wantOperatorCalls)
 	}
 	// The whole grant graph is the operator's to read: to sam's device the
 	// call is not there, as a method the yard does not have, whatever it
@@ -1198,13 +1198,11 @@ func TestUserStreamHoldsBackUntoldSettingsValues(t *testing.T) {
 	check("the operator's stream", jos, store.WebJWTUsersSetting, "", false)
 }
 
-// An operator's device reads the yard's teammates over the listener: every
-// mapped address with its user, role, email, invited-by and when, and
-// devices with last use. A member's device, and a credential that names no
-// device, are answered as for a method the yard does not have. The mapping
-// stands in no Settings answer, and a mapped name with no user record
-// stands in no row.
-func TestUserTeammates(t *testing.T) {
+// An operator's device reads the yard's teammates, groups and routes over
+// the listener. A member's device and a credential that names no device are
+// answered as for a method the yard does not have. The mapping stands in no
+// Settings answer, and a mapped name with no user record stands in no row.
+func TestUserOperatorReads(t *testing.T) {
 	ctx := context.Background()
 	st, _, token := userYard(t)
 	var logged bytes.Buffer
@@ -1290,6 +1288,104 @@ func TestUserTeammates(t *testing.T) {
 		if !strings.Contains(w.Body.String(), want) {
 			t.Errorf("Teammates over the edge in plain HTTP is answered %s, want it to say %q", w.Body, want)
 		}
+	}
+	checkUserGroupsAndRoutes(t, st, u, token, tablet.Token)
+}
+
+// checkUserGroupsAndRoutes holds the operator's reads to the store's answers,
+// including the config's prompt, env file path and login and the routes' chain.
+func checkUserGroupsAndRoutes(t *testing.T, st *store.Store, u *UserServer, token, memberToken string) {
+	ctx := context.Background()
+	h := u.Handler()
+	web := "web"
+	for _, err := range []error{
+		st.PutDepot(ctx, store.Depot{Name: web, Kind: store.DepotDir, Path: t.TempDir()}, "jo"),
+		st.PutGroup(ctx, store.Group{Name: "builders", Runner: "herdr", Limit: 2, Config: map[string]any{
+			"kind": "claude", "model": "opus", "prompt": "roles/builder.md", "env_file": "builders.env", "login_for": "sam"}}, "jo"),
+		st.PutGroup(ctx, store.Group{Name: "reviewers", Runner: "herdr", Limit: 1, Config: map[string]any{"kind": "codex"}}, "jo"),
+		st.PutGroup(ctx, store.Group{Name: "sweepers", Runner: "exec", Config: map[string]any{"cmd": "scripts/sweep --all"}}, "jo"),
+		st.PutGroup(ctx, store.Group{Name: "elders", Runner: "manual", Members: []string{"jo"}}, "jo"),
+	} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, r := range []store.Route{
+		{Stage: "new", Group: "builders", When: "5h<90", Else: []store.RouteGroup{{Name: "reviewers"}}, Note: "builders first"},
+		{Stage: "new", Depot: &web, Group: "sweepers"},
+	} {
+		if _, err := st.AddRoute(ctx, r, "jo"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	groups, err := st.Groups(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	routes, err := st.Routes(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	none := func(name string) string { b, _ := json.Marshal(noSuchMethod(name)); return string(b) }
+	for _, c := range []struct {
+		name, what string
+		answer     any
+	}{{"Groups", "the groups list", groups}, {"Routes", "the routes list", routes}} {
+		wire, _ := json.Marshal(reply{Result: c.answer})
+		if got := localCall(t, h, token, c.name, `{}`); got != string(wire) {
+			t.Errorf("%s from the yard's machine = %s, want the store's answer %s", c.name, got, wire)
+		}
+		if got := edgeCall(t, h, token, c.name, `{}`); got != string(wire) {
+			t.Errorf("%s over the edge = %s, want the store's answer %s", c.name, got, wire)
+		}
+		if got := localCall(t, h, memberToken, c.name, `{}`); got != none(c.name) {
+			t.Errorf("%s from sam's device = %s, want %s", c.name, got, none(c.name))
+		}
+		saved := u.resolve
+		u.resolve = func(context.Context, string, string) (*Caller, error) {
+			return &Caller{User: "jo", SaidBy: "kratos"}, nil
+		}
+		if got := localCall(t, h, "a-session-of-the-service", c.name, `{}`); got != none(c.name) {
+			t.Errorf("%s for a credential of no device = %s, want %s", c.name, got, none(c.name))
+		}
+		u.resolve = saved
+		// The device's token goes with the request, so the call is taken over
+		// https or from the yard's own machine, and down the link from the
+		// edge unless the proxy says plain: refused in words that name it and
+		// say nothing of a secret or an approval.
+		plain := httptest.NewRequest(http.MethodPost, "/user/call/"+c.name, unread{t})
+		plain.RemoteAddr = linkRemoteAddr
+		plain.Header.Set("Authorization", "Bearer "+token)
+		plain.Header.Set("X-Forwarded-Proto", "http")
+		overTheEdge := httptest.NewRecorder()
+		h.ServeHTTP(overTheEdge, plain)
+		for _, refusal := range []struct {
+			when, says string
+			w          *httptest.ResponseRecorder
+		}{
+			{"from another machine", "in plain HTTP from another machine", ask(h, http.MethodPost, "/user/call/"+c.name, token, unread{t})},
+			{"over the edge in plain HTTP", "came to it in plain HTTP", overTheEdge},
+		} {
+			body := refusal.w.Body.String()
+			for _, want := range []string{c.what + " is taken over https only", refusal.says, "yardr user device rm"} {
+				if !strings.Contains(body, want) {
+					t.Errorf("%s %s is answered %s, want it to say %q", c.name, refusal.when, body, want)
+				}
+			}
+			for _, word := range []string{"secret", "approval"} {
+				if strings.Contains(body, word) {
+					t.Errorf("%s %s is answered %s, want no word of %q", c.name, refusal.when, body, word)
+				}
+			}
+		}
+	}
+	// What the fixture put is in the answers, so the comparisons above are of
+	// something: the config whole, the members, the depot's route and its chain.
+	if got := localCall(t, h, token, "Groups", `{}`); !strings.Contains(got, `"env_file":"builders.env"`) || !strings.Contains(got, `"login_for":"sam"`) || !strings.Contains(got, `"members":["jo"]`) {
+		t.Errorf("Groups = %s, want the config and the members the fixture put", got)
+	}
+	if got := localCall(t, h, token, "Routes", `{}`); !strings.Contains(got, `"depot":"web"`) || !strings.Contains(got, `"else":[{"name":"reviewers"}]`) {
+		t.Errorf("Routes = %s, want the depot's route and the chain the fixture put", got)
 	}
 }
 

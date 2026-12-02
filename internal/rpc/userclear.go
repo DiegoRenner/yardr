@@ -130,6 +130,16 @@ func inTheClear(r *http.Request, name, router string, crosses, member, google bo
 	if name == "ProviderStatus" {
 		return teammatesInTheClear(r, router, "the providers' status", "read it on the yard's machine.")
 	}
+	// The groups and the routes hold no secret and approve nothing either, but
+	// a group's config holds a cmd, a prompt and an env file's path: both are
+	// read as a depot's line is, over https or on the yard's machine, and down
+	// the link by a paired device of the operator.
+	if name == "Groups" {
+		return teammatesInTheClear(r, router, "the groups list", "read it on the yard's machine (`yardr group list`).")
+	}
+	if name == "Routes" {
+		return teammatesInTheClear(r, router, "the routes list", "read it on the yard's machine (`yardr route list`).")
+	}
 	if name == "TelemetryShow" {
 		return telemetryShowInTheClear(r, router)
 	}

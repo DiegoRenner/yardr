@@ -1757,6 +1757,81 @@ var apiOperatorCalls = []apiCall{
 			{"", "string", "the body, in base64 (standard, padded), as the yard kept it"},
 		},
 	},
+	{
+		method: "Groups",
+		says: "Reads every group of the yard, by name: who works a stage, how, and how many sessions at once. " +
+			"`runner` says how the group works, `limit` how many of its sessions may run at once, and `config` holds the runner's settings, whole as the store has them: a script's command, the file a prompt is read from, the path of the env file its sessions carry (never what the file holds) and the user whose login they run on. " +
+			"[`Line`](#line) reads what governs one depot, with its prompts whole; this reads every group, with the limit and the login each has. It changes nothing. " +
+			"It is the operator's to read: on the socket it is a read like any other, and on the listener it is there for a device of the operator and for no other caller, to whom it is a method the yard does not have. " +
+			"The operator's device token goes with the request, so the listener takes it only over https or from the yard's own machine, like the other calls of this list, and down the link from the edge from a paired device of the operator, as an approval ([edge.md](edge.md#footplate-through-the-link)).",
+		requests: []string{`{}`},
+		fields: []field{
+			{"[].name", "string", "the group's name"},
+			{"[].runner", "string", "`herdr`, `exec`, `manual` or `peer`"},
+			{"[].limit", "number", "how many sessions of the group may run at once; `0` pauses it, and it starts no new session"},
+			{"[].config", "object", "the runner's settings by key, whole; the keys below are the ones a client reads"},
+			{"[].config.kind", "string?", "a herdr group's harness kind; absent where the group names none and the yard's default kind applies"},
+			{"[].config.model", "string?", "a herdr group's model; absent where the harness's own default applies"},
+			{"[].config.prompt", "string?", "a herdr group's role prompt file, as the config names it; absent where it names none"},
+			{"[].config.login_for", "string?", "the user whose login the group's sessions run on; absent where it names none, which is the operator's"},
+			{"[].members", "array of string?", "a manual group's members, who may move a bead out of its stages; absent where none are listed, and anyone may"},
+			{"[].subscriptions", "array?", "what a manual group's members that are crew members are told of; absent where it has none"},
+			{"[].subscriptions[].source", "string", "the source the events are of"},
+			{"[].subscriptions[].scope", "string", "`all`, `mentions` or `involved`"},
+			{"[].subscriptions[].where", "object?", "the filter, each key to the value an event must have; absent where there is none"},
+			{"[].paused_limit", "number?", "the limit `yardr provider off` paused the group from, which `yardr provider on` gives back; absent where nothing is remembered"},
+		},
+		after: "The other keys of a `config` are the runner's own, which [groups.md](groups.md#runners) lists by runner: a client reads those of the table, and a later build may change the rest.",
+	},
+	{
+		method: "Routes",
+		says: "Reads every route of the yard, by stage: which group takes the beads of a stage, and what a bead must be for the route to take it. " +
+			"A route with no `depot` is a yard default, which serves every depot that has no route of its own with the same filters; a route with one is that depot's own. " +
+			"The filters are `type`, `label` with `and_labels`, `bead_priority` and `originator`: one left out takes a bead of any value, but for `originator`, whose absence takes the operator's beads alone ([groups.md](groups.md#which-beads-a-route-takes)). " +
+			"`group` is the first group of the route's chain, taken where `when` holds, and `else` the groups tried after it, each under its own condition; `wait` ends the chain, and the bead waits ([groups.md](groups.md#a-route-with-further-groups-and-quota-conditions)). " +
+			"Within a stage the routes stand in the order the yard tries them. It changes nothing. " +
+			"It is the operator's to read, as [`Groups`](#groups) is, and the listener holds it to the same rule.",
+		requests: []string{`{}`},
+		fields: []field{
+			{"[].id", "string", "the route's id"},
+			{"[].stage", "string", "the stage whose beads the route takes"},
+			{"[].type", "string?", "the bead type it takes; absent takes any"},
+			{"[].depot", "string?", "the depot whose own route it is; absent for a yard default"},
+			{"[].label", "string?", "a label a bead must have; absent where none is asked"},
+			{"[].and_labels", "array of string?", "the labels a bead must have besides `label`; absent where there are none"},
+			{"[].bead_priority", "number?", "takes beads of this priority or more urgent: `1` is P0 and P1; absent takes any"},
+			{"[].originator", "string?", "the user whose beads it takes, or `any` for every user's; absent takes the operator's alone"},
+			{"[].group", "string", "the first group of the route's chain"},
+			{"[].when", "string?", "the condition the first group is taken under, as `yardr route add` takes it after `@`; absent where it always holds"},
+			{"[].else", "array?", "the groups tried after the first, in order; absent where there are none"},
+			{"[].else[].name", "string", "the group, or `wait`, which ends the chain"},
+			{"[].else[].when", "string?", "the condition the group is taken under; absent where it always holds"},
+			{"[].note", "string?", "why the route is there, in words; it takes no part in matching, and is absent where none is given"},
+		},
+	},
+}
+
+// apiGroupsFixtures is what Groups and Routes have to say beyond what the
+// calls before them made of the yard: a group that runs on a teammate's
+// login, a subscription of a manual group, and a route that asks for two
+// labels, names its user and says why it is there.
+func apiGroupsFixtures(t *testing.T, st *store.Store) {
+	t.Helper()
+	ctx := context.Background()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	must(st.PutGroup(ctx, store.Group{Name: "sam-workers", Runner: "herdr", Limit: 1,
+		Config: map[string]any{"kind": "claude", "model": "sonnet", "login_for": "sam"}}, "jo"))
+	must(st.AddSubscription(ctx, "elders", store.Subscription{Source: store.SourceYardr, Scope: store.ScopeAll,
+		Where: map[string]string{"bead": "yd-shed"}}, "jo"))
+	docs, sam := "docs", "sam"
+	_, err := st.AddRoute(ctx, store.Route{Stage: "new", Label: &docs, AndLabels: []string{"eyes"}, Originator: &sam,
+		Group: "sam-workers", Note: "sam's docs beads, on sam's login"}, "jo")
+	must(err)
 }
 
 // apiStageDigest is the SHA-256 in lower case hex of a stage file's text,
@@ -3479,6 +3554,9 @@ func runAPI(t *testing.T, network bool) *apiRun {
 			if c.method == "ProviderStatus" && i == 0 {
 				apiProviderStatusFixtures(t, st)
 			}
+			if c.method == "Groups" && i == 0 {
+				apiGroupsFixtures(t, st)
+			}
 			if c.method == "OwnBeads" && i == 0 {
 				apiBlockedByFixture(t, st)
 			}
@@ -4210,6 +4288,17 @@ var batchUUID = regexp.MustCompile(`"uuid": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}
 // the doc test fails on them instead of printing a minted one.
 var exampleRouteIDs = []string{"r-line-1", "r-line-2", "r-line-3", "r-line-4", "r-line-5", "r-line-6", "r-line-7", "r-line-8"}
 
+// exampleRoutesIDs stand for a Routes reply's route ids, as exampleRouteIDs
+// do for a Line's: one for each route of the yard of the doc, in order, and a
+// reply with more leaves the further ids standing for the doc test to fail on.
+var exampleRoutesIDs = func() []string {
+	ids := make([]string, 24)
+	for i := range ids {
+		ids[i] = fmt.Sprintf("r-%d", i+1)
+	}
+	return ids
+}()
+
 var lineRouteID = regexp.MustCompile(`"id": "[a-z0-9]+"`)
 var lineRepoSource = regexp.MustCompile(`"source": "repo@[0-9a-f]+"`)
 var lineRepoCommit = regexp.MustCompile(`"commit": "[0-9a-f]{40}"`)
@@ -4239,13 +4328,13 @@ func scrubLinePaths(s string) string {
 // stands under the test's own temporary directory.
 var primeRulePath = regexp.MustCompile(`"path": "[^"]*/notes/([A-Z]+\.md)"`)
 
-func scrubRouteIDs(s string) string {
+func scrubRouteIDs(ids []string, s string) string {
 	i := 0
 	return lineRouteID.ReplaceAllStringFunc(s, func(match string) string {
-		if i >= len(exampleRouteIDs) {
+		if i >= len(ids) {
 			return match
 		}
-		out := `"id": "` + exampleRouteIDs[i] + `"`
+		out := `"id": "` + ids[i] + `"`
 		i++
 		return out
 	})
@@ -4306,7 +4395,13 @@ func callsDoc(run *apiRun, calls []apiCall) []string {
 			shown = beadRevision.ReplaceAllString(shown, `"revision": "`+exampleRevision+`"`)
 			shown = scrubUUIDs(shown)
 			if c.method == "Line" {
-				shown = scrubLinePaths(scrubRouteIDs(shown))
+				shown = scrubLinePaths(scrubRouteIDs(exampleRouteIDs, shown))
+			}
+			if c.method == "Groups" {
+				shown = scrubLinePaths(shown)
+			}
+			if c.method == "Routes" {
+				shown = scrubRouteIDs(exampleRoutesIDs, shown)
 			}
 			if c.method == "PutPrompt" {
 				shown = scrubLinePaths(shown)

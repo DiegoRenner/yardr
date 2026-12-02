@@ -119,6 +119,8 @@ func TestRefusalsGiveTheFixAfterOrInLowerCase(t *testing.T) {
 		{"SourceGrants", here + " (`yardr source grants`)."},
 		{"SessionScreen", here + "."},
 		{"Line", here + "."},
+		{"Groups", here + " (`yardr group list`)."},
+		{"Routes", here + " (`yardr route list`)."},
 		{"Providers", here + "."},
 		{"ProviderStatus", here + "."},
 		{"TelemetryShow", here + " (`yardr telemetry show`)."},
@@ -144,6 +146,8 @@ func TestRefusalsGiveTheFixAfterOrInLowerCase(t *testing.T) {
 		{"ProviderStep", "file it on the yard's machine."},
 		{"IdentityHeldPayloads", "read them on the yard's machine."},
 		{"HookPayload", here + " (`yardr hook show <seq>`)."},
+		{"Groups", here + " (`yardr group list`)."},
+		{"Routes", here + " (`yardr route list`)."},
 		{"Providers", here + "."},
 		{"ProviderStatus", here + "."},
 	} {
