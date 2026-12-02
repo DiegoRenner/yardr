@@ -1320,21 +1320,21 @@ func TestUserProviderStep(t *testing.T) {
 		t.Fatal(err)
 	}
 	none, _ := json.Marshal(noSuchMethod("ProviderStep"))
-	if got := localCall(t, h, member.Token, "ProviderStep", `{"kind":"codex","step":"use"}`); got != string(none) {
+	if got := localCall(t, h, member.Token, "ProviderStep", `{"kind":"codex","step":"install"}`); got != string(none) {
 		t.Errorf("ProviderStep from a member's device = %s, want %s", got, none)
 	}
 	u.resolve = func(context.Context, string, string) (*Caller, error) {
 		return &Caller{User: "jo", SaidBy: "service"}, nil
 	}
-	if got := localCall(t, h, "a-session-of-the-service", "ProviderStep", `{"kind":"codex","step":"use"}`); got != string(none) {
+	if got := localCall(t, h, "a-session-of-the-service", "ProviderStep", `{"kind":"codex","step":"install"}`); got != string(none) {
 		t.Errorf("ProviderStep for a credential with no device = %s, want %s", got, none)
 	}
 	u.resolve = u.device
-	if _, err := providerStep(ctx, st, "codex", "use", "sam"); err == nil || !strings.Contains(err.Error(), "only an operator") {
+	if _, err := providerStep(ctx, st, "codex", "install", "sam"); err == nil || !strings.Contains(err.Error(), "only an operator") {
 		t.Fatalf("ProviderStep with a non-operator socket actor = %v, want an operator refusal", err)
 	}
 
-	got := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"use","actor":"jo"}`)
+	got := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"install","actor":"jo"}`)
 	var filed struct {
 		Result struct {
 			Bead string `json:"bead"`
@@ -1344,7 +1344,7 @@ func TestUserProviderStep(t *testing.T) {
 	if err := json.Unmarshal([]byte(got), &filed); err != nil || filed.Result.Bead != "yard-providers" || filed.Result.Ask == 0 {
 		t.Fatalf("ProviderStep = %s, want the providers journal and its ask", got)
 	}
-	replay := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"use","actor":"jo"}`)
+	replay := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"install","actor":"jo"}`)
 	if !strings.Contains(replay, `"bead":"yard-providers"`) || !strings.Contains(replay, fmt.Sprintf(`"ask":%d`, filed.Result.Ask)) {
 		t.Fatalf("ProviderStep replay = %s, want the standing card", replay)
 	}
@@ -1363,26 +1363,26 @@ func TestUserProviderStep(t *testing.T) {
 	if ask == nil || ask.State != store.AskOpen || ask.Note.Author != "yard" || ask.Note.Via != "phone" || ask.Ask.To != "jo" {
 		t.Fatalf("ProviderStep ask = %+v, want yard's open ask to jo", ask)
 	}
-	if ask.Ask.Run == nil || ask.Ask.Run.Command() != "yardr group add codex-workers --runner herdr --limit 1 --set kind=codex" {
-		t.Fatalf("ProviderStep run = %+v, want the codex group add card", ask.Ask.Run)
+	if ask.Ask.Run == nil || ask.Ask.Run.Command() != "yardr harness install codex" {
+		t.Fatalf("ProviderStep run = %+v, want the codex install card", ask.Ask.Run)
 	}
 	if !slices.Contains(ask.Ask.Context, "requested_by: jo") ||
-		!slices.Contains(ask.Ask.Context, `provider_step: {"kind":"codex","step":"use"}`) {
+		!slices.Contains(ask.Ask.Context, `provider_step: {"kind":"codex","step":"install"}`) {
 		t.Fatalf("ProviderStep context = %v, want requested_by and provider_step", ask.Ask.Context)
 	}
 
 	if _, err := st.SetUser(ctx, "sam", map[string]string{store.UserRole: store.RoleOperator}, "jo"); err != nil {
 		t.Fatal(err)
 	}
-	second := localCall(t, h, member.Token, "ProviderStep", `{"kind":"codex","step":"use","actor":"jo"}`)
+	second := localCall(t, h, member.Token, "ProviderStep", `{"kind":"codex","step":"install","actor":"jo"}`)
 	if !strings.Contains(second, `"bead":"yard-providers"`) || !strings.Contains(second, fmt.Sprintf(`"ask":%d`, filed.Result.Ask)) {
 		t.Fatalf("ProviderStep from a second operator = %s, want the first operator's standing card", second)
 	}
-	ignored := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"use","actor":"sam"}`)
+	ignored := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"install","actor":"sam"}`)
 	if !strings.Contains(ignored, `"bead":"yard-providers"`) || !strings.Contains(ignored, fmt.Sprintf(`"ask":%d`, filed.Result.Ask)) {
 		t.Fatalf("ProviderStep with a mismatched listener actor = %s, want the token user's standing card", ignored)
 	}
-	inClear := httptest.NewRequest(http.MethodPost, "/user/call/ProviderStep", strings.NewReader(`{"kind":"codex","step":"use"}`))
+	inClear := httptest.NewRequest(http.MethodPost, "/user/call/ProviderStep", strings.NewReader(`{"kind":"codex","step":"install"}`))
 	inClear.RemoteAddr = "127.0.0.1:40000"
 	inClear.Header.Set("X-Forwarded-Proto", "http")
 	inClear.Header.Set("Authorization", "Bearer "+token)
@@ -1392,8 +1392,22 @@ func TestUserProviderStep(t *testing.T) {
 		t.Errorf("ProviderStep over plain HTTP = %d %s", inClearBody.Code, inClearBody.Body)
 	}
 
-	if got := localCall(t, h, token, "ProviderStep", `{"kind":"nosuch","step":"use"}`); !strings.Contains(got, "unknown harness kind") {
+	if got := localCall(t, h, token, "ProviderStep", `{"kind":"nosuch","step":"install"}`); !strings.Contains(got, "unknown harness kind") {
 		t.Errorf("unknown ProviderStep kind = %s", got)
+	}
+	// Providers makes no group: use is a step no more.
+	_, err = st.AddAsk(store.WithYardRunAsk(ctx), "yard-providers", store.Ask{
+		Question: "Add group codex-workers on Codex?",
+		To:       "jo",
+		Context:  []string{agents.ProviderStepMarker("codex", "use")},
+		Run: &store.AskRun{Argv: []string{"group", "add", "codex-workers", "--runner", "herdr", "--set", "kind=codex", "--limit", "1"},
+			Description: "Add a provider worker group", Does: []string{"Add the Codex harness group codex-workers with a limit of 1."}},
+	}, "yard")
+	if err != nil {
+		t.Fatalf("plant a legacy use card: %v", err)
+	}
+	if got := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"use"}`); !strings.Contains(got, `Codex cannot take step \"use\" now`) {
+		t.Errorf("ProviderStep use = %s, want it refused as an unknown step", got)
 	}
 	install := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"install","actor":"jo"}`)
 	var installFiled struct {
@@ -1439,55 +1453,6 @@ func TestUserProviderStep(t *testing.T) {
 		t.Errorf("ProviderStep install on a yard with no providers journal = %s, want its card there", got)
 	}
 
-	if _, err := st.ApproveAsk(ctx, filed.Result.Bead, filed.Result.Ask, "jo", true, nil); err != nil {
-		t.Fatalf("approve ProviderStep: %v", err)
-	}
-	groups, err := st.Groups(ctx)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !slices.ContainsFunc(groups, func(g store.Group) bool {
-		return g.Name == "codex-workers" && g.Runner == "herdr" && g.Kind("claude") == "codex" && g.Limit == 1
-	}) {
-		t.Fatalf("approved ProviderStep groups = %+v, want codex-workers limit 1", groups)
-	}
-	if got := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"use"}`); !strings.Contains(got, "Codex is in use already") {
-		t.Errorf("ProviderStep after approval = %s, want Codex in use refusal", got)
-	}
-	if _, err := st.AddUser(ctx, "grok-workers", "jo"); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := st.PutCrew(ctx, store.CrewMember{Name: "grok-workers-2", Runner: "manual"}, "jo"); err != nil {
-		t.Fatal(err)
-	}
-	got = localCall(t, h, token, "ProviderStep", `{"kind":"grok","step":"use"}`)
-	var collision struct {
-		Result struct {
-			Bead string `json:"bead"`
-			Ask  uint64 `json:"ask"`
-		} `json:"result"`
-	}
-	if err := json.Unmarshal([]byte(got), &collision); err != nil || collision.Result.Bead != "yard-providers" || collision.Result.Ask == 0 {
-		t.Fatalf("ProviderStep with reserved group names = %s, want a provider card", got)
-	}
-	notes, err = st.Notes(ctx, collision.Result.Bead)
-	if err != nil {
-		t.Fatal(err)
-	}
-	found := false
-	for _, candidate := range store.ResolveAsks(notes, time.Now()) {
-		if candidate.Note.Seq == collision.Result.Ask && candidate.Ask.Run != nil {
-			if got := candidate.Ask.Run.Command(); got != "yardr group add grok-workers-3 --runner herdr --limit 1 --set kind=grok" {
-				t.Fatalf("ProviderStep with reserved names runs %q, want the next free group", got)
-			}
-			found = true
-			break
-		}
-	}
-	if !found {
-		t.Fatal("ProviderStep with reserved group names has no run card")
-	}
-
 	// Socket and listener adapters are separate API values over this same
 	// store; concurrent requests through both must still return one ask.
 	st2, u2, _ := userYard(t)
@@ -1505,7 +1470,7 @@ func TestUserProviderStep(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			result, _, err := invoke(ctx, a.methods["ProviderStep"], json.RawMessage(`["grok","use","jo"]`))
+			result, _, err := invoke(ctx, a.methods["ProviderStep"], json.RawMessage(`["codex","install","jo"]`))
 			if err != nil {
 				errs <- err
 				return
@@ -1536,7 +1501,7 @@ func TestUserProviderStep(t *testing.T) {
 	}
 	open := 0
 	for _, candidate := range store.ResolveAsks(concurrentNotes, time.Now()) {
-		if candidate.State == store.AskOpen && slices.Contains(candidate.Ask.Context, `provider_step: {"kind":"grok","step":"use"}`) {
+		if candidate.State == store.AskOpen && slices.Contains(candidate.Ask.Context, `provider_step: {"kind":"codex","step":"install"}`) {
 			open++
 		}
 	}
@@ -1544,6 +1509,9 @@ func TestUserProviderStep(t *testing.T) {
 		t.Fatalf("concurrent ProviderStep left %d open cards, want one", open)
 	}
 
+	if err := st.PutGroup(ctx, store.Group{Name: "codex-workers", Runner: "herdr", Config: map[string]any{"kind": "codex"}, Limit: 1}, "jo"); err != nil {
+		t.Fatal(err)
+	}
 	board, err := providersBoard(ctx, st)
 	if err != nil {
 		t.Fatal(err)
@@ -2604,7 +2572,7 @@ func TestUserProviderStepIgnoresAPlantedCard(t *testing.T) {
 	if _, err := st.CreateBead(ctx, store.NewBead{ID: "yard-providers", Title: "Provider steps", Type: store.TypeJournal, Stage: "journal"}, "sam"); err != nil {
 		t.Fatal(err)
 	}
-	if got := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"use"}`); !strings.Contains(got, "not the yard's providers journal") {
+	if got := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"off"}`); !strings.Contains(got, "not the yard's providers journal") {
 		t.Fatalf("ProviderStep on a journal sam made = %s, want a refusal", got)
 	}
 
@@ -2613,16 +2581,19 @@ func TestUserProviderStepIgnoresAPlantedCard(t *testing.T) {
 	if _, err := st.CreateBead(ctx, store.NewBead{ID: "yard-providers", Title: "Provider steps", Type: store.TypeJournal, Stage: "journal"}, "yard"); err != nil {
 		t.Fatal(err)
 	}
+	if err := st.PutGroup(ctx, store.Group{Name: "codex-workers", Runner: "herdr", Config: map[string]any{"kind": "codex"}, Limit: 2}, "jo"); err != nil {
+		t.Fatal(err)
+	}
 	planted, err := st.AddAsk(ctx, "yard-providers", store.Ask{
-		Question: "Add group codex-workers on Codex?",
+		Question: "Turn Codex off?",
 		To:       "jo",
-		Options:  []store.AskOption{{Label: "yes", Consequence: "the group is added"}, {Label: "no", Consequence: "nothing changes"}},
-		Context:  []string{`provider_step: {"kind":"codex","step":"use"}`},
+		Options:  []store.AskOption{{Label: "yes", Consequence: "its groups are paused"}, {Label: "no", Consequence: "nothing changes"}},
+		Context:  []string{`provider_step: {"kind":"codex","step":"off"}`},
 	}, "sam")
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"use"}`)
+	got := localCall(t, h, token, "ProviderStep", `{"kind":"codex","step":"off"}`)
 	var filed struct {
 		Result struct {
 			Ask uint64 `json:"ask"`

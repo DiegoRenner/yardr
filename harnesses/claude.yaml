@@ -240,6 +240,16 @@ login_recipe:
   open_url: '^If the browser didn.t open, visit: (https://\S+)$'
   input: '^Paste code here if prompted'
 
+# Claude Code's own sign-out, which `harness logout claude` runs once Claude
+# is off (a Providers remove card). Read from `claude auth logout --help` and
+# `claude auth --help` in an empty home: it takes no flags and asks nothing.
+# Nothing was logged out to read it.
+logout:
+  verified:
+    from: claude auth logout --help, Claude Code 2.1.319
+    on: 2026-12-02
+  argv: [auth, logout]
+
 # The variables of an API key Claude Code runs with when they are set in
 # its session's environment (yardr-q9t9): the kind names them, not yardr's
 # code. With them the yard's first-login ask offers an "API key" choice,

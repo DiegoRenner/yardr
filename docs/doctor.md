@@ -594,6 +594,27 @@ or when an executable is already at the pin's path or is already on PATH.
 Approval runs the command on the yard's machine, whichever device filed or
 approved the card. An existing executable is never replaced or updated.
 
+### The remove card
+
+`ProviderStep {kind, step: remove}` files `Remove <label>'s sign-in from the
+yard?`, which proposes `yardr harness logout <kind>` as a weighty carried
+command. There is no such command at a terminal, where the harness's own
+logout (`claude auth logout`, `codex logout`) is typed instead. Approval does
+two things on the yard's machine, and says each:
+
+- It deletes the operator's API key file of the kind, the one a harness-key
+  ask writes (`harness/<kind>/<operator>.env` in the yard's home), where there
+  is one.
+- It runs the harness's own logout, as `logout` in its harness file names it
+  (`yardr harness show <kind>`), where the file names one and the harness is
+  installed. It asks nothing, and is given 20 seconds.
+
+The card is refused while the kind is on: while a group of it is not paused
+(`Codex is on: turn it off first`) or a crew member runs it. A kind no group
+runs is off. Its groups stay as they are, paused, and the harness stays
+installed. A card approved after the key file came or went, or the logout
+changed, is refused as stale.
+
 ## A harness's login led by a program
 
 A harness is logged in on its own screen, in a terminal, and the person a

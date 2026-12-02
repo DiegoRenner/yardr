@@ -82,6 +82,8 @@ type Harness struct {
 	// terminal: its own login command, not the screen Login names. nil
 	// when none was read, and the harness is logged in in a terminal.
 	LoginRecipe *LoginRecipe `yaml:"login_recipe" json:"login_recipe,omitempty"`
+	// Logout is the harness's own sign-out (LogoutSource); nil for none.
+	Logout *LogoutSource `yaml:"logout" json:"logout,omitempty"`
 	// LoginEnv are the variables of an API key the harness runs with
 	// when they are set in its session's environment, named here and
 	// not in yardr's code. A kind that names them gets an "API key"

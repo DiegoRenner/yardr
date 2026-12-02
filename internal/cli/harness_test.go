@@ -222,7 +222,7 @@ func TestHarnessListAndShow(t *testing.T) {
 		"trust": "trust: yardr answers", "marks": "Marks its pane is read by", "flags": "Flags\n",
 		"offers": "Models it offers", "session": "Session file locator", "model": "The model its agent reports", "context": "The context its agent holds",
 		"usage": "Tokens a session used", "errors": "Error lines it stops on", "dialogs": "Dialogs it draws",
-		"login": "Login screen", "login_recipe": "Login led by a program", "login_env": "API key it runs with",
+		"login": "Login screen", "login_recipe": "Login led by a program", "logout": "Logout, run by a Providers remove card", "login_env": "API key it runs with",
 		"api_key": "Use-this-API-key dialog", "onboarding": "First-start screens", "background": "Background work",
 		"hints": "What it adds to a hint", "forget": "Forgetting a session the yard started",
 	}

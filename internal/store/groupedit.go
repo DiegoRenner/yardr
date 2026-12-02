@@ -51,7 +51,8 @@ func (s *Store) PutGroup(ctx context.Context, g Group, actor string) error {
 }
 
 // putGroup is PutGroup in a transaction: g is stored as it is given but for
-// its subscriptions, which are the stored group's. limitExplicit says the
+// its subscriptions, which are the stored group's, as its paused limit is
+// where the limit is not named. limitExplicit says the
 // caller named this limit: SetGroup with a limit in its edit, which 0
 // pauses through. A limit of 0 that is not named is no limit named: the
 // default of the group's runner (DefaultLimit), except a replace never
@@ -89,6 +90,9 @@ func putGroup(ctx context.Context, w *wtx, g *Group, actor string, limitExplicit
 		return fmt.Errorf("group wait: wait ends a route (--else wait), so no group takes the name")
 	}
 	g.Subscriptions = old.Subscriptions
+	if !limitExplicit {
+		g.PausedLimit = old.PausedLimit
+	}
 	kept := old.Config
 	if old.Runner != g.Runner {
 		kept = nil
@@ -291,7 +295,8 @@ func (w *wtx) setGroup(ctx context.Context, name string, e GroupEdit, actor stri
 		return nil, cfgErr
 	}
 	if e.Limit != nil {
-		g.Limit = *e.Limit
+		// A limit set by hand is its own: a later provider on gives 1.
+		g.Limit, g.PausedLimit = *e.Limit, 0
 	}
 	if e.Members != nil {
 		g.Members = dedupeOrdered(*e.Members)

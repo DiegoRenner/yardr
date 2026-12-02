@@ -174,10 +174,12 @@ type ProviderKindSource struct {
 }
 
 // PausedGroup is a group that starts agents and may start none (its limit
-// is 0), with the harness kind its agents are.
+// is 0), with the harness kind its agents are and the limit provider on
+// gives it back (0 where nothing is remembered, and on gives 1).
 type PausedGroup struct {
-	Group string `json:"group"`
-	Kind  string `json:"kind"`
+	Group       string `json:"group"`
+	Kind        string `json:"kind"`
+	PausedLimit int    `json:"paused_limit,omitempty"`
 }
 
 // SignedOutKind is a harness kind whose sign-in was lost: when its harness

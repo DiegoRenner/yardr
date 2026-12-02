@@ -293,9 +293,9 @@ lowering's cell keeps its form, `<lines> lines at <main commit>`.
 
 | package | ceiling | measured |
 |---|---:|---|
-| `internal/store` | 102,714 | 102,432 lines at f43d08d4c, +66 by yardr-b700 (mckean, ask 33704), +200 by yardr-55a8 (mckean, ask 33727, for the Providers chain), +16 by yardr-b7fj (mckean, ask 33925: a harness key asked with no crew member, scoped to Providers) |
+| `internal/store` | 102,998 | 102,432 lines at f43d08d4c, +66 by yardr-b700 (mckean, ask 33704), +200 by yardr-55a8 (mckean, ask 33727, for the Providers chain), +16 by yardr-b7fj (mckean, ask 33925: a harness key asked with no crew member, scoped to Providers); 102,712 lines at 86cc67d19, +284 by yardr-v9h2 (mckean, ask 33925, "Raise by 300": provider off and on, and harness logout) |
 | `internal/dispatch` | 20,181 | 18,381 lines at 606fd3bf5 |
-| `internal/rpc` | 7,995 | 7,526 lines at f43d08d4c, raised by 450 for the Providers chain by yardr-55a8 (mckean, ask 33727), of which +182 is this bead's |
+| `internal/rpc` | 8,095 | 7,526 lines at f43d08d4c, raised by 450 for the Providers chain by yardr-55a8 (mckean, ask 33727), of which +182 is this bead's; 7,993 lines at 86cc67d19, +100 by yardr-v9h2 (mckean, ask 33989, for four Providers beads) |
 | `internal/server` | 5,910 | 5,410 lines at 606fd3bf5 |
 | `internal/runner` | 2,282 | 2,092 lines at 51cd88cd5, +190 by yardr-1j10 |
 | `internal/hooks` | 4,264 | 3,764 lines at 606fd3bf5 |

@@ -165,7 +165,7 @@ func providerPaused(ctx context.Context, st *store.Store) ([]PausedGroup, error)
 		if kind == "" {
 			kind = agents.DefaultKind
 		}
-		out = append(out, PausedGroup{Group: g.Name, Kind: kind})
+		out = append(out, PausedGroup{Group: g.Name, Kind: kind, PausedLimit: g.PausedLimit})
 	}
 	return out, nil
 }

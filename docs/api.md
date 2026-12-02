@@ -392,13 +392,13 @@ A crew member acknowledged its inbox through at least one non-mail delivery, suc
 
 ```json
 {
-  "seq": 320,
+  "seq": 324,
   "kind": "inbox_read",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 318
+    "through": 322
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -420,13 +420,13 @@ The yard typed an inbox line into a crew member's pane and advanced its notified
 
 ```json
 {
-  "seq": 319,
+  "seq": 323,
   "kind": "inbox_shown",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 318
+    "through": 322
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -9050,6 +9050,11 @@ POST /call/ProviderStatus
     ],
     "paused": [
       {
+        "group": "grok-workers",
+        "kind": "grok",
+        "paused_limit": 3
+      },
+      {
         "group": "reviewers",
         "kind": "codex"
       }
@@ -9091,6 +9096,7 @@ POST /call/ProviderStatus
 | `paused` | array | each group that starts agents and has a limit of 0, which claims no bead until its limit is raised and lets the sessions it has run on |
 | `paused[].group` | string | the group |
 | `paused[].kind` | string | the harness kind its agents are: the group's own, or the yard's default |
+| `paused[].paused_limit` | number, may be absent | the limit `provider off` paused the group from, which `provider on` gives it back; absent where nothing is remembered, and on gives 1 ([groups.md](groups.md#a-provider-turned-off-and-on)) |
 | `signed_out` | array | each harness kind whose sign-in was lost, by kind |
 | `signed_out[].kind` | string | the harness kind |
 | `signed_out[].at` | time | when its harness last stopped at its login screen |
@@ -9105,22 +9111,22 @@ POST /call/ProviderStatus
 
 ### `ProviderStep`
 
-Files the yard's next card for one step of one harness kind on the provider journal `yard-providers` and answers the journal bead handle and open ask seq. It is the operator's device call. On the socket it takes `actor` as UninviteTeammate does, and on the listener the authenticated device user is the recipient and an `actor` in the body is ignored; a member's device and a credential with no device are answered as for a method the yard does not have. The yard is the asker, never the calling operator. `requested_by` records the calling user and the filing carries the device as its audit. The same open kind-and-step card is returned on replay and for another operator; only the first operator receives it. Dedupe comes before refusals. `use` files the weighty group-add card for a free `<kind>-workers` name, numbered from 2 if that name is taken. Approval runs the existing group-add path; it does not run here. `install` files a weighty card to install the harness pinned for this machine. Approval downloads the pinned file over https, checks its size and sha256, extracts its named archive member when specified, and runs any pinned installer arguments directly without a shell; the resulting executable must answer `--version`. It runs on the yard's machine, whichever operator device approved it, and is refused when the harness is already installed or has no pin for this system and architecture. `sign_in` files the yard's own ask `How should <label> sign in?`, one option per way of the kind (its login recipe's methods, then `API key` where it names a `login_env`), marks it on the journal's metadata as `harness_login_ask:<kind>`, and logs `login_led` `asked` there; the daemon takes the mark up and leads the login on the journal as it leads a crew member's ([crew.md](crew.md#the-yard-leads-a-harnesss-login)): the page and code asks or the `secret.harness` key ask, then the check. While a login of the kind is led, from Providers or for a crew session at its login screen, `sign_in` answers that lead's ask (on the crew member's journal for a seat's) and files nothing. The operator's device token goes with the request. A plain call down the link may expose it to the edge; if the edge says it came in plain HTTP, the listener refuses and warns that the token may have crossed in the clear, so remove and pair the device again. The listener otherwise takes the call only over https or from the yard's own machine, and down the edge link from a paired operator device.
+Files the yard's next card for one step of one harness kind on the provider journal `yard-providers` and answers the journal bead handle and open ask seq. It is the operator's device call. On the socket it takes `actor` as UninviteTeammate does, and on the listener the authenticated device user is the recipient and an `actor` in the body is ignored; a member's device and a credential with no device are answered as for a method the yard does not have. The yard is the asker, never the calling operator. `requested_by` records the calling user and the filing carries the device as its audit. The same open kind-and-step card is returned on replay and for another operator; only the first operator receives it. For a supported step, dedupe precedes refusals about its current state. `install` files a weighty card to install the harness pinned for this machine. Approval downloads the pinned file over https, checks its size and sha256, extracts its named archive member when specified, and runs any pinned installer arguments directly without a shell; the resulting executable must answer `--version`. It runs on the yard's machine, whichever operator device approved it, and is refused when the harness is already installed or has no pin for this system and architecture. `sign_in` files the yard's own ask `How should <label> sign in?`, one option per way of the kind (its login recipe's methods, then `API key` where it names a `login_env`), marks it on the journal's metadata as `harness_login_ask:<kind>`, and logs `login_led` `asked` there; the daemon takes the mark up and leads the login on the journal as it leads a crew member's ([crew.md](crew.md#the-yard-leads-a-harnesss-login)): the page and code asks or the `secret.harness` key ask, then the check. While a login of the kind is led, from Providers or for a crew session at its login screen, `sign_in` answers that lead's ask (on the crew member's journal for a seat's) and files nothing. `off` files `Turn <label> off?`, the card `yardr provider off <kind>`, which starts nothing and weighs nothing: approval pauses every herdr group whose own kind, or the yard's default kind, is the kind, each remembering the limit it had (`paused_limit`), and sets each limit to 0. `on` files `Turn <label> on?`, the weighty card `yardr provider on <kind>` (code: the groups start sessions again): approval gives each paused group of the kind its remembered limit back and clears it, and 1 to a group with nothing remembered, which the card says (`1 after, nothing remembered`). `remove` files `Remove <label>'s sign-in from the yard?`, the weighty card `yardr harness logout <kind>` (outside): approval deletes the operator's API key file of the kind and runs the harness's own logout (`logout` in its harness file) where it is installed; its groups stay paused and the harness stays installed. Each card names each group and its limit now and after, or the key file and the logout it runs, and an approval after the kind's groups or their limits changed is refused as stale. The operator's device token goes with the request. A plain call down the link may expose it to the edge; if the edge says it came in plain HTTP, the listener refuses and warns that the token may have crossed in the clear, so remove and pair the device again. The listener otherwise takes the call only over https or from the yard's own machine, and down the edge link from a paired operator device.
 
 | argument | type | |
 |---|---|---|
 | `kind` | string | the harness kind |
-| `step` | string | the provider step: `use`, `install` or `sign_in` |
+| `step` | string | the provider step: `install`, `sign_in`, `off`, `on` or `remove` |
 | `actor` | string | who calls: the operator's name on the socket |
 
 ```
 POST /call/ProviderStep
-{"kind":"grok","step":"use","actor":"jo"}
+{"kind":"codex","step":"on","actor":"jo"}
 
 {
   "result": {
     "bead": "yard-providers",
-    "ask": 100
+    "ask": 102
   }
 }
 ```
@@ -9130,7 +9136,7 @@ POST /call/ProviderStep
 | `bead` | string | the `yard-providers` journal handle |
 | `ask` | number | the seq of the open ask on that journal |
 
-An unknown kind and an unsupported step are refused without filing. `use` is refused without filing once the kind is already used by a herdr group or crew member, as `Codex is in use already`, and `sign_in` for a kind not installed on the yard's machine or with no way to sign in; after a replay, an existing open card is returned before that refusal. The card is marked `provider_step: {kind, step}` in its journal and ask context. Only an open ask the yard wrote is returned as the standing card, and a bead named `yard-providers` that the yard did not make as its journal refuses every step: any agent can make that bead, or put an ask on it, before the first step is asked.
+An unknown kind and an unsupported step are refused without filing. Each refusal of `off`, `on` and `remove` is one line: `off` and `remove` while a crew member runs the kind (`Codex is run by crew porter: move them to another harness first`; `crew set <name> kind=<other>` moves one), `off` for a kind no group runs (`No group runs Codex: nothing to turn off`) or whose groups are all paused (`Codex is off already`), `on` for a kind no group runs (`No group runs Codex: make one in Build`) or none of whose groups is paused (`Codex is on already`), and `remove` while a group of the kind is not paused (`Codex is on: turn it off first`); a kind no group runs is off. `sign_in` is refused for a kind not installed on the yard's machine or with no way to sign in; after a replay, an existing open card is returned before that refusal. An `off` or `on` approval is refused as stale if the kind's group set, limits or remembered limits changed after filing. A `remove` approval is refused as stale if the key file appears or disappears, or its logout command changes. The card is marked `provider_step: {kind, step}` in its journal and ask context. Only an open ask the yard wrote is returned as the standing card, and a bead named `yard-providers` that the yard did not make as its journal refuses every step: any agent can make that bead, or put an ask on it, before the first step is asked.
 
 ### `Line`
 
@@ -9991,7 +9997,7 @@ POST /call/UninviteTeammate
 {
   "result": {
     "bead": "yd-uninvite",
-    "ask": 101
+    "ask": 103
   }
 }
 ```
@@ -10398,7 +10404,7 @@ Reads the messages a mapping card holds: the bodies of the deliveries of a sende
 
 ```
 POST /call/IdentityHeldPayloads
-{"bead":"yd-held","ask":102,"actor":"jo"}
+{"bead":"yd-held","ask":104,"actor":"jo"}
 
 {
   "result": ["{\"channel\":\"C1\",\"sender\":\"U222\",\"text\":\"Is the shed still free on Monday?\"}"]

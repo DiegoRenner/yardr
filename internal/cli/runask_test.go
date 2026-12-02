@@ -894,6 +894,8 @@ func TestRunListIsTheCLIs(t *testing.T) {
 		"yardr user device pair <user> <device> [--url <address>]":     {"user device pair ada tablet --url https://mac.example.net"},
 		"yardr user set <user> role=operator|member":                   {"user set ada role=operator"},
 		"yardr harness install <kind>":                                 {"harness install codex"},
+		"yardr harness logout <kind>":                                  {"harness logout codex"},
+		"yardr provider off|on <kind>":                                 {"provider off codex"},
 	}
 	if len(asks) != len(store.RunCommands()) {
 		t.Errorf("this test has asks for %d commands, and the list has %d", len(asks), len(store.RunCommands()))
@@ -939,6 +941,13 @@ func TestRunListIsTheCLIs(t *testing.T) {
 			// program on the yard's machine, outside this two-yard
 			// CLI fixture. The row's card and weight are exercised
 			// with fixtures in the store and CLI fetch tests.
+			continue
+		}
+		if use == "yardr harness logout <kind>" || use == "yardr provider off|on <kind>" {
+			// There is no command to type: Providers files these cards
+			// (ProviderStep), and their approvals, a harness's own
+			// logout among them, are exercised in the store's and the
+			// rpc's tests (runask_provider_test.go, providerstep_test.go).
 			continue
 		}
 		if use == "yardr user key <user> <source>" {

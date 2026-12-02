@@ -50,6 +50,14 @@ type LoginRecipe struct {
 	openURL, code, input *regexp.Regexp
 }
 
+// LogoutSource is the harness's own sign-out, which harness logout runs
+// (runask_provider.go): its arguments, which must ask nothing, and the --help
+// they were read from in an empty home, logging nothing out.
+type LogoutSource struct {
+	Verified Verified `yaml:"verified" json:"verified"`
+	Argv     []string `yaml:"argv" json:"argv"`
+}
+
 // LoginMethod is one way to log in: what a person is offered, and the
 // arguments the login command takes for it.
 type LoginMethod struct {

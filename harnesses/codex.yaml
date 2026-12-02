@@ -65,6 +65,17 @@ login_recipe:
   open_url: '^(\s*https://auth\.openai\.com/codex/device\s*)$'
   code: '^([A-Z0-9]+-[A-Z0-9]+)$'
 
+# Codex's own sign-out, which `harness logout codex` runs once Codex is off
+# (a Providers remove card): it removes the stored authentication
+# credentials, in its --help's words. Read from `codex logout --help` in an
+# empty HOME and CODEX_HOME: it asks nothing. Nothing was logged out to read
+# it.
+logout:
+  verified:
+    from: codex logout --help, codex-cli 0.160.1
+    on: 2026-12-02
+  argv: [logout]
+
 # CODEX_API_KEY was read by codex-cli 0.160.1, which reached 401
 # "Incorrect API key provided: sk-test" from codex exec with a stand-in key
 # and no auth.json. OPENAI_API_KEY was tried too but did not name a recognized

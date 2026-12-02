@@ -110,6 +110,20 @@ const askRunList = `  peer add <name> <invite>
       pinned file, checks its size and sha256, and runs no shell
       (strong, code); an executable already at the path or on PATH is
       left alone
+  harness logout <kind>
+      the kind's sign-in is removed from the yard while it is off (no
+      group of it unpaused, no crew member on it): the operator's API key
+      file of the kind is deleted and the harness's own logout, as its
+      harness file names it, runs on the yard's machine; its groups stay
+      paused and the harness installed (weighty, outside); Providers
+      files it, and there is no such command at a terminal
+  provider off|on <kind>
+      off pauses every herdr group of the kind, each remembering the
+      limit it had (paused_limit), and is refused while a crew member runs
+      it; on gives each paused group of the kind that limit back, or 1
+      where none is remembered (weighty, code); the card names each group
+      with its limit now and after; Providers files it, and there is no
+      such command at a terminal, where group set --limit sets one group's
   hook add <name> --source <declared source> [--unknown unknown|allow|ignore] [--as <crew member>] [--map <type>:<stage>=<state>]
       a new webhook endpoint POST /hooks/<name> for the declared
       source, or the hook that stands replaced whole, verified with

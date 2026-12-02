@@ -7,7 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"runtime"
-	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -18,6 +18,15 @@ import (
 // The socket and device listener have separate API adapters over one store.
 // One process-wide lock spans both adapters' check-and-add pass.
 var providerStepMu sync.Mutex
+
+// providerCards are the carried command and the question of each step that
+// changes what the yard runs on a kind, or its sign-in; the store's row draws
+// the card, and refuses in one line what the step is not for now.
+var providerCards = map[string][2]string{
+	"off":    {"provider off", "Turn %s off?"},
+	"on":     {"provider on", "Turn %s on?"},
+	"remove": {"harness logout", "Remove %s's sign-in from the yard?"},
+}
 
 type providerStepResult struct {
 	Bead string `json:"bead"`
@@ -50,6 +59,17 @@ func providerStep(ctx context.Context, st *store.Store, kind, step, actor string
 		if journal.Type != store.TypeJournal || journal.CreatedBy == nil || *journal.CreatedBy != "yard" {
 			return nil, fmt.Errorf("provider step: bead yard-providers is not the yard's providers journal")
 		}
+	}
+	if step != "install" && step != "sign_in" {
+		if _, ok := providerCards[step]; !ok {
+			h, ok := agents.Lookup(kind)
+			if !ok {
+				return nil, fmt.Errorf("unknown harness kind %q", kind)
+			}
+			return nil, fmt.Errorf("%s cannot take step %q now", h.Label, step)
+		}
+	}
+	if journal != nil {
 		notes, err := st.Notes(ctx, journal.ID)
 		if err != nil {
 			return nil, fmt.Errorf("provider step: read the providers journal: %w", err)
@@ -118,72 +138,18 @@ func providerStep(ctx context.Context, st *store.Store, kind, step, actor string
 	if step == "sign_in" {
 		return providerSignIn(ctx, st, h, journal, actor)
 	}
-	if step != "use" {
-		return nil, fmt.Errorf("%s cannot take step %q now", h.Label, step)
+	card := providerCards[step]
+	if err := st.ProviderRefusal(ctx, kind, step); err != nil {
+		return nil, err
 	}
-
-	settings, err := st.Settings(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("provider step: read the provider settings: %w", err)
-	}
-	groups, err := st.Groups(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("provider step: read the provider groups: %w", err)
-	}
-	crew, err := st.Crew(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("provider step: read the provider crew: %w", err)
-	}
-	def := settings[store.DefaultKindSetting]
-	inUse := slices.ContainsFunc(groups, func(g store.Group) bool {
-		return g.Runner == "herdr" && g.Kind(def) == kind
-	})
-	if !inUse {
-		inUse = slices.ContainsFunc(crew, func(c store.CrewMember) bool {
-			memberKind := c.Kind
-			if memberKind == "" {
-				memberKind = def
-			}
-			return c.Runner == "herdr" && memberKind == kind
-		})
-	}
-	if inUse {
-		return nil, fmt.Errorf("%s is in use already", h.Label)
-	}
-	users, err := st.Users(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("provider step: read the provider users: %w", err)
-	}
-	groupName := kind + "-workers"
-	for n := 2; ; n++ {
-		if !slices.ContainsFunc(groups, func(g store.Group) bool { return g.Name == groupName }) &&
-			!slices.ContainsFunc(crew, func(c store.CrewMember) bool { return c.Name == groupName }) &&
-			!slices.ContainsFunc(users, func(u store.User) bool { return u.Name == groupName }) {
-			break
-		}
-		groupName = fmt.Sprintf("%s-workers-%d", kind, n)
-	}
-
 	if journal, err = providersJournal(ctx, st, journal, kind, step); err != nil {
 		return nil, err
 	}
-
-	argv := []string{"group", "add", groupName, "--runner", "herdr", "--set", "kind=" + kind, "--limit", "1"}
 	ask := store.Ask{
-		Question: fmt.Sprintf("Add group %s on %s?", groupName, h.Label),
+		Question: fmt.Sprintf(card[1], h.Label),
 		To:       actor,
-		Context: []string{
-			fmt.Sprintf("The yard's %s provider step asks to use %s.", h.Label, h.Label),
-			fmt.Sprintf("requested_by: %s", actor),
-			agents.ProviderStepMarker(kind, step),
-		},
-		Run: &store.AskRun{
-			Argv:        argv,
-			Description: "Add a provider worker group",
-			Does: []string{
-				fmt.Sprintf("Add the %s harness group %s with a limit of 1.", h.Label, groupName),
-			},
-		},
+		Context:  []string{fmt.Sprintf("requested_by: %s", actor), agents.ProviderStepMarker(kind, step)},
+		Run:      &store.AskRun{Argv: append(strings.Fields(card[0]), kind)},
 	}
 	seq, err := st.AddAsk(store.WithYardRunAsk(ctx), journal.ID, ask, "yard")
 	if err != nil {

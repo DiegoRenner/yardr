@@ -414,6 +414,10 @@ func printHarness(w io.Writer, h store.Harness, has bool) {
 		}
 		fmt.Fprintf(w, "  (read from %s on %s; it may stop matching when the harness prints something else)\n", r.Verified.From, r.Verified.On)
 	}
+	if o := h.Logout; o != nil {
+		fmt.Fprintf(w, "\nLogout, run by a Providers remove card once the kind is off: %s %s\n", agents.Executable(h.Kind), strings.Join(o.Argv, " "))
+		fmt.Fprintf(w, "  (read from %s on %s)\n", o.Verified.From, o.Verified.On)
+	}
 	if len(h.LoginEnv) > 0 {
 		fmt.Fprintln(w, "\nAPI key it runs with, offered on the yard's first-login ask; no login program is led for it")
 		fmt.Fprintf(w, "  variables: %s\n", strings.Join(h.LoginEnv, ", "))

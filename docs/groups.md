@@ -1749,6 +1749,34 @@ list` shows a paused group as `0 (paused)`, and `yardr bead show` says such
 a bead `waits for builders (paused)`. The crew keeps running under a pause:
 crew members do not count toward `max_sessions`.
 
+#### A provider turned off and on
+
+Providers turns a harness kind off and on with one card each, which the
+yard files on its providers journal and the operator approves:
+`yardr provider off <kind>` and `yardr provider on <kind>`. There is no such
+command at a terminal; there a group is paused and resumed one at a time,
+as above. The groups of a kind are the herdr groups whose own `kind`, or the
+yard's `default_kind`, is the kind.
+
+Off sets each group of the kind to limit 0 and keeps the limit it had in
+the group's `paused_limit` (`yardr group show <name> --json`). A group that
+is paused already keeps what it has. Off is refused while a crew member
+runs the kind: move them to another harness first, with
+`yardr crew set <name> kind=<other>`.
+
+On gives each paused group of the kind its `paused_limit` back, and clears
+it. A paused group with nothing remembered, one paused by hand, gets 1, and
+the card says so: `group builders: limit 0 now, 1 after, nothing
+remembered.` Each card names every group it changes, with its limit now and
+after; one approved after a group of the kind was added, removed or had its
+limit set is refused as stale, and changes nothing.
+
+`paused_limit` travels with the group. A group redefined with
+`yardr group add` keeps it, as it keeps its subscriptions, and a group
+removed takes it with it. A limit set by hand (`yardr group set <name>
+--limit <n>`) clears it: that is a choice of its own, and a later on gives
+the group 1. Off is the only thing that sets it.
+
 ### A bead that waits long
 
 Nothing runs in a manual group, so no session of it goes idle or ages, and

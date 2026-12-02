@@ -199,7 +199,13 @@ func TestProvidersCallsAreServedDownTheLinkInTheirOwnWords(t *testing.T) {
 			}
 			body := `{}`
 			if call.name == "ProviderStep" {
-				body = `{"kind":"grok","step":"use"}`
+				body = `{"kind":"grok","step":"on"}`
+				if err := y.st.PutGroup(context.Background(), store.Group{Name: "grok-workers", Runner: "herdr", Config: map[string]any{"kind": "grok"}}, "jo"); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := y.st.SetGroup(context.Background(), "grok-workers", store.GroupEdit{Limit: new(int)}, "jo"); err != nil {
+					t.Fatal(err)
+				}
 			}
 			result, refused := answer(t, y.post(linkRemoteAddr, y.jo, call.name, strings.NewReader(body), ""))
 			if refused != "" || !strings.Contains(string(result), call.key) {

@@ -31,9 +31,11 @@ type Group struct {
 	// works (see Advance). Only manual groups have them; none means anyone.
 	// A guardrail against mistakes, not security: anyone can set YARDR_ACTOR.
 	Members []string `json:"members,omitempty"`
-	// Subscriptions deliver events to each member that is a crew member. Kept
-	// when the group is redefined.
+	// Subscriptions deliver events to each member that is a crew member.
 	Subscriptions []Subscription `json:"subscriptions,omitempty"`
+	// PausedLimit is the limit provider off paused the group from, which
+	// provider on gives back; kept, as Subscriptions are, on a redefine.
+	PausedLimit int `json:"paused_limit,omitempty"`
 }
 
 // Kind is the kind the agents of g start as: the one its config names, and
@@ -1501,8 +1503,7 @@ func (r Route) MatchesOriginator(originator, operator string) bool {
 }
 
 // viewRoute is r as matching reads it: a RouteMatch, adapted at the
-// boundary, since matching reads the match shape and not the persisted
-// record.
+// boundary, since matching reads the match shape, not the persisted record.
 func viewRoute(r Route) RouteMatch {
 	return RouteMatch{Stage: r.Stage, Type: r.Type, Depot: r.Depot, Labels: r.Labels(),
 		BeadPriority: r.BeadPriority, Originator: r.Originator}
@@ -2068,9 +2069,8 @@ func fillPanesAndPending(tx *bolt.Tx) error {
 }
 
 // liveSessions reads the sessions that are starting or running, of one
-// group or ("") of all, through the live index: the store keeps every
-// session until it is pruned, and nothing on the dispatcher's path should
-// scale with that.
+// group or ("") of all, through the live index: the store keeps every session
+// until it is pruned, and nothing on the dispatcher's path should scale with it.
 func (s *Store) liveSessions(tx *bolt.Tx, group string) ([]Session, error) {
 	var out []Session
 	prefix := ""
@@ -2554,8 +2554,7 @@ type PaneReader interface {
 
 // SetPaneReader tells the store how its owning process reads a pane's
 // screen, as SetPackReader tells it how it reads the packs yardr embeds. A
-// store no server owns has none, and a screen read of it is refused naming
-// the server.
+// store no server owns has none, and refuses a screen read, naming the server.
 func (s *Store) SetPaneReader(r PaneReader) { s.paneReader = r }
 
 // SessionScreen answers what the session's pane shows: the visible screen
