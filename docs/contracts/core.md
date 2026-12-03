@@ -308,8 +308,14 @@ out. A ceiling is first set at the package's lines plus a room of 6,000 for
 `internal/store`, 1,800 for `internal/dispatch` and 500 for any other
 package. New core work makes room by moving how-and-what out first; a
 ceiling is lowered to the package's count by a bead of its own after a move
-has landed, and raised by nobody but a bead that says why on a card to the
-operator.
+has landed. A raise comes out of an allowance. The core's packages together
+get 1,000 lines of room a week, counted from Monday. The yardmaster grants a
+raise from the allowance when shaping the bead that needs one. The bead's
+body names the package and the lines granted. The bead's commit raises the
+row and names the grant in the row's note, as a row names an ask. When the
+week's allowance is spent, a bead that grows a core package waits for the
+next week, or says why on a card to the operator. A raise beyond what the
+body grants is refused. The bead stops and asks.
 
 `TestCorePackagesKeepUnderTheirCeilings` fails when a package holds more
 lines than its ceiling, and says the package, its count and its ceiling. It
