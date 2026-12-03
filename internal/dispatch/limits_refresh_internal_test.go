@@ -177,9 +177,10 @@ func limitsWindowJSON(label string, used float64, resets string) string {
 
 // A run of the refresher tells the store what the provider said as a
 // limits_read event, the first time since the daemon started and then only
-// where a person reading the windows would see a difference (limits_read.go).
-// The provider is a script that prints the file the test rewrites between
-// runs, and each run is the refresher's own.
+// where a person reading the windows would see a difference (limits_read.go);
+// what a source says of itself is told by the same rule, as a source_read
+// event and no limits_read. The provider is a script that prints the file the
+// test rewrites between runs, and each run is the refresher's own.
 func TestLimitRefreshTellsTheStoreWhatChanged(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -224,14 +225,15 @@ func TestLimitRefreshTellsTheStoreWhatChanged(t *testing.T) {
 		}
 		d.runLimitRefresh(ctx, w, time.Now())
 	}
-	told := func() []store.Event {
+	toldAs := func(kind string) []store.Event {
 		t.Helper()
-		evs, err := s.EventsOfKind(ctx, "limits_read", 100)
+		evs, err := s.EventsOfKind(ctx, kind, 100)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return evs
 	}
+	told := func() []store.Event { return toldAs("limits_read") }
 	windows := func(t *testing.T, data map[string]any) []any {
 		t.Helper()
 		ws, ok := data["windows"].([]any)
@@ -245,12 +247,13 @@ func TestLimitRefreshTellsTheStoreWhatChanged(t *testing.T) {
 	five := func(used float64) string { return limitsWindowJSON("5h", used, noon) }
 	week := limitsWindowJSON("weekly", 10, "")
 	usedUp := limitsReportJSON("Max", limitsWindowJSON("5h", 100, later))
-	steps := []struct {
+	type answerStep struct {
 		what   string
 		out    string
 		told   bool
 		inside func(t *testing.T, data map[string]any)
-	}{
+	}
+	steps := []answerStep{
 		{"the first answer since the daemon started", limitsReportJSON("Pro", five(42)), true, func(t *testing.T, data map[string]any) {
 			if data["source"] != "quokka" || data["provider"] != "moonshot" || data["login"] != "ambient" ||
 				data["plan"] != "Pro" || data["unknown"] != "" {
@@ -322,10 +325,66 @@ func TestLimitRefreshTellsTheStoreWhatChanged(t *testing.T) {
 	}
 	n++
 
-	// A source's own windows are the machine's, not a provider's.
-	run(own, limitsReportJSON("Self", five(1)))
-	if got := len(told()); got != n {
-		t.Fatalf("a source's own key was told: %d events, want %d", got, n)
+	// A source's own windows are the machine's, not a provider's: told by the
+	// same rule, as an event of their own kind that names no login and no plan,
+	// and the provider is the report's word, not the source's name. None of
+	// the provider's runs above told one, and none of these tells a limits_read.
+	if got := len(toldAs("source_read")); got != 0 {
+		t.Fatalf("a provider's runs told %d source_read events, want none", got)
+	}
+	load := func(provider string, used float64, plan string) string {
+		return fmt.Sprintf(`{"provider":%q,"plan":%q,"windows":[{"label":"load","used_percent":%v},{"label":"mem","used_percent":30}]}`, provider, plan, used)
+	}
+	sourceSteps := []answerStep{
+		{"the first answer since the daemon started", load("hostbox", 42, ""), true, func(t *testing.T, data map[string]any) {
+			if data["source"] != "selfsrc" || data["provider"] != "hostbox" || data["unknown"] != "" {
+				t.Errorf("the event says %v", data)
+			}
+			for _, key := range []string{"login", "plan"} {
+				if _, has := data[key]; has {
+					t.Errorf("the event of a source has %q: %v", key, data)
+				}
+			}
+			ws := windows(t, data)
+			if len(ws) != 2 || ws[0].(map[string]any)["label"] != "load" || ws[0].(map[string]any)["used_percent"] != 42.0 {
+				t.Errorf("the event's windows are %v, want load at 42 and mem", ws)
+			}
+		}},
+		{"the same answer again", load("hostbox", 42, ""), false, nil},
+		{"41% after 42%, in the same step of five", load("hostbox", 41, ""), false, nil},
+		{"46% after 42%, in the next", load("hostbox", 46, ""), true, nil},
+		{"the same answer with a different plan", load("hostbox", 46, "Pro"), false, nil},
+		{"the report's provider changes", load("anotherbox", 46, "Pro"), true, func(t *testing.T, data map[string]any) {
+			if data["provider"] != "anotherbox" {
+				t.Errorf("the event says provider %v, want anotherbox", data["provider"])
+			}
+		}},
+		{"a failure", "not json", true, func(t *testing.T, data map[string]any) {
+			if ws := windows(t, data); len(ws) != 0 || data["provider"] != "" {
+				t.Errorf("a failure tells provider %q and windows %v, want none", data["provider"], ws)
+			}
+			if got, _ := data["unknown"].(string); !strings.Contains(got, "not the JSON object") {
+				t.Errorf("a failure tells unknown %q, want why the answer was not read", got)
+			}
+		}},
+		{"an answer after a failure, the one before it", load("anotherbox", 46, ""), true, nil},
+	}
+	m := 0
+	for _, step := range sourceSteps {
+		run(own, step.out)
+		if step.told {
+			m++
+		}
+		evs := toldAs("source_read")
+		if len(evs) != m {
+			t.Fatalf("%s: %d source_read events, want %d", step.what, len(evs), m)
+		}
+		if step.inside != nil {
+			step.inside(t, evs[len(evs)-1].Data)
+		}
+		if got := len(told()); got != n {
+			t.Fatalf("%s: a source's answer was told as limits_read: %d events, want %d", step.what, got, n)
+		}
 	}
 
 	// A run the stopping daemon cut short tells nothing, and is not held to
@@ -343,6 +402,20 @@ func TestLimitRefreshTellsTheStoreWhatChanged(t *testing.T) {
 	run(want, moved)
 	if got := len(told()); got != n+1 {
 		t.Fatalf("the answer after a run cut short: %d events, want %d", got, n+1)
+	}
+
+	// A source's own run is cut short as a provider's is.
+	high := load("hostbox", 90, "")
+	if err := os.WriteFile(answer, []byte(high), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	d.runLimitRefresh(cut, own, time.Now())
+	if got := len(toldAs("source_read")); got != m {
+		t.Fatalf("a source's run cut short told the store: %d events, want %d", got, m)
+	}
+	run(own, high)
+	if got := len(toldAs("source_read")); got != m+1 {
+		t.Fatalf("a source's answer after a run cut short: %d events, want %d", got, m+1)
 	}
 }
 

@@ -16,7 +16,9 @@ import (
 // Each link of a route is judged as the dispatcher would judge it now, from
 // what the store holds: held by its condition with Choose's words, paused
 // before its condition is read, unknown where nothing is held of a source it
-// names, used up until its window resets, and a wait ends the chain.
+// names, used up until its window resets, and a wait ends the chain. A source
+// it names is judged by the last source_read the daemon told of it after it
+// last started.
 func TestRoutesNowJudgesEachLink(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -89,6 +91,63 @@ func TestRoutesNowJudgesEachLink(t *testing.T) {
 	for _, r := range routes {
 		if r.Stage == "new" && !reflect.DeepEqual(r.Now, []eta.LinkNow{{Group: "builders", State: eta.LinkTakes}}) {
 			t.Errorf("new, Weekly at 40%%: now = %+v, want builders takes alone", r.Now)
+		}
+	}
+
+	// The review route names the machine: what the daemon told of it, as the
+	// latest source_read of that source, judges it. None is unknown, in the
+	// words it had before the daemon told any; a later one replaces an earlier,
+	// another source's leaves it alone, a read that failed holds the link by its
+	// words, and an answer from before the daemon last started is none.
+	reviewNow := func() eta.LinkNow {
+		t.Helper()
+		routes, err := eta.RoutesNowViaStore(ctx, st, answer, now)
+		must(err)
+		for _, r := range routes {
+			if r.Stage == "review" {
+				if len(r.Now) != 1 {
+					t.Fatalf("review: now = %+v, want one link", r.Now)
+				}
+				return r.Now[0]
+			}
+		}
+		t.Fatal("no route of the review stage")
+		return eta.LinkNow{}
+	}
+	tell := func(source, provider, unknown string, load float64) {
+		t.Helper()
+		windows := []limits.Window{}
+		if unknown == "" {
+			windows = append(windows, limits.Window{Label: "load", UsedPercent: &load})
+		}
+		must(st.LogDispatch(ctx, "", "source_read", "yard", map[string]any{
+			"source": source, "provider": provider, "windows": windows, "unknown": unknown}))
+	}
+	none := eta.LinkNow{Group: "builders", State: eta.LinkUnknown,
+		Why: "the limits of builders were not known: the yard keeps no answer of source machine to judge by"}
+	for _, step := range []struct {
+		what string
+		tell func()
+		want eta.LinkNow
+	}{
+		{"no source_read told", func() {}, none},
+		{"the machine's load at 93%", func() { tell("machine", "machine", "", 93) },
+			eta.LinkNow{Group: "builders", State: eta.LinkHeld, Why: "machine's load window is 93% used, the route asks under 80"}},
+		{"the machine's load at 50% after it", func() { tell("machine", "machine", "", 50) },
+			eta.LinkNow{Group: "builders", State: eta.LinkTakes}},
+		{"another source's load at 99%", func() { tell("elsewhere", "elsewhere", "", 99) },
+			eta.LinkNow{Group: "builders", State: eta.LinkTakes}},
+		{"a read of the machine that failed", func() { tell("machine", "", "source machine: vm_stat: not found", 0) },
+			eta.LinkNow{Group: "builders", State: eta.LinkHeld, Why: "source machine: vm_stat: not found"}},
+		{"the daemon started after that read", func() {
+			must(st.LogDispatch(ctx, "", "daemon_started", "yard", map[string]any{}))
+		}, none},
+		{"the machine's load at 93% again, told by the new daemon", func() { tell("machine", "machine", "", 93) },
+			eta.LinkNow{Group: "builders", State: eta.LinkHeld, Why: "machine's load window is 93% used, the route asks under 80"}},
+	} {
+		step.tell()
+		if got := reviewNow(); got != step.want {
+			t.Errorf("review, %s: now = %+v, want %+v", step.what, got, step.want)
 		}
 	}
 }

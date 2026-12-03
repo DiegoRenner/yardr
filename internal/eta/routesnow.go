@@ -1,7 +1,9 @@
 package eta
 
 import (
+	"cmp"
 	"context"
+	"encoding/json"
 	"time"
 
 	"yardr.dev/yardr/internal/agents"
@@ -43,11 +45,12 @@ type ProviderAnswer func(source, provider string) (windows []limits.Window, unkn
 
 // RoutesNowViaStore is every route with its chain judged at now, as the
 // dispatcher judges it (store.Route.ChooseAt), from what the store already
-// holds: answer for a provider's windows, the groups and the settings. It
-// runs no limits command and starts nothing. A group paused (limit 0, as
-// ProviderStatus has it) is paused before its condition is judged, and the
-// chain goes on past it as the dispatcher's claim does. A group at its limit
-// or with its runtime down is not judged: that is capacity, not the route.
+// holds: answer for a provider's windows, the source_read events for a
+// source's own, the groups and the settings. It runs no limits command and
+// starts nothing. A group paused (limit 0, as ProviderStatus has it) is
+// paused before its condition is judged, and the chain goes on past it as the
+// dispatcher's claim does. A group at its limit or with its runtime down is
+// not judged: that is capacity, not the route.
 func RoutesNowViaStore(ctx context.Context, st store.API, answer ProviderAnswer, now time.Time) ([]RouteNow, error) {
 	routes, err := st.Routes(ctx)
 	if err != nil {
@@ -65,12 +68,16 @@ func RoutesNowViaStore(ctx context.Context, st store.API, answer ProviderAnswer,
 	if err != nil {
 		return nil, err
 	}
+	reads, err := sourceReads(ctx, st)
+	if err != nil {
+		return nil, err
+	}
 	def := settings[store.DefaultKindSetting]
 	groups := make(map[string]store.Group, len(list))
 	for _, g := range list {
 		groups[g.Name] = g
 	}
-	j := linkJudge{now: now, groups: groups, def: def, as: as, answer: answer}
+	j := linkJudge{now: now, groups: groups, def: def, as: as, answer: answer, sources: reads}
 	out := make([]RouteNow, 0, len(routes))
 	for _, r := range routes {
 		out = append(out, RouteNow{Route: r, Now: j.chain(r)})
@@ -78,13 +85,66 @@ func RoutesNowViaStore(ctx context.Context, st store.API, answer ProviderAnswer,
 	return out, nil
 }
 
+// sourceReadEvents is how many of the latest source_read events
+// RoutesNowViaStore reads: the log keeps more, and a source none of them names
+// is judged as one the daemon has told nothing of.
+const sourceReadEvents = 200
+
+// sourceRead is what the daemon last told of a source's own answer: the
+// provider the report named and its windows, or why it gave none.
+type sourceRead struct {
+	provider string
+	windows  []limits.Window
+	unknown  string
+}
+
+// sourceReads is the latest source_read event of each source that the daemon
+// told after it last started. An older one is what a daemon that is gone read
+// of a machine that has moved since, so it counts as none; the new daemon
+// tells each source it reads again, as the first answer it has.
+func sourceReads(ctx context.Context, st store.API) (map[string]sourceRead, error) {
+	events, err := st.EventsOfKind(ctx, "source_read", sourceReadEvents)
+	if err != nil {
+		return nil, err
+	}
+	start, err := store.LastDaemonStartEvent(ctx, st)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]sourceRead{}
+	for _, e := range events { // oldest first: a later event of a source replaces the earlier
+		name, _ := e.Data["source"].(string)
+		if name == "" || (start != nil && e.Seq < start.Seq) {
+			continue
+		}
+		read := sourceRead{windows: eventWindows(e.Data["windows"])}
+		read.provider, _ = e.Data["provider"].(string)
+		read.unknown, _ = e.Data["unknown"].(string)
+		out[name] = read
+	}
+	return out, nil
+}
+
+// eventWindows is the windows an event carries, as the store gives them back:
+// JSON decoded to what a map holds. None, or what is no list of windows, is no
+// windows. It is rpc's reading of a limits_read event's windows, which this
+// package cannot call, since rpc imports it.
+func eventWindows(v any) []limits.Window {
+	var out []limits.Window
+	if b, err := json.Marshal(v); err != nil || json.Unmarshal(b, &out) != nil {
+		return nil
+	}
+	return out
+}
+
 // linkJudge judges the links of routes against one read of the store.
 type linkJudge struct {
-	now    time.Time
-	groups map[string]store.Group
-	def    string
-	as     []limits.Answerer
-	answer ProviderAnswer
+	now     time.Time
+	groups  map[string]store.Group
+	def     string
+	as      []limits.Answerer
+	answer  ProviderAnswer
+	sources map[string]sourceRead
 }
 
 // chain is r's links judged in order, up to the one that takes the bead or
@@ -152,11 +212,19 @@ func (j linkJudge) provider(group string) (string, string, bool) {
 // quota is what the store holds of a group's provider, or of a source, as a
 // condition reads it. Nothing held is an answer on its way (Pending): a
 // named comparison it cannot show is unknown, not failed, since the daemon
-// would ask before it judged. The daemon keeps no source's own answer in the
-// store, so a source is always that. A failed read is a remembered failure.
+// would ask before it judged. A source's own answer is the one the daemon last
+// told as a source_read event, as a provider's is its last limits_read. A
+// failed read is a remembered failure.
 func (j linkJudge) quota(group, source string) store.Quota {
 	if source != "" {
-		return store.Quota{Unknown: "the yard keeps no answer of source " + source + " to judge by", Pending: true}
+		read, ok := j.sources[source]
+		switch {
+		case !ok:
+			return store.Quota{Unknown: "the yard keeps no answer of source " + source + " to judge by", Pending: true}
+		case read.unknown != "":
+			return store.Quota{Provider: cmp.Or(read.provider, source), Unknown: read.unknown}
+		}
+		return store.Quota{Provider: read.provider, Windows: quotaWindows(read.windows)}
 	}
 	g, known := j.groups[group]
 	if !known || !g.StartsAgents(j.def) {

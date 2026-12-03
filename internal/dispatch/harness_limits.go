@@ -57,10 +57,10 @@ type limitsAnswer struct {
 	// that a window it said was used up is not forgotten with the failure
 	// (limitRead.last). It is set only where report is not.
 	kept *limits.Report
-	// told is what the last limits_read event of the key said, nil before the
-	// first (limits_read.go). It is carried from each answer to the next,
-	// whatever the next says, since it is the store's memory and not the
-	// provider's.
+	// told is what the last limits_read or source_read event of the key said,
+	// nil before the first (limits_read.go). It is carried from each answer to
+	// the next, whatever the next says, since it is the store's memory and not
+	// the provider's.
 	told *limitsRead
 }
 

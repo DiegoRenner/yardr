@@ -307,7 +307,8 @@ func (d *Dispatcher) startDueLimitRefreshes(ctx context.Context) {
 // keeps beside it the report before it (limitsAnswer.kept), so that a
 // window the provider said was used up is not forgotten because the next
 // ask failed. An answer that differs from what the store was last told of
-// the key is then told it, as a limits_read event (tellLimitsRead).
+// the key is then told it, as a limits_read event, or a source_read one for a
+// source's own key (tellLimitsRead).
 func (d *Dispatcher) runLimitRefresh(ctx context.Context, w limitWant, startedAt time.Time) {
 	var r *limits.Report
 	var err error
