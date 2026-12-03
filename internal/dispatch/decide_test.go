@@ -35,7 +35,8 @@ func decideOffers(t *testing.T, s store.API, id string) (open []store.ResolvedAs
 // each of the flows the yard keeps and in the design pack's, where decide is
 // entered from a critic's done and leaves by bare edges to approved, draft
 // or backlog, and in the starter pack's, where new's question brings the
-// bead and decide leaves to backlog or new. The card is the stage file's
+// bead and decide leaves to backlog or new. A question's card offers the
+// return to the stage that asked first, once. The card is the stage file's
 // own making (an
 // ## Ask section of the kind moves), put in the move that brought the bead;
 // the dispatcher's passes neither double it nor undo it. A member's pick
@@ -63,15 +64,16 @@ func TestDecideOffersItsMoves(t *testing.T) {
 		// from is the stage the bead stands in, whose outcome out brings it
 		// to decide.
 		from, out string
-		// moves are the cards' options, including the question's stage when
-		// that is an extra move; pick is the one the member answers.
+		// moves are the cards' options, the question's stage first when the
+		// outcome is a question, and listed once; pick is the one the member
+		// answers.
 		moves []string
 		pick  string
 	}{
 		{"the yard's default flow", func(t *testing.T) (*store.Flow, string) { return flowsOf(t, "default") },
-			"new", "question", []string{"backlog", "new"}, "new"},
+			"new", "question", []string{"new", "backlog"}, "new"},
 		{"the yard's train flow", func(t *testing.T) (*store.Flow, string) { return flowsOf(t, "yardr.train") },
-			"review", "question", []string{"open", "backlog", "review"}, "review"},
+			"review", "question", []string{"review", "open", "backlog"}, "review"},
 		{"the design pack's flow", func(t *testing.T) (*store.Flow, string) {
 			sub, err := fs.Sub(packs.FS, packs.Design)
 			must(t, err)
@@ -100,7 +102,7 @@ func TestDecideOffersItsMoves(t *testing.T) {
 			file, err := fs.ReadFile(packs.FS, packs.Starter+"/flows/default/decide.md")
 			must(t, err)
 			return f, string(file)
-		}, "new", "question", []string{"backlog", "new"}, "new"},
+		}, "new", "question", []string{"new", "backlog"}, "new"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()

@@ -397,7 +397,7 @@ func TestStageCardInTheQueue(t *testing.T) {
 			return err
 		}
 		stage = row.Stage
-		card := tmpl.framed(row, notes, "", false).stageAsk("mckean", row.Stage, entry)
+		card := tmpl.framed(row, notes, "", "", false).stageAsk("mckean", row.Stage, entry)
 		n, err := w.storeStageAsk(row, card)
 		if err != nil {
 			return err
@@ -472,15 +472,20 @@ func TestStageCardInTheQueue(t *testing.T) {
 
 // A card put on a question entry quotes the sending session's question note
 // instead of the builder's handover: the latest plain note by the entry's
-// actor, else the latest plain note, in its first three non-empty lines. Any
-// other entry, and a question with no note to quote, quotes the finish line
-// as before.
+// actor, else the latest plain note, in its first three non-empty lines, of
+// which only the first is ever cut, and a later one that would cross the cap is
+// left out whole. Any other entry, and a question with no note to quote,
+// quotes the finish line as before. A card that names the stage that asked
+// says so after the header, where the work stands, and in its question.
 func TestStageCardQuestionQuote(t *testing.T) {
 	t.Parallel()
 	const pass = "test: sh .yardr/test @ abc1234: pass, 3 packages ok, 0 failed"
 	handover := "Done. No new commits this session.\n" + pass
 	question := "Suggest done: the branch is green.\nAccept the two updates, or send it back to new?\nThe second file is only formatting.\nA fourth line stays out."
 	long := "Suggest changes: " + strings.Repeat("a", 700)
+	// A first line of 590 runes leaves 10 of the 600: the second and third lines
+	// below are each too long for them, and a short second line fits.
+	almost := strings.Repeat("b", 590)
 	note := func(author, text string) Note { return Note{Author: author, Text: text} }
 	tmpl := &AskTemplate{Kind: AskChoice, Question: "Where should this bead go next?", Context: []string{"Your call."}}
 	row := &beadRow{Bead: Bead{ID: "yd-test", Title: "the work"}}
@@ -512,6 +517,15 @@ func TestStageCardQuestionQuote(t *testing.T) {
 		{"a long question is cut at 600 runes",
 			[]Note{note("builder", handover), note("reviewer", long)}, "reviewer",
 			with(long[:600] + "…")},
+		{"a second line that would cross the cap is left out whole, with what follows it",
+			[]Note{note("reviewer", almost+"\n"+strings.Repeat("c", 20)+"\nShort.")}, "reviewer",
+			with(almost)},
+		{"a third line that would cross the cap is left out whole, not cut",
+			[]Note{note("reviewer", "One.\n"+almost[:580]+"\nThree lines are too many.")}, "reviewer",
+			with("One.", almost[:580])},
+		{"a first line that fills the cap leaves the rest out without a mark",
+			[]Note{note("reviewer", strings.Repeat("e", 600)+"\nMore.")}, "reviewer",
+			with(strings.Repeat("e", 600))},
 		{"a question with no note falls back to the finish line",
 			[]Note{note("builder", handover), note("reviewer", "\n  \n")}, "reviewer",
 			with("Done. No new commits this session.")},
@@ -522,14 +536,46 @@ func TestStageCardQuestionQuote(t *testing.T) {
 			[]Note{note("builder", handover), note("reviewer", question)}, "",
 			with("Done. No new commits this session.")},
 	} {
-		if got := tmpl.framed(row, c.notes, c.by, false).Context; !slices.Equal(got, c.want) {
+		if got := tmpl.framed(row, c.notes, c.by, "", false).Context; !slices.Equal(got, c.want) {
 			t.Errorf("%s: context = %q, want %q", c.name, got, c.want)
 		}
 		// A dir depot's bead has no branch: the same card with the header's
 		// bracket left out, and nothing else of it changed.
 		dir := append([]string{strings.TrimSuffix(c.want[0], " (branch yard/yd-test)")}, c.want[1:]...)
-		if got := tmpl.framed(row, c.notes, c.by, true).Context; !slices.Equal(got, dir) || dir[0] != "Bead: yd-test — the work" {
+		if got := tmpl.framed(row, c.notes, c.by, "", true).Context; !slices.Equal(got, dir) || dir[0] != "Bead: yd-test — the work" {
 			t.Errorf("%s, dir depot: context = %q, want %q", c.name, got, dir)
+		}
+	}
+
+	// A card that names the stage that asked says so in its question, and in
+	// a line after the header, which says only what the notes show: that the
+	// change is built when a finish note with a passing test line stands.
+	const wantQuestion = "review asks a question before the bead goes on — yd-test: the work"
+	quoted := []string{"Suggest done: the branch is green.", "Accept the two updates, or send it back to new?", "The second file is only formatting."}
+	for _, c := range []struct {
+		name  string
+		notes []Note
+		want  []string // the context after the header
+	}{
+		{"a question names the stage, who asked and that the change is built",
+			[]Note{note("builder", handover), note("reviewer", question)},
+			append([]string{"Asked at review by reviewer. The change is built and its tests passed."}, append(quoted, "Your call.")...)},
+		{"a bead with no finish note says who asked and nothing of the change",
+			[]Note{note("reviewer", question)},
+			append([]string{"Asked at review by reviewer."}, append(quoted, "Your call.")...)},
+		{"a failed test line is no word that the change is built",
+			[]Note{note("builder", "Done.\ntest: sh .yardr/test @ abc1234: fail, 1 packages failed"), note("reviewer", question)},
+			append([]string{"Asked at review by reviewer."}, append(quoted, "Your call.")...)},
+		{"a question with no line to quote still says where the work stands, then the finish line",
+			[]Note{note("builder", handover), note("reviewer", "\n  \n")},
+			[]string{"Asked at review by reviewer. The change is built and its tests passed.", "Done. No new commits this session.", "Your call."}},
+	} {
+		card := tmpl.framed(row, c.notes, "reviewer", "review", false)
+		if want := append([]string{head}, c.want...); !slices.Equal(card.Context, want) {
+			t.Errorf("%s: context = %q, want %q", c.name, card.Context, want)
+		}
+		if card.Question != wantQuestion {
+			t.Errorf("%s: question = %q, want %q", c.name, card.Question, wantQuestion)
 		}
 	}
 }

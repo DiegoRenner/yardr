@@ -169,6 +169,26 @@ func movesOf(f *Flow, stage string, row *beadRow, back string) []AskTemplateOpti
 	return out
 }
 
+// answerFirst puts the return to back, the stage whose question brought the
+// bead here, first on t, a card of moves, and recommends it, worded as
+// answering: the person is asked to answer, and a stage's name does not say
+// that this pick does and the others do not. The label and the stored move
+// stay movesOf's, which an answer and the CLI go by, and an option that fires
+// the same advance is this one, so it is listed once. A card that is a hand
+// question's own does not come through here: its options are the asker's.
+func answerFirst(t *AskTemplate, back string) {
+	first := AskTemplateOption{Outcome: back, move: moveTo + back,
+		Consequence: fmt.Sprintf("Answer: the bead goes back to %s, which goes on with your words as the answer.", back)}
+	options := []AskTemplateOption{first}
+	for _, o := range t.Options {
+		if o.fires() != first.move {
+			options = append(options, o)
+		}
+	}
+	t.Options = options
+	t.Recommend, t.Why = 1, fmt.Sprintf("It answers the question %s asked; the bead goes on from there.", back)
+}
+
 // stageAsk builds the ask to puts on entering stage, to who, with entry
 // the seq of the event that entered the bead: the template's question and
 // context, the options per kind, frozen with the stage, the move per stored
@@ -257,10 +277,12 @@ func finishLine(notes []Note) string {
 
 // questionQuote is the sending session's question note as a card quotes it:
 // the latest plain note by actor, else the latest plain note, in its first
-// three non-empty lines. The quote is cut whole at maxFinishLine runes, the
-// line that crosses the cap taking the cut as a finish line does, and what
-// follows it left out. Nil where no plain note stands, or none has a line
-// to quote. notes are in seq order.
+// three non-empty lines, within maxFinishLine runes in all. Only the first
+// line is ever cut, at the cap and as a finish line is, so that a long
+// question still shows its start; a later line that would cross the cap is
+// left out whole, since a line cut off mid-word reads as what the asker
+// wrote. Nil where no plain note stands, or none has a line to quote. notes
+// are in seq order.
 func questionQuote(notes []Note, actor string) []string {
 	text, found := "", false
 	for _, n := range notes {
@@ -297,19 +319,16 @@ func questionQuote(notes []Note, actor string) []string {
 	}
 	var out []string
 	left := maxFinishLine
-	for _, line := range lines {
-		if r := []rune(line); len(r) > left {
-			switch {
-			case left > 0:
+	for i, line := range lines {
+		r := []rune(line)
+		if len(r) > left {
+			if i == 0 {
 				out = append(out, strings.TrimSpace(string(r[:left]))+"…")
-			case len(out) > 0:
-				out[len(out)-1] += "…"
 			}
 			break
-		} else {
-			out = append(out, line)
-			left -= len(r)
 		}
+		out = append(out, line)
+		left -= len(r)
 	}
 	return out
 }
@@ -325,13 +344,17 @@ func questionQuote(notes []Note, actor string) []string {
 // On a question entry, questionBy is the entry event's actor, and the header
 // quotes that session's question note (questionQuote) instead of the finish
 // line, whose handover is no account of the question asked; with no note to
-// quote, the finish line stands as before. A template that accepts: a head
-// has its line after those (headLine). The template's own lines stand word
-// for word after them: its authors write literal text, and nothing in it is
-// filled in. It is a copy, since the template is the stage file's and every
-// member's card is built from it, and the header is frozen into each card as
-// it is put, whatever the bead and its notes become.
-func (t *AskTemplate) framed(row *beadRow, notes []Note, questionBy string, dir bool) *AskTemplate {
+// quote, the finish line stands as before. Where back is set, the stage
+// whose question brought the bead here, the card's question says that stage
+// asks it, in place of the template's, and a line after the header says where
+// the work stands: who asked at which stage and, where the bead carries a
+// finish note, that the change is built and its tests passed. A template that
+// accepts: a head has its line after those (headLine). The template's own
+// lines stand word for word after them: its authors write literal text, and
+// nothing in it is filled in. It is a copy, since the template is the stage
+// file's and every member's card is built from it, and the header is frozen
+// into each card as it is put, whatever the bead and its notes become.
+func (t *AskTemplate) framed(row *beadRow, notes []Note, questionBy, back string, dir bool) *AskTemplate {
 	card := *t
 	title := OneLine(row.Title)
 	card.Question = fmt.Sprintf("%s — %s: %s", t.Question, row.ID, title)
@@ -340,14 +363,21 @@ func (t *AskTemplate) framed(row *beadRow, notes []Note, questionBy string, dir 
 		head += fmt.Sprintf(" (branch %s)", Branch(row.ID))
 	}
 	card.Context = []string{head}
+	finish := finishLine(notes)
+	if back != "" {
+		card.Question = fmt.Sprintf("%s asks a question before the bead goes on — %s: %s", back, row.ID, title)
+		stands := fmt.Sprintf("Asked at %s by %s.", back, OneLine(questionBy))
+		if finish != "" {
+			stands += " The change is built and its tests passed."
+		}
+		card.Context = append(card.Context, stands)
+	}
 	var quote []string
 	if questionBy != "" {
 		quote = questionQuote(notes, questionBy)
 	}
-	if len(quote) == 0 {
-		if line := finishLine(notes); line != "" {
-			quote = []string{line}
-		}
+	if len(quote) == 0 && finish != "" {
+		quote = []string{finish}
 	}
 	card.Context = append(card.Context, quote...)
 	card.Context = append(card.Context, t.quote...)
@@ -414,12 +444,12 @@ func (w *wtx) putStageAsks(row *beadRow, stage string, entry uint64, f *Flow, tm
 	// two on one bead for one decision. withdrawMoves keeps the same when
 	// the ask comes after the card.
 	var question *ResolvedAsk
+	var back string
 	if tmpl.Kind == AskMoves {
 		if question = handQuestion(notes); question == nil && handAskStands(notes) {
 			return nil
 		}
-		back, err := askingStage(w.Tx, row.UUID, stage, f)
-		if err != nil {
+		if back, err = askingStage(w.Tx, row.UUID, stage, f); err != nil {
 			return err
 		}
 		tmpl.Options = movesOf(f, stage, row, back)
@@ -446,15 +476,19 @@ func (w *wtx) putStageAsks(row *beadRow, stage string, entry uint64, f *Flow, tm
 		}
 	}
 	// A card that is the question's own says what the asker wrote and no
-	// more: the quote of a note and the finish line are of a bead nobody asked
-	// about.
+	// more: the quote of a note, the finish line and the asking stage's place
+	// on the card are of a bead nobody asked about. Any other card of a
+	// question entry offers the answer first (answerFirst).
 	if question != nil {
 		var own bool
 		if tmpl, own = absorb(tmpl, question.Ask); own {
-			notes, questionBy = nil, ""
+			notes, questionBy, back = nil, "", ""
 		}
 	}
-	card := tmpl.framed(row, notes, questionBy, depot.IsDir())
+	if back != "" {
+		answerFirst(tmpl, back)
+	}
+	card := tmpl.framed(row, notes, questionBy, back, depot.IsDir())
 	// Whether a card went to a person: a crew member's is not the person's
 	// question yet, and FallThroughStageAsk tells the issue when it is.
 	person := false

@@ -169,7 +169,9 @@ func askMovesTakeOverTheQuestion(t *testing.T) {
 	}
 
 	// A question that named no moves is quoted on the stage's card of moves,
-	// recommendation marked, and taken back naming the card.
+	// recommendation marked, and taken back naming the card. The card is a
+	// question's like any other: it says that new asked, and offers the answer
+	// to new first and recommended, the flow's own move to new listed once.
 	id = newBead("no moves", "new")
 	plain := ship
 	plain.Move, plain.About = nil, nil
@@ -181,6 +183,7 @@ func askMovesTakeOverTheQuestion(t *testing.T) {
 	}
 	wantQuote := []string{
 		"Bead: " + id + " — no moves (branch yard/" + id + ")",
+		"Asked at new by me.",
 		"The question: " + ship.Question,
 		ship.Context[0], ship.Context[1],
 		"1. Ship it so - it ships as built",
@@ -188,8 +191,13 @@ func askMovesTakeOverTheQuestion(t *testing.T) {
 		"3. Drop it - the export is dropped",
 		"The bead waits for a person; the options are the moves of this stage.",
 	}
-	if c := got[1].Ask; !slices.Equal(c.Context, wantQuote) || len(cardOf(c)) != 2 || c.Move[0] != "->backlog" || c.Move[1] != "->new" {
-		t.Fatalf("the card of moves: context %q, moves %q, want the question quoted and decide's two moves", c.Context, c.Move)
+	c := got[1].Ask
+	if !slices.Equal(c.Context, wantQuote) || len(cardOf(c)) != 2 || c.Move[0] != "->new" || c.Move[1] != "->backlog" {
+		t.Fatalf("the card of moves: context %q, moves %q, want the question quoted and decide's two moves, new first", c.Context, c.Move)
+	}
+	if want := "new asks a question before the bead goes on — " + id + ": no moves"; c.Question != want ||
+		c.Recommend != 1 || c.Why != "It answers the question new asked; the bead goes on from there." {
+		t.Fatalf("the card of moves asks %q and recommends %d (%q), want %q and the answer to new", c.Question, c.Recommend, c.Why, want)
 	}
 
 	// A move the stage no longer offers falls back to the same, and says so:

@@ -832,7 +832,7 @@ backlog: The bead goes back to be reshaped by the yardmaster.
   `yardr review` offers a stage's moves: one for each outcome the flow names
   for the stage, else one for each stage it allows next; the card is put from
   flow and the bead's current `NextStages`, including a return to the stage
-  whose question brought the bead when that adds a move. A stage with no
+  whose question brought the bead, put first (below). A stage with no
   outcome to name its way out, as `decide` is, is left by `yardr bead advance
   --to`, and picking its option advances the bead there with the checks that
   advance makes: a move the flow has dropped since is refused as it would be
@@ -842,6 +842,21 @@ backlog: The bead goes back to be reshaped by the yardmaster.
   "The bead finishes as X and closes." for a terminal one, and for a limited
   outcome the current round and where the bead goes after the limit. The stage
   must have a way out in the flow, or the section is broken.
+
+  A card put because an agent's outcome was `question` says which stage asked.
+  Its question reads "<stage> asks a question before the bead goes on", then
+  the bead's id and title, in place of the stage file's question. The line
+  after the one that names the bead reads "Asked at <stage> by <actor>.", with
+  "The change is built and its tests passed." after it where the bead carries
+  a finish note with a passing test line. The asker's note is quoted next, its
+  first three lines within 600 runes: only the first line is ever cut,
+  and a later line that would cross the cap is left out whole. The return to
+  the stage that asked is the first option and is recommended. Its label is
+  the stage's name, and it is worded as an answer: "Answer: the bead goes back
+  to X, which goes on with your words as the answer." Where the stage's moves
+  are edges, as `decide`'s are, the edge to that stage is this option and is
+  not listed again. A bead moved to the stage by hand, and a card that is a
+  hand question's own (below), read as before.
 - `input` asks for words: no options and no recommendation. `move:` names the
   outcome the words fire, default `done`; `move: none` records the words and
   moves nothing, for a stage with no outcomes.
@@ -974,16 +989,17 @@ stage as every card is. Each option's consequence is the asker's words followed
 by the yard's own for the move, in parentheses, so that a label cannot hide
 where its pick sends the bead. The pick is recorded as the option picked, with
 the person's words beside it, and is what whoever works the bead next reads. Where
-it named none, or a move is no longer offered (the bead was moved there by
-hand, so the stage that asked is no way back; the card says which), the card is
-the stage's card of moves with the question, its context and its numbered
-options, the recommendation marked, quoted in its lines. Either way the
-question is taken back in the same write, authored `yard`, naming the card, so
-that nothing stays answerable on the bead; it is answered once, on the card. An
-ask that wants words, a secret, a command, a setup or a depot-push, and a bead
-with two asks standing, are not taken over and keep the rule above. The moves on
-an ask move nothing by themselves: the question answered anywhere else records
-the pick, as an ask always did, and `--new` takes none.
+it named none, or a move is no longer offered (the bead was moved there by hand,
+so the stage that asked is no way back; the card says which), the card is the
+stage's card of moves, put for a question as above, with the question, its
+context and its numbered options, the recommendation marked, quoted in its
+lines. Either way the question is taken back in the same write, authored `yard`,
+naming the card, so that nothing stays answerable on the bead; it is answered
+once, on the card. An ask that wants words, a secret, a command, a setup or a
+depot-push, and a bead with two asks standing, are not taken over and keep the
+rule above. The moves on an ask move nothing by themselves: the question
+answered anywhere else records the pick, as an ask always did, and `--new` takes
+none.
 
 Every entry into a manual stage with a template puts one ask per
 user-member of the stage's group, authored `yard`, in the move's write: a

@@ -127,19 +127,21 @@ func commentsOf(t *testing.T, s store.API) []store.IssueComment {
 }
 
 // commentBody is what the comment of the question asked puts on the issue of
-// bead id says: the card's question, the lines under it, each option with what
-// it does, and where to answer.
+// bead id says: the card's question, which names the stage that asked, the
+// lines under it, each option with what it does, the answer first, and where
+// to answer. The session that asked is the one asked() names.
 func commentBody(id string) string {
 	return strings.Join([]string{
-		"**Where should this report go next? — " + id + ": " + id + "**",
+		"**new asks a question before the bead goes on — " + id + ": " + id + "**",
 		"",
+		"- Asked at new by yardr-" + id + "-new.",
 		"- Suggest backlog: the post cannot say who owns it.",
 		"- Who should own this report?",
 		"- The latest note says what could not be answered.",
 		"",
 		"The options:",
 		"",
-		"1. **new**: The bead goes back to new, with your words as the note.",
+		"1. **new**: Answer: the bead goes back to new, which goes on with your words as the answer.",
 		"2. **backlog**: The bead goes back to backlog, with your words as the note.",
 		"",
 		"Answer on the yard's card for " + id + ": `yardr review` at the yard, or in footplate. A reply on this issue does not answer it.",

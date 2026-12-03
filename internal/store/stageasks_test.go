@@ -299,7 +299,9 @@ func TestStageAskHeaderFinishNote(t *testing.T) {
 // sending session's question on its card: the entry event's outcome names
 // the question and its actor the note to quote, in place of the builder's
 // handover. A bead that enters the same stage by hand quotes the finish
-// line.
+// line. A card of moves says more of a question entry: the stage that asked,
+// who asked and that the change is built, and the answer to that stage first
+// and recommended; entered by hand, the same bead has the stage's own card.
 func TestStageAskQuestionEntry(t *testing.T) {
 	t.Parallel()
 	const pass = "test: sh .yardr/test @ abc1234: pass, 3 packages ok, 0 failed"
@@ -367,6 +369,83 @@ func TestStageAskQuestionEntry(t *testing.T) {
 		want := append(append([]string{head(id)}, c.quote...), "Your call.")
 		if !slices.Equal(got[0].Ask.Context, want) {
 			t.Errorf("%s: context = %q, want %q", c.name, got[0].Ask.Context, want)
+		}
+	}
+
+	// The card of moves of a stage with no outcomes, entered from review by a
+	// reviewer's question after the builder's finish note. The reviewer's third
+	// line is too long for what is left of the quote's cap, so it is absent.
+	y := stageMovesYardOf(t, askMovesFlow, map[string]string{"decide": stageMovesFile},
+		map[string][]string{"decide": {"ada"}})
+	check := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	reviewed := "Suggest changes: one pick is yours.\nAccept the two updates, or send it back to new?\n" + strings.Repeat("c", 700)
+	stageLine := "The bead waits for a person; the options are the moves of this stage."
+	for _, c := range []struct {
+		name      string
+		outcome   string   // "" enters by hand
+		question  string   // %s is the bead's id
+		context   []string // after the header
+		moves     [][3]string
+		recommend int
+		why       string
+	}{
+		{"a question entry names the stage that asked and offers the answer first", "question",
+			"review asks a question before the bead goes on — %s: the work",
+			[]string{"Asked at review by reviewer. The change is built and its tests passed.",
+				"Suggest changes: one pick is yours.", "Accept the two updates, or send it back to new?", stageLine},
+			[][3]string{
+				{"review", "->review", "Answer: the bead goes back to review, which goes on with your words as the answer."},
+				{"backlog", "->backlog", "The bead goes back to backlog, with your words as the note."},
+				{"new", "->new", "The bead goes back to new, with your words as the note."}},
+			1, "It answers the question review asked; the bead goes on from there."},
+		{"an entry by hand keeps the stage's own card", "",
+			"Where should this bead go next? — %s: the work",
+			[]string{"Done. No new commits this session.", stageLine},
+			[][3]string{
+				{"backlog", "->backlog", "The bead goes back to backlog, with your words as the note."},
+				{"new", "->new", "The bead goes back to new, with your words as the note."}},
+			0, ""},
+	} {
+		b, err := y.api.CreateBead(y.ctx, store.NewBead{Title: "the work", Depot: "web", Stage: "new"}, "me")
+		check(err)
+		check(y.api.AddNote(y.ctx, b.ID, handover, "builder"))
+		_, err = y.api.Advance(y.ctx, b.ID, "review", store.Expect{}, "me")
+		check(err)
+		check(y.api.AddNote(y.ctx, b.ID, reviewed, "reviewer"))
+		if c.outcome == "" {
+			_, err = y.api.Advance(y.ctx, b.ID, "decide", store.Expect{}, "me")
+		} else {
+			_, err = y.api.Done(y.ctx, b.ID, c.outcome, "", store.Expect{}, "reviewer")
+		}
+		check(err)
+		got := stageAsks(t, y.api, b.ID)
+		if len(got) != 1 || got[0].Ask.Stage != "decide" || got[0].Ask.To != "ada" {
+			t.Fatalf("%s: asks = %+v, want ada's decide card", c.name, got)
+		}
+		card := got[0].Ask
+		if want := fmt.Sprintf(c.question, b.ID); card.Question != want {
+			t.Errorf("%s: question = %q, want %q", c.name, card.Question, want)
+		}
+		if want := append([]string{head(b.ID)}, c.context...); !slices.Equal(card.Context, want) {
+			t.Errorf("%s: context = %q, want %q", c.name, card.Context, want)
+		}
+		if diff := cardOf(card); !slices.Equal(diff, c.moves) {
+			t.Errorf("%s: offers\n%q\nwant\n%q", c.name, diff, c.moves)
+		}
+		if card.Recommend != c.recommend || card.Why != c.why {
+			t.Errorf("%s: recommends %d (%q), want %d (%q)", c.name, card.Recommend, card.Why, c.recommend, c.why)
+		}
+		// The first option answers the reviewer: the pick sends the bead back.
+		if c.outcome != "" {
+			check(y.api.AddAnswer(y.ctx, b.ID, store.Answer{Ask: got[0].Note.Seq, Option: 1, Words: "go ahead"}, "ada"))
+			if now := y.stage(t, b.ID); now != "review" {
+				t.Errorf("%s: after the pick of the answer the bead is in %s, want review", c.name, now)
+			}
 		}
 	}
 }

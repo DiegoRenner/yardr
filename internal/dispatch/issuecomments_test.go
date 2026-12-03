@@ -296,8 +296,9 @@ func TestIssueCommentPostedOnce(t *testing.T) {
 		t.Fatalf("comments %+v, want one", queued)
 	}
 	key, body := queued[0].Key, queued[0].Body
-	if !strings.Contains(body, "**Where should this report go next? — yard-a: yard-a**") ||
-		!strings.Contains(body, "Who should own this report?") || !strings.Contains(body, "1. **new**: ") ||
+	if !strings.Contains(body, "**new asks a question before the bead goes on — yard-a: yard-a**") ||
+		!strings.Contains(body, "- Asked at new by me.") ||
+		!strings.Contains(body, "Who should own this report?") || !strings.Contains(body, "1. **new**: Answer: ") ||
 		!strings.Contains(body, "A reply on this issue does not answer it.") {
 		t.Fatalf("the comment says:\n%s", body)
 	}
