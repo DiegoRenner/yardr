@@ -24,6 +24,7 @@ import (
 
 	"yardr.dev/yardr/internal/agents"
 	"yardr.dev/yardr/internal/eta"
+	"yardr.dev/yardr/internal/limits"
 	"yardr.dev/yardr/internal/store"
 	"yardr.dev/yardr/internal/telemetry"
 	"yardr.dev/yardr/internal/yardkey"
@@ -1323,7 +1324,9 @@ func checkUserGroupsAndRoutes(t *testing.T, st *store.Store, u *UserServer, toke
 	if err != nil {
 		t.Fatal(err)
 	}
-	routes, err := st.Routes(ctx)
+	// Routes answers each route with its links judged now; this yard has
+	// told no provider's windows, so nothing it holds depends on the clock.
+	routes, err := eta.RoutesNowViaStore(ctx, st, func(string, string) ([]limits.Window, string, bool) { return nil, "", false }, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}

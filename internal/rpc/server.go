@@ -210,6 +210,28 @@ func newAPI(st *store.Store, writeTimeout time.Duration) *api {
 		func(ctx context.Context) (*ProviderStatusBoard, error) {
 			return providerStatus(ctx, st)
 		})}
+	// Routes carries what each link would do now, judged from the windows the
+	// daemon last told (ProviderStatus's): no limits command is run. A
+	// provider read under more than one login is judged by the machine's own.
+	methods["Routes"] = method{"Routes", reflect.ValueOf(
+		func(ctx context.Context) ([]eta.RouteNow, error) {
+			rows, err := providerLimits(ctx, st)
+			if err != nil {
+				return nil, err
+			}
+			return eta.RoutesNowViaStore(ctx, st, func(source, provider string) ([]limits.Window, string, bool) {
+				i := slices.IndexFunc(rows, func(r ProviderLimits) bool {
+					return r.Source == source && r.Provider == provider && r.Login == "ambient"
+				})
+				if i < 0 {
+					i = slices.IndexFunc(rows, func(r ProviderLimits) bool { return r.Source == source && r.Provider == provider })
+				}
+				if i < 0 {
+					return nil, "", false
+				}
+				return rows[i].Windows, rows[i].Unknown, true
+			}, time.Now())
+		})}
 	methods["ProviderStep"] = method{"ProviderStep", reflect.ValueOf(
 		func(ctx context.Context, kind, step, actor string, weighed bool) (*providerStepResult, error) {
 			providerStepMu.Lock()

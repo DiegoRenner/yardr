@@ -1889,14 +1889,21 @@ var apiOperatorCalls = []apiCall{
 			{"[].else[].name", "string", "the group, or `wait`, which ends the chain"},
 			{"[].else[].when", "string?", "the condition the group is taken under; absent where it always holds"},
 			{"[].note", "string?", "why the route is there, in words; it takes no part in matching, and is absent where none is given"},
+			{"[].now", "array", "what each link of the chain would do with a bead were the yard to judge it now, in chain order, up to and including the link that takes it, cannot be judged or waits"},
+			{"[].now[].group", "string", "the link's group, or `wait`"},
+			{"[].now[].state", "string", "`takes` (its condition holds), `held` (it fails), `paused` (the group's limit is 0; its condition is not read), `used_up` (a window of its provider is used up until `resets_at`), `unknown` (the yard holds no answer it can judge by, and the daemon would ask before it chose) or `waits` (the bead waits)"},
+			{"[].now[].why", "string?", "why a link is `held`, `used_up` or `unknown`, in words; absent for the others"},
+			{"[].now[].resets_at", "time?", "when the window that holds the link resets, where the provider said; absent otherwise"},
 		},
+		after: "`now` judges each link's condition as the daemon does when it routes a bead, from what the store already holds: the windows each provider last told (as [`ProviderStatus`](#providerstatus) has them) and the groups' limits. It runs no limits command, so a client may read it as often as `Routes`. The yard keeps no source's own answer (`machine`), so a condition on one is `unknown`, as is a group whose provider it has not read yet; a provider read under more than one login is judged by the machine's own. No bead is given, so a window for one model alone counts for the group's configured model. A group at its limit or with its runtime down is not judged: `now` is about conditions and pauses, not what a group can start this minute.",
 	},
 }
 
 // apiGroupsFixtures is what Groups and Routes have to say beyond what the
 // calls before them made of the yard: a group that runs on a teammate's
-// login, a subscription of a manual group, and a route that asks for two
-// labels, names its user and says why it is there.
+// login, a subscription of a manual group, a route that asks for two
+// labels, names its user and says why it is there, and a chain whose links
+// Routes' now judges held and takes.
 func apiGroupsFixtures(t *testing.T, st *store.Store) {
 	t.Helper()
 	ctx := context.Background()
@@ -1913,6 +1920,12 @@ func apiGroupsFixtures(t *testing.T, st *store.Store) {
 	docs, sam := "docs", "sam"
 	_, err := st.AddRoute(ctx, store.Route{Stage: "new", Label: &docs, AndLabels: []string{"eyes"}, Originator: &sam,
 		Group: "sam-workers", Note: "sam's docs beads, on sam's login"}, "jo")
+	must(err)
+	// A chain whose first link the provider's 5h window holds, past its
+	// target, and whose second takes: what Routes' now says of each.
+	bug := "bug"
+	_, err = st.AddRoute(ctx, store.Route{Stage: "new", Type: &bug, Group: "sam-workers", When: "5h<target",
+		Else: []store.RouteGroup{{Name: "builders"}}}, "jo")
 	must(err)
 }
 

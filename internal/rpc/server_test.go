@@ -262,6 +262,61 @@ func TestProvidersListsGroupsCrewAndModels(t *testing.T) {
 	t.Fatalf("codex JSON row absent: %s", data)
 }
 
+// Routes carries what each link would do now, judged from the windows the
+// daemon last told: the limits command of the source is never run, however
+// the route reads its provider. A second source maps another kind to the same
+// provider name, so the route must use the source that answers for its kind.
+func TestRoutesJudgesNowWithoutTheLimitsCommand(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "yard.db"), agents.Catalogue())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close(context.Background())
+	ctx := context.Background()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	dir := t.TempDir()
+	ran, cmd := filepath.Join(dir, "ran"), filepath.Join(dir, "limits")
+	must(os.WriteFile(cmd, []byte("#!/bin/sh\ntouch '"+ran+"'\nexit 1\n"), 0o755))
+	_, err = st.PutSource(ctx, "quokka.yaml", "name: quokka\nlimits:\n  command: ['"+cmd+"', \"{provider}\", --json]\n  kinds: { claude: anthropic }\n", "jo")
+	must(err)
+	_, err = st.PutSource(ctx, "alpha.yaml", "name: alpha\nlimits:\n  command: ['"+cmd+"', \"{provider}\", --json]\n  kinds: { kimi: anthropic }\n", "jo")
+	must(err)
+	must(st.LogDispatch(ctx, "", "limits_read", "yard", map[string]any{"source": "quokka", "provider": "anthropic", "login": "ambient",
+		"windows": []map[string]any{{"label": "5h", "used_percent": 46}}, "unknown": ""}))
+	must(st.LogDispatch(ctx, "", "limits_read", "yard", map[string]any{"source": "alpha", "provider": "anthropic", "login": "ambient",
+		"windows": []map[string]any{{"label": "5h", "used_percent": 96}}, "unknown": ""}))
+	must(st.PutGroup(ctx, store.Group{Name: "builders", Runner: "herdr", Config: map[string]any{"kind": "claude"}, Limit: 2}, "jo"))
+	must(st.PutGroup(ctx, store.Group{Name: "spare-builders", Runner: "herdr", Config: map[string]any{"kind": "claude"}, Limit: 1}, "jo"))
+	_, err = st.AddRoute(ctx, store.Route{Stage: "new", Group: "builders", When: "5h<40", Else: []store.RouteGroup{{Name: "spare-builders"}}}, "jo")
+	must(err)
+
+	rec := httptest.NewRecorder()
+	handler(st, nil, StreamWriteTimeout).ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/call/Routes", strings.NewReader("{}")))
+	var reply struct {
+		Result []struct {
+			Group string `json:"group"`
+			Now   []struct{ Group, State, Why string }
+		} `json:"result"`
+	}
+	must(json.Unmarshal(rec.Body.Bytes(), &reply))
+	if len(reply.Result) != 1 || reply.Result[0].Group != "builders" {
+		t.Fatalf("Routes answered %s, want the one route", rec.Body.Bytes())
+	}
+	now := reply.Result[0].Now
+	if len(now) != 2 || now[0].Group != "builders" || now[0].State != "held" || !strings.Contains(now[0].Why, "46%") ||
+		now[1].Group != "spare-builders" || now[1].State != "takes" {
+		t.Errorf("Routes' now = %+v, want builders held by its 5h window at 46%%, then spare-builders takes", now)
+	}
+	if _, err := os.Stat(ran); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("Routes ran the source's limits command (%v)", err)
+	}
+}
+
 // ProviderStatus is read from the store alone, as the daemon told it: the
 // latest limits_read of each provider and login that the daemon carried when
 // it last started or has told of since, which source answers for

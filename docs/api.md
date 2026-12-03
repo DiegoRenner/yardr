@@ -393,13 +393,13 @@ A crew member acknowledged its inbox through at least one non-mail delivery, suc
 
 ```json
 {
-  "seq": 329,
+  "seq": 330,
   "kind": "inbox_read",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 327
+    "through": 328
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -421,13 +421,13 @@ The yard typed an inbox line into a crew member's pane and advanced its notified
 
 ```json
 {
-  "seq": 328,
+  "seq": 329,
   "kind": "inbox_shown",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 327
+    "through": 328
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -10942,7 +10942,13 @@ POST /call/Routes
       "stage": "ask",
       "depot": "linegit",
       "originator": "any",
-      "group": "line-peer"
+      "group": "line-peer",
+      "now": [
+        {
+          "group": "line-peer",
+          "state": "takes"
+        }
+      ]
     },
     {
       "id": "r-2",
@@ -10952,7 +10958,13 @@ POST /call/Routes
       "label": "eyes",
       "bead_priority": 1,
       "originator": "any",
-      "group": "line-builder"
+      "group": "line-builder",
+      "now": [
+        {
+          "group": "line-builder",
+          "state": "takes"
+        }
+      ]
     },
     {
       "id": "r-3",
@@ -10965,17 +10977,35 @@ POST /call/Routes
           "name": "line-missing",
           "when": "5h\u003c90"
         }
+      ],
+      "now": [
+        {
+          "group": "line-builder",
+          "state": "takes"
+        }
       ]
     },
     {
       "id": "r-4",
       "stage": "inbox",
-      "group": "workers"
+      "group": "workers",
+      "now": [
+        {
+          "group": "workers",
+          "state": "takes"
+        }
+      ]
     },
     {
       "id": "r-5",
       "stage": "limbo",
-      "group": "keepers"
+      "group": "keepers",
+      "now": [
+        {
+          "group": "keepers",
+          "state": "takes"
+        }
+      ]
     },
     {
       "id": "r-6",
@@ -10984,38 +11014,99 @@ POST /call/Routes
       "and_labels": ["eyes"],
       "originator": "sam",
       "group": "sam-workers",
-      "note": "sam's docs beads, on sam's login"
+      "note": "sam's docs beads, on sam's login",
+      "now": [
+        {
+          "group": "sam-workers",
+          "state": "takes"
+        }
+      ]
     },
     {
       "id": "r-7",
       "stage": "new",
-      "group": "builders"
+      "type": "bug",
+      "group": "sam-workers",
+      "when": "5h\u003ctarget",
+      "else": [
+        {
+          "name": "builders"
+        }
+      ],
+      "now": [
+        {
+          "group": "sam-workers",
+          "state": "held",
+          "why": "claude's 5h window is 46% used, the route asks under target 38%",
+          "resets_at": "2026-10-08T09:30:00Z"
+        },
+        {
+          "group": "builders",
+          "state": "takes"
+        }
+      ]
     },
     {
       "id": "r-8",
-      "stage": "parked",
-      "depot": "linegit",
-      "group": "line-missing"
+      "stage": "new",
+      "group": "builders",
+      "now": [
+        {
+          "group": "builders",
+          "state": "takes"
+        }
+      ]
     },
     {
       "id": "r-9",
-      "stage": "proof",
-      "originator": "any",
-      "group": "elders"
+      "stage": "parked",
+      "depot": "linegit",
+      "group": "line-missing",
+      "now": [
+        {
+          "group": "line-missing",
+          "state": "takes"
+        }
+      ]
     },
     {
       "id": "r-10",
+      "stage": "proof",
+      "originator": "any",
+      "group": "elders",
+      "now": [
+        {
+          "group": "elders",
+          "state": "takes"
+        }
+      ]
+    },
+    {
+      "id": "r-11",
       "stage": "review",
       "depot": "linegit",
       "originator": "any",
       "group": "line-script",
-      "when": "machine.load\u003c80"
+      "when": "machine.load\u003c80",
+      "now": [
+        {
+          "group": "line-script",
+          "state": "unknown",
+          "why": "the limits of line-script were not known: the yard keeps no answer of source machine to judge by"
+        }
+      ]
     },
     {
-      "id": "r-11",
+      "id": "r-12",
       "stage": "shipped",
       "originator": "any",
-      "group": "elders"
+      "group": "elders",
+      "now": [
+        {
+          "group": "elders",
+          "state": "takes"
+        }
+      ]
     }
   ]
 }
@@ -11037,6 +11128,13 @@ POST /call/Routes
 | `[].else[].name` | string | the group, or `wait`, which ends the chain |
 | `[].else[].when` | string, may be absent | the condition the group is taken under; absent where it always holds |
 | `[].note` | string, may be absent | why the route is there, in words; it takes no part in matching, and is absent where none is given |
+| `[].now` | array | what each link of the chain would do with a bead were the yard to judge it now, in chain order, up to and including the link that takes it, cannot be judged or waits |
+| `[].now[].group` | string | the link's group, or `wait` |
+| `[].now[].state` | string | `takes` (its condition holds), `held` (it fails), `paused` (the group's limit is 0; its condition is not read), `used_up` (a window of its provider is used up until `resets_at`), `unknown` (the yard holds no answer it can judge by, and the daemon would ask before it chose) or `waits` (the bead waits) |
+| `[].now[].why` | string, may be absent | why a link is `held`, `used_up` or `unknown`, in words; absent for the others |
+| `[].now[].resets_at` | time, may be absent | when the window that holds the link resets, where the provider said; absent otherwise |
+
+`now` judges each link's condition as the daemon does when it routes a bead, from what the store already holds: the windows each provider last told (as [`ProviderStatus`](#providerstatus) has them) and the groups' limits. It runs no limits command, so a client may read it as often as `Routes`. The yard keeps no source's own answer (`machine`), so a condition on one is `unknown`, as is a group whose provider it has not read yet; a provider read under more than one login is judged by the machine's own. No bead is given, so a window for one model alone counts for the group's configured model. A group at its limit or with its runtime down is not judged: `now` is about conditions and pauses, not what a group can start this minute.
 
 <!-- /local -->
 
