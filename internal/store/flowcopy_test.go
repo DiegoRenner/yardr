@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -321,7 +322,11 @@ func TestCopyRepoFlowsOfAGitDepotWithOpenBeads(t *testing.T) {
 // .local), one under a name of its own (box), and one where the depot's own
 // flow is the store's already (post, with the default kept), and a depot
 // whose repository has a flow named like the copy. A pin that names the
-// repository's flow still reads it from there.
+// repository's flow still reads it from there. The Line says the way back of
+// each flow that stands in front of a file of the repository: of a copy it is
+// the one the copy answered, and a type's flow that is no copy beside a named
+// flow of the repository (it stands in front of the depot's own file, or is
+// named like a flow of the repository) keeps the clearing of its pointer.
 func TestCopyRepoFlowsOfNamedRepositoryFlows(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
@@ -333,6 +338,7 @@ func TestCopyRepoFlowsOfNamedRepositoryFlows(t *testing.T) {
 		kept             []string
 		governing        []string
 		home             map[string]string // "<flow>/<stage>" -> text
+		shadows          map[string]string // flow -> the way back the Line says, of each that stands in front of a file
 	}{{
 		name: "a pointer to a flow named like its copy", depot: "yardr", pin: "yardr.train",
 		files:    map[string]string{"default.flow": copyDefault, "yardr.train.flow": copyTrain, "default/new.md": "Build it.\n", "yardr.train/go.md": "Go.\n"},
@@ -343,6 +349,10 @@ func TestCopyRepoFlowsOfNamedRepositoryFlows(t *testing.T) {
 		},
 		governing: []string{"=yardr.default", "train=yardr.train.local"},
 		home:      map[string]string{"yardr.default/new": "Build it.\n", "yardr.train.local/go": "Go.\n"},
+		shadows: map[string]string{
+			"yardr.default":     "yardr depot source yardr flow depot",
+			"yardr.train.local": "yardr depot flow yardr --type train yardr.train",
+		},
 	}, {
 		name: "a pointer to a flow of its own name", depot: "crates", pin: "box",
 		files:     map[string]string{"box.flow": copyRelease, "box/ship.md": "Ship it.\n"},
@@ -359,12 +369,42 @@ func TestCopyRepoFlowsOfNamedRepositoryFlows(t *testing.T) {
 		kept:      []string{"default"},
 		governing: []string{"=starter.default", "post=mailroom.post"},
 		home:      map[string]string{"mailroom.post/ride": "Post it.\n"},
+		shadows:   map[string]string{"starter.default": "yardr depot source mailroom flow depot"},
 	}, {
 		name: "a depot whose repository has a flow named like the copy", depot: "web", pin: "web.default",
 		files:     map[string]string{"default.flow": copyDefault, "web.default.flow": copyRelease, "default/new.md": "Build it.\n"},
 		want:      []CopiedFlow{{From: ".yardr/flows/default.flow", Flow: "web.default.local", StageFiles: 1, Back: "yardr depot source web flow depot"}},
 		governing: []string{"=web.default.local"},
 		home:      map[string]string{"web.default.local/new": "Build it.\n"},
+		shadows:   map[string]string{"web.default.local": "yardr depot source web flow depot"},
+	}, {
+		name: "a type whose store flow shadows the depot's own flow", depot: "web", pin: "default",
+		files:     map[string]string{"default.flow": copyDefault, "default/new.md": "Build it.\n"},
+		stored:    map[string]string{"default.local": copyTrain},
+		pointers:  [][3]string{{"web", "train", "default.local"}},
+		want:      []CopiedFlow{{From: ".yardr/flows/default.flow", Flow: "web.default", StageFiles: 1, Back: "yardr depot source web flow depot"}},
+		kept:      []string{"type/train"},
+		governing: []string{"=web.default", "train=default.local"},
+		home:      map[string]string{"web.default/new": "Build it.\n"},
+		shadows: map[string]string{
+			"web.default":   "yardr depot source web flow depot",
+			"default.local": "yardr depot source web flow --type train depot",
+		},
+	}, {
+		// A pointer to its name leads to this flow again, which stands in front of
+		// the repository's of that name, so no pointer goes back at the file.
+		name: "a type whose store flow is named like a flow of the repository", depot: "yardr", pin: "box",
+		files:     map[string]string{"default.flow": copyDefault, "yardr.train.flow": copyRelease, "box.flow": copyRelease, "default/new.md": "Build it.\n"},
+		stored:    map[string]string{"yardr.train": copyTrain},
+		pointers:  [][3]string{{"yardr", "train", "yardr.train"}},
+		want:      []CopiedFlow{{From: ".yardr/flows/default.flow", Flow: "yardr.default", StageFiles: 1, Back: "yardr depot source yardr flow depot"}},
+		kept:      []string{"type/train"},
+		governing: []string{"=yardr.default", "train=yardr.train"},
+		home:      map[string]string{"yardr.default/new": "Build it.\n"},
+		shadows: map[string]string{
+			"yardr.default": "yardr depot source yardr flow depot",
+			"yardr.train":   "yardr depot source yardr flow --type train depot",
+		},
 	}} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
@@ -403,6 +443,24 @@ func TestCopyRepoFlowsOfNamedRepositoryFlows(t *testing.T) {
 				flow, stage, _ := strings.Cut(place, "/")
 				if got, mode := y.homeFile(t, flow, stage); got != text || mode != 0o644 {
 					t.Errorf("the stage file of %s in %s holds %q at %v, want %q at rw-r--r--", stage, flow, got, mode, text)
+				}
+			}
+			line, err := y.Line(y.ctx, c.depot)
+			if err != nil {
+				t.Fatal(err)
+			}
+			back := map[string]string{}
+			for _, lf := range line.Flows {
+				if lf.Shadow != nil {
+					back[lf.Name] = lf.Shadow.Back
+				}
+			}
+			if !maps.Equal(back, c.shadows) {
+				t.Errorf("the Line says the flows go back by %v, want %v", back, c.shadows)
+			}
+			for _, cf := range res.Flows {
+				if got, ok := back[cf.Flow]; ok && got != cf.Back {
+					t.Errorf("the Line says %s goes back by %q, the copy answered %q", cf.Flow, got, cf.Back)
 				}
 			}
 			// The repository's flow keeps its name, and so for whoever pins it.

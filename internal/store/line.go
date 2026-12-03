@@ -332,7 +332,15 @@ func (s *Store) Line(ctx context.Context, depot string) (*Line, error) {
 		}
 		lf.DiffersFromRepo = flowDiffers
 		if shadowed := ShadowedRepoFlow(repo, rf); shadowed != nil {
-			lf.Shadow = &LineShadow{File: shadowed.Path, Source: FlowSource{Kind: "repo", Commit: repo.Commit}.String(), Back: copyBackCommand(depot, rf.Type)}
+			back := copyBackCommand(depot, rf.Type)
+			// A type's copy beside a named flow of the repository (copy-repo ends
+			// its name in .local) goes back by the pointer to that flow: clearing
+			// the pointer would leave the type to a file the repository lacks.
+			if rf.Type != "" && shadowed.Type == "" && shadowed.Name != "default" &&
+				rf.Flow.Name == shadowed.Name+".local" {
+				back = pointerBackCommand(depot, rf.Type, shadowed.Name)
+			}
+			lf.Shadow = &LineShadow{File: shadowed.Path, Source: FlowSource{Kind: "repo", Commit: repo.Commit}.String(), Back: back}
 		}
 		switch {
 		case !rf.Source.InStore():

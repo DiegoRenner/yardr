@@ -217,8 +217,10 @@ it has, and so is one whose governing file does not parse.
   the depot's repository and reads otherwise. The `Line` also names, as
   `shadows` on each such flow, whether or not anything differs, that file, the
   source the repository is read at now and the command that points the depot
-  back at it, which clears the pointer and does not say what stood there before
-  a copy.
+  back at it: the pointer to the flow for a type's copy of a named flow
+  (`yardr depot flow yardr --type train yardr.train`), the clearing of the
+  pointer for any other. It is read off the file and does not say what stood
+  there before a copy.
 - **Pointing back.** The commands the output prints point each pointer at the
   repository again, the depot's before the types' (the depot's pointer stands in
   front of their files), and leave the copy in the store and its stage files in

@@ -145,6 +145,13 @@ func copyBackCommand(depot, typ string) string {
 	return "yardr depot source " + depot + " flow" + copyTypeFlag(typ) + " depot"
 }
 
+// pointerBackCommand is the command that points depot's flow of typ back at
+// the repository's named flow, as both a copy of a pointer that led there and
+// the Line give it: the pointer as it was, which clearing it does not restore.
+func pointerBackCommand(depot, typ, flow string) string {
+	return "yardr depot flow " + depot + copyTypeFlag(typ) + " " + flow
+}
+
 // copyTypeFlag is the --type argument that names typ in a depot flow command.
 func copyTypeFlag(typ string) string {
 	if typ == "" {
@@ -271,7 +278,7 @@ func (w *wtx) planCopyItem(repo *RepoFlows, df DepotFlow, marked map[string]bool
 			return it, err
 		}
 		it.pointer = p.Flow
-		it.back = "yardr depot flow " + depot + copyTypeFlag(df.Type) + " " + p.Flow
+		it.back = pointerBackCommand(depot, df.Type, p.Flow)
 	}
 	keep := map[string]bool{}
 	for _, stage := range df.Flow.Stages {
