@@ -61,7 +61,7 @@ type LineFlow struct {
 type LineShadow struct {
 	File   string `json:"file"`   // as RepoFlow names it, .yardr/flows/default.flow
 	Source string `json:"source"` // where the repository is read now, as LineFlow.Source says it
-	Back   string `json:"back"`   // the command that points the depot back at the file
+	Back   string `json:"back"`   // the command that points the depot back at the file, "" where none does
 }
 
 // LineStage is one stage of a flow and who serves it.
@@ -333,12 +333,15 @@ func (s *Store) Line(ctx context.Context, depot string) (*Line, error) {
 		lf.DiffersFromRepo = flowDiffers
 		if shadowed := ShadowedRepoFlow(repo, rf); shadowed != nil {
 			back := copyBackCommand(depot, rf.Type)
-			// A type's copy beside a named flow of the repository (copy-repo ends
-			// its name in .local) goes back by the pointer to that flow: clearing
-			// the pointer would leave the type to a file the repository lacks.
-			if rf.Type != "" && shadowed.Type == "" && shadowed.Name != "default" &&
-				rf.Flow.Name == shadowed.Name+".local" {
+			// A type's flow in front of a named flow of the repository goes back by
+			// the pointer to it, as clearing its pointer would leave the type to a
+			// file the repository lacks, or by none where a store flow of that name
+			// stands in front of it: a pointer is looked up in the store first.
+			if rf.Type != "" && shadowed.Type == "" {
 				back = pointerBackCommand(depot, rf.Type, shadowed.Name)
+				if slices.ContainsFunc(flowNames(shadowed.Name), func(n string) bool { _, err := s.GetFlow(ctx, n); return err == nil }) {
+					back = ""
+				}
 			}
 			lf.Shadow = &LineShadow{File: shadowed.Path, Source: FlowSource{Kind: "repo", Commit: repo.Commit}.String(), Back: back}
 		}

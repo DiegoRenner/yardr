@@ -8098,39 +8098,11 @@ operator's alone to make. An operator is a user whose role is `operator`
 (`yardr user set <user> role=operator`, [users.md](users.md#the-record)):
 there may be several, and each of them makes these calls. The `operator`
 setting names one of them, the one an ask with no `--to` goes to; any
-operator approves or answers it. In yardr's code the list is `OperatorCalls`, and
-it has twenty calls: `GiveSecret`, which gives the credential a secret ask
-asks for, `ApproveAsk`, which approves a run ask so that the yard runs
-the command it holds, carrying the approval's values to a hook's register
-call where the card asks for any, `ApproveSetup`, which approves a setup ask with
-the preset pick and the account together: typed, taken from a candidate, or
-kept as it stands, `SourceGrants`, which reads every grant of the
-yard's sources, the whole of who may call what, `SessionScreen`,
-which reads what a running session's pane shows, its visible screen with
-the ANSI styling, `Line`, which reads one depot's line, `Providers`, which
-lists the yard's harness kinds with where each is used and the installed
-agents' models, `ProviderStatus`, which reads what the store holds of the
-providers' usage windows, sources, paused groups and lost sign-ins, `Prime`,
-which reads what a crew member's session is given at prime from files and
-settings, `Teammates`, which reads the yard's teammates, one row
-per mapped address with its user and devices, and `UninviteTeammate`,
-which files a teammate's removal as a run ask on a new bead; `TelemetryShow`,
-which previews the switch and next request; `TelemetrySet`, which turns
-the switch on or off; `PutStageFile`, which saves the stage file of a stage
-of a store flow, `PutPrompt`, which saves the prompt of a group or a crew
-member, `PutGroupSettings`, which changes a group's model, effort, login or
-limit, `PutRoute`, which sets, adds or removes a yard-default route, and
-`CopyRepoFlows`, which copies a depot's repository flows into the store; `IdentityHeldPayloads`, which reads the messages a
-mapping card holds, and `HookPayload`, which reads a hook delivery's stored
-body; and `DevicePairOpen`, which opens a pairing for one
-device of one user, `DevicePairState`, which reads the open pairing back,
-and `DevicePairClose`, which ends it. Each of the first three
-takes `weighed`, the client's word that its person saw the card's weight,
-and the yard refuses a weighty card without it ([weighty
-cards](#weighty-cards)); so do `PutStageFile`, `PutPrompt`, `PutRoute` and
-`CopyRepoFlows`, which are weighty code and no card, and `PutGroupSettings`, which is so but for
-an effort alone or a limit alone, and `ProviderStep`, whose step `remove` is weighty (outside)
-and no card. Where they are served, and to whom:
+operator approves or answers it. In yardr's code the list is `OperatorCalls`,
+and each of its calls is named below with what it takes and does. A call that
+takes `weighed`, the client's word that its person saw the weight of what it
+does, is refused without it, for a weighty card and for a weighty write that is
+no card ([weighty cards](#weighty-cards)). Where they are served, and to whom:
 
 - **On the socket**, the class table above applies; a call with `actor`
   is held to the store's caller on a pane. `UninviteTeammate` is filed as
@@ -9190,7 +9162,7 @@ POST /call/ProviderStatus
 | `signed_out[].crew` | string | the crew member whose session it was; empty for a bead's session |
 | `signed_out[].group` | string | the group whose session it was; empty for a crew member's |
 
-`limits` is what the daemon told, not what it reads now. The daemon asks a provider for its windows when a harness has stopped on a usage limit, at the reset it waited for and for a route that gates on them, and keeps each answer for a minute or five. It tells the store, as a `limits_read` event, only when what it read differs from what it last told: the first answer after it starts, the plan, which windows there are, a window used up or no longer, a window's reset, a window's used share moving into another step of five points (41% after 42% tells nothing, 46% does), and a failure beginning, ending or changing its words. A failed read has no plan and no windows, and its `unknown` says why. The latest 500 `limits_read` events are read, so a provider none of them names is not in `limits`. A login the daemon did not carry when it last started is left out unless it was told after that start, since one it no longer reads is told no more: the daemon says at each start which logins it carries, `ambient` and the login of each group of agents whose env file sets one, and a daemon from before it said so leaves every login in. What a source says of itself, the machine's load among it, is told by the same rule as a `source_read` event instead, so that a load moving every few minutes does not push providers out of those 500: it has no row in `limits`, and [`Routes`](#routes) reads it.
+`limits` is what the daemon told, not what it reads now. The daemon asks a provider for its windows when a harness has stopped on a usage limit, at the reset it waited for and for a route that gates on them, and keeps each answer for a minute or five. It tells the store, as a `limits_read` event, only when what it read differs from what it last told: the first answer after it starts, the plan, which windows there are, a window used up or no longer, a window's reset, a window's used share moving into another step of five points (41% after 42% tells nothing, 46% does), and a failure beginning, ending or changing its words. A failed read has no plan and no windows, and its `unknown` says why. The latest 500 `limits_read` events are read, so a provider none of them names is not in `limits`. A login the daemon did not carry when it last started is left out unless it was told after that start, since one it no longer reads is told no more: the daemon says at each start which logins it carries, `ambient` and the login of each group of agents whose env file sets one, and a daemon from before it said so leaves every login in. What a source says of itself, the machine's load among it, is told by the same rule as a `source_read` event instead, in steps of ten points and not five, so that a load moving every few minutes does not push providers out of those 500: it has no row in `limits`, and [`Routes`](#routes) reads it.
 
 `kinds` says which source and provider answer for a kind by what the yard's sources declare, as the daemon resolves one, and asks nothing: the row of `limits` with that `source` and `provider` under the login `ambient` is the kind's answer. A group whose own `provider` setting or env file reads another login is not mapped here. A kind no source declares has no source and no provider, and `unknown` says so.
 
@@ -9809,7 +9781,7 @@ POST /call/Line
 | `flows[].shadows` | object, may be absent | the repository file this store flow stands in front of, the source it was read at now, and the command that points the depot back at it; absent on a repository flow and on a store flow that shadows nothing |
 | `flows[].shadows.file` | string | the file as the depot's repository names it: `.yardr/flows/default.flow` for the depot's own flow, `.yardr/flows/type/<type>.flow` for a type's, or the named flow file a type's copy was made from |
 | `flows[].shadows.source` | string | where the repository is read now, as `source` says it of a repository flow: `repo@<commit>` for a git depot, `repo (directory)` for a dir depot; it moves with the base, and is kept nowhere |
-| `flows[].shadows.back` | string | the command that points the depot's flow, or its type's, back at the repository: for a type copied from a named flow of the repository, the pointer to that flow (`yardr depot flow <depot> --type <type> <flow>`, as `flow copy-repo` answers it), and for any other flow the clearing of its pointer (`yardr depot source <depot> flow [--type <type>] depot`). It is read off the file the flow stands in front of and does not say what a pointer led to before a copy, which the yard keeps no record of |
+| `flows[].shadows.back` | string | the command that points the depot's flow, or its type's, back at the repository: for a type whose flow stands in front of a named flow of the repository (the depot's own `default.flow` among them), the pointer back at that flow (`yardr depot flow <depot> --type <type> <flow>`, as `flow copy-repo` answers it for a copy); empty where a store flow of that name stands in front of the file, since a pointer to the name would lead to it, so that flow has to be removed or renamed first; and for any other flow the clearing of its pointer (`yardr depot source <depot> flow [--type <type>] depot`). It is read off the file the flow stands in front of and does not say what a pointer led to before a copy, which the yard keeps no record of |
 | `flows[].differs_from_repo` | bool, may be absent | `true` where a flow in the store reads other than the files of the depot's repository it stands in front of, compared as both stand now: its stages and transitions, the file of one of its stages, a flow file there that does not parse, or, for the depot's own flow, a type's file there that no pointer of its own answers for. It does not say which side moved, since the yard records nothing of what a copy was made from. Absent where nothing differs, on a repository flow and on a store flow that stands in front of no file |
 | `flows[].stages` | array | the stages in the flow's order |
 | `flows[].stages[].stage` | string | the stage |
@@ -11134,7 +11106,7 @@ POST /call/Routes
 | `[].now[].why` | string, may be absent | why a link is `held`, `used_up` or `unknown`, in words; absent for the others |
 | `[].now[].resets_at` | time, may be absent | when the window that holds the link resets, where the provider said; absent otherwise |
 
-`now` judges each link's condition as the daemon does when it routes a bead, from what the store already holds: the windows each provider last told (as [`ProviderStatus`](#providerstatus) has them), the answer each source gave of itself and the groups' limits. It runs no limits command, so a client may read it as often as `Routes`. A condition that names a source (`machine.load<80`) is judged by that source's last `source_read` event, as a provider's is by its last `limits_read`: a window past the number holds the link with the dispatcher's words (`machine's load window is 93% used, the route asks under 80`), and a read that failed holds it by the words of the failure. Only an answer the daemon told after it last started stands, among the latest 200 `source_read` events, so a source it has told nothing of since is `unknown`, as is a group whose provider it has not read yet. An answer stands until the daemon tells another, and the daemon asks a source only while a bead waits to be routed by a condition on it, so on a quiet yard it can be old. A provider read under more than one login is judged by the machine's own. No bead is given, so a window for one model alone counts for the group's configured model. A group at its limit or with its runtime down is not judged: `now` is about conditions and pauses, not what a group can start this minute.
+`now` judges each link's condition as the daemon does when it routes a bead, from what the store already holds: the windows each provider last told (as [`ProviderStatus`](#providerstatus) has them), the answer each source gave of itself and the groups' limits. It runs no limits command, so a client may read it as often as `Routes`. A condition that names a source (`machine.load<80`) is judged by that source's last `source_read` event, as a provider's is by its last `limits_read`: a window past the number holds the link with the dispatcher's words (`machine's load window is 93% used, the route asks under 80`), and a read that failed holds it by the words of the failure. Only an answer the daemon told after it last started stands, among the latest 200 `source_read` events, so a source it has told nothing of since is `unknown`, as is a group whose provider it has not read yet. An answer stands until the daemon tells another, which for a source's used share is a move into another step of ten points, and the daemon asks a source only while a bead waits to be routed by a condition on it, so on a quiet yard it can be old. A provider read under more than one login is judged by the machine's own. No bead is given, so a window for one model alone counts for the group's configured model. A group at its limit or with its runtime down is not judged: `now` is about conditions and pauses, not what a group can start this minute.
 
 <!-- /local -->
 

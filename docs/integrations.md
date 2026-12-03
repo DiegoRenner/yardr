@@ -809,14 +809,14 @@ they have no answer, and `source check` fails for them.
   out a login the daemon did not carry when it last started: the event of
   each start lists the logins it does carry, as its `logins`. What a source
   that answers for itself says, the machine's among them, is told by the
-  same rule as a `source_read` event instead, a kind of its own so that a
-  load moving every few minutes does not push providers out of the latest
-  events `ProviderStatus` reads. It names the `source`, the `provider` the
-  report gave, the `windows` and `unknown`, with no login and no plan, and
-  a person who is no operator is told all of it but `unknown`.
-  `ProviderStatus` does not carry it; `Routes` ([api.md](api.md#routes))
-  judges a route's condition on that source by the latest of them, one the
-  daemon told after it last started.
+  same rule as a `source_read` event instead, in steps of ten points and not
+  five, a kind of its own so that a load moving every few minutes does not
+  push providers out of the latest events `ProviderStatus` reads. It names
+  the `source`, the `provider` the report gave, the `windows` and `unknown`,
+  with no login and no plan, and a person who is no operator is told all of
+  it but `unknown`. `ProviderStatus` does not carry it; `Routes`
+  ([api.md](api.md#routes)) judges a route's condition on that source by the
+  latest of them, one the daemon told after it last started.
 - **Refused when the file is added**: a `command` that is no list of
   strings, has no `{provider}` among its arguments where the file names
   kinds, or has it in the program; a `{provider}` where the file names no

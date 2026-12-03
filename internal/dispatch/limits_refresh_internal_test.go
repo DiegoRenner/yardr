@@ -178,8 +178,9 @@ func limitsWindowJSON(label string, used float64, resets string) string {
 // A run of the refresher tells the store what the provider said as a
 // limits_read event, the first time since the daemon started and then only
 // where a person reading the windows would see a difference (limits_read.go);
-// what a source says of itself is told by the same rule, as a source_read
-// event and no limits_read. The provider is a script that prints the file the
+// what a source says of itself is told by the same rule, in steps of ten points
+// and not five, as a source_read event and no limits_read. The provider is a
+// script that prints the file the
 // test rewrites between runs, and each run is the refresher's own.
 func TestLimitRefreshTellsTheStoreWhatChanged(t *testing.T) {
 	t.Parallel()
@@ -326,9 +327,10 @@ func TestLimitRefreshTellsTheStoreWhatChanged(t *testing.T) {
 	n++
 
 	// A source's own windows are the machine's, not a provider's: told by the
-	// same rule, as an event of their own kind that names no login and no plan,
-	// and the provider is the report's word, not the source's name. None of
-	// the provider's runs above told one, and none of these tells a limits_read.
+	// same rule, in steps of ten points, as an event of their own kind that
+	// names no login and no plan, and the provider is the report's word, not
+	// the source's name. None of the provider's runs above told one, and none
+	// of these tells a limits_read.
 	if got := len(toldAs("source_read")); got != 0 {
 		t.Fatalf("a provider's runs told %d source_read events, want none", got)
 	}
@@ -336,7 +338,7 @@ func TestLimitRefreshTellsTheStoreWhatChanged(t *testing.T) {
 		return fmt.Sprintf(`{"provider":%q,"plan":%q,"windows":[{"label":"load","used_percent":%v},{"label":"mem","used_percent":30}]}`, provider, plan, used)
 	}
 	sourceSteps := []answerStep{
-		{"the first answer since the daemon started", load("hostbox", 42, ""), true, func(t *testing.T, data map[string]any) {
+		{"the first answer since the daemon started", load("hostbox", 81, ""), true, func(t *testing.T, data map[string]any) {
 			if data["source"] != "selfsrc" || data["provider"] != "hostbox" || data["unknown"] != "" {
 				t.Errorf("the event says %v", data)
 			}
@@ -346,15 +348,15 @@ func TestLimitRefreshTellsTheStoreWhatChanged(t *testing.T) {
 				}
 			}
 			ws := windows(t, data)
-			if len(ws) != 2 || ws[0].(map[string]any)["label"] != "load" || ws[0].(map[string]any)["used_percent"] != 42.0 {
-				t.Errorf("the event's windows are %v, want load at 42 and mem", ws)
+			if len(ws) != 2 || ws[0].(map[string]any)["label"] != "load" || ws[0].(map[string]any)["used_percent"] != 81.0 {
+				t.Errorf("the event's windows are %v, want load at 81 and mem", ws)
 			}
 		}},
-		{"the same answer again", load("hostbox", 42, ""), false, nil},
-		{"41% after 42%, in the same step of five", load("hostbox", 41, ""), false, nil},
-		{"46% after 42%, in the next", load("hostbox", 46, ""), true, nil},
-		{"the same answer with a different plan", load("hostbox", 46, "Pro"), false, nil},
-		{"the report's provider changes", load("anotherbox", 46, "Pro"), true, func(t *testing.T, data map[string]any) {
+		{"the same answer again", load("hostbox", 81, ""), false, nil},
+		{"88% after 81%, in the same step of ten, though not of five", load("hostbox", 88, ""), false, nil},
+		{"91% after 81%, in the next", load("hostbox", 91, ""), true, nil},
+		{"the same answer with a different plan", load("hostbox", 91, "Pro"), false, nil},
+		{"the report's provider changes", load("anotherbox", 91, "Pro"), true, func(t *testing.T, data map[string]any) {
 			if data["provider"] != "anotherbox" {
 				t.Errorf("the event says provider %v, want anotherbox", data["provider"])
 			}
@@ -367,7 +369,7 @@ func TestLimitRefreshTellsTheStoreWhatChanged(t *testing.T) {
 				t.Errorf("a failure tells unknown %q, want why the answer was not read", got)
 			}
 		}},
-		{"an answer after a failure, the one before it", load("anotherbox", 46, ""), true, nil},
+		{"an answer after a failure, the one before it", load("anotherbox", 91, ""), true, nil},
 	}
 	m := 0
 	for _, step := range sourceSteps {

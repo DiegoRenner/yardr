@@ -22,14 +22,19 @@ import (
 // is told again only by the daemon that started after it.
 //
 // What a source says of itself, the machine's load among it, is told by the
-// same rule as a source_read event, not as limits_read: ProviderStatus reads
-// only the latest limits_read events, and a load that moves every few
-// minutes would push the providers that say little out of them. Routes reads
-// the latest source_read of each source (internal/eta).
+// same rule as a source_read event, not as limits_read, and in steps of
+// sourceReadBand points: ProviderStatus reads only the latest limits_read
+// events, and a load that moves every few minutes would push the providers
+// that say little out of them. Routes reads the latest source_read of each
+// source (internal/eta).
 
 // limitsReadBand is the width, in points of used percent, of one step: a
 // window that moves within one says nothing a person reading it would miss.
 const limitsReadBand = 5
+
+// sourceReadBand is the step of a source's own reading: a machine's load moves
+// every few seconds, and route conditions name round numbers.
+const sourceReadBand = 10
 
 // noBand is the step of a window that says how far it is used in no number.
 const noBand = math.MinInt
@@ -59,13 +64,15 @@ type limitsReadWindow struct {
 	hasReset    bool
 	resetSecond int64
 	resetNano   int
-	// band is how far it is used, as a step of limitsReadBand, or noBand.
+	// band is how far it is used, as a step of limitsReadBand or of
+	// sourceReadBand, or noBand.
 	band int
 }
 
 // limitsReadOf is the answer a run came to, r, or the failure err where it
-// has none, as limits_read and source_read keep it.
-func limitsReadOf(r *limits.Report, err error) limitsRead {
+// has none, as limits_read and source_read keep it, with how far a window is
+// used in steps of band points.
+func limitsReadOf(r *limits.Report, err error, band float64) limitsRead {
 	if r == nil {
 		if err == nil {
 			return limitsRead{}
@@ -85,7 +92,7 @@ func limitsReadOf(r *limits.Report, err error) limitsRead {
 			fact.resetNano = w.ResetsAt.Nanosecond()
 		}
 		if p := quota[i].UsedPercent; p != nil {
-			fact.band = int(math.Floor(*p / limitsReadBand))
+			fact.band = int(math.Floor(*p / band))
 		}
 		read.windows = append(read.windows, fact)
 	}
@@ -126,7 +133,11 @@ func (d *Dispatcher) tellLimitsRead(ctx context.Context, w limitWant, r *limits.
 	if ctx.Err() != nil {
 		return
 	}
-	read := limitsReadOf(r, err)
+	band := float64(limitsReadBand)
+	if w.isSource {
+		band = sourceReadBand
+	}
+	read := limitsReadOf(r, err, band)
 	if w.isSource {
 		// source_read carries the report's provider but no plan.
 		read.plan = ""

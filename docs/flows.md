@@ -840,15 +840,22 @@ backlog: The bead goes back to be reshaped by the yardmaster.
   where it goes in the flow's words: "The bead moves to X.", "The bead goes
   back to X, with your words as the note." for a stage earlier in the flow,
   "The bead finishes as X and closes." for a terminal one, and for a limited
-  outcome the current round and where the bead goes after the limit. The stage
-  must have a way out in the flow, or the section is broken.
+  outcome the current round and where the bead goes after the limit. On a
+  card put by a question (below) an option adds what it does to the work of
+  the stage that asked, by the flow's order of stages alone: "It comes
+  through <stage> again." for a stage earlier than it, and "It skips X, Y."
+  for a later one, naming the stages between, but for the stage the bead
+  waits in. The stage must have a way out in the flow, or the section is
+  broken.
 
   A card put because an agent's outcome was `question` says which stage asked.
   Its question reads "<stage> asks a question before the bead goes on", then
   the bead's id and title, in place of the stage file's question. The line
-  after the one that names the bead reads "Asked at <stage> by <actor>.", with
-  "The change is built and its tests passed." after it where the bead carries
-  a finish note with a passing test line. The asker's note is quoted next, its
+  after the one that names the bead reads "Asked at <stage> by <group>.",
+  naming the group that owned the bead when the question was reported, and
+  "by <actor>" where none did (a person who reported it by hand), with "The
+  change is built and its tests passed." after it where the bead carries a
+  finish note with a passing test line. The asker's note is quoted next, its
   first three lines within 600 runes: only the first line is ever cut,
   and a later line that would cross the cap is left out whole. The return to
   the stage that asked is the first option and is recommended. Its label is

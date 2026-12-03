@@ -142,7 +142,7 @@ func commentBody(id string) string {
 		"The options:",
 		"",
 		"1. **new**: Answer: the bead goes back to new, which goes on with your words as the answer.",
-		"2. **backlog**: The bead goes back to backlog, with your words as the note.",
+		"2. **backlog**: The bead goes back to backlog, with your words as the note. It comes through new again.",
 		"",
 		"Answer on the yard's card for " + id + ": `yardr review` at the yard, or in footplate. A reply on this issue does not answer it.",
 	}, "\n")

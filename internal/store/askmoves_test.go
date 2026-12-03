@@ -91,7 +91,7 @@ func askMovesTakeOverTheQuestion(t *testing.T) {
 	wantCard := [][3]string{
 		{"Ship it so", "->new", "it ships as built (the bead goes back to new, with your words as the note)"},
 		{"Add a fallback", "->new", "a fallback is added before it ships (the bead goes back to new, with your words as the note)"},
-		{"Drop it", "->backlog", "the export is dropped (the bead goes back to backlog, with your words as the note)"},
+		{"Drop it", "->backlog", "the export is dropped (the bead goes back to backlog, with your words as the note. It comes through new again)"},
 	}
 	for i, who := range []string{"ada", "hal"} {
 		c := cards[i].Ask

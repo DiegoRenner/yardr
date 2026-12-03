@@ -8,6 +8,7 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -128,16 +129,28 @@ const moveTo = "->"
 // The words are the flow's own, where the move goes and how: the stage file
 // has no list of them to keep in step with the flow.
 func movesOf(f *Flow, stage string, row *beadRow, back string) []AskTemplateOption {
-	here := slices.Index(f.Stages, stage)
+	here, ask := slices.Index(f.Stages, stage), slices.Index(f.Stages, back)
 	goes := func(to string) string {
+		at, words := slices.Index(f.Stages, to), fmt.Sprintf("The bead moves to %s.", to)
 		switch {
 		case f.IsTerminal(to):
-			return fmt.Sprintf("The bead finishes as %s and closes.", to)
-		case slices.Index(f.Stages, to) < here:
-			return fmt.Sprintf("The bead goes back to %s, with your words as the note.", to)
-		default:
-			return fmt.Sprintf("The bead moves to %s.", to)
+			words = fmt.Sprintf("The bead finishes as %s and closes.", to)
+		case at < here:
+			words = fmt.Sprintf("The bead goes back to %s, with your words as the note.", to)
 		}
+		// Where a stage asked, what the move does to its work: an earlier stage
+		// comes through it again, a later one skips the stages between, but for
+		// the one the bead waits in.
+		switch {
+		case ask < 0 || at < 0 || at == ask:
+		case at < ask:
+			words += " It comes through " + back + " again."
+		default:
+			if skips := slices.DeleteFunc(slices.Clone(f.Stages[ask+1:at]), func(s string) bool { return s == stage }); len(skips) > 0 {
+				words += " It skips " + strings.Join(skips, ", ") + "."
+			}
+		}
+		return words
 	}
 	var out []AskTemplateOption
 	var destinations []string
@@ -341,20 +354,21 @@ func questionQuote(notes []Note, actor string) []string {
 // A bead of a dir depot has no branch (the depot has no base, and its beads
 // no worktree), so for it, dir, the header names none: the depot's kind is
 // the stored fact, and base is only derived from it.
-// On a question entry, questionBy is the entry event's actor, and the header
-// quotes that session's question note (questionQuote) instead of the finish
-// line, whose handover is no account of the question asked; with no note to
-// quote, the finish line stands as before. Where back is set, the stage
-// whose question brought the bead here, the card's question says that stage
-// asks it, in place of the template's, and a line after the header says where
-// the work stands: who asked at which stage and, where the bead carries a
-// finish note, that the change is built and its tests passed. A template that
-// accepts: a head has its line after those (headLine). The template's own
-// lines stand word for word after them: its authors write literal text, and
-// nothing in it is filled in. It is a copy, since the template is the stage
-// file's and every member's card is built from it, and the header is frozen
-// into each card as it is put, whatever the bead and its notes become.
-func (t *AskTemplate) framed(row *beadRow, notes []Note, questionBy, back string, dir bool) *AskTemplate {
+// On a question entry, questionBy is the entry event's actor, group the group
+// that owned the bead, and the header quotes that session's question note
+// (questionQuote) instead of the finish line, whose handover is no account of
+// the question asked; with no note to quote, the finish line stands as before.
+// Where back is set, the stage whose question brought the bead here, the card's
+// question says that stage asks it, in place of the template's, and a line
+// after the header says where the work stands: which group (else the actor)
+// asked at which stage and, where the bead carries a finish note, that the
+// change is built and its tests passed. A template that accepts: a head has its
+// line after those (headLine). The template's own lines stand word for word
+// after them: its authors write literal text, and nothing in it is filled in.
+// It is a copy, since the template is the stage file's and every member's card
+// is built from it, and the header is frozen into each card as it is put,
+// whatever the bead and its notes become.
+func (t *AskTemplate) framed(row *beadRow, notes []Note, questionBy, group, back string, dir bool) *AskTemplate {
 	card := *t
 	title := OneLine(row.Title)
 	card.Question = fmt.Sprintf("%s — %s: %s", t.Question, row.ID, title)
@@ -366,7 +380,7 @@ func (t *AskTemplate) framed(row *beadRow, notes []Note, questionBy, back string
 	finish := finishLine(notes)
 	if back != "" {
 		card.Question = fmt.Sprintf("%s asks a question before the bead goes on — %s: %s", back, row.ID, title)
-		stands := fmt.Sprintf("Asked at %s by %s.", back, OneLine(questionBy))
+		stands := fmt.Sprintf("Asked at %s by %s.", back, OneLine(cmp.Or(group, questionBy)))
 		if finish != "" {
 			stands += " The change is built and its tests passed."
 		}
@@ -458,7 +472,7 @@ func (w *wtx) putStageAsks(row *beadRow, stage string, entry uint64, f *Flow, tm
 	// question entry quotes the sending session's question note instead
 	// of the finish line (framed): the entry event carries the outcome
 	// and who reported it, and any other entry quotes as before.
-	questionBy, err := questionEntry(w.Tx, entry)
+	questionBy, group, err := questionEntry(w.Tx, entry)
 	if err != nil {
 		return err
 	}
@@ -488,7 +502,7 @@ func (w *wtx) putStageAsks(row *beadRow, stage string, entry uint64, f *Flow, tm
 	if back != "" {
 		answerFirst(tmpl, back)
 	}
-	card := tmpl.framed(row, notes, questionBy, back, depot.IsDir())
+	card := tmpl.framed(row, notes, questionBy, group, back, depot.IsDir())
 	// Whether a card went to a person: a crew member's is not the person's
 	// question yet, and FallThroughStageAsk tells the issue when it is.
 	person := false

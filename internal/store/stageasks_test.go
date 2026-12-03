@@ -400,8 +400,8 @@ func TestStageAskQuestionEntry(t *testing.T) {
 				"Suggest changes: one pick is yours.", "Accept the two updates, or send it back to new?", stageLine},
 			[][3]string{
 				{"review", "->review", "Answer: the bead goes back to review, which goes on with your words as the answer."},
-				{"backlog", "->backlog", "The bead goes back to backlog, with your words as the note."},
-				{"new", "->new", "The bead goes back to new, with your words as the note."}},
+				{"backlog", "->backlog", "The bead goes back to backlog, with your words as the note. It comes through review again."},
+				{"new", "->new", "The bead goes back to new, with your words as the note. It comes through review again."}},
 			1, "It answers the question review asked; the bead goes on from there."},
 		{"an entry by hand keeps the stage's own card", "",
 			"Where should this bead go next? — %s: the work",
@@ -447,6 +447,73 @@ func TestStageAskQuestionEntry(t *testing.T) {
 				t.Errorf("%s: after the pick of the answer the bead is in %s, want review", c.name, now)
 			}
 		}
+	}
+}
+
+// A card put by a question names the group that asked, which a person knows,
+// and not the session, which they do not (a question reported by hand has
+// only the actor to name). Each option but the answer says what it does to the
+// work of the stage that asked: an earlier stage comes through it again, a
+// later one skips the stages between, but for decide, where the bead waits.
+// The first flow has the shape of signalbox's own, decide before review; in
+// the second decide stands between the stage that asked and the one that ends.
+func TestStageAskQuestionNamesTheGroupAndWhatTheMovesSkip(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		name  string
+		flow  string
+		moves [][3]string
+	}{
+		{"decide before the stage that asked",
+			"backlog -> new | decide\nnew -> review on done | decide on question | backlog\n" +
+				"review -> approved on done | new on changes | decide on question\n" +
+				"decide -> backlog | new | merged\napproved -> merged\nmerged terminal\n",
+			[][3]string{
+				{"review", "->review", "Answer: the bead goes back to review, which goes on with your words as the answer."},
+				{"backlog", "->backlog", "The bead goes back to backlog, with your words as the note. It comes through review again."},
+				{"new", "->new", "The bead goes back to new, with your words as the note. It comes through review again."},
+				{"merged", "->merged", "The bead finishes as merged and closes. It skips approved."}}},
+		{"decide between the stage that asked and the end",
+			"new -> review on done | decide on question\nreview -> decide on question | approved on done\n" +
+				"decide -> new | approved | merged\napproved -> merged\nmerged terminal\n",
+			[][3]string{
+				{"review", "->review", "Answer: the bead goes back to review, which goes on with your words as the answer."},
+				{"new", "->new", "The bead goes back to new, with your words as the note. It comes through review again."},
+				{"approved", "->approved", "The bead moves to approved."},
+				{"merged", "->merged", "The bead finishes as merged and closes. It skips approved."}}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			y := stageMovesYardOf(t, c.flow, map[string]string{"decide": stageMovesFile}, map[string][]string{"decide": {"ada"}})
+			check := func(err error) {
+				t.Helper()
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			check(y.own.PutGroup(y.ctx, store.Group{Name: "reviewers", Runner: "manual", Limit: 1}, "jo"))
+			b, err := y.api.CreateBead(y.ctx, store.NewBead{Title: "the work", Depot: "web", Stage: "new"}, "me")
+			check(err)
+			_, err = y.api.Advance(y.ctx, b.ID, "review", store.Expect{}, "me")
+			check(err)
+			_, err = y.own.Claim(y.ctx, b.ID, "reviewers", "review", "yard")
+			check(err)
+			session := "yardr-" + b.ID + "-review"
+			check(y.api.AddNote(y.ctx, b.ID, "Suggest done: the branch is green.\nIs the second file in scope?", session))
+			_, err = y.api.Done(y.ctx, b.ID, "question", "", store.Expect{}, session)
+			check(err)
+			got := stageAsks(t, y.api, b.ID)
+			if len(got) != 1 || got[0].Ask.Stage != "decide" {
+				t.Fatalf("asks = %+v, want the decide card", got)
+			}
+			card := got[0].Ask
+			if len(card.Context) < 2 || card.Context[1] != "Asked at review by reviewers." {
+				t.Errorf("context = %q, want the group that asked, not the session %s", card.Context, session)
+			}
+			if diff := cardOf(card); !slices.Equal(diff, c.moves) {
+				t.Errorf("offers\n%q\nwant\n%q", diff, c.moves)
+			}
+		})
 	}
 }
 
