@@ -311,7 +311,10 @@ func TestBuilderRolesNameWhereTheHarnessRefusesRm(t *testing.T) {
 // puts as its own card (yardr-7ak8); the mechanism is the store's, and the
 // five builder roles name it: the command in the form it accepts, the
 // options as labelled lines beside `-`, where --option is refused, and what
-// stays the note alone. The stage files that take a question from anyone but
+// stays the note alone. The question itself is the note of the outcome, which
+// is refused without one (yardr-ye96): the card quotes that note, whatever
+// the session wrote before, and after a hand ask the note is one line naming
+// it. The stage files that take a question from anyone but
 // a reviewer (a builder's, the landing's, and a person's at clear, in-pr and
 // merge) say it as the reviewers' do, or the brief contradicts itself: a
 // stage file that sends the options as outcome prose leaves the person a card
@@ -322,12 +325,15 @@ func TestBuilderRolesPutAQuestionWithOptionsAsAnAsk(t *testing.T) {
 	for _, name := range []string{"starter/roles/builder.md", "contributors/roles/builder.md", "design/roles/builder.md", "dir/roles/builder.md", "website/roles/builder.md"} {
 		body := strings.Join(strings.Fields(files[name]), " ")
 		for _, want := range []string{
+			"Give the question with the outcome: `yardr bead done <id> --outcome question --note - <<'NOTE'`",
+			"The outcome is refused without a note, and the card the person gets quotes this one, whatever notes you wrote before it.",
 			"That quote is the first lines of the note, cut, so options written into the note cannot be picked.",
 			"A question with options to pick from goes first as an ask: `yardr bead ask <id> - --move <where> --move <where> <<'ASK'`, then `Q:` the question, `C:` a line of context (two to five), `O: <label>: <what picking it does>` for each option, and `ASK` on a line of its own.",
 			"Give one `--move` for each `O:`, in the order written, naming the stage picking that option sends the bead to: one the `decide` stage offers, your own for an option that only chooses an approach.",
 			"A name it does not offer is refused, with those it does, and nothing is asked.",
 			"`--recommend <n>` beside the `-`, with a `W:` line of why, marks the one you suggest.",
 			"Then end with `question` as above: the card the person gets is your ask, its options the picks.",
+			"The note of that outcome is one line that names the ask.",
 			"A question with no options to pick from, one that wants their words, stays the note alone.",
 		} {
 			if !strings.Contains(body, want) {
@@ -344,17 +350,18 @@ func TestBuilderRolesPutAQuestionWithOptionsAsAnAsk(t *testing.T) {
 		"An option's label is the answer in the person's words",
 		"`--recommend <n>` with a `W:` line marks the one you suggest.",
 	}
+	given := "Give the question in the outcome's `--note -`."
 	for _, tc := range []struct {
 		name string
 		want []string
 	}{
-		{"starter/flows/default/new.md", options},
-		{"dir/flows/default/new.md", options},
+		{"starter/flows/default/new.md", append([]string{given}, options...)},
+		{"dir/flows/default/new.md", append([]string{given}, options...)},
 		{"starter/flows/default/clear.md", nil},
 		{"starter/flows/default/approved.md", nil},
 		{"starter/flows/train/in-pr.md", nil},
 		{"starter/flows/train/merge.md", nil},
-		{"contributors/flows/pr/fix.md", nil},
+		{"contributors/flows/pr/fix.md", []string{given}},
 	} {
 		body := strings.Join(strings.Fields(files[tc.name]), " ")
 		for _, want := range append([]string{
@@ -378,7 +385,8 @@ func TestBuilderRolesPutAQuestionWithOptionsAsAnAsk(t *testing.T) {
 // builder's does: the question note's quote is cut, so options in prose
 // cannot be picked, and a question with options goes first as an ask with
 // a move for each option, which decide's moves card absorbs (yardr-y8bs).
-// Every move is one the `decide` stage offers: a reviewer's own stage is
+// The question is the note of the outcome, as the builder's is. Every move is
+// one the `decide` stage offers: a reviewer's own stage is
 // none of them, so the builder's "your own" clause stands in no reviewer
 // role. The review stage files say the same, or the brief contradicts
 // itself: the ask has the question and the options, and an open question
@@ -389,12 +397,15 @@ func TestReviewerRolesPutAQuestionWithOptionsAsAnAsk(t *testing.T) {
 	for _, name := range []string{"starter/roles/reviewer.md", "contributors/roles/reviewer.md", "design/roles/reviewer.md", "dir/roles/reviewer.md", "website/roles/reviewer.md"} {
 		body := strings.Join(strings.Fields(files[name]), " ")
 		for _, want := range []string{
+			"Give the question with the outcome: `yardr bead done <id> --outcome question --note - <<'NOTE'`",
+			"The outcome is refused without a note, and the card the person gets quotes this one, whatever notes you wrote before it.",
 			"That quote is the first lines of the note, cut, so options written into the note cannot be picked.",
 			"A question with options to pick from goes first as an ask: `yardr bead ask <id> - --move <where> --move <where> <<'ASK'`, then `Q:` the question, `C:` a line of context (two to five), `O: <label>: <what picking it does>` for each option, and `ASK` on a line of its own.",
 			"Give one `--move` for each `O:`, in the order written, naming the stage picking that option sends the bead to: one the `decide` stage offers.",
 			"A name it does not offer is refused, with those it does, and nothing is asked.",
 			"`--recommend <n>` beside the `-`, with a `W:` line of why, marks the one you suggest.",
 			"Then end with `question` as above: the card the person gets is your ask, its options the picks.",
+			"The note of that outcome is one line that names the ask.",
 			"A question with no options to pick from, one that wants their words, stays the note alone.",
 		} {
 			if !strings.Contains(body, want) {

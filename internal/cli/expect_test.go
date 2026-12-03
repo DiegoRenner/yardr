@@ -169,7 +169,9 @@ func TestBeadAdvanceStdinNote(t *testing.T) {
 
 // bead done --note - takes the note from the command's stdin,
 // trailing newlines trimmed as before. A --note given with no words is
-// refused and the bead stays.
+// refused and the bead stays. A question outcome carries the question as
+// its note, since the card a person gets quotes that note: given none it is
+// refused too, and the bead stays.
 func TestBeadDoneStdinNote(t *testing.T) {
 	t.Parallel()
 	st := storetest.New(t)
@@ -177,7 +179,7 @@ func TestBeadDoneStdinNote(t *testing.T) {
 	if err := st.PutDepot(ctx, store.Depot{Name: "yard"}, "me"); err != nil {
 		t.Fatal(err)
 	}
-	f, err := store.ParseFlow("new -> review on done\nreview -> merged\nmerged terminal\n")
+	f, err := store.ParseFlow("new -> review on done | decide on question\nreview -> merged\ndecide -> new\nmerged terminal\n")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,6 +207,34 @@ func TestBeadDoneStdinNote(t *testing.T) {
 	}
 	notes, err := st.Notes(ctx, b.ID)
 	if err != nil || len(notes) != 1 || notes[0].Text != "ready for review" {
+		t.Fatalf("notes = %+v, %v", notes, err)
+	}
+
+	q, err := st.CreateBead(ctx, store.NewBead{Title: "y", Depot: "yard", Stage: "new"}, "me")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out, err := run(t, a.beadCmd(), "done", q.ID, "--outcome", "question"); err == nil ||
+		!strings.Contains(err.Error(), "bead "+q.ID+": a question outcome carries the question: yardr bead done "+q.ID+" --outcome question --note - (the question on stdin") {
+		t.Fatalf("done --outcome question with no note = %v\n%s, want the refusal naming the note", err, out)
+	}
+	if got, err := st.GetBead(ctx, q.ID); err != nil || got.Stage != "new" || got.Revision != q.Revision {
+		t.Fatalf("a refused question outcome moved the bead: %+v, %v", got, err)
+	}
+	if notes, err := st.Notes(ctx, q.ID); err != nil || len(notes) != 0 {
+		t.Fatalf("a refused question outcome wrote a note: %+v, %v", notes, err)
+	}
+	c = a.beadCmd()
+	c.SetIn(strings.NewReader("Suggest new: the goal is clear.\nWhich file first?\n"))
+	if out, err := run(t, c, "done", q.ID, "--outcome", "question", "--note", "-"); err != nil {
+		t.Fatalf("done --outcome question --note -: %v\n%s", err, out)
+	}
+	got, err = st.GetBead(ctx, q.ID)
+	if err != nil || got.Stage != "decide" {
+		t.Fatalf("the question outcome with its note left the bead at %+v, %v, want decide", got, err)
+	}
+	notes, err = st.Notes(ctx, q.ID)
+	if err != nil || len(notes) != 1 || notes[0].Text != "Suggest new: the goal is clear.\nWhich file first?" {
 		t.Fatalf("notes = %+v, %v", notes, err)
 	}
 }

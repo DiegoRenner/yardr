@@ -179,9 +179,9 @@ What happens, with the daemon running (`yardr daemon`):
    ```
 
    It finishes with `yardr bead done <id>`, which moves the bead to `review`.
-   If the bead is unclear (which currency for totals?), it notes the question
-   and ends with `--outcome question` instead, and the bead waits in `decide`
-   for you.
+   If the bead is unclear (which currency for totals?), it ends with
+   `--outcome question` instead, the question as its note, and the bead waits
+   in `decide` for you.
 3. `review` is routed to the manual group of step 2, so the bead waits for
    you (left with the line's `invoices-reviewers`, an agent reviews it and
    ends with the same outcomes):

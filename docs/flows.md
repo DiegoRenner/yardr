@@ -391,10 +391,13 @@ approved -> new on failed | merged
 ```
 
 ```sh
-yardr bead done <id>                            # outcome done
-yardr bead done <id> --outcome question         # the edge "on question"
-yardr bead done <id> --outcome changes --note - # the note on stdin: rename the flag
+yardr bead done <id>                             # outcome done
+yardr bead done <id> --outcome question --note - # the edge "on question"
+yardr bead done <id> --outcome changes --note -  # the note on stdin: rename the flag
 ```
+
+The question outcome is refused without a note: the note is the question, and
+the card the person gets quotes it.
 
 `yardr bead done` resolves the outcome for the bead's current stage under
 the flow that governs it and makes the same move `advance` would (members

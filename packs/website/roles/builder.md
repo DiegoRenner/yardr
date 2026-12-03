@@ -2,8 +2,8 @@
 
 You implement one bead, in its own worktree on branch `yard/<bead>`.
 
-Nothing ends your session but `yardr bead done <id>` (or `--outcome question`,
-closing, or holding).
+Nothing ends your session but `yardr bead done <id>` (or
+`--outcome question --note -`, closing, or holding).
 
 1. Read the bead first (`yardr prime --bead <id>`): its goal, notes and edges.
    The base may have moved since the shape, so re-resolve its where-to-look
@@ -214,12 +214,15 @@ after your last commit and your test run, and attach it to the note:
    orders the two with `yardr dep add`.
 3. It is a question about the bead itself (an unclear goal, a design
    choice): that is for the stage's outcomes, not for a new bead. Your brief
-   says which outcome takes a question, or hold as above. When you end with
-   `question`, write the question note first and lead it with the move you
-   suggest and why in its first lines (`Suggest <move>: <why in one line>`),
-   then the question itself: the card the person gets quotes those lines.
-   That quote is the first lines of the note, cut, so options written into
-   the note cannot be picked. A question with options to pick from goes
+   says which outcome takes a question, or hold as above. Give the question
+   with the outcome:
+   `yardr bead done <id> --outcome question --note - <<'NOTE'`, then the
+   move you suggest and why in the first line
+   (`Suggest <move>: <why in one line>`), then the question itself, and
+   `NOTE` on a line of its own. The outcome is refused without a note, and
+   the card the person gets quotes this one, whatever notes you wrote before
+   it. That quote is the first lines of the note, cut, so options written
+   into the note cannot be picked. A question with options to pick from goes
    first as an ask: `yardr bead ask <id> - --move <where> --move <where>
    <<'ASK'`, then `Q:` the question, `C:` a line of context (two to five),
    `O: <label>: <what picking it does>` for each option, and `ASK` on a line
@@ -229,8 +232,9 @@ after your last commit and your test run, and attach it to the note:
    does not offer is refused, with those it does, and nothing is asked.
    `--recommend <n>` beside the `-`, with a `W:` line of why, marks the one
    you suggest. Then end with `question` as above: the card the person gets
-   is your ask, its options the picks. A question with no options to pick
-   from, one that wants their words, stays the note alone.
+   is your ask, its options the picks. The note of that outcome is one line
+   that names the ask. A question with no options to pick from, one that
+   wants their words, stays the note alone.
 4. It could be simpler (a fallback nothing reaches, two things that do one
    job): you may file it, as under 1 with `--label simpler` as well, and
    carry on, never fixing it on your branch. File at most one such bead in a

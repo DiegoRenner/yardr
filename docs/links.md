@@ -224,11 +224,11 @@ as a crew member (`hook add --as`), with or without a map:
 # source, as an agent that comments through `yardr call` does.
 yardr source grant linear comment --crew yardmaster
 
-yardr bead note webapp-k3f9 - <<'NOTE'
+# The question is the note of the outcome, and YRD-12 gets the comment.
+yardr bead done webapp-k3f9 --outcome question --note - <<'NOTE'
 Suggest backlog: the issue names no team.
 Which team should own this?
 NOTE
-yardr bead done webapp-k3f9 --outcome question   # YRD-12 gets the comment
 yardr hook show linear                           # a comment still to post is "to say"
 yardr events --bead webapp-k3f9                  # thread_comment, thread_comment_skipped
 ```

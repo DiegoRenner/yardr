@@ -126,7 +126,9 @@ stage means in such a source is a line's to say
 line skips the lines and says so, and the next apply sets them. A line with
 no flows, groups or crew (sources lines alone) is checked without --depot
 too: the plan says what the lines would set on the yard's hooks, and each
-line waits for the depot, whose flow it is held to once one is named.
+line waits for the depot, whose flow it is held to once one is named. Any
+other line is checked against a depot: without --depot, check reads and
+validates it, then stops and asks for one.
 
 It exits 1 on a file that is not valid, naming every mistake by file, line
 and key, and on a plan an import would refuse (open beads in a stage the

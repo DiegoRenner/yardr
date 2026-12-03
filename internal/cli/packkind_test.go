@@ -212,7 +212,7 @@ func TestPackCheckYardWidePackNeedsNoDepot(t *testing.T) {
 }
 
 // A pack of kind source refuses --depot, and a pack that names a depot's
-// own requires it.
+// own requires it, saying that the pack is valid and how to name one.
 func TestPackCheckHoldsDepotToThePack(t *testing.T) {
 	t.Parallel()
 	a := packApp(t)
@@ -221,7 +221,8 @@ func TestPackCheckHoldsDepotToThePack(t *testing.T) {
 		t.Errorf("with --depot: %v\n%s", err, out)
 	}
 	if out, err := run(t, a.packCmd(), "check", "../../packs/starter"); err == nil ||
-		!strings.Contains(err.Error(), `required flag(s) "depot" not set`) {
+		!strings.Contains(err.Error(), "line starter is valid; it has flows, groups or crew") ||
+		!strings.Contains(err.Error(), "name one with --depot <depot> (yardr depot list)") {
 		t.Errorf("without --depot: %v\n%s", err, out)
 	}
 	if out, err := run(t, a.packCmd(), "apply", kindPack(t), "--depot", "web", "--yes"); err == nil ||

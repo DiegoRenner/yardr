@@ -296,7 +296,7 @@ func TestPackApplyFrameOnlyPackToTheYard(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := run(t, a.packCmd(), "apply", busy, "--yes"); err == nil || !strings.Contains(err.Error(), `"depot" not set`) {
+	if _, err := run(t, a.packCmd(), "apply", busy, "--yes"); err == nil || !strings.Contains(err.Error(), "name one with --depot <depot>") {
 		t.Fatalf("applying a frame beside flows with no depot: %v, want the depot flag refused", err)
 	}
 

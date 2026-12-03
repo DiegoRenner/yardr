@@ -15,8 +15,8 @@ Outcomes:
 
 - `done`: both hold. The bead goes to review.
 - `question`: you are stuck, or the bead itself is unclear (an unclear goal,
-  a choice only a person can make). Note the question on the bead first.
-  Where it has answers to pick from, ask it too before you report
+  a choice only a person can make). Give the question in the outcome's
+  `--note -`. Where it has answers to pick from, ask it too before you report
   (`yardr bead ask <id> - --move <stage> ...`): the ask has the question and
   the options (one `--move` each). An option's label is the answer in the
   person's words, and its consequence says what picking it does: `O: Write

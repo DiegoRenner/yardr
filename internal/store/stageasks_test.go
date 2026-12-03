@@ -302,6 +302,9 @@ func TestStageAskHeaderFinishNote(t *testing.T) {
 // line. A card of moves says more of a question entry: the stage that asked,
 // who asked and that the change is built, and the answer to that stage first
 // and recommended; entered by hand, the same bead has the stage's own card.
+// The question given with the outcome is the newest note by the asker when
+// the card is put, so the card quotes it, whatever notes the session wrote
+// before.
 func TestStageAskQuestionEntry(t *testing.T) {
 	t.Parallel()
 	const pass = "test: sh .yardr/test @ abc1234: pass, 3 packages ok, 0 failed"
@@ -447,6 +450,28 @@ func TestStageAskQuestionEntry(t *testing.T) {
 				t.Errorf("%s: after the pick of the answer the bead is in %s, want review", c.name, now)
 			}
 		}
+	}
+
+	// A reviewer who wrote a question, then a correction of it, and ends with
+	// the question outcome and its note: the card quotes that note, and
+	// neither of the two before it.
+	b, err := y.api.CreateBead(y.ctx, store.NewBead{Title: "the work", Depot: "web", Stage: "new"}, "me")
+	check(err)
+	check(y.api.AddNote(y.ctx, b.ID, handover, "builder"))
+	_, err = y.api.Advance(y.ctx, b.ID, "review", store.Expect{}, "me")
+	check(err)
+	check(y.api.AddNote(y.ctx, b.ID, "Question before approval: is the second file in scope?\nIt only formats.", "reviewer"))
+	check(y.api.AddNote(y.ctx, b.ID, "Correction: the screenshot shows the page before the change.", "reviewer"))
+	_, err = y.api.Done(y.ctx, b.ID, "question", question, store.Expect{}, "reviewer")
+	check(err)
+	got := stageAsks(t, y.api, b.ID)
+	if len(got) != 1 || got[0].Ask.Stage != "decide" {
+		t.Fatalf("asks = %+v, want the decide card", got)
+	}
+	want := []string{head(b.ID), "Asked at review by reviewer. The change is built and its tests passed.",
+		"Suggest done: the branch is green.", "Accept the two updates, or send it back to new?", "The second file is only formatting.", stageLine}
+	if !slices.Equal(got[0].Ask.Context, want) {
+		t.Errorf("a question given with its outcome: context = %q, want %q", got[0].Ask.Context, want)
 	}
 }
 

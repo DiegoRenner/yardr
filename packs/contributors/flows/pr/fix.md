@@ -44,11 +44,11 @@ Outcomes:
 - `done`: the fix is committed and recorded. The bead goes to `push`, where
   the yard pushes the recorded commit onto the pull request's branch.
 - `question`: it needs a decision only {{operator}} or a maintainer can
-  make. Note the question on the bead first. Where it has answers to pick
-  from, ask it too (`yardr bead ask <id> - --move <stage> ...`): the ask has
-  the question and the options (one `--move` each), and the bead goes to
-  `decide`. A question with no options to pick from, one that wants their
-  words, stays the note alone. Nothing is pushed.
+  make. Give the question in the outcome's `--note -`. Where it has answers
+  to pick from, ask it too (`yardr bead ask <id> - --move <stage> ...`): the
+  ask has the question and the options (one `--move` each), and the bead
+  goes to `decide`. A question with no options to pick from, one that wants
+  their words, stays the note alone. Nothing is pushed.
 - `merged`: not the builder's to report. The pull request was merged on
   GitHub while it was fixed, and the source says so: the session ends and the
   bead goes to `merged`.

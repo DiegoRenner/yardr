@@ -118,6 +118,12 @@ It writes neither the store nor the yard's files. `create` is missing;
 `unchanged` matches; `differs` keeps the yard's own version; `takes` means an
 existing yard group is used for the line's group.
 
+A connector and a line with no flows, groups or crew need no `--depot`. Any
+other line needs one. The line is validated before the depot is asked for: a
+valid line is told that it is valid and how to name a depot (`yardr depot list`
+shows the yard's), and the command exits 1, since it makes no plan without
+one.
+
 Use `--diff` to compare differing files. Use `--json` for the plan and answers
 as data. The command exits 1 for an invalid line or refused plan.
 

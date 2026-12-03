@@ -57,7 +57,7 @@ func checkDepot(p *pack.Pack, depot string) error {
 		return nil
 	}
 	if depot == "" && !p.YardWide() {
-		return errors.New(`required flag(s) "depot" not set`)
+		return fmt.Errorf("%s %s is valid; it has flows, groups or crew, so it is checked and applied against a depot: name one with --depot <depot> (yardr depot list)", p.Noun(), p.Name)
 	}
 	return nil
 }

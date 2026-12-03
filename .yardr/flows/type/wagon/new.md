@@ -36,8 +36,8 @@ Outcomes:
 - `done`: both hold. The wagon goes to `approved`, where the assembly lands it
   on the train's branch after the same run. There is no review stage.
 - `question`: you are stuck, or the wagon itself is unclear (an unclear goal,
-  a design choice). Note the question on the bead first. Where it has
-  answers to pick from, ask it too before you report
+  a design choice). Give the question in the outcome's `--note -`. Where it
+  has answers to pick from, ask it too before you report
   (`yardr bead ask <id> - --move <stage> ...`): the ask has the question and
   the options (one `--move` each). An option's label is the answer in the
   person's words, and its consequence says what picking it does: `O: Raise

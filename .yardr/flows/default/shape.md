@@ -29,11 +29,12 @@ Outcomes:
   `size:small`. The bead goes to `new`, to a builder as it stands.
 - `question`: the bead is `difficulty:2` or `3` and earns a person's read
   first, is a duplicate of another bead, or needs a decision only a person
-  can make. Note the question on the bead first. Where it has answers to
-  pick from, ask it too (`yardr bead ask <id> - --move <stage> ...`): the
-  ask has the question and the options (one `--move` each), and the bead
-  goes to `decide`. A question with no options to pick from, one that wants
-  their words, stays the note alone.
+  can make. Give the question in the outcome's `--note -`. Where it has
+  answers to pick from, ask it too
+  (`yardr bead ask <id> - --move <stage> ...`): the ask has the question
+  and the options (one `--move` each), and the bead goes to `decide`. A
+  question with no options to pick from, one that wants their words, stays
+  the note alone.
 
 The edge back to `backlog` has no outcome: the yardmaster takes a bead back
 with `yardr bead advance <id> --to backlog` when it has to be reshaped.

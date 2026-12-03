@@ -64,7 +64,9 @@ review that reads them.
 stdin: write one that quotes code or file names as a heredoc with a quoted
 delimiter, since inside a double-quoted argument the shell runs every
 backtick span and $( ) and puts what it prints in the note. A --note given
-with no words, empty or only white space, is refused.`,
+with no words, empty or only white space, is refused. So is --outcome
+question with no --note: the note is the question, and the card the person
+gets quotes its first lines, whatever notes the session wrote before.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			st, err := a.store(c.Context())
@@ -74,6 +76,14 @@ with no words, empty or only white space, is refused.`,
 			note, err := moveNote(c, doneNote, "yardr bead done <id> --note -")
 			if err != nil {
 				return err
+			}
+			// The card a person gets quotes the asker's newest plain note as it is
+			// put, and this move's own note is written before then. A question given
+			// here is the one on the card; one written earlier is quoted only while
+			// the session writes nothing after it. The outcome is compared as a
+			// literal, since the store's name for it is unexported.
+			if outcome == "question" && note == "" {
+				return fmt.Errorf("bead %s: a question outcome carries the question: yardr bead done %s --outcome question --note - (the question on stdin, its first lines what the person must decide)", args[0], args[0])
 			}
 			b, err := st.Done(c.Context(), args[0], outcome, note, a.expect(*rev), a.who())
 			if err != nil {

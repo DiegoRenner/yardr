@@ -101,14 +101,15 @@ marked.
 
 --move <name>, one for each --option in the order written or none, is for a
 question that goes to decide with its bead (yardr bead done <id> --outcome
-question): where picking that option sends the bead, a name decide's card of
-moves offers from the stage the bead is in (a mistyped one is refused here,
-with what is offered). At decide the question becomes the card: its options,
-each moving the bead as named, the recommended one marked, and the pick
-reaches whoever works the bead next as the option picked. With no --move the
-card of moves quotes the question and its options instead. Either way the
-question is taken back when the card is put. --move names no prose, so it
-goes beside - with the labeled lines.
+question --note -, the note one line that names this ask): where picking
+that option sends the bead, a name decide's card of moves offers from the
+stage the bead is in (a mistyped one is refused here, with what is
+offered). At decide the question becomes the card: its options, each moving
+the bead as named, the recommended one marked, and the pick reaches whoever
+works the bead next as the option picked. With no --move the card of moves
+quotes the question and its options instead. Either way the question is
+taken back when the card is put. --move names no prose, so it goes beside -
+with the labeled lines.
 
 --to <person>@<peer> asks a person of a linked yard: the ask is stored on
 the bead as any ask, and queued for the peer's yard in the same write,

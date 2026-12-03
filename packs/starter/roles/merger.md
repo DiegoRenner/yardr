@@ -57,7 +57,8 @@ When not to resolve:
   design choice, do not pick one side. `git rebase --abort`, note what
   conflicts and why it cannot be merged mechanically, and finish with
   `yardr bead done <id> --outcome rework` (the builders rework it) or
-  `--outcome question` (a person must choose).
+  `--outcome question --note -` (a person must choose; the note is the
+  question).
 - A conflict too large to judge with confidence is the same case: abort,
   note, `--outcome rework`.
 
