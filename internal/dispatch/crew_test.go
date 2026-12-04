@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -2272,15 +2271,25 @@ func TestCrewAgentListUnreadableIsAFailedStart(t *testing.T) {
 	}
 }
 
-// shortLived is crewSetup with a clock the test moves: at(by) puts the
-// dispatcher by after the real time, which is what the store stamps a start
-// with, so at(time.Second) right after a start makes that session a second
-// old.
-func shortLived(t *testing.T) (s store.API, f *crewRunner, d *dispatch.Dispatcher, at func(time.Duration)) {
+// shortLived is crewSetup with a frozen clock: at(by) puts the dispatcher by
+// after the current session's start, so real time cannot lengthen its life.
+// The test moves the clock only between Reconcile calls.
+func shortLived(t *testing.T) (s store.API, f *crewRunner, d *dispatch.Dispatcher, at func(time.Duration), clock func() time.Time) {
+	t.Helper()
 	s, f, d = crewSetup(t, store.CrewMember{On: []string{"crew_gave_up"}})
-	var skew time.Duration
-	dispatch.SetClock(d, func() time.Time { return time.Now().Add(skew) })
-	return s, f, d, func(by time.Duration) { skew = by }
+	var now time.Time
+	clock = func() time.Time { return now }
+	dispatch.SetClock(d, clock)
+	at = func(by time.Duration) {
+		t.Helper()
+		r, err := s.GetCrew(context.Background(), "yardmaster")
+		must(t, err)
+		if r.StartedAt == nil {
+			t.Fatal("crew session has no start time")
+		}
+		now = r.StartedAt.Add(by)
+	}
+	return s, f, d, at, clock
 }
 
 // Found live (yardr-05dd): a harness that exits right after its start was
@@ -2290,7 +2299,7 @@ func shortLived(t *testing.T) (s store.API, f *crewRunner, d *dispatch.Dispatche
 // given up.
 func TestCrewSessionGoneAtOnceIsAFailedStart(t *testing.T) {
 	t.Parallel()
-	s, f, d, at := shortLived(t)
+	s, f, d, at, now := shortLived(t)
 	ctx := context.Background()
 	must(t, d.Reconcile(ctx))
 	var waits []time.Duration
@@ -2306,7 +2315,7 @@ func TestCrewSessionGoneAtOnceIsAFailedStart(t *testing.T) {
 		if r.Live() || f.n != n || r.Failures != n || r.RetryAfter == nil || r.Handle != nil {
 			t.Fatalf("round %d: starts %d crew member %+v", n, f.n, r)
 		}
-		wait := time.Until(*r.RetryAfter)
+		wait := r.RetryAfter.Sub(now())
 		waits = append(waits, wait)
 		if n > 1 && wait < waits[n-2]+waits[n-2]/2 {
 			t.Fatalf("waits do not grow: %v", waits)
@@ -2342,13 +2351,8 @@ func TestCrewSessionGoneAtOnceIsAFailedStart(t *testing.T) {
 		kinds["crew_stopped"] != store.MaxStartFails {
 		t.Fatalf("events %v", kinds)
 	}
-	// The session's life is measured from its start's stamp to the dispatcher's
-	// clock, which is the second the test moved the clock by plus the real time
-	// that flowed since the stamp, so on a loaded machine it rounds to more than
-	// 1s: the reason has to name a whole number of seconds, and real time decides
-	// which.
-	if !regexp.MustCompile(`the session ended [1-9][0-9]*s after its start`).MatchString(reason) {
-		t.Fatalf("crew_gave_up reason %q does not say how long the session lived", reason)
+	if want := "the session ended 1s after its start (gone within 1m0s counts as a failed start)"; reason != want {
+		t.Fatalf("crew_gave_up reason %q, want %q", reason, want)
 	}
 }
 
@@ -2360,7 +2364,7 @@ func TestCrewSessionGoneAtOnceIsAFailedStart(t *testing.T) {
 // is lost with it.
 func TestCrewEarlyExitsLeaveNoWorkspace(t *testing.T) {
 	t.Parallel()
-	s, f, d, at := shortLived(t)
+	s, f, d, at, now := shortLived(t)
 	ctx := context.Background()
 	must(t, d.Reconcile(ctx))
 	for n := 1; n <= store.MaxStartFails; n++ {
@@ -2376,7 +2380,7 @@ func TestCrewEarlyExitsLeaveNoWorkspace(t *testing.T) {
 			t.Fatalf("after %d sessions gone: workspaces %q, left %v; want %q", n, got, r.Left, want)
 		}
 		if n < store.MaxStartFails {
-			at(time.Until(*r.RetryAfter) + time.Second)
+			at(r.RetryAfter.Sub(now()) + time.Second)
 			must(t, d.Reconcile(ctx))
 		}
 	}
@@ -2406,7 +2410,7 @@ func TestCrewEarlyExitsLeaveNoWorkspace(t *testing.T) {
 // its pane's parting words went on the journal beside the failure.
 func TestCrewEarlyExitRestartClosesItsWorkspace(t *testing.T) {
 	t.Parallel()
-	s, f, d, at := shortLived(t)
+	s, f, d, at, now := shortLived(t)
 	ctx := context.Background()
 	must(t, d.Reconcile(ctx))
 	f.show("Error: no login found\nRun /login to connect")
@@ -2427,7 +2431,7 @@ func TestCrewEarlyExitRestartClosesItsWorkspace(t *testing.T) {
 	if tail != "Error: no login found\nRun /login to connect" {
 		t.Fatalf("crew_start_tail tail = %q", tail)
 	}
-	at(time.Until(*r.RetryAfter) + time.Second)
+	at(r.RetryAfter.Sub(now()) + time.Second)
 	must(t, d.Reconcile(ctx))
 	r, _ = s.GetCrew(ctx, "yardmaster")
 	if got := f.workspaces(); got != "yardmaster-2" || !r.Live() || len(r.Left) != 0 {
@@ -2439,13 +2443,13 @@ func TestCrewEarlyExitRestartClosesItsWorkspace(t *testing.T) {
 // every leftover but the latest, whose pane still shows why it died.
 func TestCrewRanSessionGoneKeepsLatestWorkspace(t *testing.T) {
 	t.Parallel()
-	s, f, d, at := shortLived(t)
+	s, f, d, at, _ := shortLived(t)
 	ctx := context.Background()
 	must(t, d.Reconcile(ctx))
-	at(2 * store.MinSessionLife)
 	gone := func() {
 		t.Helper()
 		f.set(agentOf(t, s), "")
+		at(2 * store.MinSessionLife)
 		must(t, d.Reconcile(ctx)) // lived long enough: started again on this pass
 	}
 	gone()
@@ -2470,15 +2474,15 @@ func TestCrewRanSessionGoneKeepsLatestWorkspace(t *testing.T) {
 // not close it: its handle is kept and it is tried at the next start.
 func TestCrewWorkspaceLeftWithAnAgentIsKept(t *testing.T) {
 	t.Parallel()
-	s, f, d, at := shortLived(t)
+	s, f, d, at, _ := shortLived(t)
 	ctx := context.Background()
 	gone := func() {
 		t.Helper()
 		f.set(agentOf(t, s), "")
+		at(2 * store.MinSessionLife)
 		must(t, d.Reconcile(ctx)) // lived long enough: started again on this pass
 	}
 	must(t, d.Reconcile(ctx))
-	at(2 * store.MinSessionLife)
 	f.busy = map[string]bool{"yardmaster-1": true}
 	gone()
 	gone()
@@ -2506,7 +2510,7 @@ func TestCrewWorkspaceLeftWithAnAgentIsKept(t *testing.T) {
 // alone does not, or two early exits would never be two in a row.
 func TestCrewSessionThatLivesResetsFailedStarts(t *testing.T) {
 	t.Parallel()
-	s, f, d, at := shortLived(t)
+	s, f, d, at, _ := shortLived(t)
 	ctx := context.Background()
 	failures := func() int {
 		r, _ := s.GetCrew(ctx, "yardmaster")
@@ -2553,12 +2557,12 @@ func TestCrewSessionThatLivesResetsFailedStarts(t *testing.T) {
 // a session that ends itself once its restart was asked for.
 func TestCrewWantedEndingsAreNoFailedStarts(t *testing.T) {
 	t.Parallel()
-	s, f, d, at := shortLived(t)
+	s, f, d, at, _ := shortLived(t)
 	ctx := context.Background()
 	must(t, d.Reconcile(ctx))
-	at(time.Second)
 	restarted := func(what string, n int) {
 		t.Helper()
+		at(time.Second)
 		must(t, d.Reconcile(ctx))
 		r, _ := s.GetCrew(ctx, "yardmaster")
 		if !r.Live() || r.Failures != 0 || r.RetryAfter != nil || f.n != n {
@@ -2574,6 +2578,7 @@ func TestCrewWantedEndingsAreNoFailedStarts(t *testing.T) {
 	f.set(agentOf(t, s), "") // it exits by itself before the daemon stops it
 	restarted("restart of a session that left", 4)
 	must(t, s.SetCrewEnabled(ctx, "yardmaster", false, "", "me"))
+	at(time.Second)
 	must(t, d.Reconcile(ctx))
 	if r, _ := s.GetCrew(ctx, "yardmaster"); r.Live() || r.Failures != 0 || r.RetryAfter != nil {
 		t.Fatalf("stop counted as a failed start: %+v", r)
