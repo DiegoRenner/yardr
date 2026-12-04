@@ -354,10 +354,10 @@ func questionQuote(notes []Note, actor string) []string {
 // A bead of a dir depot has no branch (the depot has no base, and its beads
 // no worktree), so for it, dir, the header names none: the depot's kind is
 // the stored fact, and base is only derived from it.
-// On a question entry, questionBy is the entry event's actor, group the group
-// that owned the bead, and the header quotes that session's question note
-// (questionQuote) instead of the finish line, whose handover is no account of
-// the question asked; with no note to quote, the finish line stands as before.
+// On a question or failed entry, quoteBy is the entry event's actor, group the
+// group that owned the bead, and the header quotes that session's note
+// (questionQuote) instead of the finish line: the question or what failed.
+// With no note to quote, the finish line stands as before.
 // Where back is set, the stage whose question brought the bead here, the card's
 // question says that stage asks it, in place of the template's, and a line
 // after the header says where the work stands: which group (else the actor)
@@ -368,7 +368,7 @@ func questionQuote(notes []Note, actor string) []string {
 // It is a copy, since the template is the stage file's and every member's card
 // is built from it, and the header is frozen into each card as it is put,
 // whatever the bead and its notes become.
-func (t *AskTemplate) framed(row *beadRow, notes []Note, questionBy, group, back string, dir bool) *AskTemplate {
+func (t *AskTemplate) framed(row *beadRow, notes []Note, quoteBy, group, back string, dir bool) *AskTemplate {
 	card := *t
 	title := OneLine(row.Title)
 	card.Question = fmt.Sprintf("%s — %s: %s", t.Question, row.ID, title)
@@ -380,15 +380,15 @@ func (t *AskTemplate) framed(row *beadRow, notes []Note, questionBy, group, back
 	finish := finishLine(notes)
 	if back != "" {
 		card.Question = fmt.Sprintf("%s asks a question before the bead goes on — %s: %s", back, row.ID, title)
-		stands := fmt.Sprintf("Asked at %s by %s.", back, OneLine(cmp.Or(group, questionBy)))
+		stands := fmt.Sprintf("Asked at %s by %s.", back, OneLine(cmp.Or(group, quoteBy)))
 		if finish != "" {
 			stands += " The change is built and its tests passed."
 		}
 		card.Context = append(card.Context, stands)
 	}
 	var quote []string
-	if questionBy != "" {
-		quote = questionQuote(notes, questionBy)
+	if quoteBy != "" {
+		quote = questionQuote(notes, quoteBy)
 	}
 	if len(quote) == 0 && finish != "" {
 		quote = []string{finish}
@@ -469,17 +469,17 @@ func (w *wtx) putStageAsks(row *beadRow, stage string, entry uint64, f *Flow, tm
 		tmpl.Options = movesOf(f, stage, row, back)
 	}
 	// The same header on every card of the entry, put as it is now. A
-	// question entry quotes the sending session's question note instead
+	// question or failed entry quotes the sending session's note instead
 	// of the finish line (framed): the entry event carries the outcome
 	// and who reported it, and any other entry quotes as before.
-	questionBy, group, err := questionEntry(w.Tx, entry)
+	quoteBy, outcome, group, err := reportedEntry(w.Tx, entry)
 	if err != nil {
 		return err
 	}
 	// A question asked of the person is put on the issue the bead tracks too
 	// (queueAskComments), once a person has the card. An own question below
-	// clears questionBy for the quote, not the fact that it was one.
-	asked := questionBy != ""
+	// clears quoteBy for the quote, not the fact that it was one.
+	asked := outcome == questionOutcome
 	// The depot's kind decides whether the header names a branch (framed).
 	// A bead with no depot, or one the store no longer has, reads as a git
 	// depot's, as its header always did.
@@ -496,13 +496,13 @@ func (w *wtx) putStageAsks(row *beadRow, stage string, entry uint64, f *Flow, tm
 	if question != nil {
 		var own bool
 		if tmpl, own = absorb(tmpl, question.Ask); own {
-			notes, questionBy, back = nil, "", ""
+			notes, quoteBy, back = nil, "", ""
 		}
 	}
 	if back != "" {
 		answerFirst(tmpl, back)
 	}
-	card := tmpl.framed(row, notes, questionBy, group, back, depot.IsDir())
+	card := tmpl.framed(row, notes, quoteBy, group, back, depot.IsDir())
 	// Whether a card went to a person: a crew member's is not the person's
 	// question yet, and FallThroughStageAsk tells the issue when it is.
 	person := false

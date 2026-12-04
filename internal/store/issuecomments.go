@@ -68,20 +68,20 @@ type IssueComment struct {
 // to do is not done behind the back of whoever removed it.
 const SkipStale = "stale"
 
-// questionEntry is who reported the outcome question that brought the bead
-// into the stay entry names, and the group that owned it then, both "" where
-// the stay began otherwise: by another outcome, by hand or with the bead. Only
-// a question is for the person to read; the entry event says it was one.
-func questionEntry(tx *bolt.Tx, entry uint64) (actor, group string, err error) {
+// reportedEntry is who reported the question or failed outcome that brought
+// the bead into the stay entry names, the outcome and the group that owned it
+// then, all "" where the stay began otherwise. Both are for the person to
+// read; only a question is told to the issue.
+func reportedEntry(tx *bolt.Tx, entry uint64) (actor, outcome, group string, err error) {
 	var e Event
 	if ok, err := get(tx, bEvents, seqKey(entry), &e); err != nil || !ok {
-		return "", "", err
+		return "", "", "", err
 	}
-	if outcome, _ := e.Data["outcome"].(string); outcome == "question" {
+	if outcome, _ := e.Data["outcome"].(string); outcome == questionOutcome || outcome == failedOutcome {
 		group, _ = e.Data["group"].(string)
-		return e.Actor, group, nil
+		return e.Actor, outcome, group, nil
 	}
-	return "", "", nil
+	return "", "", "", nil
 }
 
 // askComment says an ask on an issue, for a reader who has the issue and not

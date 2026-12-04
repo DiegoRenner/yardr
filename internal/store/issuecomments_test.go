@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -14,7 +15,7 @@ import (
 )
 
 // commentFlow lets a work stage ask a person with the outcome question, and
-// fail into the same stage, which says nothing to anyone but the yard.
+// fail into the same stage without telling the issue.
 const commentFlow = `
 backlog -> new
 new     -> review on done | decide on question | decide on failed | backlog
@@ -195,6 +196,41 @@ func TestAskPutQueuesNoCommentWhere(t *testing.T) {
 	s, ctx := commentYard(t)
 	if got := asked(t, s, "yard-1", "failed", commentIssue); len(got) != 0 {
 		t.Fatalf("a failed outcome: %+v", got)
+	}
+	failedCard := func(id string, quote ...string) {
+		t.Helper()
+		cards := stageAsks(t, s, id)
+		want := append([]string{"Bead: " + id + " — " + id + " (branch yard/" + id + ")"}, quote...)
+		want = append(want, "The latest note says what could not be answered.")
+		if len(cards) != 1 || !slices.Equal(cards[0].Ask.Context, want) {
+			t.Fatalf("failed entry %s: cards %+v, want context %q", id, cards, want)
+		}
+	}
+	failedCard("yard-1", "Suggest backlog: the post cannot say who owns it.", "Who should own this report?")
+	for _, c := range []struct {
+		id    string
+		notes []store.Note
+		quote []string
+	}{
+		{"yard-6", []store.Note{
+			{Author: "builder", Text: "First attempt."},
+			{Author: "reviewer", Text: "The service did not start.\nCheck its credentials."},
+		}, []string{"The service did not start.", "Check its credentials."}},
+		{"yard-7", nil, nil},
+	} {
+		tracked(t, s, c.id, "task", "new", commentIssue+c.id)
+		for _, n := range c.notes {
+			if err := s.AddNote(ctx, c.id, n.Text, n.Author); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := s.Done(ctx, c.id, "failed", "", store.Expect{}, "yardr-"+c.id+"-new"); err != nil {
+			t.Fatal(err)
+		}
+		failedCard(c.id, c.quote...)
+		if got := commentsOf(t, s); len(got) != 0 {
+			t.Fatalf("a failed outcome on %s: %+v", c.id, got)
+		}
 	}
 	tracked(t, s, "yard-2", "task", "new", commentIssue+"2")
 	if _, err := s.Advance(ctx, "yard-2", "decide", store.Expect{}, "me"); err != nil {
@@ -434,5 +470,17 @@ func TestCrewFirstAskCommentsWhenItFallsThrough(t *testing.T) {
 	fall("yard-3", now.Add(2*time.Hour), true)
 	if got := commentsOf(t, s); len(got) != 2 {
 		t.Fatalf("after a stay no question began: %+v", got)
+	}
+
+	// A failed entry carries the session's note through to the people, but
+	// remains silent on the issue when the crew member passes it on.
+	asked(t, s, "yard-4", "failed", commentIssue+"4")
+	fall("yard-4", now.Add(2*time.Hour), true)
+	if got := commentsOf(t, s); len(got) != 2 {
+		t.Fatalf("after a failed entry falls through: %+v", got)
+	}
+	cards := asksTo(stageAsks(t, s, "yard-4"), "ada")
+	if len(cards) != 1 || !slices.Contains(cards[0].Ask.Context, "Suggest backlog: the post cannot say who owns it.") {
+		t.Fatalf("failed entry after fall-through: %+v, want the session's note", cards)
 	}
 }
