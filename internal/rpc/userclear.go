@@ -71,12 +71,10 @@ const linkRemoteAddr = "edge:0"
 // page shows (loginCode), which is used once, within minutes, and kept nowhere.
 // The refusal of every other plain giving names the two fixes, a sealed device
 // and the yard's own machine, and says the edge saw what this one carried, so
-// the key is remade. A setup approval that types the account is such a giving
-// and is refused sealed or plain, since sealing does not make it cross: its
-// refusal answers on the yard's own machine as the fix, and says the edge saw
-// what was typed for a plain call alone, as a sealed call's has no such
-// sentence, what it sent having crossed the edge as ciphertext. One that takes
-// a candidate or keeps the account holds no secret and crosses.
+// the key is remade. A setup approval that types the account is such a giving:
+// it crosses sealed, and its plain refusal names the same two fixes and says
+// the edge saw what was typed. One that takes a candidate or keeps the account
+// holds no secret and crosses.
 // An approval crosses on either: a paired device of the operator is the
 // operator (design yardr-xpf8), pairing is the grant and `yardr user device
 // rm` is the revoke, and the command an approval runs is fixed on the ask. A
@@ -183,11 +181,10 @@ func inTheClear(r *http.Request, name, router string, crosses, member, google bo
 			return "a secret does not cross the edge in a call that is not sealed: this request came down the link from the edge. " +
 				"Give it from a sealed device (pairing the device with the QR makes it one), or answer on the yard's machine (ssh -t <host> yardr bead answer <bead> <ask> " + flag + ")." + tail
 		}
-		// An approval that types the account is refused sealed or plain:
-		// sealing the device is no way to give it, so the machine is the one
-		// fix named.
-		return "an account typed into an approval never crosses the edge: this request came down the link from the edge. " +
-			"Answer on the yard's machine (ssh -t <host> yardr bead answer <bead> <ask> " + flag + ")." + tail
+		// A sealed setup approval crossed above, so this typed account came
+		// plain and has the same two fixes as a plain GiveSecret.
+		return "an account typed into an approval does not cross the edge in a call that is not sealed: this request came down the link from the edge. " +
+			"Give it from a sealed device (pairing the device with the QR makes it one), or answer on the yard's machine (ssh -t <host> yardr bead answer <bead> <ask> " + flag + ")." + tail
 	}
 	if ip := net.ParseIP(remote(r)); ip == nil || !ip.IsLoopback() {
 		if name == "GiveSecret" && fromRouter(r, router) {

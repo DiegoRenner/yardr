@@ -1373,11 +1373,11 @@ vouches for, approves nothing.
 **Approvals cross the edge.** A paired-device token approves run and setup
 asks from wherever it reaches the yard, down the link from the edge
 included, a strong card among them, but for the account a setup types, a
-secret that crosses a hosted yard's link and not a connected yard's
-(below). The same physical device may open the hosted web after a fresh
-account sign-in, which is how a strong card is approved there. The edge
-sees the device's token on every call, so a
-dishonest or compromised edge, or a stolen phone that is unlocked, can
+secret that crosses a hosted yard's link or a connected yard's in a sealed
+call from the operator's own device (below). The same physical device may open
+the hosted web after a fresh account sign-in, which is how a strong card is approved there. The edge
+sees the device's token on a plain call, while a sealed call crosses as
+ciphertext. A dishonest or compromised edge that holds the token, or a stolen phone that is unlocked, can
 approve exactly the command stored on any ask, a strong one too. What
 holds it is that the command is fixed on the ask, that the operator paired
 the device, that the phone's unlock stands in front of the approval, which
@@ -1396,8 +1396,8 @@ operator runs and has connected to the edge it is the only secret that
 crosses from the operator's device in a plain call: an API key, a source's
 credential, a hook's signing secret and another user's login code are refused
 there in words that name a sealed device and the yard's own machine, and
-the account a setup approval types is refused in any call and answered at the
-yard's own machine. A setup approved by taking a candidate or keeping the
+the account a setup approval types is refused in a plain call with the same
+two fixes. A setup approved by taking a candidate or keeping the
 account types nothing, and crosses. `yardr user device rm` ends a device's
 reach at its next request.
 
@@ -1406,7 +1406,8 @@ runs and has connected to the edge, a paired device of the operator gives any
 secret ask down the link when the call came sealed, as it does on a hosted
 yard: an API key, a source's credential with every name its card asks for at
 once (an application's id and its secret), a hook's signing secret, a user's
-own address or credential, and a login's code. The edge carries the call as
+own address or credential, a login's code, and the account a setup approval
+types (`ApproveSetup`'s `values`). The edge carries the call as
 ciphertext and reads nothing of the value, so a phone with no terminal behind
 it can set a source up. A device paired with the QR's key calls sealed, and so
 does one [sealed in place](#sealed-in-place), which is the weaker of the two: it

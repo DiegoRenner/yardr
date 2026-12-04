@@ -179,11 +179,11 @@ func (u *UserServer) loginInput(ctx context.Context, body []byte, user string, i
 
 // crossesConnected reports whether the operator's call name, with the
 // arguments body from the device of user, is one that a yard connected to the
-// edge and not hosted takes down the link: a GiveSecret that came sealed, for
-// any secret, or that came plain, for the code of a harness login (loginCode),
-// and an ApproveSetup without typed account values (typesAccount returns
-// false), which settles by a candidate taken or the account kept, sealed or
-// not. Hosted yards take both whole and do not ask (call). The device is the
+// edge and not hosted takes down the link: a GiveSecret or ApproveSetup that
+// came sealed, for any secret or typed account. A plain call crosses only for
+// a harness login's code (loginCode), or an ApproveSetup without typed account
+// values (typesAccount), which takes a candidate or keeps the account.
+// Hosted yards take both whole and do not ask (call). The device is the
 // operator's already, for call asks this of nobody else's (operatorCall); and
 // the store still decides who may give what, with the user of the device as the
 // actor.
@@ -210,20 +210,21 @@ func (u *UserServer) loginInput(ctx context.Context, body []byte, user string, i
 // device sealed in place.
 func (u *UserServer) crossesConnected(ctx context.Context, name string, body []byte, user string) bool {
 	switch name {
-	case "GiveSecret":
+	case "GiveSecret", "ApproveSetup":
 		if _, sealed := ctx.Value(e2eSessionKey{}).(*e2eSession); sealed {
 			return true
 		}
+		if name == "ApproveSetup" {
+			return !typesAccount(body)
+		}
 		return u.loginCode(ctx, body, user)
-	case "ApproveSetup":
-		return !typesAccount(body)
 	}
 	return false
 }
 
 // typesAccount reports whether body, the arguments of an ApproveSetup, carries
-// values: the account a person typed, which is a secret on its way to the file
-// a source's credential is read from. It is read as the call reads it (named),
+// values in a plain call: the account a person typed, a secret on its way to
+// the file a source's credential is read from. It is read as the call reads it (named),
 // so a body the call would refuse, or values that are no object of strings, are
 // taken to carry some: the refusal is the safe answer to what cannot be told.
 func typesAccount(body []byte) bool {

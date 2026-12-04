@@ -584,16 +584,85 @@ func TestMemberGiveSecretDownTheLinkIsOnlyTheirOwnLoginCode(t *testing.T) {
 					t.Errorf("note %d holds the value: %q", n.Seq, n.Text)
 				}
 			}
-			// The account a setup types is no giving, and sealing does not make it
-			// one: it is refused with the machine as its one fix, and no tail, since
-			// the call crossed as ciphertext.
-			const typed = "an account typed into an approval never crosses the edge: this request came down the link from the edge. " +
-				"Answer on the yard's machine (ssh -t <host> yardr bead answer <bead> <ask> <n> --secret)."
-			plain := bindFor("", false)
-			_, _, status, _, answer := laptop.call(t, http.MethodPost, "/user/call/ApproveSetup", nil,
-				[]byte(`{"bead":"yd-crm","ask":1,"option":1,"values":{"CRM_TOKEN":"`+value+`"},"weighed":true}`), plain, plain)
-			if given, refused := giveReply(t, answer); status != http.StatusOK || given != nil || refused != typed {
-				t.Errorf("a setup's typed account, sealed, is answered %d %s, want it refused as %q", status, answer, typed)
+		})
+		t.Run("a setup's typed account", func(t *testing.T) {
+			const value = "s3cret-0f-the-setup"
+			ctx := context.Background()
+			y := newMemberYard(t, false)
+			y.st.SetPackReader(func(context.Context, string, string, store.Mappings, store.API) (*store.PackReading, error) {
+				return &store.PackReading{Name: "plain", Kind: "source", Label: "embedded in yardr test",
+					Sources: []store.AskSource{{Name: "plain", Text: plainDecl}},
+					Presets: []store.AskPreset{{Name: "read", Grants: []store.AskPresetGrant{{Source: "plain", Calls: []string{"read"}}}}}}, nil
+			})
+			for _, c := range []struct {
+				name   string
+				device *e2eDevice
+				want   string
+				via    string
+			}{
+				{"another user's sealed device", newE2EDevice(t, y.pairYard, "kim", "phone"), noSuchMethod("ApproveSetup").Error.Message, ""},
+				{"a member's sealed device", newE2EDevice(t, y.pairYard, "sam", "phone"), noSuchMethod("ApproveSetup").Error.Message, ""},
+				{"paired with the QR", newE2EDevice(t, y.pairYard, "jo", "laptop"), "", "laptop via edge"},
+				{"sealed in place", y.inPlaceDevice(t, "jo", "tablet"), "", "tablet via edge"},
+			} {
+				t.Run(c.name, func(t *testing.T) {
+					ask, err := y.st.AddAsk(ctx, "yd-crm", store.Ask{Question: "Set up the plain source?", To: "jo",
+						Context: []string{"The night run reads through it."},
+						Setup:   &store.AskSetup{Pack: "plain", To: []store.Grantee{{Crew: "yardmaster"}}}}, "yardmaster")
+					if err != nil {
+						t.Fatal(err)
+					}
+					args, err := json.Marshal(map[string]any{"bead": "yd-crm", "ask": ask, "option": 1,
+						"values": map[string]string{"PLAIN_TOKEN": value}, "weighed": true, "actor": "jo"})
+					if err != nil {
+						t.Fatal(err)
+					}
+					plain := bindFor("", false)
+					_, _, status, _, answer := c.device.call(t, http.MethodPost, "/user/call/ApproveSetup", nil, args, plain, plain)
+					var got struct {
+						Result *store.AskSetupApproved `json:"result"`
+						Error  *wireError              `json:"error"`
+					}
+					if err := json.Unmarshal(answer, &got); err != nil || status != http.StatusOK {
+						t.Fatalf("answered %d %s (%v)", status, answer, err)
+					}
+					if c.want != "" {
+						if got.Result != nil || got.Error == nil || got.Error.Message != c.want {
+							t.Fatalf("answered %s, want %q", answer, c.want)
+						}
+						if rec, err := y.st.CarryOf(ctx, "yd-crm", ask); err != nil || rec != nil {
+							t.Fatalf("the refused approval left %+v, %v", rec, err)
+						}
+						return
+					}
+					if got.Error != nil || got.Result == nil || !slices.Equal(got.Result.Given, []string{"PLAIN_TOKEN"}) {
+						t.Fatalf("answered %s, want PLAIN_TOKEN given", answer)
+					}
+					if rec, err := y.st.CarryOf(ctx, "yd-crm", ask); err != nil || rec == nil || rec.State != store.CarryApproved {
+						t.Fatalf("the approval left %+v, %v", rec, err)
+					}
+					noted := eventsOfKind(t, y.st, "noted")
+					if last := noted[len(noted)-1]; last.Actor != "jo" || store.Via(last) != c.via {
+						t.Errorf("the answer's event is %+v, want jo's via the sealed device via edge", last)
+					}
+				})
+			}
+			if got := y.answeredBy(t); !slices.Equal(got, []string{"jo via laptop via edge", "jo via tablet via edge"}) {
+				t.Errorf("the bead is answered by %q, want the operator's sealed devices", got)
+			}
+			notes, err := y.st.Notes(ctx, "yd-crm")
+			if err != nil {
+				t.Fatal(err)
+			}
+			events, err := y.st.Events(ctx, "", 1000)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, data := range []any{notes, events} {
+				encoded, err := json.Marshal(data)
+				if err != nil || strings.Contains(string(encoded), value) {
+					t.Errorf("notes or events hold the typed account, or cannot be read: %s (%v)", encoded, err)
+				}
 			}
 		})
 	})

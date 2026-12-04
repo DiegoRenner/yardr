@@ -2077,11 +2077,10 @@ func TestUserOtherCallsTellNoFileOrCommandToADeviceThatIsNotTheOperators(t *test
 // card, is approved the same way. The approval is recorded and left for the
 // server to carry out, and the answer's event says it came by the edge and
 // claims no witness. The account a setup types is a secret, and on a yard
-// that is not hosted it does not cross the edge in an approval, whether the
-// call came sealed or plain (TestUserGiveSecretIsNotTakenOverTheLink,
-// TestMemberGiveSecretDownTheLinkIsOnlyTheirOwnLoginCode): an approval that
-// types it is refused in the link's words, whatever else its body holds, and
-// the ask stays open; one that types none, a candidate taken or the account
+// that is not hosted it crosses only sealed
+// (TestMemberGiveSecretDownTheLinkIsOnlyTheirOwnLoginCode). A plain approval
+// that types it is refused in the link's words, whatever else its body holds,
+// and the ask stays open; one that types none, a candidate taken or the account
 // kept, holds no secret and crosses. A hosted yard takes the typed account too.
 func TestUserApprovesASetupAskOverTheLink(t *testing.T) {
 	ctx := context.Background()
@@ -2155,7 +2154,7 @@ func TestUserApprovesASetupAskOverTheLink(t *testing.T) {
 		t.Errorf("the answer's event is %+v, want jo's via phone via edge", last)
 	}
 
-	// A yard that is not hosted takes no typed account down the link,
+	// A yard that is not hosted takes no typed account in a plain call,
 	// whatever shape the body has, and says so in the words of every other
 	// secret refused there, without a word of what was sent. It keeps the
 	// account that stands, which types nothing, as before.
@@ -2163,8 +2162,8 @@ func TestUserApprovesASetupAskOverTheLink(t *testing.T) {
 		y, _ := setupYard(t)
 		plain := plainAsk(t, y)
 		typed := fmt.Sprintf(`{"bead":"yd-crm","ask":%d,"option":1,"values":{"PLAIN_TOKEN":%q},"weighed":true}`, plain, candidateAddress)
-		const never = "an account typed into an approval never crosses the edge: this request came down the link from the edge. " +
-			"Answer on the yard's machine (ssh -t <host> yardr bead answer <bead> <ask> <n> --secret)." +
+		const refusal = "an account typed into an approval does not cross the edge in a call that is not sealed: this request came down the link from the edge. " +
+			"Give it from a sealed device (pairing the device with the QR makes it one), or answer on the yard's machine (ssh -t <host> yardr bead answer <bead> <ask> <n> --secret)." +
 			" The edge saw what was sent with it: if it was a real key, make a new one at the service."
 		for _, c := range []struct{ name, body string }{
 			{"the account typed", typed},
@@ -2179,8 +2178,8 @@ func TestUserApprovesASetupAskOverTheLink(t *testing.T) {
 				var refused struct {
 					Error *wireError `json:"error"`
 				}
-				if err := json.Unmarshal(w.Body.Bytes(), &refused); err != nil || refused.Error == nil || refused.Error.Message != never {
-					t.Fatalf("answered %d %s (%v), want the refusal %q", w.Code, w.Body, err, never)
+				if err := json.Unmarshal(w.Body.Bytes(), &refused); err != nil || refused.Error == nil || refused.Error.Message != refusal {
+					t.Fatalf("answered %d %s (%v), want the refusal %q", w.Code, w.Body, err, refusal)
 				}
 				if strings.Contains(w.Body.String(), candidateAddress) {
 					t.Errorf("answered %s, with what was typed", w.Body)
