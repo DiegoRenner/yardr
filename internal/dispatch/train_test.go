@@ -188,8 +188,11 @@ func TestReturnToTheSameStageBacksOff(t *testing.T) {
 	t.Parallel()
 	s, f, d := setup(t)
 	d.Backoff, d.BackoffMax = time.Minute, 5*time.Minute
-	var skew time.Duration
-	dispatch.SetClock(d, func() time.Time { return time.Now().Add(skew) })
+	now := time.Now()
+	dispatch.SetClock(d, func() time.Time { return now })
+	// last is the stamp of the newest return, which the clock is set from;
+	// until the first return it is where the clock starts.
+	last := now
 	ctx := context.Background()
 	must(t, s.PutDepot(ctx, store.Depot{Name: "yard", Base: "main"}, "me"))
 	_, err := s.PutFlow(ctx, *trainFlow(t), "me")
@@ -209,7 +212,7 @@ func TestReturnToTheSameStageBacksOff(t *testing.T) {
 	starts := func(want int) {
 		t.Helper()
 		if got := len(f.starts()); got != want {
-			t.Fatalf("at skew %s: %d starts, want %d", skew, got, want)
+			t.Fatalf("at the last return's stamp +%s: %d starts, want %d", now.Sub(last), got, want)
 		}
 	}
 	backoffs := func() []string {
@@ -224,23 +227,43 @@ func TestReturnToTheSameStageBacksOff(t *testing.T) {
 		}
 		return out
 	}
+	// lastReturn is the stamp of the newest return, the one backingOff
+	// counts its wait from.
+	lastReturn := func() time.Time {
+		t.Helper()
+		evs, err := s.Events(ctx, "yard-e", 200)
+		must(t, err)
+		var at time.Time
+		for _, e := range evs {
+			if e.Kind == "advanced" {
+				at = e.At // oldest first, so the last one read is the newest
+			}
+		}
+		if at.IsZero() {
+			t.Fatal("no advanced event after a return")
+		}
+		return at
+	}
 
 	must(t, d.Reconcile(ctx))
 	starts(1)
 	// Returns 1..4: the wait doubles, 1m, 2m, 4m, then is capped at 5m.
 	for i, wait := range []time.Duration{time.Minute, 2 * time.Minute, 4 * time.Minute, 5 * time.Minute} {
-		skew = 0
 		fail()
+		// The clock is the return's own stamp plus an offset (none, then
+		// 30s either side of the wait), so real time cannot move it: the
+		// store stamped the return as it committed, and a loaded box that
+		// spends a minute before a check would carry a clock that follows
+		// real time past the wait.
+		last = lastReturn()
+		now = last
 		must(t, d.Reconcile(ctx))
 		must(t, d.Reconcile(ctx)) // the wait is logged once, not per pass
 		starts(i + 1)
-		// Real time flows under the fake clock: the store stamps the
-		// returns in real time, so the margin must exceed a loaded
-		// box's round of ops, far below the 1-5m waits.
-		skew = wait - 30*time.Second
+		now = last.Add(wait - 30*time.Second)
 		must(t, d.Reconcile(ctx))
 		starts(i + 1)
-		skew = wait + 30*time.Second
+		now = last.Add(wait + 30*time.Second)
 		must(t, d.Reconcile(ctx))
 		starts(i + 2)
 	}
@@ -251,7 +274,6 @@ func TestReturnToTheSameStageBacksOff(t *testing.T) {
 
 	// The daemon restarts: the count comes from the events, so it still
 	// waits. Then a human un-holds the train: a fresh start, tried at once.
-	skew = 0
 	fail()
 	f2 := &fakeRunner{dead: map[string]bool{}}
 	d2 := &dispatch.Dispatcher{Store: s, Runners: map[string]dispatch.Runner{"fake": f2}, Backoff: time.Minute, BackoffMax: 5 * time.Minute}
