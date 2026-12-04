@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -2341,7 +2342,12 @@ func TestCrewSessionGoneAtOnceIsAFailedStart(t *testing.T) {
 		kinds["crew_stopped"] != store.MaxStartFails {
 		t.Fatalf("events %v", kinds)
 	}
-	if !strings.Contains(reason, "the session ended 1s after its start") {
+	// The session's life is measured from its start's stamp to the dispatcher's
+	// clock, which is the second the test moved the clock by plus the real time
+	// that flowed since the stamp, so on a loaded machine it rounds to more than
+	// 1s: the reason has to name a whole number of seconds, and real time decides
+	// which.
+	if !regexp.MustCompile(`the session ended [1-9][0-9]*s after its start`).MatchString(reason) {
 		t.Fatalf("crew_gave_up reason %q does not say how long the session lived", reason)
 	}
 }
