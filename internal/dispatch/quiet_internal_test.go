@@ -148,13 +148,15 @@ func TestExecQuietRunRemovesWorktreeAfterCancellation(t *testing.T) {
 	}()
 	ticker := time.NewTicker(5 * time.Millisecond)
 	defer ticker.Stop()
-	deadline := time.After(10 * time.Second)
+	deadline := time.After(testload.Scale(10 * time.Second))
 	for {
 		if _, err := os.Stat(ready); err == nil {
 			break
 		}
 		select {
 		case <-ticker.C:
+		case err := <-done:
+			t.Fatalf("quiet run ended before its command started: %v", err)
 		case <-deadline:
 			t.Fatal("quiet test command did not start")
 		}
@@ -165,7 +167,7 @@ func TestExecQuietRunRemovesWorktreeAfterCancellation(t *testing.T) {
 		if err == nil {
 			t.Fatal("canceled quiet run succeeded")
 		}
-	case <-time.After(10 * time.Second):
+	case <-time.After(testload.Scale(10 * time.Second)):
 		t.Fatal("quiet run did not return after cancellation")
 	}
 
