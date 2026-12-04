@@ -2,6 +2,8 @@ package store
 
 import (
 	"context"
+	"crypto/ed25519"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -142,7 +144,7 @@ func setupAsk() Ask {
 
 func (y *askYard) approveSetup(t *testing.T, seq uint64, option int, values map[string]string, actor string) *AskSetupApproved {
 	t.Helper()
-	done, err := y.ApproveSetup(y.ctx, y.bead, seq, option, values, "", actor, true, "", "")
+	done, err := y.ApproveSetup(y.ctx, y.bead, seq, option, values, "", actor, true, "", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -326,6 +328,7 @@ func TestSetupCardShowsDeclarationMintAccountAndPresets(t *testing.T) {
 	setupAskSourceBase(t)
 	setupAskHost(t)
 	setupAskSite(t)
+	setupAskSignIn(t)
 }
 
 // setupHostDecl is a source of a pack that may be run on a server of the
@@ -383,14 +386,14 @@ func setupAskHost(t *testing.T) {
 		"user@evil.example": "the address it makes has a user or password in it",
 		"crm.example.net/x": "a host is a name or an address with an optional port",
 	} {
-		if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, values, "", "mckean", true, host, ""); err == nil || !strings.Contains(err.Error(), want) {
+		if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, values, "", "mckean", true, host, "", ""); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("approving with the host %q: %v, want %q", host, err, want)
 		}
 	}
 	if r := y.asked(t, seq); r.State != AskOpen {
 		t.Fatalf("a refused approval left the ask %v", r.State)
 	}
-	done, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, values, "", "mckean", true, "192.168.1.20:8443", "")
+	done, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, values, "", "mckean", true, "192.168.1.20:8443", "", "")
 	if err != nil || done.Host != "192.168.1.20:8443" || done.Result != CarryPending {
 		t.Fatalf("approving with a private-network host: %+v, %v", done, err)
 	}
@@ -450,7 +453,7 @@ func setupAskHost(t *testing.T) {
 	if got := y.asked(t, seq).Ask.Setup; got.HostTemplate != "" || strings.Contains(strings.Join(got.Does, "\n"), "the host of source") {
 		t.Errorf("a card of a pack with no template asks a host: %q", got.HostTemplate)
 	}
-	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "crm.example.net", ""); err == nil ||
+	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "crm.example.net", "", ""); err == nil ||
 		!strings.Contains(err.Error(), "takes no host") {
 		t.Errorf("a host on a card that asks none: %v", err)
 	}
@@ -510,14 +513,14 @@ func setupAskSite(t *testing.T) {
 		"cloud-1/extra": "a site is one path segment",
 		"cloud-1?x=1":   "has a query or a fragment",
 	} {
-		if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, values, "", "mckean", true, "", site); err == nil || !strings.Contains(err.Error(), want) {
+		if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, values, "", "mckean", true, "", site, ""); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("approving with the site %q: %v, want %q", site, err, want)
 		}
 	}
 	if r := y.asked(t, seq); r.State != AskOpen {
 		t.Fatalf("a refused approval left the ask %v", r.State)
 	}
-	done, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, values, "", "mckean", true, "", "cloud-1")
+	done, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, values, "", "mckean", true, "", "cloud-1", "")
 	if err != nil || done.Site != "cloud-1" || done.Host != "" || done.Result != CarryPending {
 		t.Fatalf("approving with a site: %+v, %v", done, err)
 	}
@@ -565,9 +568,162 @@ func setupAskSite(t *testing.T) {
 	if got := y.asked(t, seq).Ask.Setup; got.SiteTemplate != "" || strings.Contains(strings.Join(got.Does, "\n"), "the site of source") {
 		t.Errorf("a card of a pack with no path template asks a site: %q", got.SiteTemplate)
 	}
-	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "cloud-1"); err == nil ||
+	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "cloud-1", ""); err == nil ||
 		!strings.Contains(err.Error(), "takes no site") {
 		t.Errorf("a site on a card that asks none: %v", err)
+	}
+}
+
+// setupHostedDecl is a source the edge can mint for: its account is the one
+// mint input that is no secret, and it names the scopes the hosted mint must
+// see granted before it holds a token.
+const setupHostedDecl = `name: setuphosted
+base: https://setuphosted.example.com/v1
+credential:
+  env: SETUP_TOKEN
+  header: "Authorization: Bearer {credential}"
+  mint:
+    - name: SETUP_ACCOUNT
+      secret: false
+  mint_command: [setup-mint]
+  mint_scopes: [https://setuphosted.example.com/auth/read]
+calls:
+  events: { kind: read, request: { method: GET, path: /events } }
+`
+
+// setupAskSignIn checks the choice of sign-in a card offers beside the preset
+// pick: only where the yard is connected to an edge and every source of the
+// connector can be minted for there, yardr first and the default, with the
+// words naming the connector and the edge's page right after the account's. The
+// approval takes a choice the card offered or the first, records it on the
+// answer and the carrying record, and refuses any other; a card that offered
+// none refuses one. A change of the edge since the card was written is a card
+// from before, and a yardr sign-in is a change for a preset held already, as a
+// host is.
+func setupAskSignIn(t *testing.T) {
+	values := map[string]string{"SETUP_ACCOUNT": "ops@example.com"}
+	pack := func() *setupPack {
+		f := setupMailPack()
+		f.sources = []setupSource{{name: "setuphosted", text: setupHostedDecl, files: map[string]string{"setup-mint": setupMint}}}
+		f.presets = []AskPreset{{Name: "read", Grants: []AskPresetGrant{{Source: "setuphosted", Calls: []string{"read"}}}}}
+		return f
+	}
+	connect := func(y *askYard, url string) {
+		t.Helper()
+		_, key, err := ed25519.GenerateKey(rand.Reader)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := y.SetSetting(y.ctx, EdgeSetting, Edge{URL: url, Key: Public(key), Handle: "mckean", Name: "edgeyard"}.String(), "mckean"); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// No edge link: the card is as it was, and refuses a choice it did not offer.
+	y, _ := runYard(t)
+	y.setSetupPack(pack())
+	seq := y.ask(t, setupAsk(), "yardmaster")
+	if card := y.asked(t, seq).Ask.Setup; card.SignIn != nil || strings.Contains(strings.Join(card.Does, "\n"), "--sign-in") {
+		t.Errorf("a yard with no edge link offers %q in %q", card.SignIn, card.Does)
+	}
+	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, values, "", "mckean", true, "", "", "gws"); err == nil || !strings.Contains(err.Error(), "the card offers no sign-in to choose") {
+		t.Errorf("a sign-in on a card that offers none: %v", err)
+	}
+	if done := y.approveSetup(t, seq, 1, values, "mckean"); done.SignIn != "" {
+		t.Errorf("the approval of a card with no choice took %q", done.SignIn)
+	}
+	if rec, err := y.CarryOf(y.ctx, y.bead, seq); err != nil || rec.SignIn != "" {
+		t.Errorf("the carrying record of a card with no choice = %+v, %v", rec, err)
+	}
+
+	// On an edge the card offers the choice, words after the account's line.
+	y, _ = runYard(t)
+	y.setSetupPack(pack())
+	connect(y, "https://edge.example.net")
+	seq = y.ask(t, setupAsk(), "yardmaster")
+	got := y.asked(t, seq)
+	card := got.Ask.Setup
+	if strings.Join(card.SignIn, ",") != "yardr,gws" {
+		t.Fatalf("the card offers %q, want yardr first and gws second", card.SignIn)
+	}
+	if shown := got.Ask.setup(); shown == nil || strings.Join(shown.SignIn, ",") != "yardr,gws" {
+		t.Errorf("a client's view of the card offers %+v", shown)
+	}
+	accountAt, saysAt := -1, -1
+	for i, line := range card.Does {
+		switch {
+		case strings.HasPrefix(line, "the account SETUP_ACCOUNT"):
+			accountAt = i
+		case strings.Contains(line, "--sign-in <choice>"):
+			saysAt = i
+			if !strings.Contains(line, "Connect setupmail at https://edge.example.net/connectors/google,") || strings.Contains(line, "/connectors/google/") {
+				t.Errorf("the sign-in line does not name the connector and the edge's page for it: %s", line)
+			}
+		}
+	}
+	if accountAt < 0 || saysAt != accountAt+1 {
+		t.Fatalf("the sign-in line stands at %d and the account's at %d, want it right after:\n%s", saysAt, accountAt, strings.Join(card.Does, "\n"))
+	}
+	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, values, "", "mckean", true, "", "", "oauth"); err == nil || !strings.Contains(err.Error(), "the card offers the sign-in yardr or gws") {
+		t.Errorf("a sign-in the card did not offer: %v", err)
+	}
+	if r := y.asked(t, seq); r.State != AskOpen {
+		t.Fatalf("a refused approval left the ask %v", r.State)
+	}
+	done := y.approveSetup(t, seq, 1, values, "mckean")
+	if done.SignIn != "yardr" {
+		t.Errorf("an approval that named none took %q, want the first choice, yardr", done.SignIn)
+	}
+	if rec, err := y.CarryOf(y.ctx, y.bead, seq); err != nil || rec.SignIn != "yardr" {
+		t.Errorf("the carrying record = %+v, %v, want the sign-in yardr", rec, err)
+	}
+	seq = y.ask(t, setupAsk(), "yardmaster")
+	if done, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, values, "", "mckean", true, "", "", "gws"); err != nil || done.SignIn != "gws" {
+		t.Errorf("an approval that chose gws = %+v, %v", done, err)
+	}
+	if rec, err := y.CarryOf(y.ctx, y.bead, seq); err != nil || rec.SignIn != "gws" {
+		t.Errorf("the carrying record = %+v, %v, want the sign-in gws", rec, err)
+	}
+
+	// The edge moved since the card was written: its words name another page.
+	seq = y.ask(t, setupAsk(), "yardmaster")
+	connect(y, "https://edge.example.org")
+	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, values, "", "mckean", true, "", "", ""); err == nil || !strings.Contains(err.Error(), "the card is from before that changed") {
+		t.Errorf("an approval of a card written for another edge: %v", err)
+	}
+
+	// One source of the connector the edge cannot mint for takes the choice away.
+	y, _ = runYard(t)
+	f := pack()
+	f.sources = append(f.sources, setupSource{name: "setuphostedb", text: strings.Replace(strings.Replace(setupHostedDecl, "name: setuphosted", "name: setuphostedb", 1), "  mint_scopes: [https://setuphosted.example.com/auth/read]\n", "", 1), files: map[string]string{"setup-mint": setupMint}})
+	y.setSetupPack(f)
+	connect(y, "https://edge.example.net")
+	seq = y.ask(t, setupAsk(), "yardmaster")
+	if card := y.asked(t, seq).Ask.Setup; card.SignIn != nil {
+		t.Errorf("a connector with a source that names no scope offers %q", card.SignIn)
+	}
+
+	// A preset held already refuses an approval that changes nothing, and a
+	// yardr sign-in moves where the mint goes, so it is no longer refused. The
+	// source brings no command file here, so the pack would change nothing.
+	y, _ = runYard(t)
+	bare := strings.Replace(setupHostedDecl, "  mint_command: [setup-mint]\n", "", 1)
+	f = pack()
+	f.sources = []setupSource{{name: "setuphosted", text: bare}}
+	y.setSetupPack(f)
+	connect(y, "https://edge.example.net")
+	if _, err := y.PutSource(y.ctx, "setuphosted.yaml", bare, "mckean"); err != nil {
+		t.Fatal(err)
+	}
+	seq = y.ask(t, setupAsk(), "yardmaster")
+	if _, err := y.GrantSource(y.ctx, "setuphosted", "read", Grantee{Crew: "yardmaster"}, "", "mckean"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, values, "", "mckean", true, "", "", "gws"); err == nil || !strings.Contains(err.Error(), "it is held already") {
+		t.Errorf("a held preset approved with gws: %v", err)
+	}
+	if done, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, values, "", "mckean", true, "", "", ""); err != nil || done.SignIn != "yardr" {
+		t.Errorf("a held preset approved with the default sign-in was refused: %+v, %v", done, err)
 	}
 }
 
@@ -955,7 +1111,7 @@ func TestSetupApprovalRecordsCarryPending(t *testing.T) {
 		t.Fatalf("a setup ask weighs %s", words)
 	}
 	want := "ask " + strconv.FormatUint(seq, 10) + " is " + words + `: approve it where its weight is shown; a client sends "weighed": true once its person has passed its gate`
-	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 2, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", false, "", ""); err == nil || err.Error() != want {
+	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 2, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", false, "", "", ""); err == nil || err.Error() != want {
 		t.Fatalf("approving a setup without the word = %v, want %q", err, want)
 	}
 	if rec, err := y.CarryOf(y.ctx, y.bead, seq); err != nil || rec != nil {
@@ -1021,13 +1177,13 @@ func TestSetupApprovalRecordsCarryPending(t *testing.T) {
 			t.Fatal(err)
 		}
 		seq := y.ask(t, setupAsk(), "yardmaster")
-		if _, err := y.ApproveSetup(phone, y.bead, seq, 2, typed, "", "mckean", false, "", ""); err == nil || !strings.Contains(err.Error(), "approve it where its weight is shown") {
+		if _, err := y.ApproveSetup(phone, y.bead, seq, 2, typed, "", "mckean", false, "", "", ""); err == nil || !strings.Contains(err.Error(), "approve it where its weight is shown") {
 			t.Fatalf("%s: approving a setup through a device without the word = %v", c.yard, err)
 		}
 		if got := y.asked(t, seq); got.State != AskOpen {
 			t.Fatalf("%s: the ask is %s after the refusal, want it open", c.yard, got.State)
 		}
-		done, err := y.ApproveSetup(phone, y.bead, seq, 2, typed, "", "mckean", true, "", "")
+		done, err := y.ApproveSetup(phone, y.bead, seq, 2, typed, "", "mckean", true, "", "", "")
 		if err != nil {
 			t.Fatalf("%s: approving a strong setup through a device = %v", c.yard, err)
 		}
@@ -1064,7 +1220,7 @@ func TestSetupApprovalUnderAFreshSignIn(t *testing.T) {
 	values := map[string]string{"SETUP_ACCOUNT": "ops@example.com"}
 	stale := WithFreshWitness(y.ctx, "mckean", y.now.Add(-time.Hour))
 	want := "ask " + strconv.FormatUint(seq, 10) + " is weighty (credential, outside, code): this approval's fresh sign-in is outside the gateway's window, and a weighty card is approved in the hosted web only under one inside it. Nothing ran, and the ask stays open"
-	if _, err := y.ApproveSetup(stale, y.bead, seq, 2, values, "", "mckean", true, "", ""); err == nil || err.Error() != want {
+	if _, err := y.ApproveSetup(stale, y.bead, seq, 2, values, "", "mckean", true, "", "", ""); err == nil || err.Error() != want {
 		t.Fatalf("approving a strong setup under a stale sign-in = %v, want %q", err, want)
 	}
 	if rec, err := y.CarryOf(y.ctx, y.bead, seq); err != nil || rec != nil {
@@ -1074,7 +1230,7 @@ func TestSetupApprovalUnderAFreshSignIn(t *testing.T) {
 		t.Fatalf("the ask is %s after the refusal, want it open", got.State)
 	}
 	fresh := WithFreshWitness(y.ctx, "mckean", y.now)
-	done, err := y.ApproveSetup(fresh, y.bead, seq, 2, values, "", "mckean", true, "", "")
+	done, err := y.ApproveSetup(fresh, y.bead, seq, 2, values, "", "mckean", true, "", "", "")
 	if err != nil {
 		t.Fatalf("approving a strong setup under a fresh sign-in = %v", err)
 	}
@@ -1101,8 +1257,8 @@ func TestSetupApprovalRejectsInvalidAccountValues(t *testing.T) {
 			y, _ := runYard(t)
 			y.setSetupPack(setupMailPack())
 			seq := y.ask(t, setupAsk(), "yardmaster")
-			_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1,
-				map[string]string{"SETUP_ACCOUNT": tc.value}, "", "mckean", true, "", "")
+			_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": tc.value}, "", "mckean", true, "", "", "")
+
 			if err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Fatalf("invalid account value was approved or refused otherwise: %v", err)
 			}
@@ -1195,7 +1351,7 @@ func TestSetupCheckRefusesBeforeStoring(t *testing.T) {
 	y, _ := runYard(t)
 	y.setSetupPack(setupCheckedPack(setupCheckedStandin(t, &bearers, &status)))
 	seq := y.ask(t, setupAsk(), "yardmaster")
-	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"CHECKED_TOKEN": "wrong-token"}, "", "mckean", true, "", "")
+	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"CHECKED_TOKEN": "wrong-token"}, "", "mckean", true, "", "", "")
 	want := "ask " + strconv.FormatUint(seq, 10) + ": the check call ping (GET /ping) was answered 403: the service does not take what CHECKED_TOKEN is set to. Nothing was stored"
 	if err == nil || err.Error() != want {
 		t.Fatalf("a refused check was approved or refused otherwise: %v, want %q", err, want)
@@ -1234,7 +1390,7 @@ func TestSetupCheckUnansweredRefuses(t *testing.T) {
 	y, _ := runYard(t)
 	y.setSetupPack(setupCheckedPack(url))
 	seq := y.ask(t, setupAsk(), "yardmaster")
-	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"CHECKED_TOKEN": "typed-token"}, "", "mckean", true, "", "")
+	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"CHECKED_TOKEN": "typed-token"}, "", "mckean", true, "", "", "")
 	head := "ask " + strconv.FormatUint(seq, 10) + ": the check call ping (GET /ping) failed: source setupchecked, call ping: "
 	if err == nil || !strings.HasPrefix(err.Error(), head) || !strings.HasSuffix(err.Error(), ". Nothing was stored") {
 		t.Fatalf("an unanswered check was approved or refused otherwise: %v, want it headed %q and ending %q", err, head, ". Nothing was stored")
@@ -1346,7 +1502,7 @@ func setupCheckRunCall(t *testing.T) {
 	y, _ := runYard(t)
 	y.setSetupPack(setupCheckedRunPack())
 	seq := y.ask(t, setupAsk(), "yardmaster")
-	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"CHECKED_TOKEN": "wrong-token"}, "", "mckean", true, "", "")
+	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"CHECKED_TOKEN": "wrong-token"}, "", "mckean", true, "", "", "")
 	want := "ask " + strconv.FormatUint(seq, 10) + ": the check call look (runs check/look) failed: source setupchecked, call look: login refused for [credential redacted]. Nothing was stored"
 	if err == nil || err.Error() != want {
 		t.Fatalf("a refused run check was approved or refused otherwise: %v, want %q", err, want)
@@ -1391,7 +1547,7 @@ func setupCheckRunCall(t *testing.T) {
 		t.Fatal(err)
 	}
 	seq = y.ask(t, setupAsk(), "yardmaster")
-	_, err = y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"CHECKED_TOKEN": "wrong-token"}, "", "mckean", true, "", "")
+	_, err = y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"CHECKED_TOKEN": "wrong-token"}, "", "mckean", true, "", "", "")
 	want = "ask " + strconv.FormatUint(seq, 10) + ": the check call look (runs check/look) failed: source setupchecked, call look: login refused for [credential redacted]. Nothing was stored"
 	if err == nil || err.Error() != want {
 		t.Fatalf("a refused run check was approved or refused otherwise: %v, want %q", err, want)
@@ -1448,7 +1604,7 @@ func TestSetupSecondApprovalRefused(t *testing.T) {
 	y.setSetupPack(setupMailPack())
 	seq := y.ask(t, setupAsk(), "yardmaster")
 	y.approveSetup(t, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "mckean")
-	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "")
+	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "", "")
 	if err == nil || !strings.Contains(err.Error(), "was approved already, by mckean: a setup runs once for one ask") {
 		t.Errorf("a second approval was recorded or refused otherwise: %v", err)
 	}
@@ -1470,7 +1626,7 @@ func TestSetupYouDecideGrantsRecommended(t *testing.T) {
 	ask = setupAsk()
 	ask.Recommend, ask.Why = 0, ""
 	seq = y.ask(t, ask, "yardmaster")
-	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 3, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "")
+	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 3, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "", "")
 	if err == nil || !strings.Contains(err.Error(), "You decide grants the recommended preset, and none is recommended: pick a preset, or decline it") {
 		t.Errorf("You decide with no recommendation was recorded or refused otherwise: %v", err)
 	}
@@ -1498,7 +1654,7 @@ func TestSetupStaleBuild(t *testing.T) {
 
 	seq = y.ask(t, setupAsk(), "yardmaster")
 	f.label, f.build = "", ""
-	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "")
+	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "", "")
 	if err == nil || !strings.Contains(err.Error(), "was carded under yardr test2") || !strings.Contains(err.Error(), "whose connector differs") {
 		t.Errorf("an approval past a reading with no label was recorded or refused otherwise: %v", err)
 	}
@@ -1542,7 +1698,7 @@ func TestSetupStaleNamesWhatMoved(t *testing.T) {
 			if c.bytes {
 				f.sources[0].text += "# a comment line\n"
 			}
-			_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "")
+			_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "", "")
 			if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("ask %d %s", seq, c.want)) || strings.Contains(err.Error(), c.wantNot) {
 				t.Errorf("the approval = %v, want a refusal saying ask %d %s, and not %q", err, seq, c.want, c.wantNot)
 			}
@@ -1558,7 +1714,7 @@ func TestSetupStaleBytes(t *testing.T) {
 	y.setSetupPack(f)
 	seq := y.ask(t, setupAsk(), "yardmaster")
 	f.sources[0].text = strings.Replace(setupDecl, "search: { kind: read", "search: { kind: read", 1) + "# a comment line\n"
-	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "")
+	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "", "")
 	if err == nil || !strings.Contains(err.Error(), "whose connector differs") {
 		t.Errorf("an approval past changed bytes was recorded or refused otherwise: %v", err)
 	}
@@ -1572,7 +1728,7 @@ func TestSetupStalePresets(t *testing.T) {
 	y.setSetupPack(f)
 	seq := y.ask(t, setupAsk(), "yardmaster")
 	f.presets = append(f.presets, AskPreset{Name: "everything", Grants: []AskPresetGrant{{Source: "setupmail", Calls: []string{"read", "draft"}}}})
-	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "")
+	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "", "")
 	if err == nil || !strings.Contains(err.Error(), "whose presets differ") {
 		t.Errorf("an approval past changed presets was recorded or refused otherwise: %v", err)
 	}
@@ -1590,7 +1746,7 @@ func TestSetupStaleSourceAdded(t *testing.T) {
 	if _, err := y.PutSource(y.ctx, "setupstatic.yaml", setupStaticDecl, "mckean"); err != nil {
 		t.Fatal(err)
 	}
-	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"STATIC_TOKEN": "tok"}, "", "mckean", true, "", "")
+	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"STATIC_TOKEN": "tok"}, "", "mckean", true, "", "", "")
 	if err == nil || !strings.Contains(err.Error(), "was not in the yard: it was added since") {
 		t.Errorf("an approval past an added source was recorded or refused otherwise: %v", err)
 	}
@@ -1609,7 +1765,7 @@ func TestSetupStaleSourceChanged(t *testing.T) {
 	if _, err := y.SetSource(y.ctx, "setupmail", SourceEnvFile, filepath.Join(y.home, "sources", "shared.env"), "mckean"); err != nil {
 		t.Fatal(err)
 	}
-	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "")
+	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "", "")
 	if err == nil || !strings.Contains(err.Error(), "its env_file was set since") {
 		t.Errorf("an approval past a source setting change was recorded or refused otherwise: %v", err)
 	}
@@ -1628,7 +1784,7 @@ func TestSetupStaleInventory(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "stale-copy"), []byte("# left behind\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "")
+	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "", "")
 	if err == nil || !strings.Contains(err.Error(), "copies stood as carded: the command copy stale-copy was added since") {
 		t.Errorf("an approval past a moved copy was recorded or refused otherwise: %v", err)
 	}
@@ -1648,7 +1804,7 @@ func TestSetupStaleOwed(t *testing.T) {
 	if err := os.WriteFile(file, []byte("SETUP_ACCOUNT=ops@example.com\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "")
+	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "", "")
 	if err == nil || !strings.Contains(err.Error(), "was still owed: it was given since") {
 		t.Errorf("an approval past a given account was recorded or refused otherwise: %v", err)
 	}
@@ -1656,7 +1812,7 @@ func TestSetupStaleOwed(t *testing.T) {
 	if err := os.WriteFile(file, []byte("# nothing set\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	_, err = y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "")
+	_, err = y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "", "")
 	if err == nil || !strings.Contains(err.Error(), "was given: its file no longer holds SETUP_ACCOUNT") {
 		t.Errorf("an approval past an ungiven account was recorded or refused otherwise: %v", err)
 	}
@@ -1671,7 +1827,7 @@ func TestSetupStaleGrantee(t *testing.T) {
 	if _, err := y.PutCrew(y.ctx, CrewMember{Name: "yardmaster", Runner: "herdr", Dir: t.TempDir()}, "mckean"); err != nil {
 		t.Fatal(err)
 	}
-	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "")
+	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "", "")
 	if err == nil || !strings.Contains(err.Error(), "crew member yardmaster was another") {
 		t.Errorf("an approval past a moved grantee was recorded or refused otherwise: %v", err)
 	}
@@ -1716,7 +1872,7 @@ func TestSetupHeldAlreadyRefusesApproval(t *testing.T) {
 	if _, err := y.GrantSource(y.ctx, "setupstatic", "poke", Grantee{Crew: "yardmaster"}, "", "mckean"); err != nil {
 		t.Fatal(err)
 	}
-	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"STATIC_TOKEN": "tok"}, "", "mckean", true, "", "")
+	_, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"STATIC_TOKEN": "tok"}, "", "mckean", true, "", "", "")
 	if err == nil || !strings.Contains(err.Error(), "would grant the preset all of connector setupmail to crew yardmaster, and it is held already") {
 		t.Errorf("an approval of a held preset was recorded or refused otherwise: %v", err)
 	}
@@ -1731,11 +1887,11 @@ func TestSetupHeldAlreadyRefusesApproval(t *testing.T) {
 	f.sources = []setupSource{{name: "setupstatic", text: hosted}}
 	y.setSetupPack(f)
 	seq = y.ask(t, setupAsk(), "yardmaster")
-	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"STATIC_TOKEN": "tok"}, "", "mckean", true, "", ""); err == nil ||
+	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"STATIC_TOKEN": "tok"}, "", "mckean", true, "", "", ""); err == nil ||
 		!strings.Contains(err.Error(), "it is held already") {
 		t.Errorf("a held preset of a pack the yard has as it is, with no host: %v", err)
 	}
-	if done, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"STATIC_TOKEN": "tok"}, "", "mckean", true, "crm.example.net", ""); err != nil || done.Host != "crm.example.net" {
+	if done, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"STATIC_TOKEN": "tok"}, "", "mckean", true, "crm.example.net", "", ""); err != nil || done.Host != "crm.example.net" {
 		t.Errorf("a held preset with a host given was refused: %+v, %v", done, err)
 	}
 }
@@ -1763,7 +1919,7 @@ func TestSetupPlainAnswerShapes(t *testing.T) {
 		t.Errorf("a wordless decline was recorded or refused otherwise: %v", err)
 	}
 	y.answer(t, Answer{Ask: seq, Decline: true, Words: "not now"}, "mckean")
-	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", ""); err == nil ||
+	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "", ""); err == nil ||
 		!strings.Contains(err.Error(), "was declined") {
 		t.Errorf("an approval of a declined setup was recorded or refused otherwise: %v", err)
 	}
@@ -1777,23 +1933,23 @@ func TestSetupApprovalRefusals(t *testing.T) {
 	y, _ := runYard(t)
 	y.setSetupPack(setupMailPack())
 	seq := y.ask(t, setupAsk(), "yardmaster")
-	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "ada", true, "", ""); err == nil ||
+	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "ada", true, "", "", ""); err == nil ||
 		!strings.Contains(err.Error(), "approving a command is the operator's") {
 		t.Errorf("an approval by ada was recorded or refused otherwise: %v", err)
 	}
-	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 9, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", ""); err == nil ||
+	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 9, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "", ""); err == nil ||
 		!strings.Contains(err.Error(), "has options 1..3") {
 		t.Errorf("an approval past the options was recorded or refused otherwise: %v", err)
 	}
-	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com", "EXTRA": "x"}, "", "mckean", true, "", ""); err == nil ||
+	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com", "EXTRA": "x"}, "", "mckean", true, "", "", ""); err == nil ||
 		!strings.Contains(err.Error(), "given a name it did not ask for") {
 		t.Errorf("an approval with a forged name was recorded or refused otherwise: %v", err)
 	}
-	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{}, "", "mckean", true, "", ""); err == nil ||
+	if _, err := y.ApproveSetup(y.ctx, y.bead, seq, 1, map[string]string{}, "", "mckean", true, "", "", ""); err == nil ||
 		!strings.Contains(err.Error(), "SETUP_ACCOUNT was not given") {
 		t.Errorf("an approval with no value was recorded or refused otherwise: %v", err)
 	}
-	if _, err := y.ApproveSetup(y.ctx, y.bead+"@airy", seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", ""); err == nil ||
+	if _, err := y.ApproveSetup(y.ctx, y.bead+"@airy", seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "", ""); err == nil ||
 		!strings.Contains(err.Error(), "never over a link") {
 		t.Errorf("an approval over a link was recorded or refused otherwise: %v", err)
 	}

@@ -517,7 +517,7 @@ func TestMintGoogleRefusalsAndAnswersItDoesNotRead(t *testing.T) {
 	edge, srv := edgeAt(t)
 	c := &Client{URL: srv.URL, HTTP: srv.Client()}
 	yard := newKey(t)
-	words := "Google is not connected for this account: connect it at " + srv.URL + "/google, or set the source's mint_command back to a local mint"
+	words := "Google is not connected for this account: connect it at " + srv.URL + "/connectors/google, or set the source's mint_command back to a local mint"
 	edge.Behave(func(b *standin.EdgeBehaviour) { b.MintRefuse, b.MintReason = http.StatusNotFound, words })
 	_, err := c.MintGoogle(context.Background(), edge.PublicKey(), yard, "ada@example.com")
 	var refused *Refused

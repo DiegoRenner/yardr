@@ -150,7 +150,9 @@ var listenerOnly = map[string]bool{
 // site_template): each typed by them on the card, never an asker's, held to
 // what a base is, and carried out before the account is written so that the
 // key is given for the host (and site) the calls go to. A client from before
-// either leaves it out, and the calls go to the pack's own address.
+// either leaves it out, and the calls go to the pack's own address. sign_in
+// is the choice of sign-in the card offered (its sign_in), yardr where none
+// is named and left out on a card that offered none.
 //
 // Each of the three, and AnswerAsk for a pick on a mapping ask, takes the
 // argument weighed: the client's word that its person saw the weight of a
@@ -290,7 +292,7 @@ var OperatorCalls = map[string][]string{
 	"GiveSecret":           {"bead", "ask", "values", "actor", "weighed"},
 	"LoginCode":            {"bead", "ask", "actor"},
 	"ApproveAsk":           {"bead", "ask", "actor", "weighed", "values"},
-	"ApproveSetup":         {"bead", "ask", "option", "values", "account", "actor", "weighed", "host", "site"},
+	"ApproveSetup":         {"bead", "ask", "option", "values", "account", "actor", "weighed", "host", "site", "sign_in"},
 	"SourceGrants":         {"source"},
 	"SessionScreen":        {"session"},
 	"Line":                 {"depot"},

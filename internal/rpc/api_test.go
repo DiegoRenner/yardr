@@ -210,6 +210,7 @@ func setupAsked(prefix string) []field {
 		{prefix + "setup.base", "string?", "the selected region base name; absent when calls go to the declaration's own base"},
 		{prefix + "setup.host_template", "string?", "the address a host of the operator's own fills, with `{host}` where it goes (`https://{host}/api/v1`): the card asks for that host above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `host`. Absent where no source the connector carries declares a `base_template`"},
 		{prefix + "setup.site_template", "string?", "the address a site of the operator's own fills, with `{site}` as one path segment (`https://api.example.com/ex/{site}/wiki`): the card asks for that site above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `site`. Absent where no source the connector carries declares a `path_template`"},
+		{prefix + "setup.sign_in", "array of string?", "the sign-in the card offers beside the preset pick, the default first: `yardr`, where the person connects the account at the edge's page the card's words name and the yard then asks the edge for each token, and `gws`, where the gws login on the yard's machine mints each token as the connector's own mint does. [`ApproveSetup`](#for-the-operator-alone) takes the pick as `sign_in`. Absent where the card offers no choice: the yard is connected to no edge, or a source of the connector cannot be minted for through one"},
 		{prefix + "setup.label", "string?", "where the connector was read from, as the card shows it: the build it is embedded in, or the directory the operator applied it from and the commit it was at"},
 		{prefix + "setup.account", "array of string", "the names to type unseen beside the preset pick"},
 		{prefix + "setup.account_file", "string?", "the file the value goes to, on the yard's machine. A device of the current operator is told it, whoever the ask was put to. Any other device is told the card with the field absent, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card"},
@@ -728,6 +729,7 @@ var apiCalls = []apiCall{
 			{"asks[].setup.base", "string?", "the selected region base name; absent when calls go to the declarations' own bases"},
 			{"asks[].setup.host_template", "string?", "the address a host of the operator's own fills, with `{host}` where it goes (`https://{host}/api/v1`): the card asks for that host above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `host`. Absent where no source the connector carries declares a `base_template`"},
 			{"asks[].setup.site_template", "string?", "the address a site of the operator's own fills, with `{site}` as one path segment (`https://api.example.com/ex/{site}/wiki`): the card asks for that site above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `site`. Absent where no source the connector carries declares a `path_template`"},
+			{"asks[].setup.sign_in", "array of string?", "the sign-in the card offers beside the preset pick, the default first: `yardr`, where the person connects the account at the edge's page the card's words name and the yard then asks the edge for each token, and `gws`, where the gws login on the yard's machine mints each token as the connector's own mint does. [`ApproveSetup`](#for-the-operator-alone) takes the pick as `sign_in`. Absent where the card offers no choice: the yard is connected to no edge, or a source of the connector cannot be minted for through one"},
 			{"asks[].setup.label", "string?", "where the connector was read from, as the card shows it: the build it is embedded in, or the directory the operator applied it from and the commit it was at"},
 			{"asks[].setup.account", "array of string", "the names the account is made of: the mint's inputs where the connector's credential is minted, else every credential name. A first setup types every one beside the preset pick; an update says by `given` and `missing` which of them the account file that stands holds. Where the card lists candidates, the answer names one of them instead"},
 			{"asks[].setup.account_file", "string?", "the file a typed value goes to, on the yard's machine; on an update, the account file that stands. Told to a device of the operator alone ([over the network](#over-the-network)): absent on any other device's card, and on every device's of a yard with no operator. The socket tells the whole card"},
@@ -1209,7 +1211,7 @@ var apiOperatorCalls = []apiCall{
 		method: "ApproveSetup",
 		says: "Approves a setup ask (an ask of `Bead` with `setup`), and the yard then applies the connector, takes the account, and grants the preset picked, as the operator: `setup.pack`, the account `setup.account`, and the preset's grants to `setup.to`. " +
 			"It is what `yardr bead answer <n> --secret` (or `--account <source>`, or a bare `<n>` where the card is `given`) does. " +
-			"The request settles the account in one of three ways: it types it, takes a candidate the card lists, or keeps the account that stands. What the card says (`setup.given`, `setup.missing`, `setup.candidates`) decides which are open to it, and the paragraph under the reply's fields says how. The examples are, in order, a first setup with the account typed, a first setup with a candidate taken, an update that keeps the account that stands, and an update that types the names it is missing. " +
+			"The request settles the account in one of three ways: it types it, takes a candidate the card lists, or keeps the account that stands. What the card says (`setup.given`, `setup.missing`, `setup.candidates`) decides which are open to it, and the paragraph under the reply's fields says how. The examples are, in order, a first setup with the account typed, a first setup with a candidate taken, an update that keeps the account that stands, an update that types the names it is missing, and a first setup of a connector the edge can mint for, with its sign-in chosen. " +
 			"In one write the yard checks that it would write the same card now and records the approval, which holds the preset, the names given, the candidate taken or the account kept, and `ran`; the server carries it out after the call. Typed values live in its memory alone until the account's write; a picked candidate hands none. Where the connector's source names a check call, the typed account is tried with it before the write: a refused check refuses the approval with the check's words. A refused approval changes nothing, records nothing and leaves the ask open. " +
 			"It is the operator's to approve: on the socket it is refused for anyone else and for a call that comes from the pane of an agent, whatever `actor` says, and on the listener it is there for a device of the operator and for no other caller. Down the link from the edge the account typed (`values`) is a secret, and only a hosted yard takes it: any other yard refuses it in the words that send the person to the yard's own machine (`yardr bead answer <bead> <ask> <n> --secret`), and takes a candidate taken and the account kept ([TLS is yours](#tls-is-yours-and-the-clients-rule)). Picking `you decide` grants the asker's recommended preset, and is refused where none is recommended. " +
 			"Refused too: an ask that sets up no connector; one that was declined, taken back or approved already, since a setup runs once for one ask; a `bead@peer`, since a setup is approved in the yard that asked and never over a link; values and a candidate together; values that are not exactly the names the card asks for, and a candidate the card lists none of; and an ask whose card is from before the yard changed, where the connector's bytes or presets, a source, the account's owed-ness, a candidate or a grantee moved. That one is declined, and asked again if it is still wanted. A newer build alone is no such change. A setup takes the account, so its card is always weighty ([weighty cards](#weighty-cards)): the call is refused unless it says `weighed`, with nothing changed and the ask open. A setup whose connector brings a program the yard will run is a strong card, and a device approves a strong card as it does any weighty one, with `weighed`: the answer's event carries `via` and no `data.witness`. On a hosted yard the bead page approves it only under a fresh sign-in, which the answer's event records (`data.witness`); a stale witness, or another user's, refuses with the ask open. The answer is then a `noted` event in the stream.",
@@ -1223,12 +1225,14 @@ var apiOperatorCalls = []apiCall{
 			{"weighed", "bool", "`true` once the person has seen the card's weight and passed the client's gate; left out, `false`, and a weighty card, which every setup is, is refused"},
 			{"host", "string", "the host of a server of the operator's own, a name or an address with an optional port and nothing else, that every source of the connector declaring a `base_template` is set to, in place of its own address: asked where `setup.host_template` stands, typed by the operator on the card, and an asker has no word for it. It is held to what a base is, in the checks' words, and the typed account's check call goes to it; the yard sets it before it writes the account, so the key is given for that host. An account that stands (`setup.given`) was given for the host in use, so a host given with the request that keeps it holds it back until it is typed again, and with part of it standing (`setup.missing`) every name of `setup.account` is typed with a host. Left out for the address in use, and by a client from before it"},
 			{"site", "string", "the site of the operator's own, one path segment and nothing else, that every source of the connector declaring a `path_template` is set to, in place of its own address: asked where `setup.site_template` stands, typed by the operator on the card, and an asker has no word for it. It is held to what a base is, in the checks' words, and the typed account's check call goes to it; the yard sets it before it writes the account, so the key is given for that host and site together. An account that stands was given for the site in use, so a site given with the request that keeps it holds it back until it is typed again. Left out for the address in use, and by a client from before it"},
+			{"sign_in", "string", "the sign-in taken of the choices the card offers (`setup.sign_in`): `yardr` or `gws`. Left out, the card's first, `yardr`; left out too by a client from before it, which then gets the same. A card that offers no choice refuses one. A `yardr` sign-in is a change for a preset the grantees hold already, as a host or a site is, since it moves where the mint goes"},
 		},
 		requests: []string{
 			`{"bead":"yd-crm","ask":%d,"option":1,"values":{"COURIER_ACCOUNT":"what-the-person-typed"},"site":"cloud-1","actor":"jo","weighed":true}`,
 			`{"bead":"yd-crm","ask":%d,"option":1,"account":"courier-existing","host":"courier.example.net","actor":"jo","weighed":true}`,
 			`{"bead":"yd-crm","ask":%d,"option":1,"actor":"jo","weighed":true}`,
 			`{"bead":"yd-crm","ask":%d,"option":1,"values":{"PARCEL_UPDATE_TOKEN":"what-the-person-typed"},"actor":"jo","weighed":true}`,
+			`{"bead":"yd-crm","ask":%d,"option":1,"values":{"HOSTED_ACCOUNT":"ada@example.com"},"sign_in":"yardr","actor":"jo","weighed":true}`,
 		},
 		fields: []field{
 			{"bead", "string", "the bead"},
@@ -1241,12 +1245,13 @@ var apiOperatorCalls = []apiCall{
 			{"keep", "bool?", "`true` when the account that stands was kept with a bare preset pick; absent when it was typed or a candidate was taken"},
 			{"host", "string?", "the host the approval gave, which the server sets the connector's sources to before it writes the account; absent where none was given"},
 			{"site", "string?", "the site the approval gave, which the server sets the connector's sources to before it writes the account; absent where none was given"},
+			{"sign_in", "string?", "the sign-in the approval took of the card's choices, which the server carries out after the call: `yardr` probes each source of the connector through the edge with the account written, then sets its hosted mint, and `gws` sets nothing more, the connector's own mint standing; absent where the card offered no choice"},
 			{"result", "string", "`approved, to be carried out`: the server carries the setup out after the call"},
 		},
 		after: "What the card holds decides the account. On a first setup, neither `setup.given` nor `setup.missing`, nothing stands yet: the request types every name of `setup.account` in `values`, or names a candidate in `account`. " +
 			"On an update the account file that stands is `setup.account_file`. When it holds every name (`setup.given`), the request sends neither `values` nor `account` to keep it, which the reply says as `keep`, or types every name of `setup.account` to change it, or names a candidate. " +
 			"When it lacks some (`setup.missing`), the request types exactly those names and the others stay where they are, or names a candidate. " +
-			"The reply has one of `given` (the names typed), `account` (the candidate taken) and `keep`. A `host` goes beside the first two on a first setup that asks one (`setup.host_template`), and the reply says it as `host`; a `site` goes the same way where `setup.site_template` stands, and the reply says it as `site`; the second example takes a candidate for a server of the operator's own.\n\n" +
+			"The reply has one of `given` (the names typed), `account` (the candidate taken) and `keep`. A `host` goes beside the first two on a first setup that asks one (`setup.host_template`), and the reply says it as `host`; a `site` goes the same way where `setup.site_template` stands, and the reply says it as `site`; the second example takes a candidate for a server of the operator's own. A `sign_in` goes beside any of the three where the card offers a choice (`setup.sign_in`), and the reply says it as `sign_in`; the fifth example chooses `yardr`, where the person connects the account at the edge's page the card names before approving, and the server then probes each source of the connector through the edge with the account written, and sets its hosted mint. With no connection yet the carrying out fails with `connect first at` the page, and sets nothing.\n\n" +
 			"The approval and the answer are one write: the ask is approved, or neither. The carrying out follows after the call: while `ran.result` is `approved, to be carried out` the setup reads as being carried out, and as ran or failed once the server finishes it; read `Bead` again for it. When the call ends without a reply (the server went away), a client cannot know whether the approval landed: say \"the yard did not answer; read the card again\", never \"approved\", and read `Bead` again. An open ask is approved again; an approved one is left for the server, whose failure names the account asked again.",
 	},
 	{
@@ -2702,6 +2707,13 @@ func apiStore(t *testing.T) (*store.Store, string) {
 		packs[u.name] = &store.PackReading{Name: u.name, Kind: "source", Label: "embedded in yardr doctest",
 			Sources: []store.AskSource{{Name: u.name, Text: u.now}}, Presets: presets(u.name)}
 	}
+	hostedMint := []byte("#!/bin/sh\nexit 1\n")
+	hostedMintHash := sha256.Sum256(hostedMint)
+	packs["hosted"] = &store.PackReading{Name: "hosted", Kind: "source", Label: "embedded in yardr doctest",
+		Sources: []store.AskSource{{Name: "hosted", Text: apiHostedSource("hosted"), Files: []store.AskFile{{
+			Program: "hosted-mint", Text: string(hostedMint), SHA256: hex.EncodeToString(hostedMintHash[:]),
+		}}}},
+		Presets: presets("hosted")}
 	st.SetPackReader(func(ctx context.Context, name string, depot string, mappings store.Mappings, yard store.API) (*store.PackReading, error) {
 		if strings.HasPrefix(name, "__ready_stages:") {
 			typ := strings.TrimPrefix(name, "__ready_stages:")
@@ -3034,6 +3046,13 @@ calls:
 	apiHold(t, st, "U111", "And the fence too?")
 	letIn, letInAsk := apiMappingCard(t, st, "U111")
 	must(st.AnswerAsk(ctx, letIn, letInAsk, apiPick(t, st, letIn, store.MappingLetIn), "", "jo", false))
+	// A connector the edge can mint for, asked once the yard is connected to
+	// its edge, so that its card offers the choice of sign-in: one open, which
+	// the doc's last ApproveSetup approves, and one declined, for the queue's
+	// decided rows. Last again, for the seqs above.
+	apiSetupAsks[4] = setup("Set up the hosted source?", "The yardmaster reads its pages.", "hosted", store.Grantee{Crew: "yardmaster"})
+	declinedHosted := setup("Set up the hosted source for the elders too?", "They read the same pages.", "hosted", store.Grantee{Group: "elders"}, store.Grantee{Crew: "yardmaster"})
+	must(st.AddAnswer(ctx, crm.ID, store.Answer{Ask: declinedHosted, Decline: true, Words: "the builders' card covers it"}, "jo"))
 	return st, d.Token
 }
 
@@ -3418,11 +3437,13 @@ var apiPairAsk uint64
 // DevicePairCloseSelf, so that call has a pairing of jo's to end.
 var apiCloseAsk uint64
 
-// apiSetupAsks are the four setup asks ApproveSetup approves in the doc, by
+// apiSetupAsks are the five setup asks ApproveSetup approves in the doc, by
 // seq, as the fixture last made them: a first setup whose account is typed,
 // a first setup whose account is a candidate's, an update that keeps the
-// account that stands, and an update that types the name it is missing.
-var apiSetupAsks [4]uint64
+// account that stands, an update that types the name it is missing, and a
+// first setup of a connector the edge can mint for, asked once the yard is
+// connected to its edge so that its card offers the choice of sign-in.
+var apiSetupAsks [5]uint64
 
 // apiSecretAsks are the seven secret asks GiveSecret answers in the doc, by
 // seq, as the fixture last made them: two for a source's credential, one
@@ -3467,6 +3488,18 @@ func apiSetupSource(name string) string {
 		"path_template: https://courier.example.com/ex/{site}/api\n" +
 		"credential:\n  env: COURIER_TOKEN\n  header: \"Authorization: Bearer {credential}\"\n" +
 		"  mint: [COURIER_ACCOUNT]\n  mint_command: [courier-mint]\n" +
+		"calls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n" +
+		"  put: { kind: update, request: { method: POST, path: /it } }\n"
+}
+
+// apiHostedSource is a source of the setup ask example the edge can mint for:
+// its account is the mint input that is no secret, and it names the scopes the
+// hosted mint must see granted.
+func apiHostedSource(name string) string {
+	return "name: " + name + "\nbase: https://" + name + ".example.com/api\n" +
+		"credential:\n  env: HOSTED_TOKEN\n  header: \"Authorization: Bearer {credential}\"\n" +
+		"  mint:\n    - name: HOSTED_ACCOUNT\n      secret: false\n  mint_command: [hosted-mint]\n" +
+		"  mint_scopes: [https://hosted.example.com/auth/read]\n" +
 		"calls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n" +
 		"  put: { kind: update, request: { method: POST, path: /it } }\n"
 }

@@ -2,6 +2,8 @@ package cli
 
 import (
 	"context"
+	"crypto/ed25519"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"os"
@@ -135,6 +137,7 @@ func TestBeadAskSetupAndAnswer(t *testing.T) {
 	beadAskSetupSourceBase(t)
 	beadAnswerSetupHost(t)
 	beadAnswerSetupSite(t)
+	beadAnswerSetupSignIn(t)
 }
 
 // beadAnswerSetupHost checks that --host goes with a setup ask's account and
@@ -271,6 +274,86 @@ func beadAnswerSetupSite(t *testing.T) {
 		t.Fatalf("answer printed %q, want %q", out, want)
 	}
 	if rec, err := y.own.CarryOf(context.Background(), b.ID, 1); err != nil || rec.Site != "cloud-1" {
+		t.Fatalf("the carrying record = %+v, %v", rec, err)
+	}
+}
+
+// beadAnswerSetupSignIn checks that --sign-in goes with a setup ask's approval
+// and nothing else, that the gate names it where it says how to approve, that
+// a sign-in the card did not offer is refused in the card's words with the ask
+// left open, and that an approval says which sign-in it took, the card's first
+// where none is named, and carries it to the carrying record.
+func beadAnswerSetupSignIn(t *testing.T) {
+	y, b := setupYardCLI(t)
+	decl := strings.Replace(cliSetupDecl, "  mint: [CLIPHONE_ACCOUNT]\n", "  mint:\n    - name: CLIPHONE_ACCOUNT\n      secret: false\n", 1)
+	decl = strings.Replace(decl, "  mint_command: [clip-mint]\n", "  mint_command: [clip-mint]\n  mint_scopes: [https://clipphone.example.com/auth/log]\n", 1)
+	if strings.Count(decl, "secret: false") != 1 || !strings.Contains(decl, "mint_scopes") {
+		t.Fatal("the test makes no source the edge can mint for")
+	}
+	reading := cliSetupReading()
+	reading.Sources[0].Text = decl
+	y.own.SetPackReader(func(ctx context.Context, name string, depot string, mappings store.Mappings, yard store.API) (*store.PackReading, error) {
+		if name != "clipphone" {
+			return nil, errFakeNoPackCLI(name)
+		}
+		return reading, nil
+	})
+	_, key, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := y.own.SetSetting(context.Background(), store.EdgeSetting, store.Edge{URL: "https://edge.example.net", Key: store.Public(key), Handle: "jo", Name: "edgeyard"}.String(), "jo"); err != nil {
+		t.Fatal(err)
+	}
+	ask := func() {
+		t.Helper()
+		if _, err := y.as(t, "yardmaster", "ask", b.ID, "Set up clipphone for the yardmaster?",
+			"--setup", "clipphone", "--crew", "yardmaster",
+			"--context", "The yardmaster rings the person when a bead needs them."); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ask()
+	if out, err := y.as(t, "jo", "answer", b.ID, "1", "1", "--sign-in", "gws"); err == nil ||
+		!strings.Contains(err.Error(), "--sign-in goes with a setup ask's approval") {
+		t.Errorf("--sign-in with a bare pick of a card whose account does not stand was taken or refused otherwise: %v\n%s", err, out)
+	}
+	in := strings.NewReader("CLIPHONE_ACCOUNT=1555\n")
+	c := y.a.beadCmd()
+	c.SetIn(in)
+	if _, err := run(t, c, "answer", b.ID, "1", "1", "--secret", "--sign-in", "gws"); err == nil ||
+		!strings.HasSuffix(err.Error(), "yardr bead answer "+b.ID+" 1 1 --secret --sign-in gws") || in.Len() != len("CLIPHONE_ACCOUNT=1555\n") {
+		t.Fatalf("approving with a sign-in and no terminal = %v (%d bytes of input left)", err, in.Len())
+	}
+	if out, err := answerFrom(t, y.a, "CLIPHONE_ACCOUNT=1555\n", b.ID, "1", "1", "--secret", "--sign-in", "oauth"); err == nil ||
+		!strings.Contains(err.Error(), "the card offers the sign-in yardr or gws") {
+		t.Fatalf("a sign-in the card did not offer was taken or refused otherwise: %v\n%s", err, out)
+	}
+	if got := askState(context.Background(), y.st, b.ID, 1); got != "open" {
+		t.Fatalf("the setup ask is %q after the refused approvals, want it open", got)
+	}
+	out, err := answerFrom(t, y.a, "CLIPHONE_ACCOUNT=1555\n", b.ID, "1", "1", "--secret", "--sign-in", "gws")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "ask 1, asked by yardmaster: setup of connector clipphone, preset read to crew yardmaster\njo gave CLIPHONE_ACCOUNT\njo took the sign-in gws\njo approved it: approved, to be carried out\n"; out != want {
+		t.Fatalf("answer printed %q, want %q", out, want)
+	}
+	if rec, err := y.own.CarryOf(context.Background(), b.ID, 1); err != nil || rec.SignIn != "gws" {
+		t.Fatalf("the carrying record = %+v, %v", rec, err)
+	}
+
+	// None named takes the card's first, and says so. The first approval's
+	// answer is the bead's second note, so the next ask is its third.
+	ask()
+	out, err = answerFrom(t, y.a, "CLIPHONE_ACCOUNT=1555\n", b.ID, "3", "1", "--secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "ask 3, asked by yardmaster: setup of connector clipphone, preset read to crew yardmaster\njo gave CLIPHONE_ACCOUNT\njo took the sign-in yardr\njo approved it: approved, to be carried out\n"; out != want {
+		t.Fatalf("answer printed %q, want %q", out, want)
+	}
+	if rec, err := y.own.CarryOf(context.Background(), b.ID, 3); err != nil || rec.SignIn != "yardr" {
 		t.Fatalf("the carrying record = %+v, %v", rec, err)
 	}
 }

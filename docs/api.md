@@ -342,7 +342,7 @@ Mail was queued for one of a linked yard: the conversation with `<data.to>@<data
 
 ```json
 {
-  "seq": 208,
+  "seq": 211,
   "kind": "mail",
   "actor": "jo",
   "data": {
@@ -370,7 +370,7 @@ A user or a crew member acknowledged its mail: either everything through `data.t
 
 ```json
 {
-  "seq": 210,
+  "seq": 213,
   "kind": "mail_read",
   "data": {
     "reader": "jo",
@@ -393,13 +393,13 @@ A crew member acknowledged its inbox through at least one non-mail delivery, suc
 
 ```json
 {
-  "seq": 335,
+  "seq": 339,
   "kind": "inbox_read",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 333
+    "through": 337
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -421,13 +421,13 @@ The yard typed an inbox line into a crew member's pane and advanced its notified
 
 ```json
 {
-  "seq": 334,
+  "seq": 338,
   "kind": "inbox_shown",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 333
+    "through": 337
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -571,7 +571,7 @@ A user acknowledged their notifications, in this client or another.
 
 ```json
 {
-  "seq": 212,
+  "seq": 215,
   "kind": "notifications_read",
   "data": {
     "reader": "jo",
@@ -1606,7 +1606,7 @@ POST /call/Head
 {}
 
 {
-  "result": 205
+  "result": 208
 }
 ```
 
@@ -2175,7 +2175,7 @@ POST /call/Conversation
       "as": "jo"
     },
     {
-      "seq": 206,
+      "seq": 209,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2184,7 +2184,7 @@ POST /call/Conversation
       "on": "Line · footplate · default · review"
     },
     {
-      "seq": 207,
+      "seq": 210,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2210,7 +2210,7 @@ POST /call/Conversation
 {
   "result": [
     {
-      "seq": 206,
+      "seq": 209,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2219,7 +2219,7 @@ POST /call/Conversation
       "on": "Line · footplate · default · review"
     },
     {
-      "seq": 207,
+      "seq": 210,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2246,7 +2246,7 @@ POST /call/Conversation
 {
   "result": [
     {
-      "seq": 208,
+      "seq": 211,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "clerk@north",
@@ -3096,9 +3096,132 @@ POST /call/UserAsks
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
         "turn": 0
+      },
+      {
+        "bead": "yd-crm",
+        "bead_title": "Read the CRM",
+        "topic": "",
+        "ask": 75,
+        "question": "Set up the hosted source?",
+        "asker": "yardmaster",
+        "since": "2026-10-08T09:30:00Z",
+        "turn": 0,
+        "setup": {
+          "pack": "hosted",
+          "label": "embedded in yardr doctest",
+          "account": ["HOSTED_ACCOUNT"],
+          "account_file": "/home/jo/.yardr/sources/hosted.env",
+          "does": ["connector hosted (embedded in yardr doctest), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.", "source hosted: its calls go to https://hosted.example.com/api. Its credential is the variable HOSTED_TOKEN (the name, never the value), minted from HOSTED_ACCOUNT by the declaration's own mint command [hosted-mint] (command file hosted-mint, copied to \u003chome\u003e/sources/hosted/hosted-mint: sha256 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc, mode 0700), run with the mint's inputs and the operator's local logins where the source's mint_command is unset: one the operator sets wins over it, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no second credential for updates.", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command but its mint command, said with its credential above.", "the account HOSTED_ACCOUNT: type it unseen. It is written to /home/jo/.yardr/sources/hosted.env, named in the answer, never the value.", "the sign-in is yardr or gws (--sign-in \u003cchoice\u003e; yardr when none is given). yardr: Connect hosted at https://edge.example.com/connectors/google, read what that page says, then approve; the yard asks the edge for each token with the account, and no gws login is needed. gws: each token is minted from a gws login on this machine, as the connector's own mint does.", "grants to crew yardmaster — pick one:"],
+          "back": "yardr source rm hosted; yardr source revoke hosted \u003cwhat\u003e --crew yardmaster",
+          "back_by": "the operator",
+          "presets": [
+            {
+              "name": "read",
+              "grants": [
+                {
+                  "source": "hosted",
+                  "calls": ["read"]
+                }
+              ]
+            },
+            {
+              "name": "all",
+              "grants": [
+                {
+                  "source": "hosted",
+                  "calls": ["read", "put"]
+                }
+              ]
+            }
+          ],
+          "to": [
+            {
+              "crew": "yardmaster"
+            }
+          ],
+          "sign_in": ["yardr", "gws"]
+        },
+        "weight": [
+          {
+            "class": "credential",
+            "line": "gives a credential or an address to the yard: the account HOSTED_ACCOUNT of connector hosted"
+          },
+          {
+            "class": "outside",
+            "line": "lets the yard change something outside it: the preset all lets crew yardmaster call put of hosted (an update)"
+          },
+          {
+            "class": "code",
+            "line": "brings a program the yard will run: the command file hosted-mint of hosted (new)"
+          }
+        ]
       }
     ],
     "decided": [
+      {
+        "bead": "yd-crm",
+        "bead_title": "Read the CRM",
+        "topic": "",
+        "ask": 76,
+        "question": "Set up the hosted source for the elders too?",
+        "asker": "yardmaster",
+        "since": "2026-10-08T09:30:00Z",
+        "turn": 1,
+        "state": "declined",
+        "words": "the builders' card covers it",
+        "setup": {
+          "pack": "hosted",
+          "label": "embedded in yardr doctest",
+          "account": ["HOSTED_ACCOUNT"],
+          "account_file": "/home/jo/.yardr/sources/hosted.env",
+          "does": ["connector hosted (embedded in yardr doctest), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.", "source hosted: its calls go to https://hosted.example.com/api. Its credential is the variable HOSTED_TOKEN (the name, never the value), minted from HOSTED_ACCOUNT by the declaration's own mint command [hosted-mint] (command file hosted-mint, copied to \u003chome\u003e/sources/hosted/hosted-mint: sha256 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc, mode 0700), run with the mint's inputs and the operator's local logins where the source's mint_command is unset: one the operator sets wins over it, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no second credential for updates.", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command but its mint command, said with its credential above.", "the account HOSTED_ACCOUNT: type it unseen. It is written to /home/jo/.yardr/sources/hosted.env, named in the answer, never the value.", "the sign-in is yardr or gws (--sign-in \u003cchoice\u003e; yardr when none is given). yardr: Connect hosted at https://edge.example.com/connectors/google, read what that page says, then approve; the yard asks the edge for each token with the account, and no gws login is needed. gws: each token is minted from a gws login on this machine, as the connector's own mint does.", "grants to group elders and crew yardmaster — pick one:"],
+          "back": "yardr source rm hosted; yardr source revoke hosted \u003cwhat\u003e --group elders --crew yardmaster",
+          "back_by": "the operator",
+          "presets": [
+            {
+              "name": "read",
+              "grants": [
+                {
+                  "source": "hosted",
+                  "calls": ["read"]
+                }
+              ]
+            },
+            {
+              "name": "all",
+              "grants": [
+                {
+                  "source": "hosted",
+                  "calls": ["read", "put"]
+                }
+              ]
+            }
+          ],
+          "to": [
+            {
+              "group": "elders"
+            },
+            {
+              "crew": "yardmaster"
+            }
+          ],
+          "sign_in": ["yardr", "gws"]
+        },
+        "weight": [
+          {
+            "class": "credential",
+            "line": "gives a credential or an address to the yard: the account HOSTED_ACCOUNT of connector hosted"
+          },
+          {
+            "class": "outside",
+            "line": "lets the yard change something outside it: the preset all lets group elders and crew yardmaster call put of hosted (an update)"
+          },
+          {
+            "class": "code",
+            "line": "brings a program the yard will run: the command file hosted-mint of hosted (new)"
+          }
+        ]
+      },
       {
         "bead": "yd-letin",
         "bead_title": "A message reached talk from U111 in channel C1. Who is this?",
@@ -3727,6 +3850,7 @@ POST /call/UserAsks
 | `open[].setup.base` | string, may be absent | the selected region base name; absent when calls go to the declaration's own base |
 | `open[].setup.host_template` | string, may be absent | the address a host of the operator's own fills, with `{host}` where it goes (`https://{host}/api/v1`): the card asks for that host above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `host`. Absent where no source the connector carries declares a `base_template` |
 | `open[].setup.site_template` | string, may be absent | the address a site of the operator's own fills, with `{site}` as one path segment (`https://api.example.com/ex/{site}/wiki`): the card asks for that site above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `site`. Absent where no source the connector carries declares a `path_template` |
+| `open[].setup.sign_in` | array of string, may be absent | the sign-in the card offers beside the preset pick, the default first: `yardr`, where the person connects the account at the edge's page the card's words name and the yard then asks the edge for each token, and `gws`, where the gws login on the yard's machine mints each token as the connector's own mint does. [`ApproveSetup`](#for-the-operator-alone) takes the pick as `sign_in`. Absent where the card offers no choice: the yard is connected to no edge, or a source of the connector cannot be minted for through one |
 | `open[].setup.label` | string, may be absent | where the connector was read from, as the card shows it: the build it is embedded in, or the directory the operator applied it from and the commit it was at |
 | `open[].setup.account` | array of string | the names to type unseen beside the preset pick |
 | `open[].setup.account_file` | string, may be absent | the file the value goes to, on the yard's machine. A device of the current operator is told it, whoever the ask was put to. Any other device is told the card with the field absent, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
@@ -3786,6 +3910,7 @@ POST /call/UserAsks
 | `decided[].setup.base` | string, may be absent | the selected region base name; absent when calls go to the declaration's own base |
 | `decided[].setup.host_template` | string, may be absent | the address a host of the operator's own fills, with `{host}` where it goes (`https://{host}/api/v1`): the card asks for that host above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `host`. Absent where no source the connector carries declares a `base_template` |
 | `decided[].setup.site_template` | string, may be absent | the address a site of the operator's own fills, with `{site}` as one path segment (`https://api.example.com/ex/{site}/wiki`): the card asks for that site above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `site`. Absent where no source the connector carries declares a `path_template` |
+| `decided[].setup.sign_in` | array of string, may be absent | the sign-in the card offers beside the preset pick, the default first: `yardr`, where the person connects the account at the edge's page the card's words name and the yard then asks the edge for each token, and `gws`, where the gws login on the yard's machine mints each token as the connector's own mint does. [`ApproveSetup`](#for-the-operator-alone) takes the pick as `sign_in`. Absent where the card offers no choice: the yard is connected to no edge, or a source of the connector cannot be minted for through one |
 | `decided[].setup.label` | string, may be absent | where the connector was read from, as the card shows it: the build it is embedded in, or the directory the operator applied it from and the commit it was at |
 | `decided[].setup.account` | array of string | the names to type unseen beside the preset pick |
 | `decided[].setup.account_file` | string, may be absent | the file the value goes to, on the yard's machine. A device of the current operator is told it, whoever the ask was put to. Any other device is told the card with the field absent, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
@@ -4518,6 +4643,65 @@ POST /call/UserOpenAsks
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
         "turn": 0
+      },
+      {
+        "bead": "yd-crm",
+        "bead_title": "Read the CRM",
+        "topic": "",
+        "ask": 75,
+        "question": "Set up the hosted source?",
+        "asker": "yardmaster",
+        "since": "2026-10-08T09:30:00Z",
+        "turn": 0,
+        "setup": {
+          "pack": "hosted",
+          "label": "embedded in yardr doctest",
+          "account": ["HOSTED_ACCOUNT"],
+          "account_file": "/home/jo/.yardr/sources/hosted.env",
+          "does": ["connector hosted (embedded in yardr doctest), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.", "source hosted: its calls go to https://hosted.example.com/api. Its credential is the variable HOSTED_TOKEN (the name, never the value), minted from HOSTED_ACCOUNT by the declaration's own mint command [hosted-mint] (command file hosted-mint, copied to \u003chome\u003e/sources/hosted/hosted-mint: sha256 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc, mode 0700), run with the mint's inputs and the operator's local logins where the source's mint_command is unset: one the operator sets wins over it, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no second credential for updates.", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command but its mint command, said with its credential above.", "the account HOSTED_ACCOUNT: type it unseen. It is written to /home/jo/.yardr/sources/hosted.env, named in the answer, never the value.", "the sign-in is yardr or gws (--sign-in \u003cchoice\u003e; yardr when none is given). yardr: Connect hosted at https://edge.example.com/connectors/google, read what that page says, then approve; the yard asks the edge for each token with the account, and no gws login is needed. gws: each token is minted from a gws login on this machine, as the connector's own mint does.", "grants to crew yardmaster — pick one:"],
+          "back": "yardr source rm hosted; yardr source revoke hosted \u003cwhat\u003e --crew yardmaster",
+          "back_by": "the operator",
+          "presets": [
+            {
+              "name": "read",
+              "grants": [
+                {
+                  "source": "hosted",
+                  "calls": ["read"]
+                }
+              ]
+            },
+            {
+              "name": "all",
+              "grants": [
+                {
+                  "source": "hosted",
+                  "calls": ["read", "put"]
+                }
+              ]
+            }
+          ],
+          "to": [
+            {
+              "crew": "yardmaster"
+            }
+          ],
+          "sign_in": ["yardr", "gws"]
+        },
+        "weight": [
+          {
+            "class": "credential",
+            "line": "gives a credential or an address to the yard: the account HOSTED_ACCOUNT of connector hosted"
+          },
+          {
+            "class": "outside",
+            "line": "lets the yard change something outside it: the preset all lets crew yardmaster call put of hosted (an update)"
+          },
+          {
+            "class": "code",
+            "line": "brings a program the yard will run: the command file hosted-mint of hosted (new)"
+          }
+        ]
       }
     ]
   }
@@ -4559,6 +4743,7 @@ POST /call/UserOpenAsks
 | `open[].setup.base` | string, may be absent | the selected region base name; absent when calls go to the declaration's own base |
 | `open[].setup.host_template` | string, may be absent | the address a host of the operator's own fills, with `{host}` where it goes (`https://{host}/api/v1`): the card asks for that host above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `host`. Absent where no source the connector carries declares a `base_template` |
 | `open[].setup.site_template` | string, may be absent | the address a site of the operator's own fills, with `{site}` as one path segment (`https://api.example.com/ex/{site}/wiki`): the card asks for that site above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `site`. Absent where no source the connector carries declares a `path_template` |
+| `open[].setup.sign_in` | array of string, may be absent | the sign-in the card offers beside the preset pick, the default first: `yardr`, where the person connects the account at the edge's page the card's words name and the yard then asks the edge for each token, and `gws`, where the gws login on the yard's machine mints each token as the connector's own mint does. [`ApproveSetup`](#for-the-operator-alone) takes the pick as `sign_in`. Absent where the card offers no choice: the yard is connected to no edge, or a source of the connector cannot be minted for through one |
 | `open[].setup.label` | string, may be absent | where the connector was read from, as the card shows it: the build it is embedded in, or the directory the operator applied it from and the commit it was at |
 | `open[].setup.account` | array of string | the names to type unseen beside the preset pick |
 | `open[].setup.account_file` | string, may be absent | the file the value goes to, on the yard's machine. A device of the current operator is told it, whoever the ask was put to. Any other device is told the card with the field absent, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
@@ -6313,6 +6498,182 @@ POST /call/Bead
             "line": "widens who the yard listens to: a new user, rhea, whose answers and approvals the yard takes"
           }
         ]
+      },
+      {
+        "ask": 75,
+        "to": "jo",
+        "asker": "yardmaster",
+        "since": "2026-10-08T09:30:00Z",
+        "question": "Set up the hosted source?",
+        "context": ["The yardmaster reads its pages."],
+        "options": [
+          {
+            "label": "read",
+            "consequence": "may make every read call of the source hosted (https://hosted.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source."
+          },
+          {
+            "label": "all",
+            "consequence": "may make every read call of the source hosted (https://hosted.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source. may make the call put (POST /it) of the source hosted (https://hosted.example.com), which changes something there."
+          },
+          {
+            "label": "You decide",
+            "consequence": "no preset is recommended, so pick one of the presets above"
+          }
+        ],
+        "state": "open",
+        "turn": 0,
+        "setup": {
+          "pack": "hosted",
+          "label": "embedded in yardr doctest",
+          "account": ["HOSTED_ACCOUNT"],
+          "account_file": "/home/jo/.yardr/sources/hosted.env",
+          "does": ["connector hosted (embedded in yardr doctest), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.", "source hosted: its calls go to https://hosted.example.com/api. Its credential is the variable HOSTED_TOKEN (the name, never the value), minted from HOSTED_ACCOUNT by the declaration's own mint command [hosted-mint] (command file hosted-mint, copied to \u003chome\u003e/sources/hosted/hosted-mint: sha256 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc, mode 0700), run with the mint's inputs and the operator's local logins where the source's mint_command is unset: one the operator sets wins over it, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no second credential for updates.", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command but its mint command, said with its credential above.", "the account HOSTED_ACCOUNT: type it unseen. It is written to /home/jo/.yardr/sources/hosted.env, named in the answer, never the value.", "the sign-in is yardr or gws (--sign-in \u003cchoice\u003e; yardr when none is given). yardr: Connect hosted at https://edge.example.com/connectors/google, read what that page says, then approve; the yard asks the edge for each token with the account, and no gws login is needed. gws: each token is minted from a gws login on this machine, as the connector's own mint does.", "grants to crew yardmaster — pick one:"],
+          "back": "yardr source rm hosted; yardr source revoke hosted \u003cwhat\u003e --crew yardmaster",
+          "back_by": "the operator",
+          "carried": [
+            {
+              "name": "hosted",
+              "text": "name: hosted\nbase: https://hosted.example.com/api\ncredential:\n  env: HOSTED_TOKEN\n  header: \"Authorization: Bearer {credential}\"\n  mint:\n    - name: HOSTED_ACCOUNT\n      secret: false\n  mint_command: [hosted-mint]\n  mint_scopes: [https://hosted.example.com/auth/read]\ncalls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n  put: { kind: update, request: { method: POST, path: /it } }\n",
+              "files": [
+                {
+                  "program": "hosted-mint",
+                  "text": "#!/bin/sh\nexit 1\n",
+                  "sha256": "275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc"
+                }
+              ]
+            }
+          ],
+          "presets": [
+            {
+              "name": "read",
+              "grants": [
+                {
+                  "source": "hosted",
+                  "calls": ["read"]
+                }
+              ]
+            },
+            {
+              "name": "all",
+              "grants": [
+                {
+                  "source": "hosted",
+                  "calls": ["read", "put"]
+                }
+              ]
+            }
+          ],
+          "to": [
+            {
+              "crew": "yardmaster"
+            }
+          ],
+          "sign_in": ["yardr", "gws"]
+        },
+        "weight": [
+          {
+            "class": "credential",
+            "line": "gives a credential or an address to the yard: the account HOSTED_ACCOUNT of connector hosted"
+          },
+          {
+            "class": "outside",
+            "line": "lets the yard change something outside it: the preset all lets crew yardmaster call put of hosted (an update)"
+          },
+          {
+            "class": "code",
+            "line": "brings a program the yard will run: the command file hosted-mint of hosted (new)"
+          }
+        ]
+      },
+      {
+        "ask": 76,
+        "to": "jo",
+        "asker": "yardmaster",
+        "since": "2026-10-08T09:30:00Z",
+        "question": "Set up the hosted source for the elders too?",
+        "context": ["They read the same pages."],
+        "options": [
+          {
+            "label": "read",
+            "consequence": "may make every read call of the source hosted (https://hosted.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source."
+          },
+          {
+            "label": "all",
+            "consequence": "may make every read call of the source hosted (https://hosted.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source. may make the call put (POST /it) of the source hosted (https://hosted.example.com), which changes something there."
+          },
+          {
+            "label": "You decide",
+            "consequence": "no preset is recommended, so pick one of the presets above"
+          }
+        ],
+        "state": "declined",
+        "words": "the builders' card covers it",
+        "turn": 1,
+        "setup": {
+          "pack": "hosted",
+          "label": "embedded in yardr doctest",
+          "account": ["HOSTED_ACCOUNT"],
+          "account_file": "/home/jo/.yardr/sources/hosted.env",
+          "does": ["connector hosted (embedded in yardr doctest), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.", "source hosted: its calls go to https://hosted.example.com/api. Its credential is the variable HOSTED_TOKEN (the name, never the value), minted from HOSTED_ACCOUNT by the declaration's own mint command [hosted-mint] (command file hosted-mint, copied to \u003chome\u003e/sources/hosted/hosted-mint: sha256 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc, mode 0700), run with the mint's inputs and the operator's local logins where the source's mint_command is unset: one the operator sets wins over it, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no second credential for updates.", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command but its mint command, said with its credential above.", "the account HOSTED_ACCOUNT: type it unseen. It is written to /home/jo/.yardr/sources/hosted.env, named in the answer, never the value.", "the sign-in is yardr or gws (--sign-in \u003cchoice\u003e; yardr when none is given). yardr: Connect hosted at https://edge.example.com/connectors/google, read what that page says, then approve; the yard asks the edge for each token with the account, and no gws login is needed. gws: each token is minted from a gws login on this machine, as the connector's own mint does.", "grants to group elders and crew yardmaster — pick one:"],
+          "back": "yardr source rm hosted; yardr source revoke hosted \u003cwhat\u003e --group elders --crew yardmaster",
+          "back_by": "the operator",
+          "carried": [
+            {
+              "name": "hosted",
+              "text": "name: hosted\nbase: https://hosted.example.com/api\ncredential:\n  env: HOSTED_TOKEN\n  header: \"Authorization: Bearer {credential}\"\n  mint:\n    - name: HOSTED_ACCOUNT\n      secret: false\n  mint_command: [hosted-mint]\n  mint_scopes: [https://hosted.example.com/auth/read]\ncalls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n  put: { kind: update, request: { method: POST, path: /it } }\n",
+              "files": [
+                {
+                  "program": "hosted-mint",
+                  "text": "#!/bin/sh\nexit 1\n",
+                  "sha256": "275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc"
+                }
+              ]
+            }
+          ],
+          "presets": [
+            {
+              "name": "read",
+              "grants": [
+                {
+                  "source": "hosted",
+                  "calls": ["read"]
+                }
+              ]
+            },
+            {
+              "name": "all",
+              "grants": [
+                {
+                  "source": "hosted",
+                  "calls": ["read", "put"]
+                }
+              ]
+            }
+          ],
+          "to": [
+            {
+              "group": "elders"
+            },
+            {
+              "crew": "yardmaster"
+            }
+          ],
+          "sign_in": ["yardr", "gws"]
+        },
+        "weight": [
+          {
+            "class": "credential",
+            "line": "gives a credential or an address to the yard: the account HOSTED_ACCOUNT of connector hosted"
+          },
+          {
+            "class": "outside",
+            "line": "lets the yard change something outside it: the preset all lets group elders and crew yardmaster call put of hosted (an update)"
+          },
+          {
+            "class": "code",
+            "line": "brings a program the yard will run: the command file hosted-mint of hosted (new)"
+          }
+        ]
       }
     ],
     "rounds": {
@@ -6508,6 +6869,7 @@ POST /call/Bead
 | `asks[].setup.base` | string, may be absent | the selected region base name; absent when calls go to the declarations' own bases |
 | `asks[].setup.host_template` | string, may be absent | the address a host of the operator's own fills, with `{host}` where it goes (`https://{host}/api/v1`): the card asks for that host above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `host`. Absent where no source the connector carries declares a `base_template` |
 | `asks[].setup.site_template` | string, may be absent | the address a site of the operator's own fills, with `{site}` as one path segment (`https://api.example.com/ex/{site}/wiki`): the card asks for that site above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `site`. Absent where no source the connector carries declares a `path_template` |
+| `asks[].setup.sign_in` | array of string, may be absent | the sign-in the card offers beside the preset pick, the default first: `yardr`, where the person connects the account at the edge's page the card's words name and the yard then asks the edge for each token, and `gws`, where the gws login on the yard's machine mints each token as the connector's own mint does. [`ApproveSetup`](#for-the-operator-alone) takes the pick as `sign_in`. Absent where the card offers no choice: the yard is connected to no edge, or a source of the connector cannot be minted for through one |
 | `asks[].setup.label` | string, may be absent | where the connector was read from, as the card shows it: the build it is embedded in, or the directory the operator applied it from and the commit it was at |
 | `asks[].setup.account` | array of string | the names the account is made of: the mint's inputs where the connector's credential is minted, else every credential name. A first setup types every one beside the preset pick; an update says by `given` and `missing` which of them the account file that stands holds. Where the card lists candidates, the answer names one of them instead |
 | `asks[].setup.account_file` | string, may be absent | the file a typed value goes to, on the yard's machine; on an update, the account file that stands. Told to a device of the operator alone ([over the network](#over-the-network)): absent on any other device's card, and on every device's of a yard with no operator. The socket tells the whole card |
@@ -8054,7 +8416,7 @@ POST /call/MailExchange
         ]
       },
       {
-        "seq": 242,
+        "seq": 245,
         "at": "2026-10-08T09:30:00Z",
         "from": "jo",
         "to": "yardmaster",
@@ -8571,7 +8933,7 @@ The change and the answer are one write: the command ran and the ask is approved
 
 ### `ApproveSetup`
 
-Approves a setup ask (an ask of `Bead` with `setup`), and the yard then applies the connector, takes the account, and grants the preset picked, as the operator: `setup.pack`, the account `setup.account`, and the preset's grants to `setup.to`. It is what `yardr bead answer <n> --secret` (or `--account <source>`, or a bare `<n>` where the card is `given`) does. The request settles the account in one of three ways: it types it, takes a candidate the card lists, or keeps the account that stands. What the card says (`setup.given`, `setup.missing`, `setup.candidates`) decides which are open to it, and the paragraph under the reply's fields says how. The examples are, in order, a first setup with the account typed, a first setup with a candidate taken, an update that keeps the account that stands, and an update that types the names it is missing. In one write the yard checks that it would write the same card now and records the approval, which holds the preset, the names given, the candidate taken or the account kept, and `ran`; the server carries it out after the call. Typed values live in its memory alone until the account's write; a picked candidate hands none. Where the connector's source names a check call, the typed account is tried with it before the write: a refused check refuses the approval with the check's words. A refused approval changes nothing, records nothing and leaves the ask open. It is the operator's to approve: on the socket it is refused for anyone else and for a call that comes from the pane of an agent, whatever `actor` says, and on the listener it is there for a device of the operator and for no other caller. Down the link from the edge the account typed (`values`) is a secret, and only a hosted yard takes it: any other yard refuses it in the words that send the person to the yard's own machine (`yardr bead answer <bead> <ask> <n> --secret`), and takes a candidate taken and the account kept ([TLS is yours](#tls-is-yours-and-the-clients-rule)). Picking `you decide` grants the asker's recommended preset, and is refused where none is recommended. Refused too: an ask that sets up no connector; one that was declined, taken back or approved already, since a setup runs once for one ask; a `bead@peer`, since a setup is approved in the yard that asked and never over a link; values and a candidate together; values that are not exactly the names the card asks for, and a candidate the card lists none of; and an ask whose card is from before the yard changed, where the connector's bytes or presets, a source, the account's owed-ness, a candidate or a grantee moved. That one is declined, and asked again if it is still wanted. A newer build alone is no such change. A setup takes the account, so its card is always weighty ([weighty cards](#weighty-cards)): the call is refused unless it says `weighed`, with nothing changed and the ask open. A setup whose connector brings a program the yard will run is a strong card, and a device approves a strong card as it does any weighty one, with `weighed`: the answer's event carries `via` and no `data.witness`. On a hosted yard the bead page approves it only under a fresh sign-in, which the answer's event records (`data.witness`); a stale witness, or another user's, refuses with the ask open. The answer is then a `noted` event in the stream.
+Approves a setup ask (an ask of `Bead` with `setup`), and the yard then applies the connector, takes the account, and grants the preset picked, as the operator: `setup.pack`, the account `setup.account`, and the preset's grants to `setup.to`. It is what `yardr bead answer <n> --secret` (or `--account <source>`, or a bare `<n>` where the card is `given`) does. The request settles the account in one of three ways: it types it, takes a candidate the card lists, or keeps the account that stands. What the card says (`setup.given`, `setup.missing`, `setup.candidates`) decides which are open to it, and the paragraph under the reply's fields says how. The examples are, in order, a first setup with the account typed, a first setup with a candidate taken, an update that keeps the account that stands, an update that types the names it is missing, and a first setup of a connector the edge can mint for, with its sign-in chosen. In one write the yard checks that it would write the same card now and records the approval, which holds the preset, the names given, the candidate taken or the account kept, and `ran`; the server carries it out after the call. Typed values live in its memory alone until the account's write; a picked candidate hands none. Where the connector's source names a check call, the typed account is tried with it before the write: a refused check refuses the approval with the check's words. A refused approval changes nothing, records nothing and leaves the ask open. It is the operator's to approve: on the socket it is refused for anyone else and for a call that comes from the pane of an agent, whatever `actor` says, and on the listener it is there for a device of the operator and for no other caller. Down the link from the edge the account typed (`values`) is a secret, and only a hosted yard takes it: any other yard refuses it in the words that send the person to the yard's own machine (`yardr bead answer <bead> <ask> <n> --secret`), and takes a candidate taken and the account kept ([TLS is yours](#tls-is-yours-and-the-clients-rule)). Picking `you decide` grants the asker's recommended preset, and is refused where none is recommended. Refused too: an ask that sets up no connector; one that was declined, taken back or approved already, since a setup runs once for one ask; a `bead@peer`, since a setup is approved in the yard that asked and never over a link; values and a candidate together; values that are not exactly the names the card asks for, and a candidate the card lists none of; and an ask whose card is from before the yard changed, where the connector's bytes or presets, a source, the account's owed-ness, a candidate or a grantee moved. That one is declined, and asked again if it is still wanted. A newer build alone is no such change. A setup takes the account, so its card is always weighty ([weighty cards](#weighty-cards)): the call is refused unless it says `weighed`, with nothing changed and the ask open. A setup whose connector brings a program the yard will run is a strong card, and a device approves a strong card as it does any weighty one, with `weighed`: the answer's event carries `via` and no `data.witness`. On a hosted yard the bead page approves it only under a fresh sign-in, which the answer's event records (`data.witness`); a stale witness, or another user's, refuses with the ask open. The answer is then a `noted` event in the stream.
 
 | argument | type | |
 |---|---|---|
@@ -8584,6 +8946,7 @@ Approves a setup ask (an ask of `Bead` with `setup`), and the yard then applies 
 | `weighed` | bool | `true` once the person has seen the card's weight and passed the client's gate; left out, `false`, and a weighty card, which every setup is, is refused |
 | `host` | string | the host of a server of the operator's own, a name or an address with an optional port and nothing else, that every source of the connector declaring a `base_template` is set to, in place of its own address: asked where `setup.host_template` stands, typed by the operator on the card, and an asker has no word for it. It is held to what a base is, in the checks' words, and the typed account's check call goes to it; the yard sets it before it writes the account, so the key is given for that host. An account that stands (`setup.given`) was given for the host in use, so a host given with the request that keeps it holds it back until it is typed again, and with part of it standing (`setup.missing`) every name of `setup.account` is typed with a host. Left out for the address in use, and by a client from before it |
 | `site` | string | the site of the operator's own, one path segment and nothing else, that every source of the connector declaring a `path_template` is set to, in place of its own address: asked where `setup.site_template` stands, typed by the operator on the card, and an asker has no word for it. It is held to what a base is, in the checks' words, and the typed account's check call goes to it; the yard sets it before it writes the account, so the key is given for that host and site together. An account that stands was given for the site in use, so a site given with the request that keeps it holds it back until it is typed again. Left out for the address in use, and by a client from before it |
+| `sign_in` | string | the sign-in taken of the choices the card offers (`setup.sign_in`): `yardr` or `gws`. Left out, the card's first, `yardr`; left out too by a client from before it, which then gets the same. A card that offers no choice refuses one. A `yardr` sign-in is a change for a preset the grantees hold already, as a host or a site is, since it moves where the mint goes |
 
 ```
 POST /call/ApproveSetup
@@ -8655,6 +9018,24 @@ POST /call/ApproveSetup
 }
 ```
 
+```
+POST /call/ApproveSetup
+{"bead":"yd-crm","ask":75,"option":1,"values":{"HOSTED_ACCOUNT":"ada@example.com"},"sign_in":"yardr","actor":"jo","weighed":true}
+
+{
+  "result": {
+    "bead": "yd-crm",
+    "ask": 75,
+    "asker": "yardmaster",
+    "pack": "hosted",
+    "preset": "read",
+    "given": ["HOSTED_ACCOUNT"],
+    "sign_in": "yardr",
+    "result": "approved, to be carried out"
+  }
+}
+```
+
 | field of the result | type | |
 |---|---|---|
 | `bead` | string | the bead |
@@ -8667,9 +9048,10 @@ POST /call/ApproveSetup
 | `keep` | bool, may be absent | `true` when the account that stands was kept with a bare preset pick; absent when it was typed or a candidate was taken |
 | `host` | string, may be absent | the host the approval gave, which the server sets the connector's sources to before it writes the account; absent where none was given |
 | `site` | string, may be absent | the site the approval gave, which the server sets the connector's sources to before it writes the account; absent where none was given |
+| `sign_in` | string, may be absent | the sign-in the approval took of the card's choices, which the server carries out after the call: `yardr` probes each source of the connector through the edge with the account written, then sets its hosted mint, and `gws` sets nothing more, the connector's own mint standing; absent where the card offered no choice |
 | `result` | string | `approved, to be carried out`: the server carries the setup out after the call |
 
-What the card holds decides the account. On a first setup, neither `setup.given` nor `setup.missing`, nothing stands yet: the request types every name of `setup.account` in `values`, or names a candidate in `account`. On an update the account file that stands is `setup.account_file`. When it holds every name (`setup.given`), the request sends neither `values` nor `account` to keep it, which the reply says as `keep`, or types every name of `setup.account` to change it, or names a candidate. When it lacks some (`setup.missing`), the request types exactly those names and the others stay where they are, or names a candidate. The reply has one of `given` (the names typed), `account` (the candidate taken) and `keep`. A `host` goes beside the first two on a first setup that asks one (`setup.host_template`), and the reply says it as `host`; a `site` goes the same way where `setup.site_template` stands, and the reply says it as `site`; the second example takes a candidate for a server of the operator's own.
+What the card holds decides the account. On a first setup, neither `setup.given` nor `setup.missing`, nothing stands yet: the request types every name of `setup.account` in `values`, or names a candidate in `account`. On an update the account file that stands is `setup.account_file`. When it holds every name (`setup.given`), the request sends neither `values` nor `account` to keep it, which the reply says as `keep`, or types every name of `setup.account` to change it, or names a candidate. When it lacks some (`setup.missing`), the request types exactly those names and the others stay where they are, or names a candidate. The reply has one of `given` (the names typed), `account` (the candidate taken) and `keep`. A `host` goes beside the first two on a first setup that asks one (`setup.host_template`), and the reply says it as `host`; a `site` goes the same way where `setup.site_template` stands, and the reply says it as `site`; the second example takes a candidate for a server of the operator's own. A `sign_in` goes beside any of the three where the card offers a choice (`setup.sign_in`), and the reply says it as `sign_in`; the fifth example chooses `yardr`, where the person connects the account at the edge's page the card names before approving, and the server then probes each source of the connector through the edge with the account written, and sets its hosted mint. With no connection yet the carrying out fails with `connect first at` the page, and sets nothing.
 
 The approval and the answer are one write: the ask is approved, or neither. The carrying out follows after the call: while `ran.result` is `approved, to be carried out` the setup reads as being carried out, and as ran or failed once the server finishes it; read `Bead` again for it. When the call ends without a reply (the server went away), a client cannot know whether the approval landed: say "the yard did not answer; read the card again", never "approved", and read `Bead` again. An open ask is approved again; an approved one is left for the server, whose failure names the account asked again.
 
@@ -10068,7 +10450,7 @@ POST /call/UninviteTeammate
 {
   "result": {
     "bead": "yd-uninvite",
-    "ask": 100
+    "ask": 104
   }
 }
 ```
@@ -10721,7 +11103,7 @@ Reads the messages a mapping card holds: the bodies of the deliveries of a sende
 
 ```
 POST /call/IdentityHeldPayloads
-{"bead":"yd-held","ask":101,"actor":"jo"}
+{"bead":"yd-held","ask":105,"actor":"jo"}
 
 {
   "result": ["{\"channel\":\"C1\",\"sender\":\"U222\",\"text\":\"Is the shed still free on Monday?\"}"]
@@ -11219,7 +11601,7 @@ POST /call/Limits
       }
     ],
     "unmapped": ["grok", "codex"],
-    "head": 331
+    "head": 335
   }
 }
 ```
@@ -11267,7 +11649,7 @@ POST /call/Limits
     ],
     "sources": [],
     "unmapped": [],
-    "head": 331
+    "head": 335
   }
 }
 ```
@@ -11310,7 +11692,7 @@ POST /call/Limits
       }
     ],
     "unmapped": [],
-    "head": 331
+    "head": 335
   }
 }
 ```

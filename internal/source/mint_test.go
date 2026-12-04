@@ -445,6 +445,10 @@ func TestHostedGoogleMintShape(t *testing.T) {
 			t.Errorf("%s: HostedGoogleMint(%q) = %q, %q, %v", name, tc.argv, addr, source, ok)
 		}
 	}
+	// The line the setup sets is the line this reads: the two cannot part.
+	if addr, source, ok := HostedGoogleMint(strings.Fields(HostedMintCommand("https://my.yardr.dev", "google-docs"))); addr != "https://my.yardr.dev" || source != "google-docs" || !ok {
+		t.Errorf("HostedGoogleMint(HostedMintCommand) = %q, %q, %v", addr, source, ok)
+	}
 }
 
 // A hosted mint is asked in-process and kept in the mint cache, and is

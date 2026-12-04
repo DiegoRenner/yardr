@@ -130,7 +130,7 @@ type API interface {
 	ShowLoginCode(ctx context.Context, bead string, ask uint64, code string) error
 	LoginCode(ctx context.Context, bead string, ask uint64, actor string) (*LoginCodeShown, error)
 	ApproveAsk(ctx context.Context, id string, ask uint64, actor string, weighed bool, values map[string]string) (*AskApproved, error)
-	ApproveSetup(ctx context.Context, id string, ask uint64, option int, values map[string]string, account, actor string, weighed bool, host, site string) (*AskSetupApproved, error)
+	ApproveSetup(ctx context.Context, id string, ask uint64, option int, values map[string]string, account, actor string, weighed bool, host, site, signIn string) (*AskSetupApproved, error)
 	// PlanRun is the card a run ask of the command would carry, stored
 	// nowhere, for a terminal's dry run (runask_setfield.go).
 	PlanRun(ctx context.Context, run AskRun) (*AskRun, error)

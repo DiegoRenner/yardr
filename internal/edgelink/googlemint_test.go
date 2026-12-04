@@ -26,9 +26,9 @@ func TestCheckGoogleScopes(t *testing.T) {
 		{"no scope declared, whatever was granted", "google-drive", "google-drive", []string{}, []string{drive, docs},
 			"source google-drive declares no mint_scopes, so the hosted mint does not serve it; re-apply its connector (`yardr pack apply google-drive`)"},
 		{"a scope missing, no pack named", "google-calendar", "", []string{events, docs}, []string{"openid"},
-			"google-calendar needs " + events + ", " + docs + ", missing from the Google connection's grant: reconnect at " + edge + "/google"},
+			"google-calendar needs " + events + ", " + docs + ", missing from the Google connection's grant: reconnect at " + edge + "/connectors/google"},
 		{"a scope missing, a pack named", "google-calendar", "google-calendar", []string{events, docs}, []string{"openid"},
-			"google-calendar needs " + events + ", " + docs + ", missing from the Google connection's grant: reconnect at " + edge + "/google"},
+			"google-calendar needs " + events + ", " + docs + ", missing from the Google connection's grant: reconnect at " + edge + "/connectors/google"},
 		{"every scope granted", "google-drive", "google-drive", []string{drive}, []string{"openid", drive}, ""},
 	} {
 		err := CheckGoogleScopes(c.source, edge, c.needed, c.granted, c.pack)

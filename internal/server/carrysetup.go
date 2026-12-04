@@ -48,8 +48,8 @@ func (c *carrier) askSetup(ctx context.Context, rec *store.Carry) (*store.AskSet
 }
 
 // carrySetup carries out the approved setup setup with the preset picked:
-// the apply, the base, the host, the site, the account and the grants, each
-// verified back. A failure of any step stops the rest and is recorded on the
+// the apply, the base, the host, the site, the account, the sign-in and the
+// grants, each verified back. A failure of any step stops the rest and is recorded on the
 // ask (FailCarry).
 func (c *carrier) carrySetup(ctx context.Context, rec *store.Carry, setup *store.AskSetup, picked int) (string, string) {
 	lines, failure := c.carrySetupApply(ctx, rec, setup)
@@ -77,6 +77,11 @@ func (c *carrier) carrySetup(ctx context.Context, rec *store.Carry, setup *store
 	}
 	lines = append(lines, store.AccountSetWords(setup.Account)+" in "+file)
 	lines = append(lines, c.carrySetupHeld(ctx, rec, setup)...)
+	signed, failure := c.carrySetupSignIn(ctx, rec, setup, setup.Presets[picked-1], file)
+	if failure != "" {
+		return "", failure
+	}
+	lines = append(lines, signed...)
 	grants, failure := c.carrySetupGrants(ctx, rec, setup, picked, file)
 	if failure != "" {
 		return "", failure

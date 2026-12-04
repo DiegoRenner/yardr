@@ -12,7 +12,7 @@ import (
 )
 
 func (a *app) newBeadAnswerCmd() *cobra.Command {
-	var ansWords, ansDecline, ansAccount, ansHost, ansSite string
+	var ansWords, ansDecline, ansAccount, ansHost, ansSite, ansSignIn string
 
 	var ansLater, ansSecret, ansApprove bool
 	var ansValue []string
@@ -200,6 +200,9 @@ options go as mail to the asker instead (yardr mail <asker>@<peer>).`,
 			if ansSite != "" && !ansSecret && ansAccount == "" && !keepsAccount(c.Context(), st, id, askSeq, args, ansWords, ansLater, declined) {
 				return fmt.Errorf("--site goes with a setup ask's approval: yardr bead answer %s %d <n> --secret --site <site>, <n> --account <source> --site <site>, or a bare <n> --site <site> where the card's account stands", id, askSeq)
 			}
+			if ansSignIn != "" && !ansSecret && ansAccount == "" && !keepsAccount(c.Context(), st, id, askSeq, args, ansWords, ansLater, declined) {
+				return fmt.Errorf("--sign-in goes with a setup ask's approval: yardr bead answer %s %d <n> --secret --sign-in <choice>, <n> --account <source> --sign-in <choice>, or a bare <n> --sign-in <choice> where the card's account stands", id, askSeq)
+			}
 			if ansAccount != "" {
 				if len(args) != 3 || ansWords != "" || ansLater || declined || len(ansValue) > 0 {
 					return fmt.Errorf("--account takes a candidate of a setup ask with its preset pick: yardr bead answer %s %d <n> --account <source>", id, askSeq)
@@ -208,14 +211,14 @@ options go as mail to the asker instead (yardr mail <asker>@<peer>).`,
 				if pickErr != nil || n < 1 {
 					return fmt.Errorf("--account takes a candidate of a setup ask with its preset pick: yardr bead answer %s %d <n> --account <source>", id, askSeq)
 				}
-				return a.approveSetupAccount(c, st, id, askSeq, n, ansAccount, ansHost, ansSite)
+				return a.approveSetupAccount(c, st, id, askSeq, n, ansAccount, ansHost, ansSite, ansSignIn)
 			}
 			if ansSecret {
 				if len(args) > 2 || ansWords != "" || ansLater || declined || len(ansValue) > 0 {
 					// A pick with --secret settles a setup ask alone.
 					if len(args) == 3 && ansWords == "" && !ansLater && !declined && len(ansValue) == 0 {
 						if n, pickErr := strconv.Atoi(args[2]); pickErr == nil && n >= 1 {
-							return a.approveSetup(c, st, id, askSeq, n, ansHost, ansSite)
+							return a.approveSetup(c, st, id, askSeq, n, ansHost, ansSite, ansSignIn)
 						}
 					}
 					return fmt.Errorf("--secret gives the secret and takes nothing else: the value is typed at a terminal")
@@ -228,6 +231,9 @@ options go as mail to the asker instead (yardr mail <asker>@<peer>).`,
 				}
 				if ansSite != "" {
 					return fmt.Errorf("--site goes with a setup ask's account, and ask %d asks for a secret, which has no site: yardr bead answer %s %d --secret", askSeq, id, askSeq)
+				}
+				if ansSignIn != "" {
+					return fmt.Errorf("--sign-in goes with a setup ask's account, and ask %d asks for a secret, which has no sign-in: yardr bead answer %s %d --secret", askSeq, id, askSeq)
 				}
 				return a.giveSecret(c, st, id, askSeq)
 			}
@@ -307,7 +313,7 @@ options go as mail to the asker instead (yardr mail <asker>@<peer>).`,
 				}
 				if len(args) == 3 && ans.Words == "" {
 					if setup, err := askedSetup(c.Context(), st, id, askSeq); err == nil && setup != nil && setup.Given && len(setup.Missing) == 0 {
-						return a.approveSetupKeep(c, st, id, askSeq, n, ansHost, ansSite)
+						return a.approveSetupKeep(c, st, id, askSeq, n, ansHost, ansSite, ansSignIn)
 					}
 				}
 			} else {
@@ -355,6 +361,7 @@ options go as mail to the asker instead (yardr mail <asker>@<peer>).`,
 	answer.Flags().BoolVar(&ansSecret, "secret", false, "give the secret a secret ask asks for: typed unseen at a terminal, after its card's gate")
 	answer.Flags().StringVar(&ansAccount, "account", "", "with a preset pick on a setup ask: take this listed candidate's account instead of typing one")
 	answer.Flags().StringVar(&ansHost, "host", "", "with a setup ask's account, or the bare pick that keeps it, where the card asks a host: the host of a server of your own that the connector's calls go to, in place of the address in use")
+	answer.Flags().StringVar(&ansSignIn, "sign-in", "", "with a setup ask's approval, where the card offers a choice of sign-in: yardr, the default (connect the account at the edge's page the card names, then approve), or gws (the gws login on this machine mints each token)")
 	answer.Flags().StringVar(&ansSite, "site", "", "with a setup ask's account, or the bare pick that keeps it, where the card asks a site: the site (one path segment) that the connector's calls are scoped to, in place of the address in use")
 	return answer
 }

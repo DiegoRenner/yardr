@@ -80,6 +80,7 @@ type AskSetup struct {
 	// the template (setupHostTemplate, setupSiteTemplate).
 	HostTemplate string `json:"host_template,omitempty"`
 	SiteTemplate string `json:"site_template,omitempty"`
+	SetupSignIn
 	// Account are the names to type unseen beside the preset pick: the
 	// mint's inputs where the pack's credential is minted, else every
 	// credential name. AccountFile is the file the value goes to. Where
@@ -111,29 +112,6 @@ type AskSetup struct {
 	Seen   map[string]string `json:"seen,omitempty"`
 	Back   string            `json:"back,omitempty"`
 	BackBy string            `json:"back_by,omitempty"`
-}
-
-// AskSetupApproved is what ApproveSetup did: the ask and who asked it, the
-// pack with the preset picked, the names given, the candidate taken or the
-// standing account kept, and what the approval recorded (CarryPending until
-// the server carries it out). Exactly one of Given, Account and Keep is
-// set: the typed names, the picked candidate's source, or a kept standing
-// account on a drift card.
-type AskSetupApproved struct {
-	Bead    string   `json:"bead"`
-	Ask     uint64   `json:"ask"`
-	Asker   string   `json:"asker"`
-	Pack    string   `json:"pack"`
-	Preset  string   `json:"preset"`
-	Given   []string `json:"given,omitempty"`
-	Account string   `json:"account,omitempty"`
-	Keep    bool     `json:"keep,omitempty"`
-	// Host is the host the approval gave the sources the pack carries to
-	// fill their templates with, "" for none. Site is the site it gave to
-	// fill their path templates with, beside it.
-	Host   string `json:"host,omitempty"`
-	Site   string `json:"site,omitempty"`
-	Result string `json:"result"`
 }
 
 // SetupAsked is the setup a setup ask proposes, as a client shows it: the
@@ -183,6 +161,7 @@ type SetupAsked struct {
 	// site fills, with {site} as one path segment, beside it.
 	HostTemplate string `json:"host_template,omitempty"`
 	SiteTemplate string `json:"site_template,omitempty"`
+	SetupSignIn
 }
 
 // setup is the setup of the ask a as a client shows it, nil for an ask
@@ -195,7 +174,7 @@ func (a Ask) setup() *SetupAsked {
 		AccountFile: a.Setup.AccountFile, Given: a.Setup.Given, Missing: a.Setup.Missing,
 		Candidates: a.Setup.Candidates, Does: a.Setup.Does, Back: a.Setup.Back,
 		BackBy: a.Setup.BackBy, Carried: a.Setup.Carried, Presets: a.Setup.Presets, To: a.Setup.To,
-		Base: a.Setup.Base, HostTemplate: a.Setup.HostTemplate, SiteTemplate: a.Setup.SiteTemplate}
+		Base: a.Setup.Base, HostTemplate: a.Setup.HostTemplate, SiteTemplate: a.Setup.SiteTemplate, SetupSignIn: a.Setup.SetupSignIn}
 }
 
 // WithoutCandidates is the card as it reads where the yard's other accounts
@@ -534,14 +513,14 @@ func (w *wtx) setupCard(pack string, to []Grantee, base string) (*AskSetup, erro
 			seenMap[t.seenKey()] = fingerprint
 		}
 	}
-	does, err := w.setupDoes(pack, reading, carried, decls, account, file, given, missing, candidates, to, base)
+	signIn, signInSays := w.setupSignIn(pack, carried, decls)
+	does, err := w.setupDoes(pack, reading, carried, decls, account, file, given, missing, candidates, to, base, signInSays)
 	if err != nil {
 		return nil, err
 	}
 	card := &AskSetup{Pack: pack, Kind: reading.Kind, Label: reading.Label, To: to, Base: base,
-		Account: account, AccountFile: file, Given: given, Missing: missing,
-		Candidates: candidates, Carried: carried, Presets: presets,
-		Does: does, Seen: seenMap, Back: setupBack(carried, to), BackBy: "the operator", HostTemplate: setupHostTemplate(carried, decls), SiteTemplate: setupSiteTemplate(carried, decls)}
+		Account: account, AccountFile: file, Given: given, Missing: missing, Candidates: candidates, Carried: carried, Presets: presets,
+		Does: does, Seen: seenMap, Back: setupBack(carried, to), BackBy: "the operator", HostTemplate: setupHostTemplate(carried, decls), SiteTemplate: setupSiteTemplate(carried, decls), SetupSignIn: signIn}
 	if len(does)+len(presets) > MaxRunSourceCardLines {
 		return nil, fmt.Errorf("connector %s: its setup card would run to %d lines: a card is read whole, so set it up step by step instead (yardr connector check %s shows its plan there): a connector apply card, an account card per source, and a grant card per source and kind", pack, len(does)+len(presets), pack)
 	}
@@ -885,7 +864,7 @@ func candidateSeen(c AskCandidate) string {
 // file, the account step doing that. Each source reads as the apply card
 // renders it but for what stays owed after: the card settles the account
 // itself, so the credential is no part of it.
-func (w *wtx) setupDoes(pack string, reading *PackReading, carried []AskSource, decls map[string]*source.Declaration, account []string, file string, given bool, missing []string, candidates []AskCandidate, to []Grantee, base string) ([]string, error) {
+func (w *wtx) setupDoes(pack string, reading *PackReading, carried []AskSource, decls map[string]*source.Declaration, account []string, file string, given bool, missing []string, candidates []AskCandidate, to []Grantee, base string, signIn []string) ([]string, error) {
 	adds, replaces, files, commands, err := w.packSourceCounts(carried, decls)
 	if err != nil {
 		return nil, err
@@ -923,7 +902,7 @@ func (w *wtx) setupDoes(pack string, reading *PackReading, carried []AskSource, 
 		return nil, err
 	}
 	does = append(does, hostDoes...)
-	does = append(does, setupAccountDoes(decls, carried, account, file, given, missing, candidates, pack)...)
+	does = append(does, setupAccountDoes(decls, carried, account, file, given, missing, candidates, pack, signIn)...)
 	does = append(does, fmt.Sprintf("grants to %s — pick one:", granteesWord(to)))
 	for i := range does {
 		does[i] = safeSourceCardLine(does[i])
@@ -1356,15 +1335,13 @@ func setupCandidatesStale(seq uint64, was, now AskSetup) error {
 	return nil
 }
 
-// setupHeldStale refuses a setup approval whose picked preset every
-// grantee already holds: it was granted since, and nothing is left to
-// grant. What a grantee holds beside the preset is no part of it: a grant
-// landed since is run past, as the grant row runs it. A drift card whose
-// pack would change anything is never refused for it: the update itself
-// still wants applying, and the grants step runs past what is held. A host
-// or a site given is a change too: it moves where the calls go.
-func (w *wtx) setupHeldStale(seq uint64, was AskSetup, picked int, host, site string) error {
-	if host != "" || site != "" || ((was.Given || len(was.Missing) > 0) && setupDriftChanges(w, was)) {
+// setupHeldStale refuses a preset already held when approval changes nothing.
+// Package drift, host/site changes and sign-in changes that move the mint
+// still need carrying, even if the preset is held.
+func (w *wtx) setupHeldStale(seq uint64, was AskSetup, picked int, host, site, signIn string) error {
+	if host != "" || site != "" || signIn == source.SignInYardr ||
+		(signIn == source.SignInGWS && setupGWSChanged(w, was)) ||
+		((was.Given || len(was.Missing) > 0) && setupDriftChanges(w, was)) {
 		return nil
 	}
 	p := was.Presets[picked-1]
@@ -1407,6 +1384,13 @@ outer:
 	return fmt.Errorf("ask %d would grant the preset %s of connector %s to %s, and it is held already: it was granted since%s. %s", seq, p.Name, was.Pack, was.Grantees(), since(e), nothingRan)
 }
 
+func setupGWSChanged(w *wtx, was AskSetup) bool {
+	return slices.ContainsFunc(was.Carried, func(c AskSource) bool {
+		src, _, err := sourceIn(w.Tx, c.Name)
+		return err == nil && src.MintCommand != ""
+	})
+}
+
 // setupDriftChanges reports whether the drift card's pack would change
 // anything were it applied: a source added, a declaration replaced, or a
 // command file changed or removed. A drift card that would change nothing,
@@ -1439,8 +1423,8 @@ func setupDriftChanges(w *wtx, was AskSetup) bool {
 // beside it (handSetupSecret), never stored, a picked candidate is named
 // on the record for the carrying out to point at, and a kept standing
 // account is marked so a stop loses nothing.
-func (w *wtx) recordSetupCarry(bead string, seq uint64, was AskSetup, account string, keep bool, host, site, actor string) error {
-	rec := Carry{Bead: bead, Ask: seq, Argv: []string{"setup", was.Pack}, State: CarryApproved, Actor: actor, Account: account, Keep: keep, Host: host, Site: site}
+func (w *wtx) recordSetupCarry(bead string, seq uint64, was AskSetup, account string, keep bool, host, site, signIn, actor string) error {
+	rec := Carry{Bead: bead, Ask: seq, Argv: []string{"setup", was.Pack}, State: CarryApproved, Actor: actor, Account: account, Keep: keep, Host: host, Site: site, SignIn: signIn}
 	for _, carried := range was.Carried {
 		snap := CarrySource{Name: carried.Name}
 		if src, _, err := sourceIn(w.Tx, carried.Name); err == nil {

@@ -158,6 +158,12 @@ func (e *Refused) Error() string {
 	return fmt.Sprintf("the edge refused this yard: %s (%d)", e.Reason, e.Status)
 }
 
+// NotConnected reports whether the refusal of a mint says the account has
+// connected nothing at the edge (404, as the edge answers it), which a caller
+// words as the page to connect at. A caller that holds the error and not this
+// package asks it through an interface of this one method.
+func (e *Refused) NotConnected() bool { return e.Status == http.StatusNotFound }
+
 // Client calls the edge at URL.
 type Client struct {
 	// URL is the edge's origin (store.CheckEdgeURL).

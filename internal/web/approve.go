@@ -542,6 +542,6 @@ func (s *Server) approveNow(ctx context.Context, id string, ask store.BeadAsk, o
 	if ask.Run != nil {
 		return s.st.ApproveAsk(ctx, id, ask.Ask, user, weighed, values)
 	}
-	_, err := s.st.ApproveSetup(ctx, id, ask.Ask, option, values, account, user, weighed, host, site)
+	_, err := s.st.ApproveSetup(ctx, id, ask.Ask, option, values, account, user, weighed, host, site, "")
 	return nil, err
 }

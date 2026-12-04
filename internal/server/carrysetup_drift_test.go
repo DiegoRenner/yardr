@@ -74,7 +74,7 @@ func TestCarrySetupDriftGrantsNewAndRevokesNothing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	done, err := st.ApproveSetup(ctx, bead, seq, 3, nil, "", "mckean", true, "", "")
+	done, err := st.ApproveSetup(ctx, bead, seq, 3, nil, "", "mckean", true, "", "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ func TestCarrySetupDriftGrantsNewAndRevokesNothing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := st.ApproveSetup(ctx, bead, seq, 2, nil, "", "mckean", true, "", ""); err != nil {
+	if _, err := st.ApproveSetup(ctx, bead, seq, 2, nil, "", "mckean", true, "", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	drain(t, st, home, "boot-one")
@@ -139,8 +139,7 @@ func TestCarrySetupDriftTypingAnotherLeavesShared(t *testing.T) {
 			t.Fatalf("the drift card is not given: %+v", r.Ask.Setup)
 		}
 	}
-	if _, err := st.ApproveSetup(ctx, bead, seq, 2,
-		map[string]string{"GOOGLE_ACCOUNT": "other@example.com"}, "", "mckean", true, "", ""); err != nil {
+	if _, err := st.ApproveSetup(ctx, bead, seq, 2, map[string]string{"GOOGLE_ACCOUNT": "other@example.com"}, "", "mckean", true, "", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	drain(t, st, home, "boot-one")

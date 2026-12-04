@@ -110,6 +110,10 @@ type Carry struct {
 	// it, before the account is written, so that the key is given for the
 	// host and site the calls go to. "" for none.
 	Site string `json:"site,omitempty"`
+	// SignIn is the sign-in a setup approval took of its card's choices: the
+	// carrying out sets the hosted mint where it is yardr, "" where none was
+	// offered, as on a record from before the choice.
+	SignIn string `json:"sign_in,omitempty"`
 	// TeammateEmails are the addresses a teammate invite or removal
 	// reports, held at approval: a removal's stand in the mapping the
 	// carrying out itself removes, so a report still owed after that

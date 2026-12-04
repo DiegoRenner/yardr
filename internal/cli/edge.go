@@ -546,14 +546,6 @@ func (a *app) edgeMintGoogle(c *cobra.Command, address, source string) error {
 	return errCheckFailed
 }
 
-// mintGoogleThrough makes one signed mint call for account at the edge
-// addr, as the hosted setup's probe makes it: edgelink.MintGoogleThrough
-// with this run's edge client. The answer's token is the caller's to
-// discard; nothing here checks its scopes.
-func (a *app) mintGoogleThrough(ctx context.Context, addr, account string, st store.API, cfg *config.Config) (*edgelink.GoogleMint, error) {
-	return edgelink.MintGoogleThrough(ctx, st, cfg.PeerKey(), a.edgeHTTP, addr, account)
-}
-
 // googleSetupSource is one source's outcome of a hosted setup.
 type googleSetupSource struct {
 	Source string `json:"source"`
@@ -759,47 +751,16 @@ func (a *app) edgeSetupGoogle(c *cobra.Command, address string, termsRead bool, 
 // setupGoogleSource probes one source that declares its hosted scopes
 // through the edge and sets its hosted mint only where the probe answers
 // with its declared scopes granted: any refusal keeps the pack's mint,
-// and the probe's token is discarded with the probe. The account it
-// probes with is the value of the declaration's one non-secret mint
-// input in the source's env file. The setting is verified back as the
-// source's effective mint before it is said to stand.
+// and the probe's token is discarded with the probe. The probe and the
+// setting are the server's too when it carries out a setup that chose the
+// edge's sign-in (edgelink.ProbeGoogle, edgelink.Client.SetMint).
 func (a *app) setupGoogleSource(ctx context.Context, st store.API, cfg *config.Config, addr string, src store.Source, d *source.Declaration) (googleSetupSource, error) {
-	name := src.Name
-	input, ok := d.Credential.HostedAccountInput()
-	if !ok {
-		return googleSetupSource{Source: name, Action: "kept", Reason: "its declaration does not name exactly one non-secret mint input for the hosted mint's account, so there is nothing to probe with"}, nil
+	if err := edgelink.ProbeGoogle(ctx, st, cfg.PeerKey(), a.edgeHTTP, cfg.Home, addr, src, d); err != nil {
+		return googleSetupSource{Source: src.Name, Action: "kept", Reason: err.Error()}, nil
 	}
-	file := src.EnvFile
-	if file == "" {
-		file = source.EnvFile(cfg.Home, name)
-	}
-	f, err := store.ReadEnvFile(file)
-	account := ""
-	if err == nil {
-		account = source.Lookup(f.Env, input)
-	}
-	if account == "" {
-		return googleSetupSource{Source: name, Action: "kept", Reason: fmt.Sprintf("its account %s is not set, so there is nothing to probe with", input)}, nil
-	}
-	mint, err := a.mintGoogleThrough(ctx, addr, account, st, cfg)
+	command, err := (&edgelink.Client{URL: addr}).SetMint(ctx, st, src.Name, a.who())
 	if err != nil {
-		return googleSetupSource{Source: name, Action: "kept", Reason: err.Error()}, nil
+		return googleSetupSource{}, err
 	}
-	// The setup probes only a declaration that names scopes, so no cure is
-	// asked of the refusal here: a copy that names none is stale, above.
-	if err := edgelink.CheckGoogleScopes(name, addr, d.Credential.MintScopes, mint.GrantedScopes, ""); err != nil {
-		return googleSetupSource{Source: name, Action: "kept", Reason: err.Error()}, nil
-	}
-	command := "yardr edge mint-google " + addr + " " + name
-	if _, err := st.SetSource(ctx, name, store.SourceMintCommand, command, a.who()); err != nil {
-		return googleSetupSource{}, fmt.Errorf("source %s: set hosted mint: %w", name, err)
-	}
-	after, err := st.GetSource(ctx, name)
-	if err != nil {
-		return googleSetupSource{}, fmt.Errorf("source %s: read back hosted mint: %w", name, err)
-	}
-	if strings.Join(after.Mint, " ") != command {
-		return googleSetupSource{}, fmt.Errorf("source %s: the hosted mint does not stand as the source's mint after setting it", name)
-	}
-	return googleSetupSource{Source: name, Action: "set", Mint: command}, nil
+	return googleSetupSource{Source: src.Name, Action: "set", Mint: command}, nil
 }

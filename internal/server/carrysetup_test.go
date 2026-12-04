@@ -29,7 +29,7 @@ func askSetupApprove(t *testing.T, st *store.Store, bead, pack string, option in
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := st.ApproveSetup(ctx, bead, seq, option, values, "", "mckean", true, "", ""); err != nil {
+	if _, err := st.ApproveSetup(ctx, bead, seq, option, values, "", "mckean", true, "", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	return seq
@@ -298,7 +298,7 @@ func TestCarrySetupWithAHostKeepsTheKeyForIt(t *testing.T) {
 		t.Fatalf("the card asks for the template %q", got.HostTemplate)
 	}
 	const host = "192.168.1.20:8443"
-	if _, err := st.ApproveSetup(ctx, bead, seq, 1, map[string]string{"DIRMAIL_ACCOUNT": "ops@example.com"}, "", "mckean", true, host, ""); err != nil {
+	if _, err := st.ApproveSetup(ctx, bead, seq, 1, map[string]string{"DIRMAIL_ACCOUNT": "ops@example.com"}, "", "mckean", true, host, "", ""); err != nil {
 		t.Fatal(err)
 	}
 	drain(t, st, home, "boot-one")
@@ -353,7 +353,7 @@ func TestCarrySetupWithAHostKeepsTheKeyForIt(t *testing.T) {
 	if got := setupOf(t, st, bead, seq2); !got.Given || got.HostTemplate == "" {
 		t.Fatalf("the update card is given %v and asks the template %q", got.Given, got.HostTemplate)
 	}
-	if _, err := st.ApproveSetup(ctx, bead, seq2, 1, nil, "", "mckean", true, other, ""); err != nil {
+	if _, err := st.ApproveSetup(ctx, bead, seq2, 1, nil, "", "mckean", true, other, "", ""); err != nil {
 		t.Fatal(err)
 	}
 	drain(t, st, home, "boot-two")
@@ -406,7 +406,7 @@ func TestCarrySetupWithASiteKeepsTheKeyForIt(t *testing.T) {
 	if got := setupOf(t, st, bead, seq); got.SiteTemplate != "https://dirmail.example.com/ex/{site}/v1" {
 		t.Fatalf("the card asks for the site template %q", got.SiteTemplate)
 	}
-	if _, err := st.ApproveSetup(ctx, bead, seq, 1, map[string]string{"DIRMAIL_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "cloud-1"); err != nil {
+	if _, err := st.ApproveSetup(ctx, bead, seq, 1, map[string]string{"DIRMAIL_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "cloud-1", ""); err != nil {
 		t.Fatal(err)
 	}
 	drain(t, st, home, "boot-one")
@@ -453,7 +453,7 @@ func TestCarrySetupWithASiteKeepsTheKeyForIt(t *testing.T) {
 	if got := setupOf(t, st, bead, seq2); !got.Given || got.SiteTemplate == "" {
 		t.Fatalf("the update card is given %v and asks the site template %q", got.Given, got.SiteTemplate)
 	}
-	if _, err := st.ApproveSetup(ctx, bead, seq2, 1, nil, "", "mckean", true, "", "cloud-2"); err != nil {
+	if _, err := st.ApproveSetup(ctx, bead, seq2, 1, nil, "", "mckean", true, "", "cloud-2", ""); err != nil {
 		t.Fatal(err)
 	}
 	drain(t, st, home, "boot-two")
