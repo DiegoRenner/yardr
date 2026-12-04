@@ -401,15 +401,17 @@ type ciJob struct {
 // ci-macos.yml) the cases that hold it to a rule read. It is read as YAML, not
 // as lines, so that a comment naming a step or a condition cannot stand for it.
 type ciWorkflow struct {
+	On          map[string]any `yaml:"on"`
 	Concurrency struct {
-		Group string `yaml:"group"`
+		Group            string `yaml:"group"`
+		CancelInProgress any    `yaml:"cancel-in-progress"`
 	} `yaml:"concurrency"`
 	Jobs map[string]ciJob `yaml:"jobs"`
 }
 
 // ciYML is the CI workflow as this checkout has it, the Linux run; ciMacosYML
-// is the workflow of its macOS legs, a workflow of its own so that a runner
-// GitHub cannot give fails it and not the run on main (ci-macos.yml says why).
+// is the workflow of its macOS legs, run on pull requests only so that a runner
+// GitHub cannot give leaves main green (ci-macos.yml says why).
 func ciYML(t *testing.T) ciWorkflow {
 	t.Helper()
 	return workflowYML(t, "ci.yml")
@@ -7691,33 +7693,29 @@ func TestYardTestBudgets(t *testing.T) {
 		}
 	})
 
-	// The gate runs on a Mac for a pull request only. On a push to main the
-	// landing has run it on a Mac in the yard already, and on a runner it is by
-	// far the longest job, so a run on main was as long as it. What a landing
-	// leaves out, the plain and rpc runs, is the backstop and stays on every
-	// event. A condition on the wrong job shows only in CI after the landing,
-	// as a run twice as long as it need be or a backstop that is gone.
-	t.Run("a macOS job of ci-macos.yml runs the gate on pull requests only, the others on every event", func(t *testing.T) {
+	// A pull request meets all three Mac jobs before review. Main has met the
+	// yard's Mac at landing and keeps the Linux backstop; no Mac job there can
+	// turn it red for want of a hosted runner. The trigger carries the rule,
+	// so a job needs no event condition of its own.
+	t.Run("ci-macos.yml runs all its macOS jobs on pull requests only", func(t *testing.T) {
 		t.Parallel()
-		const prOnly = "github.event_name == 'pull_request'"
+		ci := ciMacosYML(t)
+		if _, ok := ci.On["pull_request"]; !ok || len(ci.On) != 1 {
+			t.Errorf("ci-macos.yml triggers are %v, want only pull_request: no macOS job should run on a push to main", ci.On)
+		}
 		gated, others := 0, 0
-		for name, job := range ciMacosYML(t).Jobs {
+		for name, job := range ci.Jobs {
 			if !strings.HasPrefix(job.RunsOn, "macos-") {
 				continue
 			}
-			// An `if:` may carry the ${{ }} that GitHub does not need there.
-			cond := strings.TrimSpace(strings.NewReplacer("${{", "", "}}", "").Replace(job.If))
+			if job.If != "" {
+				t.Errorf("ci-macos.yml job %s has condition %q, want none: the workflow trigger applies to all three jobs", name, job.If)
+			}
 			if job.runsGate() {
 				gated++
-				if cond != prOnly {
-					t.Errorf("ci-macos.yml job %s runs the gate on a macOS runner under the condition %q, want %q: the landing ran it on a Mac already, and it is the longest job of a run on main", name, cond, prOnly)
-				}
 				continue
 			}
 			others++
-			if cond != "" {
-				t.Errorf("ci-macos.yml job %s runs on a macOS runner without the gate under the condition %q, want none: what a landing leaves out is the backstop for a push to main", name, cond)
-			}
 		}
 		if gated == 0 || others == 0 {
 			t.Errorf("ci-macos.yml has %d macOS jobs that run the gate and %d that do not: the legs this test holds are gone, or this reads none of its jobs", gated, others)
@@ -7757,21 +7755,26 @@ func TestYardTestBudgets(t *testing.T) {
 	// pull request keeps its ref, so that a newer push still cancels the run it
 	// supersedes. GitHub evaluates the expression and this test does not: it
 	// holds the text the workflow's comment explains, so that a change to the
-	// expression has to be made here too, and read. The macOS workflow has the
-	// same group under a prefix of its own, so that the two share none.
-	t.Run("a push to main has a concurrency group of its own, a pull request one per ref, in each workflow", func(t *testing.T) {
+	// expression has to be made here too, and read. The macOS workflow runs on
+	// pull requests only, with a group per ref under a prefix of its own, so
+	// that the two workflows share none.
+	t.Run("ci.yml groups pushes by commit and pull requests by ref, ci-macos.yml by ref only", func(t *testing.T) {
 		t.Parallel()
 		const group = "${{ github.event_name == 'push' && github.sha || github.ref }}"
 		for _, c := range []struct {
-			file string
-			ci   ciWorkflow
-			want string
+			file   string
+			ci     ciWorkflow
+			want   string
+			cancel any
 		}{
-			{"ci.yml", ciYML(t), "ci-" + group},
-			{"ci-macos.yml", ciMacosYML(t), "ci-macos-" + group},
+			{"ci.yml", ciYML(t), "ci-" + group, "${{ github.event_name == 'pull_request' }}"},
+			{"ci-macos.yml", ciMacosYML(t), "ci-macos-${{ github.ref }}", true},
 		} {
 			if got := c.ci.Concurrency.Group; got != c.want {
-				t.Errorf("%s concurrency group is %q, want %q: a push must name its commit, so that no run waits for another and none that waits is cancelled, and a pull request its ref, so that a newer push cancels the run it supersedes", c.file, got, c.want)
+				t.Errorf("%s concurrency group is %q, want %q: ci.yml names each push by commit and both workflows name a pull request by ref", c.file, got, c.want)
+			}
+			if got := c.ci.Concurrency.CancelInProgress; got != c.cancel {
+				t.Errorf("%s cancel-in-progress is %v, want %v: a newer push cancels a pull request's run, while main's Linux backstop keeps running", c.file, got, c.cancel)
 			}
 		}
 	})

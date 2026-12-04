@@ -3,20 +3,17 @@ name: ci-macos
 # Every uses: below is pinned by full commit SHA, with the release it is
 # as a comment; a tag that moves would run code no review saw.
 on:
-  push:
-    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
 concurrency:
-  # The group of ci.yml's, under a prefix of its own, so that the two workflows
-  # share none and neither cancels or waits for the other. ci.yml's comment says
-  # why a push to main has a group per commit and a run on main is never
-  # cancelled.
-  group: ci-macos-${{ github.event_name == 'push' && github.sha || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # A newer push to a pull request cancels the run it supersedes. The prefix
+  # keeps this group apart from ci.yml's, so neither workflow cancels or waits
+  # for the other.
+  group: ci-macos-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   # These legs are a workflow of their own, and not jobs of ci.yml, because
@@ -27,9 +24,8 @@ jobs:
   # notice "Due to capacity constraints, jobs targeting macOS arm64 runners may
   # experience longer queue times." Run 46916707943, attempt 2, is one: its job
   # was created and completed 15:00 apart. GitHub has retried by then, so these
-  # jobs have no retry of their own. Cancelled here, a job fails ci-macos and
-  # leaves ci, the Linux run that is the backstop for main, green; in ci.yml it
-  # failed the ci run on main though no test had failed.
+  # jobs have no retry of their own. On a pull request, a cancelled job fails
+  # ci-macos and leaves ci, the Linux run, independent.
   #
   # The darwin leg: the steps of ci.yml's test jobs, run on macOS, so that a
   # break only a Mac shows (a darwin-only syscall as in peer_darwin.go, a temp
@@ -50,13 +46,14 @@ jobs:
   # 28 it took on three cores. A run that outgrows its limit is cut off, and a
   # cut-off says nothing about the tests.
   #
-  # It runs on pull requests only. On a push to main it repeats what the
-  # landing ran on a Mac in the yard, and at 23 to 38 minutes on a runner,
-  # about twice the Linux run, it was the job a run on main waited for. On a
-  # pull request it is the only Mac the change meets before review, so it
-  # stays there. The two jobs below run on both: a landing leaves them out.
+  # All three jobs run on pull requests only, the only Mac a pull request
+  # meets before review. No macOS job runs on a push to main: the landing ran
+  # the gate on a Mac in the yard, ci.yml's Linux run covers the plain and rpc
+  # builds for every package, and a job cancelled for want of a runner made
+  # main red with no test failing. A Mac-only break in the plain build or a
+  # package the landing leaves out of rpc is first seen on the next pull
+  # request.
   test-macos:
-    if: github.event_name == 'pull_request'
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -89,7 +86,7 @@ jobs:
   # after a success, so a run that times out leaves the next one as cold as
   # itself. Neither job installs shellcheck, because neither runs the gate.
   # The root package's tests that call the real tool skip without it, and
-  # they run in test-macos, so on a Mac only for a pull request.
+  # they run in test-macos, beside these jobs on each pull request.
   test-macos-plain:
     runs-on: macos-latest
     timeout-minutes: 30
