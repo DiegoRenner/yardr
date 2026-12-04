@@ -95,6 +95,7 @@ var variableSites = map[string]struct {
 	"internal/store/peersend.go": {2, []string{"peer_bead_returned", "peer_bead_refused", "peer_bead_undelivered",
 		"peer_bead_fetched", "peer_bead_not_fetched"}},
 	"internal/store/peertrust.go":           {1, []string{"peer_trust_dropped", "peer_reach_dropped"}},
+	"internal/store/sourcecalls_hosted.go":  {1, []string{"source_call_allowed", "source_call_allowance_used", "source_call_refused_hosted"}},
 	"internal/store/subscriptions.go":       {3, []string{"subscribed", "unsubscribed", "identity_set", "identity_removed"}},
 	"internal/store/subscriptions_write.go": {2, []string{"subscribed", "unsubscribed"}},
 	"internal/store/threads.go":             {1, []string{"thread_opened", "replied"}},

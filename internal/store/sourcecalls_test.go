@@ -535,8 +535,8 @@ func hostedFetch(s store.API, home string) store.HostedMint {
 	}
 }
 
-// A session's and a crew member's hosted-Google call is refused with the
-// confirmation words before any mint, while the operator's same call mints
+// A session's and a crew member's hosted-Google call with no allowance is
+// refused before any mint, while the operator's same call mints
 // in-process through a stand-in edge and answers: no command is run,
 // the token the edge answers is the call's bearer and is in no error,
 // a second call takes it from the mint cache, and an ungranted source
@@ -583,17 +583,34 @@ func TestSourceCallHostedGoogle(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, sess := session(t, s, "builders")
-	for _, call := range []store.SourceCall{
-		{Source: "google-drive", Call: "files", Session: sess.ID, Actor: "x"},
-		{Source: "google-drive", Call: "files", Actor: "yardmaster"},
+	raw, _ := json.Marshal([]store.ProviderTerms{{Provider: "Anthropic", TermsURL: "https://provider.example/terms", ReadOn: "2026-12-01", BarsGeneralTraining: true}})
+	if err := s.SetSetting(ctx, store.ProviderTermsSetting, string(raw), "jo"); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		call store.SourceCall
+		want string
+	}{
+		{store.SourceCall{Source: "google-drive", Call: "files", Session: sess.ID, Actor: "x"}, "goes through only once a person allows it on a card"},
+		{store.SourceCall{Source: "google-drive", Call: "files", Actor: "yardmaster"}, "crew member yardmaster has no session running"},
 	} {
+		call, want := c.call, c.want
 		_, err := s.CallSource(ctx, call)
-		if err == nil || !strings.Contains(err.Error(), "in-context confirmation is built") {
-			t.Fatalf("an agent caller's hosted-Google call = %v, want the confirmation refusal", err)
+		if err == nil || !strings.Contains(err.Error(), want) {
+			t.Fatalf("an agent caller's hosted-Google call = %v, want %q", err, want)
 		}
 		if _, data := lastCall(t, s); !strings.Contains(data, `"status":"hosted_google"`) {
 			t.Fatalf("its event = %s", data)
 		}
+	}
+	// A crew member with a session running files the card on a bead of its
+	// own choosing: its calls are on none.
+	if err := s.CrewStarted(ctx, "yardmaster", map[string]any{"pane": "p1"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.CallSource(ctx, store.SourceCall{Source: "google-drive", Call: "files", Actor: "yardmaster"}); err == nil ||
+		!strings.Contains(err.Error(), "file yardr bead ask <a bead of yours> - with these lines on stdin") || !strings.Contains(err.Error(), "R: call google-drive files.") {
+		t.Fatalf("a running crew member's hosted-Google call = %v", err)
 	}
 	if n := mints(); n != 0 {
 		t.Fatalf("a refused agent call minted %d times", n)
@@ -627,8 +644,8 @@ func TestSourceCallHostedGoogle(t *testing.T) {
 	if _, err := s.SetSource(ctx, "google-drive", store.SourceMintCommand, "env yardr edge mint-google "+srv.URL+" google-drive", "jo"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.CallSource(ctx, store.SourceCall{Source: "google-drive", Call: "files", Session: sess.ID, Actor: "x"}); err == nil || !strings.Contains(err.Error(), "in-context confirmation is built") {
-		t.Fatalf("a session's call through the hosted mint run by env = %v, want the confirmation refusal", err)
+	if _, err := s.CallSource(ctx, store.SourceCall{Source: "google-drive", Call: "files", Session: sess.ID, Actor: "x"}); err == nil || !strings.Contains(err.Error(), "goes through only once a person allows it on a card") {
+		t.Fatalf("a session's call through the hosted mint run by env = %v, want the card refusal", err)
 	}
 	if n := mints(); n != before+1 {
 		t.Fatalf("a refused agent call minted: %d mints, want %d", n, before+1)

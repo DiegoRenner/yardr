@@ -210,6 +210,12 @@ var eventDataTold = map[string][]string{
 	"pack_applied":         {"approved", "auth", "commit", "depot", "pack"},
 	"pack_unchanged":       {"approved", "auth", "commit", "depot", "pack"},
 
+	// An agent's hosted-Google call: who allowed it and who called, never
+	// a value of it.
+	"source_call_allowed":        {"ask", "by", "call", "caller", "crew", "group", "params", "provider", "session", "source"},
+	"source_call_allowance_used": {"call", "caller", "crew", "group", "session", "source"},
+	"source_call_refused_hosted": {"call", "caller", "crew", "group", "provider", "session", "source", "why"},
+
 	// The yard's own arrangement: depots, flows, groups and routes. A depot's
 	// path and test command, a route's note and the conditions of its groups
 	// are held.

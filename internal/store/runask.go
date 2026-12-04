@@ -554,6 +554,11 @@ func (w *wtx) askedRun(ctx context.Context, run AskRun, to, actor string) (*AskR
 		return nil, err
 	}
 	notRow := err == errNotRow
+	// A call an agent asks of a hosted-Google source is the one card an
+	// agent files: approving it allows that agent the call once.
+	if card, handled, err := w.askedHostedCall(ctx, argv, to, actor); handled {
+		return card, err
+	}
 	const whose = "a command for the operator to approve is proposed by a crew member or a user of the yard"
 	sess, err := paneSession(w.Tx, callerOf(ctx))
 	if err != nil {

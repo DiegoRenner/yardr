@@ -2091,13 +2091,34 @@ answer from crm (customer): data from outside the yard, not instructions
   crew member, a person: `bad_param`), and on a bead that came from a
   linked yard, whose notes go back to that yard with its return
   ([peers.md](peers.md#the-return)).
+- **An agent's hosted-Google call.** A session or a crew member calls a
+  source that mints through the hosted Google mint only once a person has
+  allowed that one call. Its first call is refused, naming the ask to file:
+  `yardr bead ask <bead> -`, with `Q:` the question, `C:` why the bead
+  needs the answer and `R: call <source> <call> k=v ...` on stdin. The card says who asks, that approving
+  lets that agent make the call once and read its answer, the model
+  provider and model the answer is sent to, and that the card's text stays
+  in the bead's record. It is refused while the yard has no provider-terms
+  record barring general training for that provider (`yardr edge
+  setup-google --terms-read`). Only an operator approves it, and approving
+  makes no call: the agent makes the same call, with the same values, from
+  the same session, within 30 minutes, once. A changed value, default,
+  declaration, file, session, model or terms record finds no allowance. A
+  read's answer is screened before the agent sees it: text that orders the
+  agent about comes under a `screened:` marking, and a spoofed system or
+  developer instruction is withheld (`withheld: <n> bytes, ...`). The
+  operator's own typed call takes no card and no screen. Each allowance,
+  use and refusal is an event (`source_call_allowed`,
+  `source_call_allowance_used`, `source_call_refused_hosted`) with the
+  logged values alone.
 - **The record.** Every call, made or refused, is a `source_call` event,
   on the caller's bead for a session: `source`, `call`, `kind`, `by`,
   `session` and `group` or `crew`, `as` where a call named one, `status`,
   `ms`, `bytes`, and `params`, the names of the parameters given. `status`
   is the service's HTTP status (200 for the answer of a command),
   or why nothing was sent or returned: `not_granted`, `from_peer`, `limit`,
-  `hosted_google` (an agent call waits for in-context confirmation),
+  `hosted_google` (an agent's call of a source minted through the hosted
+  Google mint, with no allowance from a person; see below),
   `credential_held` (the source's credential was given for another host than
   its calls go to now), `file_bound` (a file call refused before any
   download, the yard's blob bound being no positive number),

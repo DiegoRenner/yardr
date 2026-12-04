@@ -26,7 +26,7 @@ func (s *Store) SetHostedMint(f HostedMint) { s.hostedMint = f }
 
 // isHostedMint reports whether argv names the hosted mint with the edge
 // and source it mints through (source.HostedGoogleMint): the shape a
-// call mints in-process for. The agent refusal (hostedGoogleMint) is
+// call mints in-process for. The agent refusal (mintsHosted) is
 // wider on purpose: it keeps an agent out of a mint spelled any way,
 // while only a mint that names its edge and source can be made at all.
 func isHostedMint(argv []string) bool {
@@ -71,14 +71,14 @@ func (s *Store) hostedCredential(ctx context.Context, d *source.Declaration, src
 	return token, err
 }
 
-// hostedGoogleMint reports whether the effective mint argv of a source
+// mintsHosted reports whether the effective mint argv of a source
 // runs the hosted mint: yardr edge mint-google <url> <source>, as the
 // operator's mint_command setting names it (MintArgv). It is told by its
 // "edge mint-google" words wherever they stand, not by the whole line, so
 // a mint the operator spells another way (yardr by another path or name,
 // through env, naming another google source) still keeps an agent caller
 // out: the refusal fails closed.
-func hostedGoogleMint(mint []string) bool {
+func mintsHosted(mint []string) bool {
 	for i := 0; i+1 < len(mint); i++ {
 		if mint[i] == "edge" && mint[i+1] == "mint-google" {
 			return true

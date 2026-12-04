@@ -1056,20 +1056,20 @@ func (w *wtx) sourceCalled(c *sourceCaller, d *source.Declaration, call *source.
 // the caller's bead in a write of its own, leaving the call made.
 func (s *Store) CallSource(ctx context.Context, req SourceCall) (*SourceAnswer, error) {
 	var (
-		caller    *sourceCaller
-		src       *Source
-		d         *source.Declaration
-		call      *source.Call
-		refused   string
-		note      string     // the bead the answer is noted on
-		asFile    string     // the file a call as a user reads, from their record
-		keyAt     string     // where the update's key is kept
-		key       *updateKey // nil for a call that is sent none
-		fileLimit int64      // a file call's positive blob bound, 0 for no file call
-		fileData  []byte     // a file call's downloaded bytes, kept as a blob below
+		caller             *sourceCaller
+		src                *Source
+		d                  *source.Declaration
+		call               *source.Call
+		refused, allowance string     // why it is refused; the allowance an agent's hosted call spends
+		note               string     // the bead the answer is noted on
+		asFile             string     // the file a call as a user reads, from their record
+		keyAt              string     // where the update's key is kept
+		key                *updateKey // nil for a call that is sent none
+		fileLimit          int64      // a file call's positive blob bound, 0 for no file call
+		fileData           []byte     // a file call's downloaded bytes, kept as a blob below
 	)
 	err := s.write(func(w *wtx) error {
-		refused, note, asFile, keyAt, key = "", "", "", "", nil // a batch may run this twice
+		refused, note, asFile, keyAt, key, allowance = "", "", "", "", nil, "" // a batch may run this twice
 		var err error
 		if src, d, err = sourceIn(w.Tx, req.Source); err != nil {
 			return err
@@ -1096,13 +1096,10 @@ func (s *Store) CallSource(ctx context.Context, req SourceCall) (*SourceAnswer, 
 		if err != nil {
 			return err
 		}
-		if why == "" && !caller.operator && hostedGoogleMint(d.MintArgv(s.home, src.MintCommand)) {
-			// An agent caller (a bead's session or a crew member) makes
-			// no hosted-Google call until the in-context confirmation
-			// exists: the operator's own typed call is the invocation,
-			// an agent's is not. A standing grant alone does not lift
-			// this.
-			why, status = fmt.Sprintf("a hosted-Google call by %s is refused until the in-context confirmation is built: the operator's own call mints through the hosted mint, and an agent's call waits on that confirmation", caller), CallHostedGoogle
+		if why == "" && !caller.operator && mintsHosted(d.MintArgv(s.home, src.MintCommand)) {
+			if allowance, why, status, err = w.hostedAllowance(ctx, caller, src, d, call, &req, CallHostedGoogle); err != nil {
+				return err
+			}
 		}
 		if why == "" && req.As == "" {
 			// The source's own credential goes only to the host it was
@@ -1144,6 +1141,9 @@ func (s *Store) CallSource(ctx context.Context, req SourceCall) (*SourceAnswer, 
 				keyAt = updateKeyOf(caller.key(d.Name), call.Name, req.Params, req.As)
 				key, err = w.keyed(keyAt)
 			}
+			if err == nil {
+				err = w.spendAllowance(allowance, caller, d, call)
+			}
 			return err
 		}
 		refused = why
@@ -1168,8 +1168,7 @@ func (s *Store) CallSource(ctx context.Context, req SourceCall) (*SourceAnswer, 
 	var cred string
 	if argv := src.mintIn(s.home); isHostedMint(argv) {
 		// The hosted mint is not run: the server mints it in-process
-		// (hostedCredential), and an agent caller was refused above,
-		// before any mint, so only the operator's call reaches here.
+		// (hostedCredential), for an agent only on the allowance spent above.
 		cred, err = s.hostedCredential(ctx, d, src, asFile, req, call, argv)
 	} else if req.As == "" {
 		cred, _, err = d.ReadCredential(ctx, src.EnvFile, src.mintIn(s.home), call.Kind, ReadEnvFileEntries)
@@ -1212,6 +1211,7 @@ func (s *Store) CallSource(ctx context.Context, req SourceCall) (*SourceAnswer, 
 	}
 	out := &SourceAnswer{Source: d.Name, Call: call.Name, Kind: call.Kind, Status: res.Status, Answer: res.Answer,
 		Bytes: res.Bytes, Ms: res.Took.Milliseconds(), Marking: AnswerMarking(d.Name, call.Name)}
+	fileData = s.screenHosted(caller, src, d, call, out, fileData)
 	if fileData != nil {
 		if out.File, err = s.keepFileAnswer(ctx, d.Name, call.Name, res, fileData); err != nil {
 			return nil, err

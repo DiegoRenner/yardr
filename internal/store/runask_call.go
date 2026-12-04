@@ -368,6 +368,9 @@ type sourceCallJob struct {
 	params map[string]string
 	as     string
 	inputs map[string][]byte
+	// agent is the agent a hosted call card allows the call to, nil for a
+	// card whose approval makes the call.
+	agent *hostedAgent
 }
 
 // approveSourceCall is ApproveAsk for a call, in three parts no one
@@ -375,14 +378,22 @@ type sourceCallJob struct {
 // is made with no store write open through CallSource as the approver,
 // then the answer is recorded. A call that fails leaves the ask open,
 // saying the service's answer, and approving again retries it.
+//
+// A hosted call card an agent asked is approved in the first write alone:
+// it writes the agent's allowance and makes no call (allowHostedCall).
 func (s *Store) approveSourceCall(ctx context.Context, id string, seq uint64, actor string, weighed bool) (*AskApproved, error) {
 	var job *sourceCallJob
+	var allowed *AskApproved
 	err := s.writeVia(ctx, func(w *wtx) (err error) {
-		job, err = w.prepareSourceCall(ctx, id, seq, actor, weighed)
+		allowed = nil // a batch may run this twice
+		if job, err = w.prepareSourceCall(ctx, id, seq, actor, weighed); err != nil || job.agent == nil {
+			return err
+		}
+		allowed, err = w.allowHostedCall(ctx, id, seq, job)
 		return err
 	})
-	if err != nil {
-		return nil, err
+	if err != nil || allowed != nil {
+		return allowed, err
 	}
 	srcName, callName, _, _ := sourceCallOf(job.argv)
 	res, err := s.CallSource(ctx, SourceCall{Source: srcName, Call: callName, Params: job.params, As: job.as, Actor: job.actor, inputs: job.inputs})
@@ -463,6 +474,10 @@ func (w *wtx) prepareSourceCall(ctx context.Context, id string, seq uint64, acto
 	if err != nil {
 		return nil, fmt.Errorf("ask %d: %w. %s", seq, err, nothingRan)
 	}
+	card, agent, err := w.hostedCallCard(card, was.Seen)
+	if err != nil {
+		return nil, fmt.Errorf("ask %d: %w. %s", seq, err, nothingRan)
+	}
 	if !sameMap(card.Seen, was.Seen) || !slices.Equal(card.Does, was.Does) || card.Back != was.Back || card.BackBy != was.BackBy {
 		return nil, w.sourceCallStale(seq, was, card)
 	}
@@ -510,5 +525,5 @@ func (w *wtx) prepareSourceCall(ctx context.Context, id string, seq uint64, acto
 	if len(inputs) == 0 {
 		inputs = nil
 	}
-	return &sourceCallJob{asker: r.Note.Author, actor: actor, argv: argv, does: was.Does, params: params, as: as, inputs: inputs}, nil
+	return &sourceCallJob{asker: r.Note.Author, actor: actor, argv: argv, does: was.Does, params: params, as: as, inputs: inputs, agent: agent}, nil
 }

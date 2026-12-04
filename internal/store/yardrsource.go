@@ -401,6 +401,10 @@ func answerSentence(cat Catalogue, actor, bead, asker string, askSeq uint64, ask
 	case ans.Ran != nil && ask.Setup != nil:
 		return oneLine(fmt.Sprintf("%s approved ask %d on %s: setup of connector %s, preset %s to %s; gave %s", actor, askSeq, bead,
 			ask.Setup.Pack, label(ans.Option), ask.Setup.Grantees(), strings.Join(ans.Given, " and ")))
+	case ans.Ran != nil && ask.Run != nil && ask.Run.Seen[seenAgent] != "":
+		// An agent's hosted call card: the yard ran nothing, and the
+		// call's values stay on the card.
+		return oneLine(fmt.Sprintf("%s approved ask %d on %s, a call of %s: %s", actor, askSeq, bead, strings.Join(ans.Ran.Argv[1:min(3, len(ans.Ran.Argv))], " "), ans.Ran.Result))
 	case ans.Ran != nil:
 		return oneLine(fmt.Sprintf("%s approved ask %d on %s, and the yard ran: %s", actor, askSeq, bead, ans.Ran.CommandOf(ask.Run)))
 	case len(ans.Given) > 0 && ask.Secret != nil && ask.Secret.User != "":
