@@ -137,7 +137,9 @@ it lists every exported name with its comment, faster than grepping.
   the git environment and seeded repositories the runners' tests share.
 - `server`: the `yardr server` process: owns the store, serves the socket,
   re-execs itself on upgrade.
-- `source`: declared sources: declarations, credentials, mints, calls; the
+- `source`: declared sources: declarations, credentials, mints, calls, and
+  `Screen`, a pattern screen of an answer's text for what is aimed at the
+  agent that reads it (a paraphrase evades it, so it is no protection); the
   operator's provider logic lives in commands, not here. `known/` holds the
   sources yardr carries for `yardr source add <name>` (aiquokka's limits
   source: no connector, since a connector may not bring a `limits` key).
