@@ -39,7 +39,7 @@ func TestGoogleYardSignInByCard(t *testing.T) {
 	got := y.asked(t, seq)
 	if got.Ask.Secret == nil || got.Ask.Secret.Google != "yard@example.com" ||
 		!slices.Equal(got.Ask.Secret.Env, []string{googleCredentialsEnv}) ||
-		!slices.Equal(got.Ask.Secret.Scopes, googleServices) {
+		!slices.Equal(got.Ask.Secret.Scopes, []string{"gmail", "drive", "docs", "slides", "calendar", "sheets"}) {
 		t.Fatalf("the ask stores %+v", got.Ask.Secret)
 	}
 	lines := strings.Join(got.Lines(testCatalogue()), "\n")
@@ -79,6 +79,12 @@ func TestGoogleYardSignInByCard(t *testing.T) {
 	e := lastAnswer(t, y)
 	if line, _ := e.Data["answer"].(string); line != "mckean gave GOOGLE_CREDENTIALS, the sign-in for the yard's Google account yard@example.com (ask "+itoa(seq)+" on "+y.bead+")" {
 		t.Fatalf("the sentence = %q", line)
+	}
+	ask := googleAsk("yard@example.com", "mckean")
+	ask.Secret.Scopes = []string{"sheets"}
+	sheets := y.asked(t, y.ask(t, ask, "yardmaster"))
+	if sheets.Ask.Secret == nil || !slices.Equal(sheets.Ask.Secret.Scopes, []string{"sheets"}) {
+		t.Fatalf("the sheets ask stores %+v", sheets.Ask.Secret)
 	}
 }
 

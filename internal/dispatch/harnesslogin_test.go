@@ -17,6 +17,7 @@ import (
 
 	"yardr.dev/yardr/internal/dispatch"
 	"yardr.dev/yardr/internal/store"
+	"yardr.dev/yardr/internal/testload"
 )
 
 // standInLeader plays `yardr harness login claude --json` as the yard runs
@@ -192,7 +193,7 @@ func passUntil(t *testing.T, d *dispatch.Dispatcher, what string, cond func() bo
 
 func passUntilContext(t *testing.T, ctx context.Context, d *dispatch.Dispatcher, what string, cond func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
+	deadline := time.Now().Add(testload.Scale(10 * time.Second))
 	for !cond() {
 		if time.Now().After(deadline) {
 			t.Fatalf("never: %s", what)

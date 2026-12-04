@@ -239,7 +239,7 @@ secret first, then approves the hook, whose approval runs only with the secret s
 --secret-google <account> asks for the sign-in of the Google account
 <account>: the output of gws auth export --unmasked, pasted unseen from
 the machine that signed in with gws auth login -s
-gmail,drive,docs,slides,calendar, since gws's browser sign-in waits on
+gmail,drive,docs,slides,calendar,sheets, since gws's browser sign-in waits on
 that machine and cannot be led from a hosted yard. The yard's server
 writes it to the account's credentials file (the yard's own at
 ~/.config/gws/credentials.json, a person's at

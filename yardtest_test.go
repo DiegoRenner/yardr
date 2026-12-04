@@ -6037,10 +6037,16 @@ func TestYardTestRaceLockTermToQueuedGateStopsItAtOnce(t *testing.T) {
 		}
 		return got
 	}
-	// The holder takes the lock for a minute, past every wait below.
+	// The holder keeps the lock until the test ends.
+	in, release, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { release.Close() })
 	holder, holderOut := raceStart(t, nil, t.TempDir(), driver,
 		append(scriptEnv(), "HOME="+home, "YARDR_BEAD=holder-bead"),
-		nil, filepath.Join(home, "holder.status"), "sleep", "60")
+		in, filepath.Join(home, "holder.status"), "sh", "-c", "read _ || true")
+	in.Close()
 	holderDone := make(chan error, 1)
 	go func() { holderDone <- holder.Wait() }()
 	pollUntil(t, 30*time.Second, 10*time.Millisecond, func(_ time.Time) bool {

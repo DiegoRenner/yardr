@@ -40,7 +40,7 @@ const googleCredentialsEnv = "GOOGLE_CREDENTIALS"
 // googleServices are the gws services a Google login is made with, as
 // docs/google.md's login names them: a card proposes the whole set,
 // since the login's scopes are the yard's whole Google access.
-var googleServices = []string{"gmail", "drive", "docs", "slides", "calendar"}
+var googleServices = []string{"gmail", "drive", "docs", "slides", "calendar", "sheets"}
 
 // ruleGiveGoogleCredentials is who may give a Google account's
 // credentials: the yard's own is the operator's alone, as a source's

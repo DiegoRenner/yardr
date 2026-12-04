@@ -155,7 +155,7 @@ else
   esac
   [ -n "${HOME:-}" ] || fail "HOME is not set: cannot find the login for GOOGLE_ACCOUNT=$account"
   acct_dir=$HOME/.config/gws-accounts/$account
-  login_cmd="GOOGLE_WORKSPACE_CLI_CONFIG_DIR=$(shell_quote "$acct_dir") gws auth login -s gmail,drive,docs,slides,calendar"
+  login_cmd="GOOGLE_WORKSPACE_CLI_CONFIG_DIR=$(shell_quote "$acct_dir") gws auth login -s gmail,drive,docs,slides,calendar,sheets"
   # A pasted sign-in for this account stands as the credentials file
   # in its directory: where it stands, every gws started for the
   # account is given it beside its config directory for status, and

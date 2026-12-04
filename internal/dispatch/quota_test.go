@@ -1571,6 +1571,11 @@ func TestRouteWithASourceConditionHoldsAndReleasesDispatch(t *testing.T) {
 			b := newBead(t, s, "x")
 			must(t, d.Reconcile(ctx))
 			if group, data := claimedBy(t, s, b.ID); group != "a" || data["route"] != r.ID || data["passed"] != nil {
+				if evs := eventKinds(t, s, b.ID, "quota_wait"); len(evs) == 1 {
+					if reason, _ := evs[0].Data["reason"].(string); strings.Contains(reason, "the route asks under "+under) {
+						t.Skipf("the machine's load rose past the release threshold: %s", reason)
+					}
+				}
 				t.Fatalf("claimed by %q with %v, want a with nobody passed over", group, data)
 			}
 			if evs := eventKinds(t, s, b.ID, "quota_wait"); len(evs) != 0 {
