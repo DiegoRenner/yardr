@@ -28,7 +28,8 @@ func harnessSetup(t *testing.T, kind string, cfg map[string]any) (store.API, *ag
 	r := &agentRunner{statusRunner: &statusRunner{fakeRunner: &fakeRunner{dead: map[string]bool{}}, status: "working"}, worked: true}
 	d := &dispatch.Dispatcher{Store: s, Runners: map[string]dispatch.Runner{"fake": r}, Backoff: time.Hour}
 	t.Cleanup(func() { dispatch.WaitLimitsIdle(d) })
-	conf := map[string]any{"kind": kind}
+	// Harness tests can move to another day to read reset times.
+	conf := map[string]any{"kind": kind, "max_age": "off"}
 	for k, v := range cfg {
 		conf[k] = v
 	}

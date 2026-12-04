@@ -350,11 +350,11 @@ func TestAgedSessionIsReportedOnce(t *testing.T) {
 	t.Parallel()
 	s, f, d := setup(t)
 	ctx := context.Background()
-	// The hard cap without a grace is twice max_age (4s here): the three
-	// passes below must all run before it, and under -race with the rest
-	// of the suite alongside one pass has taken 300ms. The long backoff
-	// makes a cap that fires early fail loudly (no session) instead of
-	// passing on the fresh session the bead would otherwise restart on.
+	now := time.Now()
+	clock := func() time.Time { return now }
+	dispatch.SetClock(d, clock)
+	// A cap that fires early must leave the bead released, rather than
+	// letting a fresh session hide it.
 	d.Backoff = time.Hour
 	must(t, s.PutGroup(ctx, store.Group{Name: "g", Runner: "fake", Config: map[string]any{"max_age": "2s"}}, "me"))
 	must(t, s.PutGroup(ctx, store.Group{Name: "plain", Runner: "fake"}, "me"))
@@ -364,11 +364,16 @@ func TestAgedSessionIsReportedOnce(t *testing.T) {
 	p, _ := s.CreateBead(ctx, store.NewBead{Title: "plain", Stage: "other"}, "me")
 
 	must(t, d.Reconcile(ctx))
-	time.Sleep(2050 * time.Millisecond)
+	got, err := s.GetBead(ctx, b.ID)
+	must(t, err)
+	started, err := s.GetSession(ctx, *got.Session)
+	must(t, err)
+	now = started.StartedAt.Add(3 * time.Second)
 	must(t, d.Reconcile(ctx))
 	must(t, d.Reconcile(ctx))
 	// A new daemon (no memory of the first) does not tell again.
 	d2 := &dispatch.Dispatcher{Store: s, Runners: map[string]dispatch.Runner{"fake": f}}
+	dispatch.SetClock(d2, clock)
 	must(t, d2.Reconcile(ctx))
 	aged := eventKinds(t, s, b.ID, "session_aged")
 	if len(aged) != 1 {
@@ -380,7 +385,7 @@ func TestAgedSessionIsReportedOnce(t *testing.T) {
 	if n := len(eventKinds(t, s, p.ID, "session_aged")); n != 0 {
 		t.Fatalf("status-less runner got the default age limit")
 	}
-	got, _ := s.GetBead(ctx, b.ID)
+	got, _ = s.GetBead(ctx, b.ID)
 	if got.Session == nil {
 		t.Fatal("aged session stopped without a grace, before the cap")
 	}
@@ -389,6 +394,7 @@ func TestAgedSessionIsReportedOnce(t *testing.T) {
 	// With a grace it is stopped as failed.
 	must(t, s.PutGroup(ctx, store.Group{Name: "g", Runner: "fake",
 		Config: map[string]any{"max_age": "2s", "grace": "1ms"}}, "me"))
+	now = now.Add(time.Second)
 	must(t, d.Reconcile(ctx))
 	if st, _ := s.GetSession(ctx, sess); st.State != "failed" {
 		t.Fatalf("aged session state = %s after grace, want failed", st.State)

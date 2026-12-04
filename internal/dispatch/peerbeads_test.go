@@ -747,8 +747,9 @@ func TestPeerBeadWaitsPastItsAge(t *testing.T) {
 			b.takes(t, "a", "web")
 			mine := a.bead(t, "Add the export")
 			a.pass(t)
+			clock.now = a.live(t)[0].StartedAt
 			for i := 0; i < 4; i++ {
-				time.Sleep(5 * time.Millisecond) // past twice its age, the cap of another session
+				clock.now = clock.now.Add(5 * time.Millisecond) // past twice its age, the cap of another session
 				a.pass(t)
 			}
 			aged := a.beadEvents(t, mine.ID, "session_aged")

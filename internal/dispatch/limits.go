@@ -91,7 +91,7 @@ func (d *Dispatcher) limits(ctx context.Context, r Runner, s *store.Session, g s
 		age, ageOn = limit(g.Config, "max_age", waiter.WaitLimit(), true)
 		stops = false
 	}
-	now := time.Now()
+	now := d.now()
 
 	// Before the limits, so the marks these leave on the handle are not lost
 	// to the one session_aged leaves below.

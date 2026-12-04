@@ -67,10 +67,11 @@ func resetYardOf(t *testing.T, r dispatch.Runner, cfg map[string]any) (s store.A
 	s = storetest.New(t)
 	d = &dispatch.Dispatcher{Store: s, Runners: map[string]dispatch.Runner{"fake": r}, Backoff: time.Hour}
 	t.Cleanup(func() { dispatch.WaitLimitsIdle(d) })
-	at := noon()
+	at := time.Now()
 	now = &at
 	dispatch.SetClock(d, func() time.Time { return *now })
-	conf := map[string]any{"kind": "kimi", "stall": "off"}
+	// The reset clock is on another day than the store's session starts.
+	conf := map[string]any{"kind": "kimi", "stall": "off", "max_age": "off"}
 	for k, v := range cfg {
 		conf[k] = v
 	}
@@ -86,6 +87,7 @@ func resetYardOf(t *testing.T, r dispatch.Runner, cfg map[string]any) (s store.A
 	// with no condition asks it (chooseGroup), and what it said would answer
 	// the stop's read from memory. These tests are about the stop.
 	p = newStandIn(t, s)
+	at = noon()
 	return s, d, *bead, p, now
 }
 
@@ -685,11 +687,16 @@ func TestSessionWaitingForItsWindowIsNotIdleAndStillAges(t *testing.T) {
 	t.Parallel()
 	s, r, d, b, p, now := resetYard(t, map[string]any{"idle": "30ms", "grace": "0", "max_age": "1h"})
 	ctx := context.Background()
+	got, err := s.GetBead(ctx, b.ID)
+	must(t, err)
+	session, err := s.GetSession(ctx, *got.Session)
+	must(t, err)
+	*now = session.StartedAt
 	p.say(kimiUsed(now.Add(42 * time.Minute)))
 	primeLimits(t, d, "kimi", "", nil)
 	r.show("idle", kimiLimit)
 	must(t, d.Reconcile(ctx))
-	time.Sleep(50 * time.Millisecond)
+	*now = now.Add(50 * time.Millisecond)
 	must(t, d.Reconcile(ctx))
 	must(t, d.Reconcile(ctx))
 	if n := len(eventKinds(t, s, b.ID, "session_idle")); n != 0 {
@@ -703,16 +710,16 @@ func TestSessionWaitingForItsWindowIsNotIdleAndStillAges(t *testing.T) {
 	}
 
 	// The same wait in a group whose max_age has passed: told, and with the
-	// group's grace ended, window or none. A session's age is read from the
-	// wall clock, not the dispatcher's, so the sleep is all the test asks of
-	// it: the grace is one no machine reaches. Without a grace the session
-	// is ended at twice max_age, which a loaded machine takes over the
-	// passes below (yardr-h991).
+	// group's grace ended, window or none.
 	s, r, d, b, p, now = resetYard(t, map[string]any{"idle": "off", "max_age": "1s", "grace": "1h"})
+	got, err = s.GetBead(ctx, b.ID)
+	must(t, err)
+	session, err = s.GetSession(ctx, *got.Session)
+	must(t, err)
+	*now = session.StartedAt.Add(2 * time.Second)
 	p.say(kimiUsed(now.Add(42 * time.Minute)))
 	primeLimits(t, d, "kimi", "", nil)
 	r.show("idle", kimiLimit)
-	time.Sleep(time.Second)
 	must(t, d.Reconcile(ctx))
 	must(t, d.Reconcile(ctx))
 	if h := handleOfBead(t, s, b); h["harness_reset_at"] == nil {
@@ -1277,7 +1284,7 @@ func TestWakeNothingCanAnswerForPromptsAtOnce(t *testing.T) {
 	t.Run("session env_file gone", func(t *testing.T) {
 		s, r, d, b, p, now := resetYard(t, nil)
 		login := loginEnv(t, "g-login")
-		must(t, s.PutGroup(ctx, store.Group{Name: "g", Runner: "fake", Config: map[string]any{"kind": "kimi", "env_file": login}}, "me"))
+		must(t, s.PutGroup(ctx, store.Group{Name: "g", Runner: "fake", Config: map[string]any{"kind": "kimi", "env_file": login, "max_age": "off"}}, "me"))
 		resets := now.Add(42 * time.Minute)
 		p.say(kimiUsed(resets))
 		primeGroupLimits(t, s, d, "g")

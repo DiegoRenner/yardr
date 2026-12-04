@@ -164,9 +164,9 @@ func TestSnoozedSessionStillAges(t *testing.T) {
 	must(t, s.SetHandle(ctx, sess, map[string]any{"session": sess, "agent": "yard-x-new",
 		"snooze_until": time.Now().Add(10 * time.Minute).UTC().Format(time.RFC3339), "snooze_count": 1}))
 	r.show("idle", museGone)
-	// Age is read from the wall clock, not the dispatcher's, so the test
-	// sleeps past max_age; 500 ms is the sleep budget (docs/testing.md
-	// R2), and a sleep waits at least its duration against a >= limit.
+	// This dispatcher uses its default time.Now clock, so the test sleeps
+	// past max_age; 500 ms is the sleep budget (docs/testing.md R2), and a
+	// sleep waits at least its duration against a >= limit.
 	time.Sleep(500 * time.Millisecond)
 	must(t, d.Reconcile(ctx))
 	must(t, d.Reconcile(ctx))

@@ -2031,8 +2031,6 @@ packagebudget() {
 # the row with the fix. Each row covers one site, including when a file has
 # two sleeps with the same duration.
 longsleeps='
-internal/dispatch/harness_reset_test.go 1000 a session age reads the wall clock, not the dispatchers, so the test sleeps past its 1 s max_age
-internal/dispatch/failure_test.go 2050 a session age reads the wall clock, so the test sleeps past its 2 s max_age
 internal/server/server_test.go 1000 the drain test holds the store past the grace, then releases it
 internal/rpc/stream_test.go 600 the blocked write hits its deadline
 contrib/isolated-yard/down_test.go 300000 non-elapsing: the sleeper process waits to be killed at test end

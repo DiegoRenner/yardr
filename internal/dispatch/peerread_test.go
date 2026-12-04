@@ -531,7 +531,7 @@ func TestPeerBeadAgedNamesTheRead(t *testing.T) {
 	b.takes(t, "a", "web")
 	mine := a.bead(t, "Add the export")
 	a.pass(t)
-	time.Sleep(5 * time.Millisecond)
+	clock.now = a.live(t)[0].StartedAt.Add(5 * time.Millisecond)
 	a.pass(t)
 	aged := a.beadEvents(t, mine.ID, "session_aged")
 	if len(aged) != 1 || aged[0].Data["read"] != "yardr thread show "+mine.ID {

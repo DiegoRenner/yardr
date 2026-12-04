@@ -75,8 +75,9 @@ func holdYard(t *testing.T, kinds ...string) (s store.API, r *paneRunner, d *dis
 	if len(kinds) != 0 {
 		kind = kinds[0]
 	}
+	// The reset clock is on another day than the store's session starts.
 	must(t, s.PutGroup(ctx, store.Group{Name: "g", Runner: "fake", Limit: 3,
-		Config: map[string]any{"kind": kind, "stall": "off", "model": "k3"}}, "me"))
+		Config: map[string]any{"kind": kind, "stall": "off", "model": "k3", "max_age": "off"}}, "me"))
 	_, err := s.AddRoute(ctx, store.Route{Stage: "new", Group: "g"}, "me")
 	must(t, err)
 	bead, err := s.CreateBead(ctx, store.NewBead{Title: "x"}, "me")
@@ -484,7 +485,8 @@ func elseYard(t *testing.T, first string, b store.Group, moonshot func(time.Time
 	dispatch.SetClock(d, func() time.Time { return *now })
 	ctx := context.Background()
 	must(t, s.PutGroup(ctx, store.Group{Name: "a", Runner: "herdr", Limit: 3,
-		Config: map[string]any{"kind": "kimi", "stall": "off", "model": "k3"}}, "me"))
+		Config: map[string]any{"kind": "kimi", "stall": "off", "model": "k3", "max_age": "off"}}, "me"))
+	b.Config["max_age"] = "off"
 	must(t, s.PutGroup(ctx, b, "me"))
 	g := store.ParseRouteGroup(first)
 	// A conditioned first group is judged by its provider from the first
@@ -657,9 +659,9 @@ func TestAgyQuotaHoldPassesTheRouteToItsElseGroup(t *testing.T) {
 	now := &at
 	dispatch.SetClock(d, func() time.Time { return *now })
 	must(t, s.PutGroup(ctx, store.Group{Name: "a", Runner: "herdr", Limit: 3,
-		Config: map[string]any{"kind": "agy", "stall": "off", "model": "m1"}}, "me"))
+		Config: map[string]any{"kind": "agy", "stall": "off", "model": "m1", "max_age": "off"}}, "me"))
 	must(t, s.PutGroup(ctx, store.Group{Name: "b", Runner: "herdr", Limit: 1,
-		Config: map[string]any{"kind": "codex", "stall": "off"}}, "me"))
+		Config: map[string]any{"kind": "codex", "stall": "off", "max_age": "off"}}, "me"))
 	_, err := s.AddRoute(ctx, store.Route{Stage: "new", Group: "a",
 		Else: []store.RouteGroup{{Name: "b"}}}, "me")
 	must(t, err)

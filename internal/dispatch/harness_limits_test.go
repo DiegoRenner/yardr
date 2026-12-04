@@ -504,7 +504,8 @@ func limitsYard(t *testing.T, n int, cfg map[string]any) (s store.API, r *agentR
 	at := noon()
 	now = &at
 	dispatch.SetClock(d, func() time.Time { return *now })
-	conf := map[string]any{"kind": "kimi"}
+	// The reset clock is on another day than the store's session starts.
+	conf := map[string]any{"kind": "kimi", "max_age": "off"}
 	for k, v := range cfg {
 		conf[k] = v
 	}

@@ -170,6 +170,7 @@ func TestExecFailureNamesDifferingPackScript(t *testing.T) {
 			wantKind := "session_died"
 			if tc.timeout {
 				wantKind = "session_failed"
+				now = running[0].StartedAt.Add(time.Nanosecond)
 			} else {
 				r.mu.Lock()
 				r.dead[sessID] = true
