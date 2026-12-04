@@ -825,9 +825,9 @@ func TestGoogleMintUnreachable(t *testing.T) {
 }
 
 // Each google pack carries its own google-mint, since a pack is applied
-// alone and a command's program is a file inside its pack; the four are
+// alone and a command's program is a file inside its pack; the five are
 // one script, so a fix to one is a fix to all. Every declaration of the
-// four packs mints with it (yardr-66qd).
+// five packs mints with it (yardr-66qd).
 func TestGoogleMintCopiesAgree(t *testing.T) {
 	want, err := fs.ReadFile(packs.FS, "google-mail/google-mint")
 	if err != nil {
@@ -837,7 +837,7 @@ func TestGoogleMintCopiesAgree(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range []string{"google-drive", "google-docs", "google-calendar"} {
+	for _, p := range []string{"google-drive", "google-docs", "google-calendar", "google-sheets"} {
 		got, err := fs.ReadFile(packs.FS, p+"/google-mint")
 		if err != nil {
 			t.Fatal(err)
@@ -853,7 +853,7 @@ func TestGoogleMintCopiesAgree(t *testing.T) {
 			t.Errorf("%s/install-gws differs from google-mail's: the copies are one script", p)
 		}
 	}
-	for _, file := range []string{"google-mail/google-mail.yaml", "google-drive/google-drive.yaml", "google-docs/google-docs.yaml", "google-docs/google-slides.yaml", "google-calendar/google-calendar.yaml"} {
+	for _, file := range []string{"google-mail/google-mail.yaml", "google-drive/google-drive.yaml", "google-docs/google-docs.yaml", "google-docs/google-slides.yaml", "google-calendar/google-calendar.yaml", "google-sheets/google-sheets.yaml"} {
 		raw, err := fs.ReadFile(packs.FS, file)
 		if err != nil {
 			t.Fatal(err)

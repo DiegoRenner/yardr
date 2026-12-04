@@ -8,7 +8,7 @@ comments listed and replied to.
 Each call goes out with a short-lived token minted
 from a gws login on this machine, so no new copy of a secret is
 stored anywhere. The login, the
-account, the mint and calling as a user are the four google connectors'
+account, the mint and calling as a user are the five google connectors'
 shared setup, said once in `yardr docs google`.
 
 1. **The gws login.** It needs the Drive scope,

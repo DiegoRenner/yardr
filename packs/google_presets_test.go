@@ -25,6 +25,7 @@ func TestGooglePresetsMatchDeclarations(t *testing.T) {
 		"google-calendar": "create",
 		"google-docs":     "append",
 		"google-drive":    "make",
+		"google-sheets":   "append",
 	}
 	middleExcludes := map[string][]string{
 		"google-drive": {"copy"},
@@ -35,7 +36,7 @@ func TestGooglePresetsMatchDeclarations(t *testing.T) {
 	everythingExcludes := map[string][]string{
 		"google-docs": {"edit"},
 	}
-	for _, name := range []string{"google-mail", "google-calendar", "google-docs", "google-drive"} {
+	for _, name := range []string{"google-mail", "google-calendar", "google-docs", "google-drive", "google-sheets"} {
 		t.Run(name, func(t *testing.T) {
 			sub, err := fs.Sub(packs.FS, name)
 			if err != nil {

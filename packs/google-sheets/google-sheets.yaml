@@ -1,0 +1,131 @@
+# Sheets as a declared source: a spreadsheet's title and tabs read, a
+# range's values read, rows appended after a range's table, and a range's
+# values overwritten, through spreadsheets.get and spreadsheets.values. A
+# range is in A1 notation, a tab and its cells ('My tab'!A1:C10), and goes
+# into the path as the one segment it is: the yard escapes the quotes, the
+# space and the ! in it. What it never does is make or delete a
+# spreadsheet, add, rename or delete a tab, format a cell, or read past the
+# first answer; nor does it write anything but text. What a write sends is
+# stored as it is given (valueInputOption RAW), so "=SUM(A1:A3)" stays
+# that text and no formula is made, and an agent cannot make a sheet fetch
+# from outside. What a read answers is each cell as the sheet shows it,
+# which is text too: a formula's result, never the formula.
+#
+# Checked against the discovery document
+# (https://sheets.googleapis.com/$discovery/rest?version=v4) on 4 December
+# 2026 (revision 20261126): spreadsheets.get takes the spreadsheet and a
+# fields mask and answers the spreadsheet with its properties and sheets;
+# spreadsheets.values.get takes the spreadsheet and a range in A1 or R1C1
+# notation, with majorDimension and valueRenderOption (default
+# FORMATTED_VALUE, the cell as it is shown), and answers range,
+# majorDimension and values; values.append takes the spreadsheet and the
+# range to search for a table, with valueInputOption (RAW stores what it
+# is given as it is) and insertDataOption (INSERT_ROWS inserts rows for the
+# new data, OVERWRITE writes over what is there), and a body of values, and
+# answers spreadsheetId, tableRange and updates; values.update takes the
+# spreadsheet and the range, with valueInputOption and a body of values,
+# and answers spreadsheetId, updatedRange, updatedRows, updatedColumns and
+# updatedCells. Each lists the spreadsheets scope among its own.
+#
+# What the reference leaves to a live call, seen on a scratch spreadsheet
+# through a gws login on 4 December 2026: an append to an empty tab begins
+# at A1, and INSERT_ROWS inserts whole rows, so what stands below the table
+# moves down and the grid grows by the rows added; a range that is a tab
+# alone looks at all its data, and the rows go after the last row that has
+# any, where cells such as 'My tab'!A1:C1 look for the block of data that
+# begins there; RAW stores "1.20" and "=1+1" as the text they are, a SUM
+# over such cells is 0, and a read answers them as written; a write puts
+# its values from the range's first cell and replaces those cells alone,
+# and values that run past the range's edge are refused whole with Google's
+# words (Requested writing within range [Data!A1:B1], but tried writing to
+# row [2]), nothing written; an empty text empties its cell; a range that
+# does not parse is a 400 with its words (Unable to parse range: Nope!A1);
+# and a tab whose name holds a space, in quotes, travels as
+# %27My%20tab%27%21A1:C1 and is read as the range it is.
+#
+# A credential that expires is minted, not kept: GOOGLE_ACCOUNT names the
+# account (an address, no secret), and google-mint, the file beside this
+# one, turns it into a token from the gws login on this machine: run with
+# {inputs, scope} on stdin for a {token, expires_at}. The connector brings
+# it (credential.mint_command), so applying the connector sets the mint
+# with no command typed; the card shows its sha256, and a mint_command the
+# operator sets on google-sheets wins over it. The token is handed to each
+# call under GOOGLE_TOKEN, and kept in memory alone. Sheets takes no
+# idempotency key, so the file names none: an append tried again after a
+# lost answer appends its rows twice, where a write tried again writes the
+# same cells the same way.
+name: google-sheets
+about: Spreadsheets' tabs and values read, rows appended after a range's table, and a range's values overwritten.
+base: https://sheets.googleapis.com
+credential:
+  env: GOOGLE_TOKEN
+  header: "Authorization: Bearer {credential}"
+  mint:
+    - name: GOOGLE_ACCOUNT
+      secret: false               # an address, asked in the clear
+      bound: true                 # one holder: the yard or one user, never both
+  mint_command: [google-mint]       # the file beside this one; the source's own mint_command wins
+  mint_scopes: [https://www.googleapis.com/auth/spreadsheets]  # the scopes the hosted mint must see granted before it holds a token
+  login:
+    run: [gws auth login -s sheets, gws auth export --unmasked]
+    paste: paste the whole output of gws auth export --unmasked into the Google sign-in card for this account, and give no other card the export
+calls:
+  spreadsheet:
+    kind: read
+    about: Read a spreadsheet's title and its tabs, each with its id, name and size
+    params:
+      id: { type: string, pattern: "^[A-Za-z0-9_-]+$", max: 200, log: true }   # the spreadsheet's id: the run of letters, digits, - and _ after /d/ in its address
+    request:
+      method: GET
+      path: /v4/spreadsheets/{id}
+      query: { fields: "properties.title,sheets.properties(sheetId,title,gridProperties(rowCount,columnCount))" }
+    answer: { select: [properties, sheets], errors: [error.message, error.status] }   # properties holds the title; each of sheets holds the tab's properties: sheetId, title and gridProperties with its rowCount and columnCount
+  values:
+    kind: read
+    about: Read a range's cells as the sheet shows them, rows of text; an answer over 256 KB is refused, not cut
+    params:
+      id: { type: string, pattern: "^[A-Za-z0-9_-]+$", max: 200, log: true }
+      range: { type: string, max: 500, log: true }   # A1 notation: a tab and cells, 'My tab'!A1:C10; a tab alone for all of it; cells alone for the first tab. A tab name with a space or a ! in it stands in single quotes
+    request:
+      method: GET
+      path: /v4/spreadsheets/{id}/values/{range}
+    answer: { select: [range, majorDimension, values], max: 262144, errors: [error.message, error.status] }   # values is rows of text with the empty cells after the last filled one left out; range is the range asked as Sheets resolves it, so a tab alone answers its whole grid
+  append:
+    kind: update
+    about: Append rows below the table found in a range, inserting rows; no cell is overwritten
+    params:
+      id: { type: string, pattern: "^[A-Za-z0-9_-]+$", max: 200, log: true }
+      range: { type: string, max: 500, log: true }   # where Sheets looks for the table, in A1 notation: a tab alone, 'My tab', looks at all its data and the rows go after the last row that has any; cells, 'My tab'!A1:C1, look for the block of data that begins there and the rows go after it, from its first column
+      # The rows to append as one JSON array of rows, each an array of
+      # texts: [["Bread","1.20"],["Milk","0.95"]]. At most 1000 rows of 50
+      # cells. Every cell is text, stored as it is given: a number is the
+      # characters it was written with, and "=SUM(A1:A3)" stays that text.
+      # Free text: its value is in no event.
+      values: { type: string, max: 60000 }
+    request:
+      method: POST
+      path: /v4/spreadsheets/{id}/values/{range}:append
+      query: { valueInputOption: "RAW", insertDataOption: "INSERT_ROWS" }   # RAW stores the text as given; INSERT_ROWS makes room for the rows instead of writing over what is below the table
+    build: [google-sheets/build-values]
+    answer: { select: [spreadsheetId, updates], errors: [error.message, error.status] }   # updates holds updatedRange, updatedRows, updatedColumns and updatedCells
+  write:
+    kind: update
+    about: Write values into a range from its first cell, replacing what was there; values past the range's edge are refused
+    params:
+      id: { type: string, pattern: "^[A-Za-z0-9_-]+$", max: 200, log: true }
+      range: { type: string, max: 500, log: true }   # the cells to write, in A1 notation: 'My tab'!A1:C10. The values start at its first cell and replace those cells alone; a range larger than they are leaves its other cells as they are, and one smaller refuses them whole, nothing written
+      # The values as one JSON array of rows, each an array of texts:
+      # [["Item","CHF"],["Bread","1.20"]]. At most 1000 rows of 50 cells.
+      # Every cell is text, stored as it is given, and an empty text empties
+      # the cell it lands on. Free text: its value is in no event.
+      values: { type: string, max: 60000 }
+    request:
+      method: PUT
+      path: /v4/spreadsheets/{id}/values/{range}
+      query: { valueInputOption: "RAW" }   # stored as given, never parsed into a number, a date or a formula
+    build: [google-sheets/build-values]
+    answer: { select: [spreadsheetId, updatedRange, updatedRows, updatedColumns, updatedCells], errors: [error.message, error.status] }
+
+# The mint runs gws on this machine; GWS_BIN may name another copy.
+needs:
+  - { program: gws, env: GWS_BIN, install: [install-gws] }

@@ -26,9 +26,9 @@ import (
 	"yardr.dev/yardr/packs"
 )
 
-// The google packs are five declared sources, one per host, read here
+// The google packs are six declared sources, one per host, read here
 // from the embedded packs, as the yard reads them: Gmail, Drive,
-// Calendar, and Docs with Slides. No test calls Google.
+// Calendar, Sheets, and Docs with Slides. No test calls Google.
 func TestGooglePacksDeclareTheirSources(t *testing.T) {
 	for _, tc := range []struct {
 		pack string
@@ -38,6 +38,7 @@ func TestGooglePacksDeclareTheirSources(t *testing.T) {
 		{"google-drive", []string{"google-drive"}},
 		{"google-docs", []string{"google-docs", "google-slides"}},
 		{"google-calendar", []string{"google-calendar"}},
+		{"google-sheets", []string{"google-sheets"}},
 	} {
 		t.Run(tc.pack, func(t *testing.T) {
 			sub, err := fs.Sub(packs.FS, tc.pack)
@@ -84,7 +85,7 @@ func googleDeclaration(t *testing.T, file, base, standin string) *source.Declara
 }
 
 // googlePackOf is the embedded pack a Google declaration file ships
-// in: mail, drive and calendar each alone, docs with slides.
+// in: mail, drive, calendar and sheets each alone, docs with slides.
 func googlePackOf(file string) string {
 	switch file {
 	case "google-mail.yaml":
@@ -93,6 +94,8 @@ func googlePackOf(file string) string {
 		return "google-drive"
 	case "google-calendar.yaml":
 		return "google-calendar"
+	case "google-sheets.yaml":
+		return "google-sheets"
 	default:
 		return "google-docs"
 	}
@@ -109,6 +112,7 @@ func TestGoogleDeclarations(t *testing.T) {
 		"google-docs.yaml":     "https://docs.googleapis.com",
 		"google-slides.yaml":   "https://slides.googleapis.com",
 		"google-calendar.yaml": "https://www.googleapis.com",
+		"google-sheets.yaml":   "https://sheets.googleapis.com",
 	}
 	calls := map[string][]source.Call{
 		"google-mail.yaml": {
@@ -138,6 +142,10 @@ func TestGoogleDeclarations(t *testing.T) {
 			{Name: "calendars", Kind: source.Read}, {Name: "create", Kind: source.Update},
 			{Name: "edit", Kind: source.Update},
 		},
+		"google-sheets.yaml": {
+			{Name: "spreadsheet", Kind: source.Read}, {Name: "values", Kind: source.Read},
+			{Name: "append", Kind: source.Update}, {Name: "write", Kind: source.Update},
+		},
 	}
 	for file, base := range bases {
 		raw, err := fs.ReadFile(packs.FS, googlePackOf(file)+"/"+file)
@@ -157,13 +165,14 @@ func TestGoogleDeclarations(t *testing.T) {
 			t.Errorf("%s: credential = %+v", file, d.Credential)
 		}
 		// The hosted mint's scopes are declared, not named in core: the
-		// four hosted sources carry theirs, and mail, which mints
+		// five hosted sources carry theirs, and mail, which mints
 		// locally, carries none.
 		mintScopes := map[string][]string{
 			"google-drive.yaml":    {"https://www.googleapis.com/auth/drive.file"},
 			"google-docs.yaml":     {"https://www.googleapis.com/auth/documents"},
 			"google-slides.yaml":   {"https://www.googleapis.com/auth/presentations"},
 			"google-calendar.yaml": {"https://www.googleapis.com/auth/calendar.events", "https://www.googleapis.com/auth/calendar.calendarlist.readonly"},
+			"google-sheets.yaml":   {"https://www.googleapis.com/auth/spreadsheets"},
 		}
 		if want := mintScopes[file]; !reflect.DeepEqual(d.Credential.MintScopes, want) {
 			t.Errorf("%s: mint_scopes = %q, want %q", file, d.Credential.MintScopes, want)
@@ -184,6 +193,7 @@ func TestGoogleDeclarations(t *testing.T) {
 			"google-docs.yaml":     {"gws auth login -s docs,slides", "gws auth export --unmasked"},
 			"google-slides.yaml":   {"gws auth login -s docs,slides", "gws auth export --unmasked"},
 			"google-calendar.yaml": {"gws auth login -s calendar", "gws auth export --unmasked"},
+			"google-sheets.yaml":   {"gws auth login -s sheets", "gws auth export --unmasked"},
 		}
 		if d.Credential == nil || d.Credential.Login == nil || !reflect.DeepEqual(d.Credential.Login.Run, loginRun[file]) ||
 			!strings.Contains(d.Credential.Login.Paste, "gws auth export --unmasked") ||
@@ -276,6 +286,71 @@ func TestGoogleDeclarations(t *testing.T) {
 				}
 			}
 		}
+		if file == "google-sheets.yaml" {
+			// Every call names its spreadsheet and the three that reach
+			// cells name a range, both in the record as an audit asks by
+			// them; the rows are free text and stay out of it. The two
+			// calls that take rows build their body with the one script,
+			// and every refusal keeps Google's words: a range that does
+			// not parse, and an API not turned on, are the failures a
+			// caller can mend.
+			id := source.Param{Name: "id", Type: "string", Pattern: "^[A-Za-z0-9_-]+$", Max: 200, Log: true}
+			rng := source.Param{Name: "range", Type: "string", Max: 500, Log: true}
+			rows := source.Param{Name: "values", Type: "string", Max: 60000}
+			for _, tc := range []struct {
+				call, method, path string
+				params             []source.Param
+				query              []source.QueryValue
+				build              []string
+				answer             []string
+			}{
+				{"spreadsheet", "GET", "/v4/spreadsheets/{id}", []source.Param{id},
+					[]source.QueryValue{{Key: "fields", Value: "properties.title,sheets.properties(sheetId,title,gridProperties(rowCount,columnCount))"}},
+					nil, []string{"properties", "sheets"}},
+				{"values", "GET", "/v4/spreadsheets/{id}/values/{range}", []source.Param{id, rng}, nil,
+					nil, []string{"range", "majorDimension", "values"}},
+				{"append", "POST", "/v4/spreadsheets/{id}/values/{range}:append", []source.Param{id, rng, rows},
+					[]source.QueryValue{{Key: "valueInputOption", Value: "RAW"}, {Key: "insertDataOption", Value: "INSERT_ROWS"}},
+					[]string{"google-sheets/build-values"}, []string{"spreadsheetId", "updates"}},
+				{"write", "PUT", "/v4/spreadsheets/{id}/values/{range}", []source.Param{id, rng, rows},
+					[]source.QueryValue{{Key: "valueInputOption", Value: "RAW"}},
+					[]string{"google-sheets/build-values"}, []string{"spreadsheetId", "updatedRange", "updatedRows", "updatedColumns", "updatedCells"}},
+			} {
+				c, ok := d.Call(tc.call)
+				if !ok {
+					t.Fatalf("%s declares no %s call", file, tc.call)
+				}
+				if strings.Contains(c.About, "\n") {
+					t.Errorf("%s about is no one line: %q", tc.call, c.About)
+				}
+				if c.Request.Method != tc.method || c.Request.Path != tc.path || !reflect.DeepEqual(c.Request.Query, tc.query) {
+					t.Errorf("%s request = %+v, want %s %s with query %v", tc.call, c.Request, tc.method, tc.path, tc.query)
+				}
+				if c.Request.Body != nil {
+					t.Errorf("%s names a body %v, which only its build command makes", tc.call, c.Request.Body)
+				}
+				if len(c.Params) != len(tc.params) {
+					t.Fatalf("%s params = %+v, want %+v", tc.call, c.Params, tc.params)
+				}
+				for i, want := range tc.params {
+					if got := c.Params[i]; got.Name != want.Name || got.Type != want.Type || got.Pattern != want.Pattern ||
+						got.Max != want.Max || got.Log != want.Log || got.Optional || len(got.Default) > 0 {
+						t.Errorf("%s param %d = %+v, want %+v", tc.call, i, got, want)
+					}
+				}
+				if !reflect.DeepEqual(c.Build, tc.build) {
+					t.Errorf("%s build = %q, want %q", tc.call, c.Build, tc.build)
+				}
+				if !reflect.DeepEqual(c.Answer.Select, tc.answer) || !reflect.DeepEqual(c.Answer.Errors, []string{"error.message", "error.status"}) {
+					t.Errorf("%s answer = %+v, want select %v and Google's error words kept", tc.call, c.Answer, tc.answer)
+				}
+			}
+			// A range is read once and whole: a read past 256 KB is refused,
+			// not cut, and no call pages on.
+			if v, _ := d.Call("values"); v.Answer.Max != 262144 {
+				t.Errorf("values answer max = %d, want 262144", v.Answer.Max)
+			}
+		}
 	}
 }
 
@@ -331,7 +406,7 @@ func (s *googleStandin) request() googleRequest {
 	return s.last
 }
 
-// Every call of the five declarations, against the stand-in: the request
+// Every call of the six declarations, against the stand-in: the request
 // it sends (method, path, query, body) and its select on a recorded
 // answer. Keys the select drops are in the recordings, so the test
 // would fail were they kept.
@@ -377,22 +452,34 @@ func TestGoogleCallsAgainstTheStandin(t *testing.T) {
 	eventsPage := `{"nextPageToken":"CigKGDN1cGVyIExvbmdQYWdl","items":[` + listLunch + `,` + listDentist + `]}`
 	otherCalendarPage := `{"items":[` + listDentist + `]}`
 	calendarListPage := `{"nextPageToken":"CgljYWxlbmRhckxpc3Q","items":[` + ownCalendar + `,` + holidayCalendar + `]}`
+	// A spreadsheet's id is a long run of the URL-safe alphabet. Its read
+	// asks for the title and the tabs' sizes alone; the recording carries
+	// its id and address too, which the select drops. A range answers the
+	// cells it covers, as text, and leaves out the empty ones after the
+	// last filled one of a row.
+	sheetID := sheetsTestID
+	sheetFields := "properties.title,sheets.properties(sheetId,title,gridProperties(rowCount,columnCount))"
+	sheetProps := `"properties":{"title":"Budget"},"sheets":[{"properties":{"sheetId":0,"title":"Sheet1","gridProperties":{"rowCount":1000,"columnCount":26}}},{"properties":{"sheetId":1822394,"title":"My tab","gridProperties":{"rowCount":200,"columnCount":8}}}]`
 	standin := &googleStandin{t: t, answered: map[string]string{
-		"GET /gmail/v1/users/me/messages/" + msgID:             `{"id":"` + msgID + `","threadId":"` + msgID + `","labelIds":["INBOX","UNREAD"],"snippet":"Lunch on Friday?","historyId":"987654","internalDate":"1760620800000","sizeEstimate":1234,"payload":{"mimeType":"multipart/alternative","headers":[{"name":"From","value":"ada@example.com"},{"name":"Subject","value":"Lunch"}]}}`,
-		"GET /gmail/v1/users/me/threads/" + msgID:              `{"id":"` + msgID + `","historyId":"987655","snippet":"Lunch on Friday?","messages":[{"id":"` + msgID + `","threadId":"` + msgID + `","snippet":"Lunch on Friday?"}]}`,
-		"GET /gmail/v1/users/me/drafts":                        draftsPage,
-		"POST /gmail/v1/users/me/drafts":                       `{"id":"r123456","message":{"id":"18c4a1b2c3d4e5f9","threadId":"18c4a1b2c3d4e5f9","labelIds":["DRAFT"]}}`,
-		"PUT /gmail/v1/users/me/drafts/r123456":                `{"id":"r123456","message":{"id":"18c4a1b2c3d4e5f9","threadId":"18c4a1b2c3d4e5f9","labelIds":["DRAFT"]}}`,
-		"GET /drive/v3/files/" + driveID:                       `{"kind":"drive#file","id":"` + driveID + `","name":"lunch","mimeType":"application/vnd.google-apps.document","parents":["1PaReNt0123456789abcdefghijklm"],"owners":[{"displayName":"Ada"}],"modifiedTime":"2026-10-16T15:00:00.000Z","size":"1024","trashed":false,"webViewLink":"https://docs.google.com/document/d/` + driveID + `","version":"9"}`,
-		"GET /drive/v3/files/" + driveID + "/comments":         `{"kind":"drive#commentList","nextPageToken":"next","comments":[` + openComment + `,` + shutComment + `]}`,
-		"GET /v1/documents/" + docID:                           `{"documentId":"` + docID + `","title":"lunch","revisionId":"9","documentStyle":{"pageSize":{"width":{"magnitude":612}}},"body":{"content":[{"paragraph":{"elements":[{"textRun":{"content":"Lunch places"}}]},"startIndex":1,"endIndex":13}]}}`,
-		"POST /v1/documents/" + docID + ":batchUpdate":         `{"documentId":"` + docID + `","replies":[{},{"updateParagraphStyle":{"objectId":"kix.1"}}],"writeControl":{"requiredRevisionId":"9"}}`,
-		"GET /v1/presentations/" + deckID:                      `{"presentationId":"` + deckID + `","title":"friday","pageSize":{"width":{"magnitude":9144000}},"slides":[{"objectId":"friday_1"}]}`,
-		"POST /v1/presentations/" + deckID + ":batchUpdate":    `{"presentationId":"` + deckID + `","replies":[{"createSlide":{"objectId":"friday_1"}},{},{}],"writeControl":{"requiredRevisionId":"9"}}`,
-		"GET /calendar/v3/calendars/primary/events":            eventsPage,
-		"GET /calendar/v3/calendars/ada@example.com/events":    otherCalendarPage,
-		"GET /calendar/v3/calendars/primary/events/" + eventID: readLunch,
-		"GET /calendar/v3/users/me/calendarList":               calendarListPage,
+		"GET /gmail/v1/users/me/messages/" + msgID:                    `{"id":"` + msgID + `","threadId":"` + msgID + `","labelIds":["INBOX","UNREAD"],"snippet":"Lunch on Friday?","historyId":"987654","internalDate":"1760620800000","sizeEstimate":1234,"payload":{"mimeType":"multipart/alternative","headers":[{"name":"From","value":"ada@example.com"},{"name":"Subject","value":"Lunch"}]}}`,
+		"GET /gmail/v1/users/me/threads/" + msgID:                     `{"id":"` + msgID + `","historyId":"987655","snippet":"Lunch on Friday?","messages":[{"id":"` + msgID + `","threadId":"` + msgID + `","snippet":"Lunch on Friday?"}]}`,
+		"GET /gmail/v1/users/me/drafts":                               draftsPage,
+		"POST /gmail/v1/users/me/drafts":                              `{"id":"r123456","message":{"id":"18c4a1b2c3d4e5f9","threadId":"18c4a1b2c3d4e5f9","labelIds":["DRAFT"]}}`,
+		"PUT /gmail/v1/users/me/drafts/r123456":                       `{"id":"r123456","message":{"id":"18c4a1b2c3d4e5f9","threadId":"18c4a1b2c3d4e5f9","labelIds":["DRAFT"]}}`,
+		"GET /drive/v3/files/" + driveID:                              `{"kind":"drive#file","id":"` + driveID + `","name":"lunch","mimeType":"application/vnd.google-apps.document","parents":["1PaReNt0123456789abcdefghijklm"],"owners":[{"displayName":"Ada"}],"modifiedTime":"2026-10-16T15:00:00.000Z","size":"1024","trashed":false,"webViewLink":"https://docs.google.com/document/d/` + driveID + `","version":"9"}`,
+		"GET /drive/v3/files/" + driveID + "/comments":                `{"kind":"drive#commentList","nextPageToken":"next","comments":[` + openComment + `,` + shutComment + `]}`,
+		"GET /v1/documents/" + docID:                                  `{"documentId":"` + docID + `","title":"lunch","revisionId":"9","documentStyle":{"pageSize":{"width":{"magnitude":612}}},"body":{"content":[{"paragraph":{"elements":[{"textRun":{"content":"Lunch places"}}]},"startIndex":1,"endIndex":13}]}}`,
+		"POST /v1/documents/" + docID + ":batchUpdate":                `{"documentId":"` + docID + `","replies":[{},{"updateParagraphStyle":{"objectId":"kix.1"}}],"writeControl":{"requiredRevisionId":"9"}}`,
+		"GET /v1/presentations/" + deckID:                             `{"presentationId":"` + deckID + `","title":"friday","pageSize":{"width":{"magnitude":9144000}},"slides":[{"objectId":"friday_1"}]}`,
+		"POST /v1/presentations/" + deckID + ":batchUpdate":           `{"presentationId":"` + deckID + `","replies":[{"createSlide":{"objectId":"friday_1"}},{},{}],"writeControl":{"requiredRevisionId":"9"}}`,
+		"GET /calendar/v3/calendars/primary/events":                   eventsPage,
+		"GET /calendar/v3/calendars/ada@example.com/events":           otherCalendarPage,
+		"GET /calendar/v3/calendars/primary/events/" + eventID:        readLunch,
+		"GET /calendar/v3/users/me/calendarList":                      calendarListPage,
+		"GET /v4/spreadsheets/" + sheetID:                             `{"spreadsheetId":"` + sheetID + `","spreadsheetUrl":"https://docs.google.com/spreadsheets/d/` + sheetID + `/edit",` + sheetProps + `}`,
+		"GET /v4/spreadsheets/" + sheetID + "/values/Sheet1!A1:B3":    `{"range":"Sheet1!A1:B3","majorDimension":"ROWS","values":[["Item","CHF"],["Bread","1.20"],["Milk","0.95"]]}`,
+		"GET /v4/spreadsheets/" + sheetID + "/values/'My tab'!A1:C10": `{"range":"'My tab'!A1:C10","majorDimension":"ROWS","values":[["a","","c"],["d"]]}`,
+		"GET /v4/spreadsheets/" + sheetID + "/values/'Q1/Q2'!A1":      `{"range":"'Q1/Q2'!A1","majorDimension":"ROWS","values":[["x"]]}`,
 		// Nine bytes of a PDF's head, as Gmail answers a part: its size, its
 		// bytes base64url-encoded, and the attachmentId the request named.
 		"GET " + attPath: `{"attachmentId":"` + attID + `","size":9,"data":"JVBERi0xLjQK"}`,
@@ -533,6 +620,7 @@ func TestGoogleCallsAgainstTheStandin(t *testing.T) {
 	docs := googleDeclaration(t, "google-docs.yaml", "https://docs.googleapis.com", srv.URL)
 	slides := googleDeclaration(t, "google-slides.yaml", "https://slides.googleapis.com", srv.URL)
 	cal := googleDeclaration(t, "google-calendar.yaml", "https://www.googleapis.com", srv.URL)
+	sheets := googleDeclaration(t, "google-sheets.yaml", "https://sheets.googleapis.com", srv.URL)
 	parent := "1PaReNt0123456789abcdefghijklm"
 	for _, tc := range []struct {
 		name       string
@@ -680,6 +768,27 @@ func TestGoogleCallsAgainstTheStandin(t *testing.T) {
 			method: "PATCH", path: "/calendar/v3/calendars/primary/events/" + eventID, query: map[string]string{"sendUpdates": "none", "fields": writeFields},
 			body:       `{"summary":"Lunch with Bob","start":{"dateTime":"2026-10-25T12:00:00+02:00"},"end":{"dateTime":"2026-10-25T13:00:00+02:00"}}`,
 			wantAnswer: `{"id":"` + eventID + `","summary":"Lunch with Bob","start":{"dateTime":"2026-10-25T12:00:00+02:00"},"end":{"dateTime":"2026-10-25T13:00:00+02:00"},"htmlLink":"https://www.google.com/calendar/event?eid=` + eventID + `"}`},
+		{name: "spreadsheet", d: sheets, call: "spreadsheet", params: map[string]string{"id": sheetID},
+			method: "GET", path: "/v4/spreadsheets/" + sheetID, query: map[string]string{"fields": sheetFields},
+			wantAnswer: `{` + sheetProps + `}`},
+		{name: "values", d: sheets, call: "values", params: map[string]string{"id": sheetID, "range": "Sheet1!A1:B3"},
+			method: "GET", path: "/v4/spreadsheets/" + sheetID + "/values/Sheet1!A1:B3",
+			wantAnswer: `{"range":"Sheet1!A1:B3","majorDimension":"ROWS","values":[["Item","CHF"],["Bread","1.20"],["Milk","0.95"]]}`},
+		// A tab named with a space stands in quotes in the range, and the
+		// yard escapes the quotes, the space and the ! as the one segment of
+		// the path they are: the stand-in reads the range back as the caller
+		// wrote it (TestGoogleSheetsRoundTrip pins the escaped form).
+		{name: "values of a quoted tab", d: sheets, call: "values", params: map[string]string{"id": sheetID, "range": "'My tab'!A1:C10"},
+			method: "GET", path: "/v4/spreadsheets/" + sheetID + "/values/'My tab'!A1:C10",
+			wantAnswer: `{"range":"'My tab'!A1:C10","majorDimension":"ROWS","values":[["a","","c"],["d"]]}`},
+		// A slash in a tab's name is escaped with the rest: it stays in the
+		// segment and does not make a second one.
+		{name: "values of a tab with a slash", d: sheets, call: "values", params: map[string]string{"id": sheetID, "range": "'Q1/Q2'!A1"},
+			method: "GET", path: "/v4/spreadsheets/" + sheetID + "/values/'Q1/Q2'!A1",
+			wantAnswer: `{"range":"'Q1/Q2'!A1","majorDimension":"ROWS","values":[["x"]]}`},
+		// The append and write calls build their body per call; their
+		// goldens and round trip are TestGoogleSheetsBuilds and
+		// TestGoogleSheetsRoundTrip.
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			res, err := source.Do(context.Background(), tc.d, tc.call, tc.params, "tok", store.ReadSecretFile)
@@ -798,6 +907,7 @@ func TestGoogleCallParamsRefused(t *testing.T) {
 	docs := googleDeclaration(t, "google-docs.yaml", "https://docs.googleapis.com", srv.URL)
 	slides := googleDeclaration(t, "google-slides.yaml", "https://slides.googleapis.com", srv.URL)
 	cal := googleDeclaration(t, "google-calendar.yaml", "https://www.googleapis.com", srv.URL)
+	sheets := googleDeclaration(t, "google-sheets.yaml", "https://sheets.googleapis.com", srv.URL)
 	for _, tc := range []struct {
 		name   string
 		d      *source.Declaration
@@ -914,6 +1024,24 @@ func TestGoogleCallParamsRefused(t *testing.T) {
 		{"edit without eventId", cal, "edit", map[string]string{"calendarId": "primary", "summary": "Lunch"}, "parameter eventId is missing"},
 		{"edit date start", cal, "edit", map[string]string{"calendarId": "primary", "eventId": "abcde", "start": "2026-10-24"}, "parameter start does not match its pattern"},
 		{"edit long location", cal, "edit", map[string]string{"calendarId": "primary", "eventId": "abcde", "location": strings.Repeat("x", 501)}, "parameter location is 501 characters, and at most 500"},
+		{"spreadsheet slashed id", sheets, "spreadsheet", map[string]string{"id": "a/b"}, "parameter id does not match its pattern"},
+		{"spreadsheet dots", sheets, "spreadsheet", map[string]string{"id": ".."}, "parameter id does not match its pattern"},
+		{"spreadsheet empty id", sheets, "spreadsheet", map[string]string{"id": ""}, "parameter id does not match its pattern"},
+		{"spreadsheet long id", sheets, "spreadsheet", map[string]string{"id": strings.Repeat("a", 201)}, "parameter id is 201 characters, and at most 200"},
+		{"spreadsheet with a range", sheets, "spreadsheet", map[string]string{"id": "abc", "range": "A1"}, `"range" is no parameter`},
+		{"values without range", sheets, "values", map[string]string{"id": "abc"}, "parameter range is missing"},
+		{"values empty range", sheets, "values", map[string]string{"id": "abc", "range": ""}, "parameter range is empty, and it is part of the path"},
+		{"values dots range", sheets, "values", map[string]string{"id": "abc", "range": ".."}, `a parameter makes a ".." segment of the path`},
+		{"values long range", sheets, "values", map[string]string{"id": "abc", "range": strings.Repeat("x", 501)}, "parameter range is 501 characters, and at most 500"},
+		{"values render option", sheets, "values", map[string]string{"id": "abc", "range": "A1", "valueRenderOption": "FORMULA"}, `"valueRenderOption" is no parameter`},
+		{"append without values", sheets, "append", map[string]string{"id": "abc", "range": "Sheet1"}, "parameter values is missing"},
+		{"append long values", sheets, "append", map[string]string{"id": "abc", "range": "Sheet1", "values": strings.Repeat("x", 60001)}, "parameter values is 60001 characters, and at most 60000"},
+		// RAW is the declaration's, not the caller's: no parameter turns
+		// the parsing of a cell on, which is what would make a formula.
+		{"append input option", sheets, "append", map[string]string{"id": "abc", "range": "Sheet1", "values": `[["x"]]`, "valueInputOption": "USER_ENTERED"}, `"valueInputOption" is no parameter`},
+		{"append insert option", sheets, "append", map[string]string{"id": "abc", "range": "Sheet1", "values": `[["x"]]`, "insertDataOption": "OVERWRITE"}, `"insertDataOption" is no parameter`},
+		{"write without range", sheets, "write", map[string]string{"id": "abc", "values": `[["x"]]`}, "parameter range is missing"},
+		{"write input option", sheets, "write", map[string]string{"id": "abc", "range": "A1", "values": `[["x"]]`, "valueInputOption": "USER_ENTERED"}, `"valueInputOption" is no parameter`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var failed *source.CallError
@@ -1812,4 +1940,274 @@ func (s *replaceDocs) requests() []googleRequest {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return append([]googleRequest(nil), s.got...)
+}
+
+// sheetsTestID is a spreadsheet's id as Google makes one: 44 characters of the
+// URL-safe alphabet.
+const sheetsTestID = "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms"
+
+// sheetsHome installs the append and write calls' build script from the
+// embedded pack, as a source add copies it, and returns the home it stands
+// under. The script shapes its body with jq alone and reads nothing from
+// Google.
+func sheetsHome(t *testing.T) string {
+	t.Helper()
+	if _, err := exec.LookPath("jq"); err != nil {
+		t.Skip("jq is not installed, and the sheets build script shapes its body with it")
+	}
+	script, err := fs.ReadFile(packs.FS, "google-sheets/google-sheets/build-values")
+	if err != nil {
+		t.Fatal(err)
+	}
+	home := t.TempDir()
+	if err := source.WriteCopies(home, "google-sheets", []source.FileCopy{{Program: "google-sheets/build-values", Data: script}}); err != nil {
+		t.Fatal(err)
+	}
+	scripttest.Relink(t, filepath.Join(home, "sources", "google-sheets"))
+	return home
+}
+
+// sheetsRequest is one request a Sheets stand-in was sent, with its path as
+// it went over the wire, escapes and all, beside the decoded one.
+type sheetsRequest struct {
+	googleRequest
+	escaped string
+}
+
+// sheetsHeard is what a Sheets stand-in was sent, in order.
+type sheetsHeard struct {
+	mu   sync.Mutex
+	reqs []sheetsRequest
+}
+
+func (h *sheetsHeard) requests() []sheetsRequest {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return append([]sheetsRequest(nil), h.reqs...)
+}
+
+// sheetsServer answers as Sheets does, with the recorded shape of each
+// call's answer: an append with its updates and the table it found, a write
+// with its counts, a read with its range and rows, and a range that is no
+// range (a tab named Nope) as the 400 Google gives it, with its words.
+func sheetsServer(h *sheetsHeard) *httptest.Server {
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		h.mu.Lock()
+		h.reqs = append(h.reqs, sheetsRequest{googleRequest{method: r.Method, path: r.URL.Path, query: r.URL.Query(),
+			auth: r.Header.Get("Authorization"), contentType: r.Header.Get("Content-Type"), body: body}, r.URL.EscapedPath()})
+		h.mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case strings.Contains(r.URL.Path, "Nope!"):
+			w.WriteHeader(http.StatusBadRequest)
+			io.WriteString(w, `{"error":{"code":400,"message":"Unable to parse range: Nope!A1","status":"INVALID_ARGUMENT"}}`)
+		case r.Method == "POST" && strings.HasSuffix(r.URL.Path, ":append"):
+			io.WriteString(w, `{"spreadsheetId":"`+sheetsTestID+`","tableRange":"Sheet1!A1:B2","updates":{"spreadsheetId":"`+sheetsTestID+`","updatedRange":"Sheet1!A3:B4","updatedRows":2,"updatedColumns":2,"updatedCells":4}}`)
+		case r.Method == "PUT":
+			io.WriteString(w, `{"spreadsheetId":"`+sheetsTestID+`","updatedRange":"Sheet1!A1:B2","updatedRows":2,"updatedColumns":2,"updatedCells":4}`)
+		case r.Method == "GET":
+			io.WriteString(w, `{"range":"Sheet1!A1:B2","majorDimension":"ROWS","values":[["a","b"]]}`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+			io.WriteString(w, `{"error":{"code":404,"message":"no such call","status":"NOT_FOUND"}}`)
+		}
+	}))
+}
+
+// The body an append or a write sends is the rows as the script prints
+// them: texts alone, an empty text and an empty row kept, and what looks
+// like a number, a boolean or a formula left the text it is. The script
+// sends nothing and reads nothing: the stand-in hears none of it.
+func TestGoogleSheetsBuilds(t *testing.T) {
+	heard := &sheetsHeard{}
+	srv := sheetsServer(heard)
+	defer srv.Close()
+	sheets := googleDeclaration(t, "google-sheets.yaml", "https://sheets.googleapis.com", srv.URL)
+	home := sheetsHome(t)
+	var thousand, fifty []string
+	for i := 0; i < 1000; i++ {
+		thousand = append(thousand, `["x"]`)
+	}
+	for i := 0; i < 50; i++ {
+		fifty = append(fifty, `"x"`)
+	}
+	for _, tc := range []struct{ name, call, values, want string }{
+		{"one row", "append", `[["a","b"]]`, `{"values":[["a","b"]]}`},
+		{"the same rows written", "write", `[["Item","CHF"],["Bread","1.20"]]`, `{"values":[["Item","CHF"],["Bread","1.20"]]}`},
+		{"an empty text and an empty row", "append", `[["a",""],[],["c"]]`, `{"values":[["a",""],[],["c"]]}`},
+		{"text that looks like something else", "append",
+			`[["1.20","TRUE","=SUM(A1:A3)","=IMPORTXML(\"https://example.com\",\"//a\")"]]`,
+			`{"values":[["1.20","TRUE","=SUM(A1:A3)","=IMPORTXML(\"https://example.com\",\"//a\")"]]}`},
+		{"quotes, a line break and non-ASCII text", "append", `[["say \"hi\"","two\nlines","café 🍜"]]`, `{"values":[["say \"hi\"","two\nlines","café 🍜"]]}`},
+		{"1000 rows", "append", `[` + strings.Join(thousand, ",") + `]`, `{"values":[` + strings.Join(thousand, ",") + `]}`},
+		{"50 cells in a row", "append", `[[` + strings.Join(fifty, ",") + `]]`, `{"values":[[` + strings.Join(fifty, ",") + `]]}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body, err := source.BuildBody(context.Background(), sheets, tc.call,
+				map[string]string{"id": sheetsTestID, "range": "Sheet1!A1", "values": tc.values}, "tok", home, store.ReadSecretFile)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got, want any
+			if err := json.Unmarshal(body, &got); err != nil {
+				t.Fatalf("built body = %s: %v", body, err)
+			}
+			if err := json.Unmarshal([]byte(tc.want), &want); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("built body = %s, want %s", body, tc.want)
+			}
+		})
+	}
+	if n := len(heard.requests()); n != 0 {
+		t.Fatalf("building the bodies sent %d requests, want none: the script reads nothing from Google", n)
+	}
+}
+
+// What the append and write calls refuse to build: nothing is sent, and the
+// caller reads the script's own words, which name the shape wanted.
+func TestGoogleSheetsRefusals(t *testing.T) {
+	heard := &sheetsHeard{}
+	srv := sheetsServer(heard)
+	defer srv.Close()
+	sheets := googleDeclaration(t, "google-sheets.yaml", "https://sheets.googleapis.com", srv.URL)
+	home := sheetsHome(t)
+	rows := func(n int) string { return `[` + strings.TrimSuffix(strings.Repeat(`["x"],`, n), ",") + `]` }
+	for _, tc := range []struct{ name, values, words string }{
+		{"no JSON", "nope", "values is no JSON array"},
+		{"an object", `{"a":["b"]}`, "values is no JSON array"},
+		{"a bare text", `"abc"`, "values is no JSON array"},
+		{"no row", `[]`, "values holds no row"},
+		{"a row that is no array", `[["a"],"b"]`, "row 2 is no array of texts"},
+		{"a row of numbers", `[[1]]`, "row 1 cell 1 is no text"},
+		{"a number among texts", `[["a","b"],["c",2]]`, "row 2 cell 2 is no text"},
+		{"a boolean", `[[true]]`, "row 1 cell 1 is no text"},
+		{"a null", `[["a",null]]`, "row 1 cell 2 is no text"},
+		{"a nested array", `[[["a"]]]`, "row 1 cell 1 is no text"},
+		{"no cell at all", `[[],[]]`, "values holds no cell"},
+		{"1001 rows", rows(1001), "values holds 1001 rows, and at most 1000"},
+		{"51 cells", `[[` + strings.TrimSuffix(strings.Repeat(`"x",`, 51), ",") + `]]`, "row 1 holds 51 cells, and at most 50"},
+	} {
+		for _, call := range []string{"append", "write"} {
+			if tc.name != "a row of numbers" && call == "write" {
+				continue // both calls build with one script: one refusal runs through each
+			}
+			t.Run(tc.name+" "+call, func(t *testing.T) {
+				_, err := source.BuildBody(context.Background(), sheets, call,
+					map[string]string{"id": sheetsTestID, "range": "Sheet1!A1", "values": tc.values}, "tok", home, store.ReadSecretFile)
+				var refused *source.CallError
+				if !errors.As(err, &refused) || refused.Reason != source.BuildRefused || !strings.Contains(err.Error(), tc.words) {
+					t.Fatalf("err = %v, want %s containing %q", err, source.BuildRefused, tc.words)
+				}
+				if want := `want one JSON array of rows, each an array of texts, like [["a","b"],["c","d"]]`; !strings.Contains(err.Error(), want) {
+					t.Fatalf("err = %v, want it to name the shape: %q", err, want)
+				}
+			})
+		}
+	}
+	if n := len(heard.requests()); n != 0 {
+		t.Fatalf("a refusal sent %d requests, want none", n)
+	}
+}
+
+// The built body sent: an append and a write each go to their path with the
+// range as one escaped segment (the quotes, the space, the ! and a slash of
+// a tab's name escaped, the colon and the :append left), RAW in the query
+// and INSERT_ROWS on the append, the token as the bearer and the rows as the
+// script printed them. The answer passes through the call's select, and a
+// refusal keeps Google's words and drops the rest.
+func TestGoogleSheetsRoundTrip(t *testing.T) {
+	heard := &sheetsHeard{}
+	srv := sheetsServer(heard)
+	defer srv.Close()
+	sheets := googleDeclaration(t, "google-sheets.yaml", "https://sheets.googleapis.com", srv.URL)
+	home := sheetsHome(t)
+	const rows = `[["Item","CHF"],["Bread","1.20"]]`
+	updates := `{"spreadsheetId":"` + sheetsTestID + `","updatedRange":"Sheet1!A3:B4","updatedRows":2,"updatedColumns":2,"updatedCells":4}`
+	written := `{"spreadsheetId":"` + sheetsTestID + `","updatedRange":"Sheet1!A1:B2","updatedRows":2,"updatedColumns":2,"updatedCells":4}`
+	base := "/v4/spreadsheets/" + sheetsTestID + "/values/"
+	for _, tc := range []struct {
+		name, call, rng string
+		method          string
+		path, escaped   string // the range as the stand-in decodes it, and as it was sent
+		query           map[string]string
+		wantAnswer      string
+	}{
+		{"append to a tab", "append", "Sheet1", "POST", base + "Sheet1:append", base + "Sheet1:append",
+			map[string]string{"valueInputOption": "RAW", "insertDataOption": "INSERT_ROWS"},
+			`{"spreadsheetId":"` + sheetsTestID + `","updates":` + updates + `}`},
+		{"append to a quoted tab", "append", "'My tab'!A1:C1", "POST", base + "'My tab'!A1:C1:append", base + "%27My%20tab%27%21A1:C1:append",
+			map[string]string{"valueInputOption": "RAW", "insertDataOption": "INSERT_ROWS"},
+			`{"spreadsheetId":"` + sheetsTestID + `","updates":` + updates + `}`},
+		{"write to cells", "write", "Sheet1!A1:B2", "PUT", base + "Sheet1!A1:B2", base + "Sheet1%21A1:B2",
+			map[string]string{"valueInputOption": "RAW"}, written},
+		{"write to a tab with a slash", "write", "'Q1/Q2'!A1:B2", "PUT", base + "'Q1/Q2'!A1:B2", base + "%27Q1%2FQ2%27%21A1:B2",
+			map[string]string{"valueInputOption": "RAW"}, written},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			params := map[string]string{"id": sheetsTestID, "range": tc.rng, "values": rows}
+			body, err := source.BuildBody(context.Background(), sheets, tc.call, params, "tok", home, store.ReadSecretFile)
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := len(heard.requests())
+			res, err := source.DoKeyedBody(context.Background(), sheets, tc.call, params, "tok", "", body, store.ReadSecretFile)
+			if err != nil {
+				t.Fatal(err)
+			}
+			sent := heard.requests()[before:]
+			if len(sent) != 1 {
+				t.Fatalf("the stand-in heard %d requests, want the one", len(sent))
+			}
+			got := sent[0]
+			if got.method != tc.method || got.path != tc.path || got.escaped != tc.escaped {
+				t.Fatalf("request = %s %s (sent as %s), want %s %s (sent as %s)", got.method, got.path, got.escaped, tc.method, tc.path, tc.escaped)
+			}
+			if len(got.query) != len(tc.query) {
+				t.Fatalf("query = %v, want %v", got.query, tc.query)
+			}
+			for k, want := range tc.query {
+				if v := got.query.Get(k); v != want {
+					t.Fatalf("query = %v, want %v", got.query, tc.query)
+				}
+			}
+			if got.auth != "Bearer tok" || got.contentType != "application/json" {
+				t.Fatalf("Authorization %q and Content-Type %q, want the token and JSON", got.auth, got.contentType)
+			}
+			var sentBody, wantBody any
+			if err := json.Unmarshal(got.body, &sentBody); err != nil {
+				t.Fatalf("sent body = %s: %v", got.body, err)
+			}
+			if err := json.Unmarshal([]byte(`{"values":`+rows+`}`), &wantBody); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(sentBody, wantBody) {
+				t.Fatalf("sent body = %s, want the rows %s as the script printed them", got.body, rows)
+			}
+			var gotAnswer, wantAnswer any
+			if err := json.Unmarshal(res.Answer, &gotAnswer); err != nil {
+				t.Fatalf("answer = %s: %v", res.Answer, err)
+			}
+			if err := json.Unmarshal([]byte(tc.wantAnswer), &wantAnswer); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(gotAnswer, wantAnswer) {
+				t.Fatalf("answer = %s, want %s", res.Answer, tc.wantAnswer)
+			}
+		})
+	}
+	t.Run("a refusal keeps Google's words", func(t *testing.T) {
+		res, err := source.Do(context.Background(), sheets, "values", map[string]string{"id": sheetsTestID, "range": "Nope!A1"}, "tok", store.ReadSecretFile)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.OK() || res.Status != http.StatusBadRequest {
+			t.Fatalf("status = %d, want the 400 the stand-in gave", res.Status)
+		}
+		if want := `{"error":{"message":"Unable to parse range: Nope!A1","status":"INVALID_ARGUMENT"}}`; string(res.Answer) != want {
+			t.Fatalf("answer = %s, want %s", res.Answer, want)
+		}
+	})
 }

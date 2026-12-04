@@ -7,7 +7,7 @@ and `google-slides` (decks read, slides with title and body
 appended).
 Each call goes out with a short-lived token minted from a gws login
 on this machine, so no new copy of a secret is stored anywhere.
-The login, the account, the mint and calling as a user are the four
+The login, the account, the mint and calling as a user are the five
 google connectors' shared setup, said once in `yardr docs google`.
 
 1. **The gws login.** It needs the Docs and Slides scopes,
@@ -219,9 +219,9 @@ Calling as a user — the yard reading another person's documents
 with their own credential — is the shared setup too:
 `yardr docs google` has it.
 
-What is not there, on purpose: Sheets, which joins this connector when a
-sheets source exists; Tasks, which is no source yet, so no connector
-wires it in (Calendar is the google-calendar connector); paging past the
+What is not there, on purpose: Sheets, which is the google-sheets
+connector, and Calendar, the google-calendar one; Tasks, which is no
+source yet, so no connector wires it in; paging past the
 first page; a picture in a slide, or sent up from a file on the
 yard's machine; resizing or moving a picture already placed; and no
 call the connector does not list. Header and footer content, column

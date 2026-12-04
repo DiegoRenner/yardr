@@ -1,0 +1,41 @@
+#!/bin/bash
+# build-values: the body of the google-sheets append and write calls, built
+# per call. One JSON object on stdin ({"params": {"values"}}), the request
+# body on stdout: {"values": [["a","b"],["c","d"]]}. Needs jq alone:
+# it builds from stdin, ignores the call's credential, and makes no request.
+#
+# values is one JSON array of rows, each an array of texts, since a declared
+# parameter has no array type and Sheets takes its rows as arrays. Every cell
+# must be a JSON string. A number, true, false or null is refused and not
+# turned into text: the calls store text exactly as it is given
+# (valueInputOption RAW), so a caller who means a number says which
+# characters it is to be. A body is at most 1000 rows of at most 50 cells.
+# An empty row is passed on as it is, for Sheets to read, and a body with no
+# cell at all is refused. Anything the body cannot be built from is a
+# refusal: words on stderr that name the shape, exit 1, nothing sent.
+#
+# The program reads the object itself from stdin and prints the body, with
+# no shell variable and no argument of any process holding a cell's text:
+# an argument can be read by every process on the machine while it runs.
+set -euo pipefail
+exec jq -c '
+  "want one JSON array of rows, each an array of texts, like [[\"a\",\"b\"],[\"c\",\"d\"]]" as $want
+  | (.params.values // "") as $text
+  | (try ($text | fromjson) catch null) as $rows
+  | (if ($rows | type) != "array" then "values is no JSON array"
+     elif ($rows | length) == 0 then "values holds no row"
+     elif ($rows | length) > 1000 then "values holds \($rows | length) rows, and at most 1000"
+     else
+       ([range(0; $rows | length) as $r
+         | $rows[$r] as $row
+         | if ($row | type) != "array" then "row \($r + 1) is no array of texts"
+           elif ($row | length) > 50 then "row \($r + 1) holds \($row | length) cells, and at most 50"
+           else
+             ([range(0; $row | length) | select(($row[.] | type) != "string")] | .[0]) as $c
+             | if $c != null then "row \($r + 1) cell \($c + 1) is no text" else empty end
+           end] | .[0])
+     end) as $bad
+  | if $bad != null then ($bad + " (" + $want + ")\n" | halt_error(1))
+    elif ([$rows[][]] | length) == 0 then ("values holds no cell, every row being empty (" + $want + ")\n" | halt_error(1))
+    else {values: $rows} end
+'

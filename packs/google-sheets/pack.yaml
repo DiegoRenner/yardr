@@ -1,0 +1,44 @@
+# Sheets as a connector of kind source: the integration, imported into the
+# yard and into no depot. What Sheets is here: the declared source
+# google-sheets, which reads a spreadsheet's title and tabs and a range's
+# values, appends rows after a range's table, and overwrites a range's
+# values. Its credential mints from a gws login on this machine, by
+# google-mint, the mint command the connector brings beside its declaration:
+# applying the connector sets it, with no command typed, and a mint_command
+# the operator sets on a source wins over it. One command mints every
+# account, choosing the login by the account it is given: the yard's login
+# for the yard's calls, that account's own login beside it for a call --as a
+# user. The login, the account, the mint and calling as a user are the five
+# google connectors' shared setup, said once in docs/google.md.
+#
+#   yardr connector apply google-sheets
+#
+# A person applies the connectors they want, each by one card or typed. A
+# connector of kind source asks no grants at import, so what a crew member
+# may call is granted afterwards, by the setup notes: read for the
+# reads, each update by its name, plain by the operator and as a user
+# by that user alone.
+name: google-sheets
+kind: source
+setup: SETUP.md
+
+sources:
+  google-sheets:
+    declaration: google-sheets.yaml
+
+# Suggested grants: named sets of the source's calls, printed numbered by
+# connector show. Suggesting grants nothing: the operator grants them, and
+# terminal connector apply ignores them.
+presets:
+  read:
+    about: Read spreadsheets' tabs and values; change nothing
+    grants:
+      google-sheets: [read]
+  append:
+    about: Read spreadsheets and append rows; overwrite nothing
+    grants:
+      google-sheets: [read, append]
+  everything:
+    about: Read spreadsheets, append rows and overwrite cells
+    grants:
+      google-sheets: [read, append, write]

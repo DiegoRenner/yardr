@@ -33,6 +33,7 @@ func googleSourceText(name string) string {
 		"google-docs":     "https://www.googleapis.com/auth/documents",
 		"google-slides":   "https://www.googleapis.com/auth/presentations",
 		"google-calendar": "https://www.googleapis.com/auth/calendar.events, https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+		"google-sheets":   "https://www.googleapis.com/auth/spreadsheets",
 	}[name]
 	line := ""
 	if scopes != "" {
@@ -64,7 +65,7 @@ func termsFor(settings map[string]string, provider string) *store.ProviderTerms 
 	return nil
 }
 
-// googleYard adds the five google sources to st, each with the account
+// googleYard adds the six google sources to st, each with the account
 // ada@example.com in one shared env file, as a google setup leaves them.
 func googleYard(t *testing.T, st store.API) {
 	t.Helper()
@@ -73,7 +74,7 @@ func googleYard(t *testing.T, st store.API) {
 	if err := os.WriteFile(env, []byte("GOOGLE_ACCOUNT=ada@example.com\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"google-drive", "google-docs", "google-slides", "google-calendar", "google-mail"} {
+	for _, name := range []string{"google-drive", "google-docs", "google-slides", "google-calendar", "google-sheets", "google-mail"} {
 		if _, err := st.PutSource(ctx, name+".yaml", googleSourceText(name), "jo"); err != nil {
 			t.Fatal(err)
 		}
@@ -108,7 +109,8 @@ func TestEdgeSetupGoogleHosted(t *testing.T) {
 		b.MintGranted = []string{"openid", "email",
 			"https://www.googleapis.com/auth/documents",
 			"https://www.googleapis.com/auth/calendar.events",
-			"https://www.googleapis.com/auth/calendar.calendarlist.readonly"}
+			"https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+			"https://www.googleapis.com/auth/spreadsheets"}
 	})
 	out, errs, err := edgeAs(t, st, srv.Client(), "jo", "edge", "setup-google", srv.URL)
 	if err != nil {
@@ -117,6 +119,7 @@ func TestEdgeSetupGoogleHosted(t *testing.T) {
 	for _, want := range []string{
 		"source google-docs: mint set to yardr edge mint-google " + srv.URL + " google-docs",
 		"source google-calendar: mint set to yardr edge mint-google " + srv.URL + " google-calendar",
+		"source google-sheets: mint set to yardr edge mint-google " + srv.URL + " google-sheets",
 		"source google-drive: kept the connector's mint",
 		"source google-slides: kept the connector's mint",
 		"needs https://www.googleapis.com/auth/drive.file, missing from the Google connection's grant",
@@ -147,6 +150,7 @@ func TestEdgeSetupGoogleHosted(t *testing.T) {
 	for name, want := range map[string]string{
 		"google-docs":     "yardr edge mint-google " + srv.URL + " google-docs",
 		"google-calendar": "yardr edge mint-google " + srv.URL + " google-calendar",
+		"google-sheets":   "yardr edge mint-google " + srv.URL + " google-sheets",
 	} {
 		if got := effective(name); got != want {
 			t.Errorf("%s mints by %q, want %q", name, got, want)
@@ -165,8 +169,8 @@ func TestEdgeSetupGoogleHosted(t *testing.T) {
 		t.Errorf("the setup granted %+v, %v", grants, err)
 	}
 	// One probe a source, for the yard's account, and no more.
-	if mints := edge.State().Mints; len(mints) != 4 {
-		t.Errorf("the edge took %d mints, want the four probes", len(mints))
+	if mints := edge.State().Mints; len(mints) != 5 {
+		t.Errorf("the edge took %d mints, want the five probes", len(mints))
 	} else {
 		for _, m := range mints {
 			if m.Account != "ada@example.com" {
@@ -211,8 +215,8 @@ func TestEdgeSetupGoogleHosted(t *testing.T) {
 	if strings.Contains(out+errs, "google-mail") {
 		t.Errorf("setup-google mentions the source whose pack declares no scope:\n%s%s", out, errs)
 	}
-	if got := len(edge.State().Mints) - before; got != 3 {
-		t.Errorf("the edge took %d mints, want the three probes of the sources that declare scopes and none for the one that declares none", got)
+	if got := len(edge.State().Mints) - before; got != 4 {
+		t.Errorf("the edge took %d mints, want the four probes of the sources that declare scopes and none for the one that declares none", got)
 	}
 	// A reading must include an explicit answer to the training question,
 	// and invalid dates fail before the setup probes or sets any source.

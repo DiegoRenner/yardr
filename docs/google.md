@@ -1,6 +1,6 @@
 # Google in the yard
 
-Four connectors wire Google in, grouped by what a person turns on: each
+Five connectors wire Google in, grouped by what a person turns on: each
 is applied alone, and a yard takes only the Google access it needs.
 
 | connector | wires in | the login's services |
@@ -9,12 +9,14 @@ is applied alone, and a yard takes only the Google access it needs.
 | `google-drive` | Drive files and folders, shared with one address or copied whole, the empty Docs and Slides the Docs connector fills, and comments read and replied to (`google-drive`) | `drive` |
 | `google-docs` | Docs read, appended to, replaced in place, given a picture, and laid out with a table and styled text, Slides read and appended to (`google-docs`, `google-slides`) | `docs,slides` |
 | `google-calendar` | Events listed, read, created and edited without invitations, calendars listed (`google-calendar`) | `calendar` |
+| `google-sheets` | Spreadsheets' tabs and values read, rows appended after a range's table, and a range's values overwritten (`google-sheets`) | `sheets` |
 
 Each connector's own steps are its setup notes (`yardr connector show
 google-mail`, `yardr connector show google-drive`, `yardr connector show
-google-docs` and `yardr connector show google-calendar`): the connector itself
+google-docs`, `yardr connector show google-calendar` and `yardr connector
+show google-sheets`): the connector itself
 (step 2), its grants (step 5), and the operator trying what they set
-up (steps 6 and 7). This page has what the four share: the gws login
+up (steps 6 and 7). This page has what the five share: the gws login
 every call mints from (step 1), the account (step 3), the mint (step
 4), and calling as a user. The steps
 use `ada` for a second person, `mckean` for the operator's user name
@@ -68,7 +70,7 @@ to be called as (step 3).
 
 ## Step 1. The gws login
 
-The four connectors are optional: a yard without Google needs none of
+The five connectors are optional: a yard without Google needs none of
 this. What follows starts from a machine with no gws: the machine
 that signs in, which is your own unless the yard runs on it too.
 The yard's machine needs gws on PATH as well, for the mint.
@@ -104,7 +106,7 @@ gws auth setup
 ```
 
 Without gcloud it refuses outright. It walks through enabling the Gmail,
-Drive, Docs, Slides and Calendar APIs the four connectors call, configuring
+Drive, Docs, Slides, Calendar and Sheets APIs the five connectors call, configuring
 the OAuth consent screen and client, and writes the client to
 `~/.config/gws/client_secret.json`.
 
@@ -118,7 +120,7 @@ export into a card. The yard's calls mint from what the card gives.
 On the machine that signs in:
 
 ```sh
-gws auth login -s gmail,drive,docs,slides,calendar
+gws auth login -s gmail,drive,docs,slides,calendar,sheets
 gws auth status
 gws auth export --unmasked
 ```
@@ -128,8 +130,9 @@ sets as `GOOGLE_ACCOUNT`. Its `scopes` must hold the scopes the
 connectors call with — `https://www.googleapis.com/auth/gmail.modify`
 for mail, `https://www.googleapis.com/auth/drive` for drive,
 `https://www.googleapis.com/auth/documents` and
-`https://www.googleapis.com/auth/presentations` for docs, and
-`https://www.googleapis.com/auth/calendar` for calendar — else the
+`https://www.googleapis.com/auth/presentations` for docs,
+`https://www.googleapis.com/auth/calendar` for calendar, and
+`https://www.googleapis.com/auth/spreadsheets` for sheets — else the
 calls come back 403. When a connector is added, log in again with every
 service the yard wants, so nothing set up is lost. A yard with one
 connector logs in with that connector's services alone (the table above);
@@ -226,6 +229,11 @@ Q: Set up Calendar for the crew?
 C: The address step 1 showed: the address alone, no token.
 W: reading is the job; creating can follow
 ASK
+yardr bead ask <bead> - --setup google-sheets --crew <name> --recommend 1 <<'ASK'
+Q: Set up Sheets for the crew?
+C: The address step 1 showed: the address alone, no token.
+W: reading is the job; appending can follow
+ASK
 ```
 
 Each names the grantee and recommends a preset with why, as any
@@ -248,7 +256,7 @@ both sources point at it, the file named on the card.
 Each card asks for `GOOGLE_ACCOUNT` and never for `GOOGLE_TOKEN`,
 which is minted per call, never given.
 
-By hand the five share one file instead of one per connector. The
+By hand the six sources share one file instead of one per connector. The
 address is no secret, so it is typed as usual; the file still goes
 0600, as every env file. A new file takes its mode from the
 shell's umask, so narrow it first. Each command below is one thing
@@ -267,7 +275,7 @@ chmod 600 ~/.yardr/sources/google.env
 ```
 
 ```sh
-for s in google-mail google-drive google-docs google-slides google-calendar; do yardr source set $s env_file=~/.yardr/sources/google.env; done
+for s in google-mail google-drive google-docs google-slides google-calendar google-sheets; do yardr source set $s env_file=~/.yardr/sources/google.env; done
 ```
 
 Run only the sources of the connectors the yard uses. Either way the
@@ -331,10 +339,10 @@ card approves those bytes. `yardr source show google-mail` says
 which mint runs (`mint: google-mint, the declaration's own …`) and
 the copy's sha256.
 
-Each connector carries its own copy, the same bytes in all four: a connector
+Each connector carries its own copy, the same bytes in all five: a connector
 is applied alone, and a command's program is a file inside its own
 connector, so no connector depends on another being applied. A test holds the
-four copies to one text.
+five copies to one text.
 
 It needs `gws` and `curl` on PATH (`GWS_BIN` names another gws).
 There is no per-user mint: one command mints every account,

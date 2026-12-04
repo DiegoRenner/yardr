@@ -23,9 +23,10 @@ import (
 // source, for the yard itself: linear, github, PostHog, Google and
 // Cloudflare, each service's declaration (linear's and github's with the
 // commands they name; PostHog's with its hook's normalize; Google's as
-// four packs, google-mail, google-drive, google-docs and google-calendar,
-// one per thing a person turns on; Cloudflare's as one declaration whose
-// every call the yard makes itself, with no command beside it), one pack per service that tells a user
+// five packs, google-mail, google-drive, google-docs, google-calendar and
+// google-sheets, one per thing a person turns on; Cloudflare's as one
+// declaration whose every call the yard makes itself, with no command
+// beside it), one pack per service that tells a user
 // outside the yard, a declaration with the notify key that sends and no
 // commands, webhook, one declaration for every service that POSTs to
 // a URL or takes one (Zapier, Make, n8n), whose credential is that URL,
@@ -35,7 +36,7 @@ import (
 // pageframe is of no kind, for no depot's flow and no integration: the page
 // frame yardr brings, one HTML file and nothing beside it.
 //
-//go:embed starter dir contributors design ci-red linear github google-mail google-drive google-docs google-calendar cloudflare pushover telegram slack posthog webhook routine website pageframe
+//go:embed starter dir contributors design ci-red linear github google-mail google-drive google-docs google-calendar google-sheets cloudflare pushover telegram slack posthog webhook routine website pageframe
 var FS embed.FS
 
 // Starter and Dir are the embedded packs by the kind of depot each is

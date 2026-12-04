@@ -192,6 +192,7 @@ the need report print `yardr connector apply <name>`.
 | `google-drive` | Drive listing, reading and document creation |
 | `google-docs` | Document and slide reads and edits |
 | `google-calendar` | Calendar listing and event edits |
+| `google-sheets` | Spreadsheet tab and value reads, row appends and range writes |
 | `telegram` | Telegram notifications and operator chat |
 | `pushover` | Pushover notifications |
 | `slack` | Slack mentions and direct messages |

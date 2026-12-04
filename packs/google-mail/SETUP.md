@@ -6,7 +6,7 @@ drafts listed, written and edited, nothing sent. Each call goes out
 with a short-lived token minted from
 a gws login on this machine, so no new copy of a secret is stored
 anywhere. The login, the account, the mint and calling as a user are
-the four google connectors' shared setup, said once in `yardr docs google`.
+the five google connectors' shared setup, said once in `yardr docs google`.
 
 1. **The gws login.** It needs the Gmail scope,
    `https://www.googleapis.com/auth/gmail.modify`, else the calls
