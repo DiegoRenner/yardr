@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"regexp"
@@ -31,9 +32,36 @@ import (
 
 func TestMain(m *testing.M) {
 	previewtest.MaybeServe() // a preview's app in these tests is this binary again
+	// After MaybeServe, whose mark flag.Parse does not know: a server
+	// started from these tests runs this binary as `server run`.
+	storetest.RefuseRunAsYardr()
 	code := m.Run()
 	scripttest.Remove()
 	os.Exit(code)
+}
+
+// Started the way yardr starts its server, the test binary does not run the
+// suite again (and, in it, servers that nothing stops): it ends at once and
+// says what it is.
+func TestTheTestBinaryIsNotYardr(t *testing.T) {
+	t.Parallel()
+	cmd := exec.Command(os.Args[0], "server", "run")
+	cmd.Env = append(os.Environ(), "YARDR_HOME="+t.TempDir())
+	done := make(chan struct{})
+	var out []byte
+	var err error
+	go func() { out, err = cmd.CombinedOutput(); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(30 * time.Second):
+		_ = cmd.Process.Kill()
+		<-done
+		t.Fatalf("the test binary run as `server run` did not end: %s", out)
+	}
+	var exit *exec.ExitError
+	if !errors.As(err, &exit) || exit.ExitCode() != 2 || !strings.Contains(string(out), "is a test binary, not yardr") {
+		t.Fatalf("%v: %s, want exit 2 and the reason", err, out)
+	}
 }
 
 type fixture struct {

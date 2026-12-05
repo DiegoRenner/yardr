@@ -7,6 +7,7 @@ package storetest
 import (
 	"context"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"net"
 	"net/http"
@@ -237,6 +238,23 @@ func NameTestBinary() {
 	os.Setenv(config.Key(config.TestOwnerEnv), strconv.Itoa(os.Getpid())+" "+strconv.FormatUint(start, 10))
 	os.Setenv(config.Key(config.TestHomeCheckEnv), "1s")
 	os.Setenv(config.Key(config.TestStartWaitEnv), longStartWait)
+}
+
+// RefuseRunAsYardr ends the test binary at once, exit 2, when it was started
+// with arguments the testing package does not take, as yardr is. Code that
+// starts a part of yardr runs its own binary again (as `server run`,
+// `daemon`, `web serve`), and in a test that binary is this one. The testing
+// package takes such arguments for none and runs the whole suite once more,
+// detached, where a test can start a server again and serve for good. It is
+// for the TestMain of a package whose code under test may start yardr, before
+// m.Run, and after any mark of its own that flag.Parse does not know (as
+// previewtest.MaybeServe's).
+func RefuseRunAsYardr() {
+	flag.Parse()
+	if flag.NArg() > 0 {
+		fmt.Fprintf(os.Stderr, "%s is a test binary, not yardr: it does not run %q\n", os.Args[0], strings.Join(flag.Args(), " "))
+		os.Exit(2)
+	}
 }
 
 // Open opens the store at path, closing it when the test ends.

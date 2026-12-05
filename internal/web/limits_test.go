@@ -20,6 +20,7 @@ import (
 
 	"yardr.dev/yardr/internal/config"
 	"yardr.dev/yardr/internal/limits"
+	"yardr.dev/yardr/internal/rpc"
 	"yardr.dev/yardr/internal/scripttest"
 	"yardr.dev/yardr/internal/server"
 	"yardr.dev/yardr/internal/store"
@@ -662,8 +663,15 @@ func TestLimitsThroughTheDaemon(t *testing.T) {
 					t.Error("server did not stop")
 				}
 			})
-			client, err := server.Connect(ctx, c)
-			must(t, err)
+			// Wait for the server this test runs, and never start one:
+			// server.Connect would start this binary as `server run` if
+			// the one above had not answered yet.
+			for fuse := time.Now().Add(30 * time.Second); !server.Running(ctx, c); time.Sleep(20 * time.Millisecond) {
+				if time.Now().After(fuse) {
+					t.Fatal("the in-process server did not answer")
+				}
+			}
+			client := rpc.NewClient(c.Socket())
 			srv, err := web.NewServer(client, home, nil)
 			must(t, err)
 			ts := httptest.NewServer(srv)

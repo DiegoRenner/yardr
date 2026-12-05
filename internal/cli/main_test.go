@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -23,6 +22,7 @@ import (
 	"yardr.dev/yardr/internal/server"
 	"yardr.dev/yardr/internal/source"
 	"yardr.dev/yardr/internal/store"
+	"yardr.dev/yardr/internal/storetest"
 	"yardr.dev/yardr/internal/testload"
 	"yardr.dev/yardr/packs"
 )
@@ -69,17 +69,9 @@ var gitConfigFile string
 var testRealHome string
 
 func TestMain(m *testing.M) {
-	// Code that starts a part of yardr runs its own binary again (as
-	// `server run`, `daemon`, `web serve`), and in a test that binary is
-	// this one. The testing package takes such arguments for none and runs
-	// the whole suite once more, detached, where a test of a command without
-	// arguments then runs `server run` from os.Args and serves for good
-	// (yardr-ahgv). So this binary, started as yardr, ends at once.
-	flag.Parse()
-	if flag.NArg() > 0 {
-		fmt.Fprintf(os.Stderr, "%s is a test binary, not yardr: it does not run %q\n", os.Args[0], strings.Join(flag.Args(), " "))
-		os.Exit(2)
-	}
+	// A test of a command without arguments runs `server run` from
+	// os.Args, so this binary, started as yardr, ends at once.
+	storetest.RefuseRunAsYardr()
 	// Inherited Git settings reach subprocesses and GIT_EXEC_PATH can make the
 	// shim report a directory unrelated to the git it runs.
 	for _, kv := range os.Environ() {
