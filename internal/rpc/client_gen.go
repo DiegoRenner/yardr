@@ -236,6 +236,10 @@ func (c *Client) ETACell(ctx context.Context, group, label, stage string) (store
 func (c *Client) BeadStays(ctx context.Context, ids []string) (map[string]store.BeadStay, error) {
 	return callV[map[string]store.BeadStay](c, ctx, "BeadStays", ids)
 }
+
+func (c *Client) TakeBead(ctx context.Context, bead, actor string) (*store.Taken, error) {
+	return callV[*store.Taken](c, ctx, "TakeBead", bead, actor)
+}
 func (c *Client) AnswerAsk(ctx context.Context, id string, ask uint64, option int, words, actor string, weighed bool) error {
 	return c.call(ctx, "AnswerAsk", nil, id, ask, option, words, actor, weighed)
 }

@@ -12,9 +12,11 @@
 // one, as it decides footplate's and chat's: this package is a window,
 // not a new permission.
 //
-// The design's seven tools live here, and three it does not name:
+// The design's seven tools live here, and four it does not name:
 // reword and withdraw, the person's own say over a request they filed,
-// and reply_to_mail, which answers one mail by its number.
+// reply_to_mail, which answers one mail by its number, and
+// take_this_work, which takes a piece waiting for the person to work it
+// on their own machine (design yardr-w0wz).
 //
 // No secret passes through MCP, on any path: a question that asks for
 // one is refused by Service.Answer before any secret call could be
@@ -44,6 +46,7 @@ const (
 	ToolReplyToMail      = "reply_to_mail"
 	ToolReword           = "reword"
 	ToolWithdraw         = "withdraw"
+	ToolTakeThisWork     = "take_this_work"
 )
 
 // FloorVersion is the oldest MCP revision this server speaks: every
@@ -115,7 +118,7 @@ type ToolDef struct {
 	OutputSchema json.RawMessage
 }
 
-// Tools is the contract: the ten tools, in the order a client lists
+// Tools is the contract: the eleven tools, in the order a client lists
 // them. Adding a tool is a contract change (a new ToolDef here, a
 // Service method, and the parity both adapters check), never an
 // adapter-local one.
@@ -349,6 +352,31 @@ func Tools() []ToolDef {
 				"work": {"type": "string", "description": "the withdrawn work's name"},
 				"title": {"type": "string"}`),
 		},
+		{
+			Name: ToolTakeThisWork,
+			Description: "Take one piece of work that waits for this person, to do it on the machine you run on: the yard marks it as theirs, so nobody else takes it, and moves nothing. " +
+				"The answer shows the piece in full, where its code is and the git commands to start it and send it back, and the one question to answer when it is done. " +
+				"Only a piece whose question offers where it goes next can be taken, and only by a person that question waits for. " +
+				"work is the work name from what_waits_for_me or an earlier answer. " +
+				questionRule,
+			InputSchema: schema(`{
+				"type": "object",
+				"properties": {
+					"work": {"type": "string", "description": "the work name, from what_waits_for_me or an earlier answer, of the piece to take"}
+				},
+				"required": ["work"],
+				"additionalProperties": false
+			}`),
+			OutputSchema: output(`
+				"work": {"type": "string", "description": "the taken work's name"},
+				"title": {"type": "string"},
+				"branch": {"type": "string", "description": "the branch the work goes on and is pushed to; absent for a piece whose work is not in git"},
+				"base": {"type": "string", "description": "the commit the branch starts from, where nothing was pushed on it"},
+				"remote": {"type": "string", "description": "the repository the branch is pushed to, as its host and path"},
+				"earlier": {"type": "boolean", "description": "true where the piece was taken before, so work may be pushed on its branch"},
+				"repeat": {"type": "boolean", "description": "true where this person had taken it already, and this answered that take again"},
+				"question": {"type": "integer", "description": "the number of the question to answer, with the person's pick, when the work is done"}`),
+		},
 	}
 }
 
@@ -389,6 +417,7 @@ type Yard interface {
 	NextStages(ctx context.Context, id string) (*store.NextStages, error)
 	UserAsks(ctx context.Context, name, actor string, viewer ...string) (*store.AskQueue, error)
 	AnswerAsk(ctx context.Context, id string, ask uint64, option int, words, actor string, weighed bool) error
+	TakeBead(ctx context.Context, bead, actor string) (*store.Taken, error)
 	DeferAsk(ctx context.Context, id string, ask uint64, actor string) error
 	DeclineAsk(ctx context.Context, id string, ask uint64, words, actor string) error
 	ApproveAsk(ctx context.Context, id string, ask uint64, actor string, weighed bool, values map[string]string) (*store.AskApproved, error)

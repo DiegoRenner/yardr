@@ -434,7 +434,8 @@ func TestGroupSubscriptionDeliversToMemberCrew(t *testing.T) {
 }
 
 // --on keeps working as implicit "yardr all kind=<k>" subscriptions: a
-// crew member with --on gave_up and one subscribed to it hear the same.
+// crew member with --on gave_up and one subscribed to it hear the same, and
+// a crew member subscribed to taken hears a person's take.
 func TestOnMatchesKindSubscription(t *testing.T) {
 	t.Parallel()
 	s, ctx, b := yardrDepot(t, "subbed")
@@ -453,6 +454,23 @@ func TestOnMatchesKindSubscription(t *testing.T) {
 		if err != nil || page.Total != 1 || page.Events[0].Kind != "gave_up" {
 			t.Fatalf("%s inbox = %+v, %v", r, page, err)
 		}
+	}
+	// A real take uses the store's event path, which LogDispatch cannot
+	// exercise because taken is not a dispatch event.
+	y := newTakeYard(t)
+	if _, err := y.api.PutCrew(y.ctx, store.CrewMember{Name: "take-watch", Runner: "herdr"}, "jo"); err != nil {
+		t.Fatal(err)
+	}
+	subscribe(t, y.api, "take-watch", yardrSub(store.ScopeAll, "kind=taken"))
+	id := y.enter(t, "web", "work")
+	session := y.claim(t, id, "byhand", true)
+	if _, err := y.api.TakeBead(store.WithConnection(y.ctx, "laptop"), id, "ada"); err != nil {
+		t.Fatal(err)
+	}
+	page, err := y.api.Inbox(y.ctx, "take-watch", 0)
+	if err != nil || page.Total != 1 || page.Events[0].Kind != "taken" || page.Events[0].Actor != "ada" ||
+		page.Events[0].Data["group"] != "byhand" || page.Events[0].Data["session"] != session {
+		t.Fatalf("the taken subscription's inbox = %+v, %v", page, err)
 	}
 }
 

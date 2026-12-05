@@ -564,3 +564,22 @@ func Witness(e Event) string {
 func (s *Store) PutSettingRaw(key, value string) error {
 	return s.write(func(w *wtx) error { return put(w.Tx, bSettings, key, value) })
 }
+
+// OnTakeRead runs fn between TakeBead's read and its write.
+func (s *Store) OnTakeRead(fn func()) { s.takeRead = fn }
+
+// PutBeadMetaRaw sets one metadata key on a bead with none of UpdateBead's
+// checks, as a store written before a key was reserved may hold it.
+func (s *Store) PutBeadMetaRaw(ref, key string, value any) error {
+	return s.write(func(w *wtx) error {
+		row, err := loadBead(w.Tx, ref)
+		if err != nil {
+			return err
+		}
+		if row.Metadata == nil {
+			row.Metadata = map[string]any{}
+		}
+		row.Metadata[key] = value
+		return put(w.Tx, bBeads, row.UUID, row)
+	})
+}

@@ -107,6 +107,9 @@ type API interface {
 	// bead's stay clocks, which the served bead does not carry.
 	ETACell(ctx context.Context, group, label, stage string) (ETACell, error)
 	BeadStays(ctx context.Context, ids []string) (map[string]BeadStay, error)
+	// TakeBead claims for the person the bead a manual group holds and
+	// that waits for their pick on its stage's card of moves (take.go).
+	TakeBead(ctx context.Context, bead, actor string) (*Taken, error)
 	AnswerAsk(ctx context.Context, id string, ask uint64, option int, words, actor string, weighed bool) error
 	DeferAsk(ctx context.Context, id string, ask uint64, actor string) error
 	DeclineAsk(ctx context.Context, id string, ask uint64, words, actor string) error

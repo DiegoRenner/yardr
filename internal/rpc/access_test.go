@@ -38,10 +38,12 @@ func TestAccessClassesEveryServedMethod(t *testing.T) {
 			t.Errorf("Access classes %s, which the socket does not serve", name)
 		}
 	}
-	// A dry run's card shows a member's prompt whole: not a bead's agent's
-	// nor an unknown peer's to read.
-	if got := Access["PlanRun"]; got != Admin {
-		t.Errorf("PlanRun has class %v, want admin", got)
+	// These calls show member-only information or make a member's claim:
+	// neither is for a bead's agent or an unknown peer.
+	for _, name := range []string{"PlanRun", "TakeBead"} {
+		if got := Access[name]; got != Admin {
+			t.Errorf("%s has class %v, want admin", name, got)
+		}
 	}
 	for _, name := range []string{"SessionScreen", "Line", "Providers", "ProviderStatus", "Prime", "Teammates", "TelemetryShow", "TelemetrySet", "DevicePairState", "LoginCode"} {
 		if got := Access[name]; got != Operator {

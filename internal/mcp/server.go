@@ -246,6 +246,8 @@ func (s *Server) dispatch(ctx context.Context, req *sdkmcp.CallToolRequest, svc 
 		return svc.Reword(ctx, stringArg(args, "work"), stringArg(args, "title"), stringArg(args, "body"))
 	case ToolWithdraw:
 		return svc.Withdraw(ctx, stringArg(args, "work"), stringArg(args, "reason"))
+	case ToolTakeThisWork:
+		return svc.TakeThisWork(ctx, stringArg(args, "work"))
 	}
 	return nil, fmt.Errorf("no tool of that name here")
 }

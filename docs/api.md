@@ -206,7 +206,7 @@ A project that names no depot (nothing is filed, and the refusal lists the perso
 POST /call/FileBead
 {"title":"Water the allotment","project":"storage","actor":"jo"}
 
-{"error":{"code":"error","message":"I don't know which of your projects this belongs to. Your projects are: drafts, kit, linegit, notes, yard. Tell me which one you mean, and I'll file it there"}}
+{"error":{"code":"error","message":"I don't know which of your projects this belongs to. Your projects are: drafts, kit, linegit, notes, web, yard. Tell me which one you mean, and I'll file it there"}}
 ```
 
 A request the caller did not file (nothing is changed, and the refusal says nothing of whether such work exists):
@@ -393,13 +393,13 @@ A crew member acknowledged its inbox through at least one non-mail delivery, suc
 
 ```json
 {
-  "seq": 319,
+  "seq": 332,
   "kind": "inbox_read",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 317
+    "through": 330
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -421,13 +421,13 @@ The yard typed an inbox line into a crew member's pane and advanced its notified
 
 ```json
 {
-  "seq": 318,
+  "seq": 331,
   "kind": "inbox_shown",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 317
+    "through": 330
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -897,7 +897,7 @@ nothing else. What is not the same:
 - **Every call is made as the device's user.** The `name` of `GetUser`, the
   inbox calls, `UserAsks`, `UserOpenAsks`, `Waiting` and `BeadMoves`, and the `actor` of `Mail`, `MailPeer`,
   `AnswerAsk`, `DeferAsk`, `DeclineAsk`, their three guarded writes,
-  `TakeBackAsk`, `AddNote`, `MoveBead`,
+  `TakeBackAsk`, `TakeBead`, `AddNote`, `MoveBead`,
   `GiveSecret`, `ApproveAsk`, `TelemetrySet`, `PutStageFile`,
   `PutPrompt`, `PutGroupSettings`, `PutRoute`, `CopyRepoFlows` and `IdentityHeldPayloads`, may be left out: the yard fills in the user. One that names anyone else is refused with the
   code `error` (`this device calls as jo: "actor" is jo or left out, not
@@ -5753,6 +5753,64 @@ Every depot stands here, travelling or not, and a removed depot's line leaves wi
 
 Read it again on every event that carries a bead, and on the events without one that move its inputs: `group_set`, `group_renamed` and `group_removed`, `route_added`, `route_set` and `route_removed`, `flow_set`, `flow_removed`, `flow_pointer_set` and `flow_pointer_cleared`, `depot_updated` and `depot_removed`, and `setting_changed` whose `key` is `max_sessions` or `operator`. One minute is the ETA's grain: no timed refresh.
 
+### `TakeBead`
+
+Takes a piece of work for the person, to work it on another machine: the bead a manual group holds in its stage, which waits for the person's pick on that stage's card of moves. It is what `take_this_work` does over MCP. The take is written on the group's session, so `yardr bead show` and `yardr session list` name who has the bead, and it ends with that session: a move, a close, a hold or `yardr bead release`. The first take of a bead in a git depot keeps the commit its branch starts from as the bead's `take.base`, which a later take starts from again and nothing else may write. A second take by the same person writes nothing and answers as the first. It moves nothing: the person says how the work ended by answering the card `card` names. The yard refuses, with nothing written, a person with no open card of moves for the stay the bead is in, a bead no manual session holds or whose session is still starting, a person who may not move the bead out of its stage, a bead from another yard or in a train, a bead someone else has taken (naming them, their connection and since when), and a git depot with no `origin` another machine can push to.
+
+| argument | type | |
+|---|---|---|
+| `bead` | string | the bead |
+| `actor` | string | who takes it: the user's name |
+
+```
+POST /call/TakeBead
+{"bead":"yd-footer","actor":"jo"}
+
+{
+  "result": {
+    "by": "jo",
+    "at": "2026-10-08T09:30:00Z",
+    "card": 68,
+    "branch": "yard/yd-footer",
+    "base": "b8511cd6cf399a9f27b1a36f54e15464cf5f4bdb",
+    "remote": "forge.example/acme/web"
+  }
+}
+```
+
+```
+POST /call/TakeBead
+{"bead":"yd-header","actor":"jo"}
+
+{
+  "result": {
+    "by": "jo",
+    "via": "laptop",
+    "at": "2026-10-08T09:30:00Z",
+    "card": 69,
+    "earlier": true,
+    "repeat": true,
+    "branch": "yard/yd-header",
+    "base": "b8511cd6cf399a9f27b1a36f54e15464cf5f4bdb",
+    "remote": "forge.example/acme/web"
+  }
+}
+```
+
+| field of the result | type | |
+|---|---|---|
+| `by` | string | who has it |
+| `via` | string, may be absent | the connection or device the take came through; absent for one that came through neither |
+| `at` | time | since when |
+| `card` | number | the number of the card of moves the person answers to say how the work ended |
+| `earlier` | bool, may be absent | `true` where `base` was kept by an earlier take; absent otherwise |
+| `repeat` | bool, may be absent | `true` where this answered the same person's take on the same session again; absent otherwise. `earlier` without `repeat` is a later take, after the bead was given back |
+| `branch` | string, may be absent | the branch the work goes on, `yard/<bead>`; absent for a bead with no git depot |
+| `base` | string, may be absent | the commit the branch starts from; absent for a bead with no git depot |
+| `remote` | string, may be absent | the depot's `origin`, as its host and path, with no scheme, login or port; absent for a bead with no git depot |
+
+The answer carries none of the bead's words: read them with [`Bead`](#bead). Over the network `actor` is the device's user, as for [`AnswerAsk`](#answerask). The take is then a `taken` event in the stream, with its `group` and `session`.
+
 ### `AnswerAsk`
 
 Answers an ask: picks an option with words alongside, or answers an ask with no options with words. It is what `yardr bead answer` does with an option or `--words`: words alone on an ask with options are refused, and go as a plain note instead. On a `bead@peer`, a question another yard asked, the answer is queued home for that yard instead of written as a note: only the person the question is for may give it, the link must carry `ask` out, and words alone on an ask with options are refused with the address to mail the asker at. A pick on a mapping ask (an ask of `Bead` with `identity`) that writes a user's identity, a user's pick or someone new's, is a weighty approval: the call is refused unless it says `weighed` ([weighty cards](#weighty-cards)), and the ask stays open. Nobody and you decide write no identity; let in once writes none either, but it answers its ask, delivers what the card held as `outside` and closes the card, so the sender's next message offers a fresh card, and no other answer asks for the word. The call returns no data; its answer is then a `noted` event in the stream.
@@ -6198,6 +6256,30 @@ POST /call/OwnBeads
       "updated_at": "2026-10-08T09:30:00Z",
       "closed_at": "2026-10-08T09:30:00Z",
       "close_reason": "let in once by jo"
+    },
+    {
+      "id": "yd-footer",
+      "title": "Fix the footer link",
+      "type": "task",
+      "stage": "work",
+      "status": "open",
+      "depot": "web",
+      "labels": [],
+      "created_by": "jo",
+      "created_at": "2026-10-08T09:30:00Z",
+      "updated_at": "2026-10-08T09:30:00Z"
+    },
+    {
+      "id": "yd-header",
+      "title": "Fix the header link",
+      "type": "task",
+      "stage": "work",
+      "status": "open",
+      "depot": "web",
+      "labels": [],
+      "created_by": "jo",
+      "created_at": "2026-10-08T09:30:00Z",
+      "updated_at": "2026-10-08T09:30:00Z"
     }
   ]
 }
@@ -6302,6 +6384,30 @@ POST /call/OwnBeads
       "labels": [],
       "hold": true,
       "created_by": "yardmaster",
+      "created_at": "2026-10-08T09:30:00Z",
+      "updated_at": "2026-10-08T09:30:00Z"
+    },
+    {
+      "id": "yd-footer",
+      "title": "Fix the footer link",
+      "type": "task",
+      "stage": "work",
+      "status": "open",
+      "depot": "web",
+      "labels": [],
+      "created_by": "jo",
+      "created_at": "2026-10-08T09:30:00Z",
+      "updated_at": "2026-10-08T09:30:00Z"
+    },
+    {
+      "id": "yd-header",
+      "title": "Fix the header link",
+      "type": "task",
+      "stage": "work",
+      "status": "open",
+      "depot": "web",
+      "labels": [],
+      "created_by": "jo",
       "created_at": "2026-10-08T09:30:00Z",
       "updated_at": "2026-10-08T09:30:00Z"
     }
@@ -6668,7 +6774,7 @@ POST /call/MailExchange
         ]
       },
       {
-        "seq": 230,
+        "seq": 243,
         "at": "2026-10-08T09:30:00Z",
         "from": "jo",
         "to": "yardmaster",
@@ -8481,6 +8587,10 @@ POST /call/Prime
         ]
       },
       {
+        "name": "web",
+        "rules": []
+      },
+      {
         "name": "yard",
         "rules": []
       }
@@ -8577,7 +8687,7 @@ POST /call/UninviteTeammate
 {
   "result": {
     "bead": "yd-uninvite",
-    "ask": 88
+    "ask": 90
   }
 }
 ```
@@ -9230,7 +9340,7 @@ Reads the messages a mapping card holds: the bodies of the deliveries of a sende
 
 ```
 POST /call/IdentityHeldPayloads
-{"bead":"yd-held","ask":89,"actor":"jo"}
+{"bead":"yd-held","ask":91,"actor":"jo"}
 
 {
   "result": ["{\"channel\":\"C1\",\"sender\":\"U222\",\"text\":\"Is the shed still free on Monday?\"}"]
@@ -9280,6 +9390,13 @@ POST /call/Groups
         "model": "opus"
       },
       "limit": 5
+    },
+    {
+      "name": "byhand",
+      "runner": "manual",
+      "config": {},
+      "limit": 5,
+      "members": ["jo"]
     },
     {
       "name": "elders",
@@ -9588,6 +9705,18 @@ POST /call/Routes
           "state": "takes"
         }
       ]
+    },
+    {
+      "id": "r-13",
+      "stage": "work",
+      "originator": "any",
+      "group": "byhand",
+      "now": [
+        {
+          "group": "byhand",
+          "state": "takes"
+        }
+      ]
     }
   ]
 }
@@ -9728,7 +9857,7 @@ POST /call/Limits
       }
     ],
     "unmapped": ["grok", "codex"],
-    "head": 315
+    "head": 328
   }
 }
 ```
@@ -9776,7 +9905,7 @@ POST /call/Limits
     ],
     "sources": [],
     "unmapped": [],
-    "head": 315
+    "head": 328
   }
 }
 ```
@@ -9819,7 +9948,7 @@ POST /call/Limits
       }
     ],
     "unmapped": [],
-    "head": 315
+    "head": 328
   }
 }
 ```

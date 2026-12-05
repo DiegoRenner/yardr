@@ -76,6 +76,9 @@ func (f *fakeYard) UserAsks(context.Context, string, string, ...string) (*store.
 func (f *fakeYard) AnswerAsk(context.Context, string, uint64, int, string, string, bool) error {
 	return nil
 }
+func (f *fakeYard) TakeBead(context.Context, string, string) (*store.Taken, error) {
+	return nil, errors.New("fakeYard takes nothing")
+}
 func (f *fakeYard) DeferAsk(context.Context, string, uint64, string) error { return nil }
 func (f *fakeYard) DeclineAsk(context.Context, string, uint64, string, string) error {
 	return nil
@@ -413,6 +416,7 @@ func TestModernClientListsAndCallsTheContract(t *testing.T) {
 		mcp.ToolReplyToMail:      {"mail": uint64(0), "message": "Thanks for the hello."},
 		mcp.ToolReword:           {"title": "Tidy all the links"},
 		mcp.ToolWithdraw:         {"reason": "the links tidied themselves"},
+		mcp.ToolTakeThisWork:     {"work": bead},
 	}
 	var filed string
 	for _, def := range mcp.Tools() {
@@ -434,7 +438,10 @@ func TestModernClientListsAndCallsTheContract(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if res.IsError {
+		// The piece here waits on no card of moves, so the take is refused,
+		// and its refusal carries its words in the structured part too
+		// (TestTakeThisWork takes one).
+		if refusedTake := def.Name == mcp.ToolTakeThisWork && strings.Contains(toolText(t, res), "no question waits for you to move"); res.IsError && !refusedTake {
 			t.Errorf("%s refused: %s", def.Name, toolText(t, res))
 		}
 		structuredText(t, res, toolText(t, res))
@@ -596,6 +603,7 @@ func TestNoUserOverTheWire(t *testing.T) {
 		{mcp.ToolReplyToMail, map[string]any{"mail": 1, "message": "thanks"}},
 		{mcp.ToolReword, map[string]any{"work": "yd-1", "title": "a new title"}},
 		{mcp.ToolWithdraw, map[string]any{"work": "yd-1", "reason": "no longer wanted"}},
+		{mcp.ToolTakeThisWork, map[string]any{"work": "yd-1"}},
 	}
 	for _, call := range calls {
 		res, err := cs.CallTool(context.Background(), &sdkmcp.CallToolParams{

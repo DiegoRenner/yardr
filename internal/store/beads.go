@@ -519,7 +519,7 @@ func (w *wtx) createBead(ctx context.Context, nb NewBead, actor string, reads *b
 		return nil, err
 	}
 	proto := Bead{Type: typ, Depot: depot, Priority: nb.Priority, Labels: nb.Labels, Metadata: nb.Metadata, Originator: originator}
-	if err := w.checkAgentCreate(ctx, f, proto, stage); err != nil {
+	if err := errors.Join(w.checkAgentCreate(ctx, f, proto, stage), takeBaseNotSupplied(proto.Metadata)); err != nil {
 		return nil, err
 	}
 	if filed {
@@ -1413,7 +1413,7 @@ func (s *Store) UpdateBead(ctx context.Context, id string, p BeadPatch, exp Expe
 			exp.Revision = ""
 		}
 		result, err = w.changeBead(id, actor, func(w *wtx, b *beadRow) (string, map[string]any, error) {
-			if err := w.checkFlowChange(ctx, b, p); err != nil {
+			if err := errors.Join(w.checkFlowChange(ctx, b, p), takeBaseUntouched(b.ID, p.Metadata)); err != nil {
 				return "", nil, err
 			}
 			if err := w.checkMergeOK(ctx, b, p); err != nil {

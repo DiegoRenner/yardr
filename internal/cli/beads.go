@@ -102,7 +102,7 @@ func writerAskLine(w store.WriterAsk) string {
 }
 
 func (a *app) printBead(w io.Writer, b *store.Bead) error {
-	return a.printBeadFlow(w, b, "", nil, nil, nil, nil, nil, nil, nil, nil, nil, nil)
+	return a.printBeadFlow(w, b, "", nil, nil, nil, nil, nil, nil, nil, nil, nil, nil, "")
 }
 
 // printLinks adds the outside issues a bead is linked to (yardr link) to
@@ -130,8 +130,8 @@ func printLinks(w io.Writer, ls []store.Link) {
 // group it waits for behind a full group. est, when given, is the
 // bead's ETA and late mark, each printed when it has anything to say.
 // toks, when given, is what the bead's agent sessions used, printed after
-// labels.
-func (a *app) printBeadFlow(w io.Writer, b *store.Bead, test string, next *store.NextStages, flowErr error, fam *store.Family, disc *store.Discovery, folds *beadFolds, holding []store.Dep, routed *beadRouting, waited *groupWait, est *eta.Result, toks *beadTokens, links ...store.Link) error {
+// labels; taken, what the owner line adds for a take (takenWords).
+func (a *app) printBeadFlow(w io.Writer, b *store.Bead, test string, next *store.NextStages, flowErr error, fam *store.Family, disc *store.Discovery, folds *beadFolds, holding []store.Dep, routed *beadRouting, waited *groupWait, est *eta.Result, toks *beadTokens, taken string, links ...store.Link) error {
 	return a.out(w, b, func(w io.Writer) {
 		// The title, the body and the reason it closed are a writer's
 		// words, and stand in the output its notes stand in. The title
@@ -178,7 +178,7 @@ func (a *app) printBeadFlow(w io.Writer, b *store.Bead, test string, next *store
 		printBlockedBy(w, holding)
 		printLinks(w, links)
 		if b.Group != nil {
-			fmt.Fprintf(w, "  owned by %s (session %s)\n", *b.Group, deref(b.Session))
+			fmt.Fprintf(w, "  owned by %s (session %s)%s\n", *b.Group, deref(b.Session), taken)
 		}
 		if b.Originator != "" {
 			fmt.Fprintf(w, "  originator %s\n", b.Originator)
@@ -455,7 +455,7 @@ same as the eta and late objects, absent likewise.`,
 			if err != nil {
 				return err
 			}
-			toks := summarizeBeadTokens(sessions)
+			toks, taken := summarizeBeadTokens(sessions), takenWords(sessions, b.Session)
 			if a.json {
 				// The bead's own fields stay at the top level, so readers of
 				// bead show --json (its revision) are unaffected. Bead and
@@ -498,7 +498,7 @@ same as the eta and late objects, absent likewise.`,
 				}{b, fam, disc, train, links, notes, folds.Into, folds.From, routed, etaObj, lateObj, toks}, nil)
 			}
 			next, err := st.NextStages(c.Context(), b.ID)
-			if err := a.printBeadFlow(c.OutOrStdout(), b, "", next, err, fam, disc, folds, holding, routed, waited, est, toks, links...); err != nil {
+			if err := a.printBeadFlow(c.OutOrStdout(), b, "", next, err, fam, disc, folds, holding, routed, waited, est, toks, taken, links...); err != nil {
 				return err
 			}
 			// An author from another yard says whose word the note is, as
@@ -946,7 +946,7 @@ func (a *app) primeCmd() *cobra.Command {
 				}
 			}
 			return a.out(c.OutOrStdout(), v, func(w io.Writer) {
-				_ = a.printBeadFlow(w, b, test, next, flowErr, fam, disc, nil, nil, nil, nil, est, nil)
+				_ = a.printBeadFlow(w, b, test, next, flowErr, fam, disc, nil, nil, nil, nil, est, nil, "")
 				if pullHead != "" {
 					fmt.Fprintf(w, "\nWORKTREE: the head of the pull request %s at %s, detached (fetched when the session started)\n", pull, pullHead)
 				}

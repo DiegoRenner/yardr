@@ -34,6 +34,7 @@ var selfArg = map[string][]string{
 	"MailPeer":             {"actor"},
 	"React":                {"actor"},
 	"ReplyMail":            {"actor"},
+	"TakeBead":             {"actor"},
 	"AnswerAsk":            {"actor"},
 	"DeferAsk":             {"actor"},
 	"DeclineAsk":           {"actor"},

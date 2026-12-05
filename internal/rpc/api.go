@@ -87,6 +87,7 @@ var Calls = map[string][]string{
 	"Bead":                 {"bead", "viewer"},
 	"Arrivals":             {"viewer"},
 	"Flows":                {"viewer"},
+	"TakeBead":             {"bead", "actor"},
 	"AnswerAsk":            {"bead", "ask", "option", "words", "actor", "weighed"},
 	"DeferAsk":             {"bead", "ask", "actor"},
 	"DeclineAsk":           {"bead", "ask", "words", "actor"},

@@ -1443,6 +1443,7 @@ An entry says its event in the yard's words:
 | `claimed` | claimed by *group* for *stage* | |
 | `started` | session started, with the agent's name when the runner gives one | |
 | `session_<state>` (a session the dispatcher ended) | session ended: *state* (`tone` `held`) | the reason |
+| `taken` (a person took the bead to work it on another machine, [groups.md](groups.md#work-taken-to-another-machine)) | taken | its plain values: `group byhand · session 7f3a9c · via laptop` |
 | any other | the kind, spelled out: `setting changed` | its plain values: `key operator · value ada` |
 
 - An entry says only what its visitor is told: mail stands for its

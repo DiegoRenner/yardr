@@ -238,6 +238,9 @@ type Store struct {
 	// and a call with a caller on such a store is refused the daemon's
 	// writes.
 	daemonCheck func(pid int) bool
+	// takeRead runs between TakeBead's read and its write, where a test
+	// changes the yard under a take; nil everywhere else.
+	takeRead func()
 	// writing counts the writes in flight (write). A read that has its
 	// answer already and would write only to record it (ResolveDevice's
 	// last use) looks at it: bbolt has the one writer, so such a write

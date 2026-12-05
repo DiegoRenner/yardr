@@ -46,7 +46,10 @@ The server opens the link to the edge now: yardr edge status says when it is up.
 ```
 
 `yardr edge status` also prints the address an MCP client takes for this yard,
-`<edge>/mcp/<handle>/<yard>`.
+`<edge>/mcp/<handle>/<yard>`. An agent on a person's own machine that connects
+there can take a piece of work waiting for that person in a stage worked by
+hand, push its branch and show them the question that ends it
+([groups.md](groups.md#work-taken-to-another-machine)).
 
 **The first step is trust.** The yard has no edge key yet, so the command
 fetches it over HTTPS, with the system's certificate checks, before anything

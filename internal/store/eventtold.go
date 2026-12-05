@@ -85,6 +85,7 @@ var eventDataTold = map[string][]string{
 	"session_stalled":          {"group", "idle", "limit", "model", "prompt_look", "session", "stage"},
 	"session_idle_nudge":       {"delivery", "session", "stage"},
 	"session_snoozed":          {"duration", "session"},
+	"taken":                    {"group", "session"},
 	"session_model_mismatch":   {"asked", "group", "reported", "session", "stage"},
 	"session_prompted":         {"crew", "user", "deliveries", "n", "session", "shown", "stage", "submits"},
 	"session_prompt_lost":      {"crew", "user", "delivery", "n", "of", "session", "stage"},

@@ -776,6 +776,7 @@ func TestUserCallsAreMadeAsTheUser(t *testing.T) {
 		{"AnswerAsk", `{"bead":"yd-shed","ask":1,"option":1,"actor":"sam"}`, `this device calls as jo`},
 		{"DeferAsk", `{"bead":"yd-shed","ask":1,"actor":"sam"}`, `this device calls as jo`},
 		{"DeclineAsk", `{"bead":"yd-shed","ask":1,"words":"no","actor":"sam"}`, `this device calls as jo`},
+		{"TakeBead", `{"bead":"yd-parked","actor":"sam"}`, `this device calls as jo: \"actor\" is jo or left out, not sam`},
 		{"Conversation", `{"a":"sam","b":"yardmaster"}`, `this device calls as jo: one of \"a\" and \"b\" is jo`},
 		// Another type is refused as on the socket, and is no way around.
 		{"UserInbox", `{"name":["sam"]}`, `argument \"name\": json: cannot unmarshal`},

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"yardr.dev/yardr/internal/agents"
+	"yardr.dev/yardr/internal/scripttest"
 	"yardr.dev/yardr/internal/store"
 	"yardr.dev/yardr/internal/telemetry"
 	"yardr.dev/yardr/internal/yardkey"
@@ -760,6 +761,27 @@ var apiCalls = []apiCall{
 			"`yardr review` serves a bead by its own manual group, which is the group working it, else the one its routes send it to. Flows does not expose that group where a manual group claimed the bead. A stage's `group` is the route's for a bead of the flow's type, which need not be the bead's own. So a hint drawn for a stage cannot name the group review will serve from Flows alone. [`Waiting`](#waiting) names it for each bead that is a person's to move.\n\n" +
 			"Every depot stands here, travelling or not, and a removed depot's line leaves with it: `DeleteDepot` refuses while open beads remain. The unassigned rows are the open beads outside the backlog with no depot, the newest change first.\n\n" +
 			"Read it again on every event that carries a bead, and on the events without one that move its inputs: `group_set`, `group_renamed` and `group_removed`, `route_added`, `route_set` and `route_removed`, `flow_set`, `flow_removed`, `flow_pointer_set` and `flow_pointer_cleared`, `depot_updated` and `depot_removed`, and `setting_changed` whose `key` is `max_sessions` or `operator`. One minute is the ETA's grain: no timed refresh.",
+	},
+	{
+		method: "TakeBead",
+		says:   "Takes a piece of work for the person, to work it on another machine: the bead a manual group holds in its stage, which waits for the person's pick on that stage's card of moves. It is what `take_this_work` does over MCP. The take is written on the group's session, so `yardr bead show` and `yardr session list` name who has the bead, and it ends with that session: a move, a close, a hold or `yardr bead release`. The first take of a bead in a git depot keeps the commit its branch starts from as the bead's `take.base`, which a later take starts from again and nothing else may write. A second take by the same person writes nothing and answers as the first. It moves nothing: the person says how the work ended by answering the card `card` names. The yard refuses, with nothing written, a person with no open card of moves for the stay the bead is in, a bead no manual session holds or whose session is still starting, a person who may not move the bead out of its stage, a bead from another yard or in a train, a bead someone else has taken (naming them, their connection and since when), and a git depot with no `origin` another machine can push to.",
+		args: []field{
+			{"bead", "string", "the bead"},
+			{"actor", "string", "who takes it: the user's name"},
+		},
+		requests: []string{`{"bead":"yd-footer","actor":"jo"}`, `{"bead":"yd-header","actor":"jo"}`},
+		fields: []field{
+			{"by", "string", "who has it"},
+			{"via", "string?", "the connection or device the take came through; absent for one that came through neither"},
+			{"at", "time", "since when"},
+			{"card", "number", "the number of the card of moves the person answers to say how the work ended"},
+			{"earlier", "bool?", "`true` where `base` was kept by an earlier take; absent otherwise"},
+			{"repeat", "bool?", "`true` where this answered the same person's take on the same session again; absent otherwise. `earlier` without `repeat` is a later take, after the bead was given back"},
+			{"branch", "string?", "the branch the work goes on, `yard/<bead>`; absent for a bead with no git depot"},
+			{"base", "string?", "the commit the branch starts from; absent for a bead with no git depot"},
+			{"remote", "string?", "the depot's `origin`, as its host and path, with no scheme, login or port; absent for a bead with no git depot"},
+		},
+		after: "The answer carries none of the bead's words: read them with [`Bead`](#bead). Over the network `actor` is the device's user, as for [`AnswerAsk`](#answerask). The take is then a `taken` event in the stream, with its `group` and `session`.",
 	},
 	{
 		method: "AnswerAsk",
@@ -3013,6 +3035,56 @@ func apiCopyFixtures(t *testing.T, st *store.Store, i int) {
 	must(st.SetFlowPointer(ctx, "kit", "", "", "jo"))
 }
 
+// apiTakeFixture is the piece of work jo takes in the TakeBead example: a git
+// depot whose stage work offers its moves on a card, worked by a manual group
+// of jo alone, with the bead in it and the group's session running. The
+// commit is made at a fixed time in git's hermetic environment, so no hook a
+// session points git at changes its message, and its hash stands in the doc.
+func apiTakeFixture(t *testing.T, st *store.Store) {
+	t.Helper()
+	ctx := context.Background()
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	repo := filepath.Join(t.TempDir(), "web")
+	must(os.MkdirAll(filepath.Join(repo, ".yardr", "flows", "default"), 0o755))
+	must(os.WriteFile(filepath.Join(repo, ".yardr", "flows", "default.flow"), []byte("work -> review on done\nreview -> done\ndone terminal\n"), 0o644))
+	must(os.WriteFile(filepath.Join(repo, ".yardr", "flows", "default", "work.md"), []byte("Work it on your own machine.\n\n## Ask\nkind: moves\nquestion: Where should this bead go next?\ncontext:\n- Take it with your agent, push its branch, then answer here.\n"), 0o644))
+	for _, args := range [][]string{
+		{"init", "-q", "-b", "main"},
+		{"remote", "add", "origin", "git@forge.example:acme/web.git"},
+		{"add", "-A"},
+		{"-c", "user.name=jo", "-c", "user.email=jo@example.net", "commit", "-q", "-m", "the flow"},
+	} {
+		cmd := exec.Command("git", append([]string{"-C", repo}, args...)...)
+		cmd.Env = append(scripttest.GitEnv(), "GIT_AUTHOR_DATE=2026-12-05T18:00:00Z", "GIT_COMMITTER_DATE=2026-12-05T18:00:00Z")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	must(st.PutDepot(ctx, store.Depot{Name: "web", Path: repo, Base: "main"}, "jo"))
+	must(st.PutGroup(ctx, store.Group{Name: "byhand", Runner: "manual", Limit: 5, Members: []string{"jo"}}, "jo"))
+	_, err := st.AddRoute(ctx, store.Route{Stage: "work", Group: "byhand"}, "jo")
+	must(err)
+	for _, b := range []store.NewBead{
+		{Title: "Fix the footer link", ID: "yd-footer", Depot: "web", Stage: "work"},
+		{Title: "Fix the header link", ID: "yd-header", Depot: "web", Stage: "work"},
+	} {
+		_, err := st.CreateBead(ctx, b, "jo")
+		must(err)
+		sess, err := st.Claim(ctx, b.ID, "byhand", "work", "yard")
+		must(err)
+		must(st.MarkRunning(ctx, sess.ID, map[string]any{"manual": true}))
+	}
+	// The header link jo took already, from a laptop: the second example
+	// answers that take again.
+	_, err = st.TakeBead(store.WithConnection(ctx, "laptop"), "yd-header", "jo")
+	must(err)
+}
+
 // apiOwnWorkFixtures files jo's requests for the RewordBead and WithdrawBead
 // examples after the earlier examples have read the yard, so the listing
 // counts stand before the last example withdraws all three requests.
@@ -3471,6 +3543,9 @@ func runAPI(t *testing.T, network bool) *apiRun {
 			}
 			if c.method == "RewordBead" && i == 0 {
 				apiOwnWorkFixtures(t, st)
+			}
+			if c.method == "TakeBead" && i == 0 {
+				apiTakeFixture(t, st)
 			}
 			if c.method == "CopyRepoFlows" && i > 0 {
 				apiCopyFixtures(t, st, i)

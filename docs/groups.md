@@ -1844,6 +1844,51 @@ Set it only where a crew member's answer is worth as much as a person's
 try: never on a group that serves a merge, release or commit stage, where
 the pick is a person's to give.
 
+### Work taken to another machine
+
+A member of a manual group can have their own agent do a bead on their own
+machine, through the yard's MCP address ([edge.md](edge.md), or `yardr mcp`):
+the agent's `take_this_work` takes the bead for them (the socket's
+`TakeBead`, [api.md](api.md#takebead)). A take is allowed where the stage's
+card of moves ([flows.md](flows.md#the-ask-template--ask)) stands open for that
+person in the bead's current stay, the group's session holds the bead and is
+running, and the person may move the bead out of its stage. A bead from
+another yard, a child of a train, and a git depot whose `origin` is missing or
+a path on the yard's machine are refused. So are a card put aside, a stage
+whose card is not of moves, and a card that a question put later took back.
+Where the group asks its crew member first, the person can take the bead
+only once the card has fallen through to them.
+
+The live take is written on the group's session. It moves nothing and
+answers no card:
+
+```text
+$ yardr bead show web-ab12
+  ...
+  owned by byhand (session 7f3a9c), taken by ada via laptop since 12-05 18:02
+$ yardr session list
+ID      BEAD      ...  RUNNER
+7f3a9c  web-ab12  ...  manual taken by ada via laptop
+```
+
+A second member who asks is told who has it, through which connection and
+since when. The take ends with the session: a move, a close, a hold, or
+`yardr bead release`, which is how the yardmaster frees a take that was
+forgotten. Nothing else ends it, and it has no clock of its own. Each take is
+a `taken` event on the bead, with the group and the session, and a crew member
+that subscribes to `kind=taken` hears of it
+([subscriptions.md](subscriptions.md)).
+
+For a bead in a git depot, the agent is told the depot's `origin` as its host
+and path, the branch `yard/<bead>`, and the commit to start it from. The first
+take keeps that commit on the bead as `take.base`, the depot's base resolved
+then, or the working tree's commit for a depot with no base. A later take
+starts from the same commit, so the person's branch stays one history. Only
+the take writes `take.base`: `yardr bead update --meta take.base=…` is refused
+for every actor. The take moves nothing: the agent pushes the branch, shows the
+person the card the take named, and answers it with what they pick. A dir
+depot's bead has no branch: the person does the work, then picks on the card.
+
 ### A siding
 
 Small changes to one depot are built and reviewed better as one bead than as

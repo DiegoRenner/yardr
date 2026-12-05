@@ -69,6 +69,9 @@ fewer, and --all every session there is, which is what a script wants.
 					} else if v, ok := s.Handle["pid"]; ok {
 						runner += " pid " + show(v)
 					}
+					if by, via, _, ok := s.TakenBy(); ok {
+						runner += " taken by " + takenBy(by, via)
+					}
 					rows = append(rows, []string{s.ID, s.Bead, s.Train, s.Stage, s.Group, s.Originator, s.Login, s.State, or(runner, "-"),
 						s.StartedAt.Local().Format("01-02 15:04")})
 				}
