@@ -27,9 +27,9 @@ type HarnessWords struct {
 }
 
 // ModelList lists a kind's models from exactly one of the output of Run, the
-// text of File (a path or a glob under the home, ~ for the home) or the fixed
-// List. From and To bound the lines read, and every match of Pick is a model,
-// its capture groups joined with "/".
+// text of File (a clean path or glob under the home, written ~/...) or the
+// fixed List. From and To bound the lines read, and every match of Pick is a
+// model, its capture groups joined with "/".
 type ModelList struct {
 	Run  []string `yaml:"run" json:"run,omitempty"`
 	File string   `yaml:"file" json:"file,omitempty"`

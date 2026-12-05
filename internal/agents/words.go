@@ -2,6 +2,7 @@ package agents
 
 import (
 	"fmt"
+	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -33,6 +34,9 @@ func checkWords(h store.Harness) error {
 			return fmt.Errorf("models: pick is needed to read models from a command or a file")
 		case slices.Contains(m.List, ""):
 			return fmt.Errorf("models: an empty model in list")
+		}
+		if m.File != "" && (!strings.HasPrefix(m.File, "~/") || path.Clean(m.File) != m.File || strings.Contains(m.File, "..")) {
+			return fmt.Errorf("models: file %q is not a clean path under the home (~/...)", m.File)
 		}
 		for _, word := range [][2]string{{"from", m.From}, {"to", m.To}, {"pick", m.Pick}} {
 			if _, err := regexp.Compile(word[1]); err != nil {
