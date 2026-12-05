@@ -58,11 +58,11 @@ func attachedFile(t *testing.T, y *yard, id string) string {
 }
 
 // namesAheadOfTail fails the test unless want stands in end ahead of the
-// tail's first line: the failing test a red note keeps above its last 200
+// tail's first ok line: the failing test a red note keeps above its last 200
 // lines.
 func namesAheadOfTail(t *testing.T, what, end, want string) {
 	t.Helper()
-	failAt, tailAt := strings.Index(end, want), strings.Index(end, "ok pkg301\n")
+	failAt, tailAt := strings.Index(end, want), strings.Index(end, "ok pkg")
 	if failAt < 0 || tailAt < failAt {
 		t.Fatalf("%s does not name %q ahead of the tail (at %d, %d):\n%s", what, want, failAt, tailAt, end)
 	}
@@ -103,17 +103,19 @@ func TestMergeLocalRedTestsNoteHasTheTail(t *testing.T) {
 	short := y.git(y.repo, "rev-parse", "--short", "yard/r-1")
 	notes := y.notes()
 	lead := strings.Index(notes, "assembly: the tests failed on yard/r-1 at "+short+" rebased onto main (the command ")
-	tail := strings.Index(notes, "exit 1); the last 200 of 502 lines of output:\n")
+	// The 500 lines and the test's two, then merge-local's own line naming
+	// the load, which every red run's log ends with.
+	tail := strings.Index(notes, "exit 1); the last 200 of 503 lines of output:\n")
 	if lead < 0 || tail < lead {
 		t.Fatalf("want the commit and what ran, then the tail (at %d, %d):\n%s", lead, tail, notes)
 	}
 	// The command itself, in the note's lead, has the failing test's name.
-	if end := notes[tail:]; !strings.Contains(end, "ok pkg301\n") || strings.Contains(end, "ok pkg300\n") || strings.Contains(end, "it_test.go:7") {
+	if end := notes[tail:]; !strings.Contains(end, "ok pkg302\n") || strings.Contains(end, "ok pkg301\n") || strings.Contains(end, "it_test.go:7") {
 		t.Fatalf("the tail is not the last 200 lines:\n%s", end)
 	}
 	namesAheadOfTail(t, "the red note", notes[tail:], "--- FAIL: TestIt (0.00s)")
-	if log := attachedFile(t, y, "r-1"); strings.Count(log, "\n") != 502 {
-		t.Fatalf("the attached log has %d lines, want all 502", strings.Count(log, "\n"))
+	if log := attachedFile(t, y, "r-1"); strings.Count(log, "\n") != 503 {
+		t.Fatalf("the attached log has %d lines, want all 503", strings.Count(log, "\n"))
 	} else if !strings.Contains(log, "--- FAIL: TestIt (0.00s)") || !strings.Contains(log, "ok pkg1\n") || !strings.Contains(log, "ok pkg500\n") {
 		t.Fatalf("the attached log is not the full output:\n%.500s", log)
 	}
@@ -136,7 +138,7 @@ func TestMergeLocalRedTestsNoteNamesGradleFailure(t *testing.T) {
 		t.Fatalf("bead %s hold=%v, want back in new", b.Stage, b.Hold)
 	}
 	notes := y.notes()
-	tail := strings.Index(notes, "exit 1); the last 200 of 501 lines of output:\n")
+	tail := strings.Index(notes, "exit 1); the last 200 of 502 lines of output:\n")
 	if tail < 0 {
 		t.Fatalf("no tail in the red note:\n%s", notes)
 	}
@@ -159,7 +161,7 @@ func TestMergeLocalRedTestsNoteNamesXCTestFailure(t *testing.T) {
 		t.Fatalf("bead %s hold=%v, want back in new", b.Stage, b.Hold)
 	}
 	notes := y.notes()
-	tail := strings.Index(notes, "exit 1); the last 200 of 501 lines of output:\n")
+	tail := strings.Index(notes, "exit 1); the last 200 of 502 lines of output:\n")
 	if tail < 0 {
 		t.Fatalf("no tail in the red note:\n%s", notes)
 	}
@@ -198,11 +200,11 @@ func TestMergeLocalSignalPathsNameFailingTests(t *testing.T) {
 		wants []string
 	}{
 		{"the first run's note", first, []string{
-			"Of the first run, the last 200 of 501 lines of output:\n--- FAIL: TestIt (0.00s)\nok pkg301\n",
+			"Of the first run, the last 200 of 502 lines of output:\n--- FAIL: TestIt (0.00s)\nok pkg302\n",
 		}},
 		{"the hold note", hold, []string{
-			"First run:\n--- FAIL: TestIt (0.00s)\nok pkg301\n",
-			"Second run:\n--- FAIL: TestIt (0.00s)\nok pkg301\n",
+			"First run:\n--- FAIL: TestIt (0.00s)\nok pkg302\n",
+			"Second run:\n--- FAIL: TestIt (0.00s)\nok pkg302\n",
 		}},
 	} {
 		for _, want := range tc.wants {
@@ -211,8 +213,8 @@ func TestMergeLocalSignalPathsNameFailingTests(t *testing.T) {
 			}
 		}
 	}
-	if log := attachedFile(t, y, "r-1"); strings.Count(log, "\n") != 501 {
-		t.Fatalf("the attached log has %d lines, want the second run's 501", strings.Count(log, "\n"))
+	if log := attachedFile(t, y, "r-1"); strings.Count(log, "\n") != 502 {
+		t.Fatalf("the attached log has %d lines, want the second run's 502", strings.Count(log, "\n"))
 	}
 }
 

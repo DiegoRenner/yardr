@@ -59,6 +59,21 @@ var gitEnv = []string{"GIT_CONFIG_NOSYSTEM=1", "GIT_AUTHOR_NAME=t",
 const gitConfig = "[maintenance]\n\tauto = false\n[gc]\n\tauto = 0\n"
 
 func TestMain(m *testing.M) {
+	// Started as the go test binary a deadline finds running
+	// (TestMergeLocalTestsDeadlineNamesWhatRuns), this binary says it started
+	// and waits to be killed. It is a Go program, so SIGQUIT has the runtime
+	// dump its goroutines even though the run's background start left the
+	// signal ignored, as a real test binary would; a shell script cannot
+	// trap a signal ignored on its entry. The wait is no test's time (the
+	// deadline ends it within seconds), and its fuse is bounded, so a kill
+	// that never comes leaves nothing for long.
+	if started := os.Getenv(hangEnv); started != "" {
+		if err := os.WriteFile(started, nil, 0o644); err != nil {
+			os.Exit(1)
+		}
+		<-time.After(5 * time.Minute)
+		os.Exit(0)
+	}
 	// The suite's own parallelism, before the flags are parsed: a -parallel
 	// on the command line replaces it, and m.Run does not parse again, so a
 	// Set after Parse would throw the caller's limit away. Each test has a
@@ -1743,18 +1758,19 @@ func TestMergeLocalRedTests(t *testing.T) {
 		notes := y.notes()
 		// The command itself, in the note's lead, names the failing test too;
 		// what matters is the run's output section, after the tail header.
-		tail := strings.Index(notes, "the last 200 of 502 lines of output:\n")
+		// The log's last line is merge-local's own, the load of a red run.
+		tail := strings.Index(notes, "the last 200 of 503 lines of output:\n")
 		if tail < 0 {
 			t.Fatalf("note lacks the tail header:\n%s", notes)
 		}
 		end := notes[tail:]
-		for _, want := range []string{"--- FAIL: TestEarly (0.00s)", "FAIL example.com/early", "ok pkg301\n"} {
+		for _, want := range []string{"--- FAIL: TestEarly (0.00s)", "FAIL example.com/early", "ok pkg302\n"} {
 			if !strings.Contains(end, want) {
 				t.Fatalf("the output section lacks %q:\n%s", want, end)
 			}
 		}
 		// The FAIL lines come ahead of the tail's first line.
-		if fail := strings.Index(end, "--- FAIL: TestEarly"); fail < 0 || strings.Index(end, "ok pkg301\n") < fail {
+		if fail := strings.Index(end, "--- FAIL: TestEarly"); fail < 0 || strings.Index(end, "ok pkg302\n") < fail {
 			t.Fatalf("want the FAIL lines ahead of the tail:\n%s", end)
 		}
 		if got := y.git(y.repo, "rev-parse", "main"); got != main {

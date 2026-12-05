@@ -948,6 +948,9 @@ runtest() {
     git -C "$REPO" show "refs/heads/$BASE:$TEST" >"$copy" || hold "cannot read $TEST from $BASE"
   fi
   t0=$(date +%s)
+  # The load as the run starts, for a red run's note: under load a run fails
+  # at its timeouts without a test of its own being wrong.
+  load0=$(uptime | sed 's/^ *//')
   # The beads the tests are of, for YARDR_TEST_BEADS below: a train lands
   # as its children, which are read once here (runtest runs twice only
   # after a signal kill, and the lookup is idempotent); anything else is
@@ -1035,7 +1038,38 @@ runtest() {
       parred=$extension
       wait_for=$extra
     done
-    echo late >"$latefile"
+    # Before the kill, the run says what it was doing: what still runs and the
+    # load, in the marker, which the run's log takes after it (a hang reads
+    # apart from a slow machine), and each go test binary's goroutines, which
+    # the Go runtime prints on SIGQUIT before it exits and go test copies into
+    # the log, naming the test that was running. A binary is told by a word
+    # of its command line ending in .test; the wait for them is bounded, so a
+    # binary that ignores the signal costs 10 s and is killed below as ever.
+    running=$(tree "$pid")
+    {
+      echo "merge-local: running at the deadline ($(uptime | sed 's/^ *//')):"
+      for p in $running; do
+        ps -o pid= -o etime= -o args= -p "$p" 2>/dev/null |
+          awk '{ a = $0; sub(/^ *[0-9]+ +[^ ]+ +/, "", a); print $1, $2, substr(a, 1, 160) }'
+      done
+    } >"$latefile"
+    quit=
+    for p in $running; do
+      ps -o args= -p "$p" 2>/dev/null | awk '{ for (i = 1; i <= NF; i++) if ($i ~ /[.]test$/) f = 1 } END { exit !f }' &&
+        quit="$quit $p"
+    done
+    if [ -n "$quit" ]; then
+      # shellcheck disable=SC2086
+      kill -QUIT $quit 2>/dev/null
+      i=0
+      while [ "$i" -lt 50 ]; do
+        alive=
+        for p in $quit; do kill -0 "$p" 2>/dev/null && alive=1; done
+        [ -n "$alive" ] || break
+        sleep 0.2
+        i=$((i + 1))
+      done
+    fi
     seen=
     while t=$(tree "$pid") && [ "$t" != "$seen" ]; do
       # shellcheck disable=SC2086
@@ -1064,6 +1098,10 @@ runtest() {
   if [ -s "$latefile" ] && [ "$rc" != 0 ]; then
     late=1
     echo "merge-local: the tests ran past their deadline of ${LIMIT}s and were killed" >>"$log"
+    cat "$latefile" >>"$log"
+  fi
+  if [ "$rc" != 0 ]; then
+    echo "merge-local: load at the start: $load0; at the end: $(uptime | sed 's/^ *//')" >>"$log"
   fi
   lines=$(wc -l <"$log" | tr -d ' ')
   out=$(tail -n "$TAIL" "$log")

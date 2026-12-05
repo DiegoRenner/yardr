@@ -175,6 +175,95 @@ func TestMergeLocalTestsDeadlineIsRed(t *testing.T) {
 	}
 }
 
+// hangEnv makes this test binary, started with it naming a file, write that
+// file and sleep (TestMain): the go test binary still running at a deadline.
+const hangEnv = "ASSEMBLY_TEST_HANG"
+
+// A run killed at its deadline says what it was doing: the processes still
+// running and the load, at the end of the note's tail, and each go test
+// binary's goroutine dump, which SIGQUIT has it print before the kill. The
+// binary here is this one, named pkg.test by a link and set to hang.
+func TestMergeLocalTestsDeadlineNamesWhatRuns(t *testing.T) {
+	y := newYard(t)
+	y.commit(y.wt, "b.txt", "bead\n")
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin, started := filepath.Join(y.home, "pkg.test"), filepath.Join(y.home, "started")
+	if err := os.Symlink(self, bin); err != nil {
+		t.Fatal(err)
+	}
+	y.tests(hangEnv + "=" + started + " " + bin)
+	y.opts = "YARDR_TEST_TIMEOUT=1"
+
+	y.assembly()
+
+	if b := y.bead(); b.Stage != "new" || b.Hold {
+		t.Fatalf("bead %s hold=%v, want back in new", b.Stage, b.Hold)
+	}
+	notes := y.notes()
+	for _, want := range []string{"ran past their deadline of 1s", "running at the deadline (", "load"} {
+		if !strings.Contains(notes, want) {
+			t.Fatalf("notes lack %q:\n%s", want, notes)
+		}
+	}
+	// The deadline is 1 s: a loaded machine can kill the command before the
+	// binary starts, leaving nothing to name. Only a loaded machine excuses
+	// that (testload.Loaded).
+	if _, err := os.Stat(started); os.IsNotExist(err) && testload.Loaded() {
+		t.Logf("the command was killed before pkg.test started")
+		return
+	}
+	if !strings.Contains(notes, "pkg.test") {
+		t.Fatalf("the running list does not name pkg.test:\n%s", notes)
+	}
+	// The dump can run past the note's tail; the attached log holds it whole.
+	blobs, err := filepath.Glob(filepath.Join(y.home, "blobs", "*"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var log strings.Builder
+	for _, f := range blobs {
+		if b, err := os.ReadFile(f); err == nil {
+			log.Write(b)
+		}
+	}
+	for _, want := range []string{"SIGQUIT: quit", "goroutine 1 "} {
+		if !strings.Contains(log.String(), want) {
+			t.Fatalf("the attached log lacks %q:\n%s\nnotes:\n%s", want, log.String(), notes)
+		}
+	}
+	// The running list follows the dump, as the last lines of the tail.
+	if strings.LastIndex(log.String(), "SIGQUIT: quit") > strings.LastIndex(log.String(), "running at the deadline") {
+		t.Fatalf("the running list is not after the dump:\n%s", log.String())
+	}
+}
+
+// Every red run names the load at its start and its end, deadline or not: a
+// run whose packages fail at their own timeouts on a loaded machine reads
+// apart from one with a test wrong.
+func TestMergeLocalRedRunNamesTheLoad(t *testing.T) {
+	y := newYard(t)
+	y.commit(y.wt, "b.txt", "bead\n")
+	y.tests(`echo red; exit 1`)
+
+	y.assembly()
+
+	if b := y.bead(); b.Stage != "new" || b.Hold {
+		t.Fatalf("bead %s hold=%v, want back in new", b.Stage, b.Hold)
+	}
+	notes := y.notes()
+	for _, want := range []string{"the tests failed", "load at the start:", "; at the end:"} {
+		if !strings.Contains(notes, want) {
+			t.Fatalf("notes lack %q:\n%s", want, notes)
+		}
+	}
+	if strings.Contains(notes, "running at the deadline") {
+		t.Fatalf("a run that failed in time is reported as killed at the deadline:\n%s", notes)
+	}
+}
+
 // The deadline counts only time not spent waiting for the race lock: a run
 // that prints `test: waited N s` and then runs past LIMIT but within
 // LIMIT+N lands, not killed. Here LIMIT is 2, the wait 10, and the run 4.
