@@ -8,6 +8,8 @@ import (
 	"testing"
 	"testing/fstest"
 
+	"go.yaml.in/yaml/v3"
+
 	"yardr.dev/yardr/harnesses"
 	"yardr.dev/yardr/internal/store"
 )
@@ -101,10 +103,9 @@ func TestHarnessPresetsAreStrongWhenTheirFlagsAskNothing(t *testing.T) {
 	}
 }
 
-// The strong mark is the weight of the card that approves a preset, so a
-// harness file that is not built into the binary may not set it: it would
-// choose which of its own presets ask for no card. The same bytes load as a
-// built-in file, and a copy that sets none loads as a yard's.
+// A yard's harness file may not choose a preset's strong mark, what the yard
+// runs or what changes a start. The same bytes load as built in, while model
+// words that only read stay open to a yard's file.
 func TestYardFileMayNotMarkStrong(t *testing.T) {
 	t.Parallel()
 	body, err := fs.ReadFile(harnesses.FS, "claude.yaml")
@@ -136,8 +137,88 @@ func TestYardFileMayNotMarkStrong(t *testing.T) {
 			}
 		})
 	}
-	unmarked := fstest.MapFS{"claude.yaml": {Data: []byte(strings.ReplaceAll(string(body), "      strong: true\n", ""))}}
+	// The words that are guarded besides strong are taken out too, or the copy
+	// is refused for them.
+	unmarked := fstest.MapFS{"claude.yaml": {Data: withoutKeys(t, []byte(strings.ReplaceAll(string(body), "      strong: true\n", "")), guardedWordKeys...)}}
 	if _, err := load(unmarked, false); err != nil {
 		t.Errorf("a yard's file that marks nothing strong: %v", err)
 	}
+
+	// strong is guarded too, and the first guarded key a file sets is the one
+	// its refusal names. Test each other word alone in claude's own bytes.
+	body = []byte(strings.ReplaceAll(string(body), "      strong: true\n", ""))
+	for _, w := range []struct {
+		path, why, null string
+		read            func(h store.Harness) bool
+	}{
+		{"models.run", "only yardr's own harness files name a command the yard runs", "models: {run: null, list: [a]}\n",
+			func(h store.Harness) bool { return h.Models != nil && len(h.Models.Run) > 0 }},
+		{"seed", "only yardr's own harness files name a file the yard writes in a session's home", "seed: null\n",
+			func(h store.Harness) bool { return h.Seed != nil }},
+		{"memory_off", "only yardr's own harness files set a program's environment or arguments", "memory_off: null\n",
+			func(h store.Harness) bool { return h.MemoryOff != nil }},
+		{"brief_args", "only yardr's own harness files add arguments to a start", "brief_args: null\n",
+			func(h store.Harness) bool { return len(h.BriefArgs) > 0 }},
+	} {
+		t.Run(w.path, func(t *testing.T) {
+			want := "claude.yaml: " + w.path + ": " + w.why
+			top, _, _ := strings.Cut(w.path, ".")
+			others := slices.DeleteFunc(slices.Clone(guardedWordKeys), func(key string) bool { return key == top })
+			alone := fstest.MapFS{"claude.yaml": {Data: withoutKeys(t, body, others...)}}
+			if _, err := load(alone, false); err == nil || err.Error() != want {
+				t.Errorf("a yard's file that sets %s: %v, want %q", w.path, err, want)
+			}
+			hs, err := load(alone, true)
+			if err != nil {
+				t.Fatalf("the same bytes as a built-in file: %v", err)
+			}
+			if len(hs) != 1 || !w.read(hs[0]) {
+				t.Errorf("a built-in file's %s was not read: %+v", w.path, hs)
+			}
+			null := fstest.MapFS{"claude.yaml": {Data: []byte("version: 1\nlabel: x\n" + w.null)}}
+			if _, err := load(null, false); err == nil || err.Error() != want {
+				t.Errorf("a yard's file that sets %s to null: %v, want %q", w.path, err, want)
+			}
+			if _, err := load(null, true); err != nil {
+				t.Errorf("the same null as a built-in file: %v", err)
+			}
+		})
+	}
+	for _, open := range []struct{ name, body string }{
+		{"a fixed list", "models: {list: [a]}\n"},
+		{"a file and the lines read from it", "models: {file: ~/.x/models.toml, from: '^a', to: '^b', pick: '(c)'}\nmemory_dir: .x/{project}/memory\n"},
+	} {
+		files := fstest.MapFS{"claude.yaml": {Data: []byte("version: 1\nlabel: x\n" + open.body)}}
+		if _, err := load(files, false); err != nil {
+			t.Errorf("a yard's file with %s: %v", open.name, err)
+		}
+	}
+}
+
+// guardedWordKeys are the keys at the top of claude's file that hold the
+// guarded words besides strong: models.run, seed, memory_off and brief_args.
+var guardedWordKeys = []string{"models", "seed", "memory_off", "brief_args"}
+
+// withoutKeys is body, a harness file, without the keys at its top level that
+// keys name. It is cut as a yaml.Node and written back, so what stays is read
+// as it was, with no line of the file picked by its text.
+func withoutKeys(t *testing.T, body []byte, keys ...string) []byte {
+	t.Helper()
+	var doc yaml.Node
+	if err := yaml.Unmarshal(body, &doc); err != nil {
+		t.Fatal(err)
+	}
+	top := doc.Content[0]
+	var kept []*yaml.Node
+	for i := 0; i < len(top.Content); i += 2 {
+		if !slices.Contains(keys, top.Content[i].Value) {
+			kept = append(kept, top.Content[i], top.Content[i+1])
+		}
+	}
+	top.Content = kept
+	out, err := yaml.Marshal(&doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
 }

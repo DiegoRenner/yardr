@@ -222,18 +222,40 @@ type guardedKey struct {
 	why string
 }
 
-// guardedHarness keeps the file's permission keys with their presence. A
-// false or null value is still a yard file setting a guarded key.
+// guardedHarness keeps the guarded keys of a file with their presence. A key
+// given false, null or nothing is still set by a yard's file, so each word is
+// a yaml.Node, which is zero only where the file has no such key; a field of
+// type any would read null and an empty value as absent.
 type guardedHarness struct {
 	Flags struct {
 		Permissions []map[string]any `yaml:"permissions"`
 	} `yaml:"flags"`
+	Models struct {
+		Run yaml.Node `yaml:"run"`
+	} `yaml:"models"`
+	Seed      yaml.Node `yaml:"seed"`
+	MemoryOff yaml.Node `yaml:"memory_off"`
+	BriefArgs yaml.Node `yaml:"brief_args"`
 }
 
-// guardedKeys are the keys of guardedKey: strong, for now. A yard's own
-// harness file is for matchers and models, never for what starts a program or
-// answers its dialogs (design yardr-h5wn 3.2.1, decision 6), and the keys it
-// may not set join this list as that reader lands.
+// keyAt is path, as the one place a file sets the key whose value is n, or no
+// place where n is zero and the file has no such key.
+func keyAt(path string, n yaml.Node) []string {
+	if n.Kind == 0 {
+		return nil
+	}
+	return []string{path}
+}
+
+// guardedKeys are the keys of guardedKey: strong, and the words that make the
+// yard run a command (models.run), write a file in a session's home (seed),
+// set a program's environment or arguments (memory_off) and add arguments to
+// a start (brief_args). A yard's own harness file is for matchers and models,
+// never for what starts a program or answers its dialogs (design yardr-h5wn
+// 3.2.1, decision 6), and the keys it may not set join this list as that
+// reader lands. The other words only read, to list models or to find a
+// program's memory (models.file, list, from, to and pick, and memory_dir), and
+// stay open to a yard's file.
 var guardedKeys = []guardedKey{{
 	set: func(h guardedHarness) (paths []string) {
 		for i, p := range h.Flags.Permissions {
@@ -244,6 +266,18 @@ var guardedKeys = []guardedKey{{
 		return paths
 	},
 	why: "only yardr's own harness files mark a preset strong",
+}, {
+	set: func(h guardedHarness) []string { return keyAt("models.run", h.Models.Run) },
+	why: "only yardr's own harness files name a command the yard runs",
+}, {
+	set: func(h guardedHarness) []string { return keyAt("seed", h.Seed) },
+	why: "only yardr's own harness files name a file the yard writes in a session's home",
+}, {
+	set: func(h guardedHarness) []string { return keyAt("memory_off", h.MemoryOff) },
+	why: "only yardr's own harness files set a program's environment or arguments",
+}, {
+	set: func(h guardedHarness) []string { return keyAt("brief_args", h.BriefArgs) },
+	why: "only yardr's own harness files add arguments to a start",
 }}
 
 // Load reads every <kind>.yaml of fsys into a Harness, in display order. Its
