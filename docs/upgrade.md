@@ -218,7 +218,8 @@ The groups of a yard run scripts from `<home>/scripts`: `merge-local` for
 the assembly, `integrate-train`, `pr-train` and `pr-merge` for trains,
 `merge-pr` and `pr-ci` for the pull requests of outside, `open-pr` for the
 public line, `post-review` for both, `deploy-dokku` and
-`deploy-void` for deploy stages, `return-branch` for a peer. The
+`deploy-void` for deploy stages, `return-branch` for a peer, `take-branch`
+for work done by hand. The
 operator installs each once by hand (`install contrib/assembly/merge-local
 ~/.yardr/scripts/`, [line.md](line.md#setup)), and a copy is only as new
 as that step. A fix that lands in a script then reaches no landing until
@@ -226,12 +227,12 @@ someone installs it again. So after the install the depot road refreshes
 the copies from the same checkout, and a fix to a script is live for the
 next landing, as a fix to the binary is. (The release road has no
 checkout to refresh from, as [its section](#from-a-signed-release)
-says, and leaves the copies as they are.) It reads the eleven scripts from
+says, and leaves the copies as they are.) It reads the twelve scripts from
 where the docs have the operator install them from, `contrib/assembly/`
 (`merge-local`, `integrate-train`, `pr-train`, `pr-merge`, `merge-pr`, `open-pr`,
 `post-review`, `pr-ci`),
-`contrib/deploy/` (`deploy-dokku`, `deploy-void`) and
-`contrib/peer/return-branch`, and
+`contrib/deploy/` (`deploy-dokku`, `deploy-void`),
+`contrib/peer/return-branch` and `contrib/byhand/take-branch`, and
 writes each under its own name.
 
 It touches only what is there. A script the yard does not have is not

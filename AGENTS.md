@@ -34,7 +34,7 @@ worked); user docs live in `docs/` and are not repeated here.
 - `harnesses/`: one `<kind>.yaml` per agent harness kind, embedded and read
   by `internal/agents`.
 - `contrib/`: operator and developer tools, each with its own README
-  (assembly, bench, burn, deploy, github-mint, isolated-yard,
+  (assembly, bench, burn, byhand, deploy, github-mint, isolated-yard,
   peer, release, server-yard, shot, testprune, linear-standin). google-mint is no longer here: each
   google connector under `packs/` carries it as its declarations' mint command.
   `contrib/server-yard/managers` installs the stand-in service managers

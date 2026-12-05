@@ -1,0 +1,114 @@
+#!/bin/sh
+# take-branch: fetches the branch of a bead that a person worked on their
+# own machine and pushed, so that review and landing see the work. Run it as
+# the cmd of an exec group routed for the stage after the person's own
+# (fetch, below). See README.md beside it.
+#
+#   work -> fetch on done | decide on question | backlog
+#   fetch -> review on done | work on failed
+#
+# It reads everything from the environment the exec runner gives it:
+# YARDR_BEAD, YARDR_DEPOT, YARDR_DEPOT_PATH, YARDR_DEPOT_KIND, YARDR_BRANCH
+# and YARDR_BIN, and the commit the person's work started from, take.base
+# in the bead's metadata, which the take wrote.
+#
+# It fetches yard/<bead> from the depot's origin, checks that the head has
+# work on it and is built on take.base, and makes the local yard/<bead> that
+# head, or moves it there by fast-forward, never by force. Where a worktree
+# has the branch checked out, it moves the worktree with it. Then it reports
+# done. A branch that is missing, has no commit beyond take.base, is not
+# built on it, or does not come after the local branch reports failed, with
+# git's words, and the flow sends the bead back to the person. It names no
+# commit: what the remote's branch is when it fetches is what is reviewed.
+#
+# Every outcome ends in a done, a failed or a hold: exiting without one counts
+# as a failed session, and three of those hold the bead.
+set -u
+# A dir depot (YARDR_DEPOT_KIND=dir) has no branches: there is nothing to
+# take, and a flow for its beads goes from the person's stage to review
+# without this one. A route that hands one over is a mistake in the flow, so
+# refuse to run (exit 2).
+if [ "${YARDR_DEPOT_KIND:-git}" = dir ]; then
+  echo "take-branch: depot ${YARDR_DEPOT:-?} is a dir depot, with no branch to take; its flow needs no stage for this" >&2
+  exit 2
+fi
+: "${YARDR_BEAD:?not run by an exec group}" "${YARDR_DEPOT:?bead has no depot}"
+: "${YARDR_DEPOT_PATH:?}"
+Y=${YARDR_BIN:-yardr}
+BEAD=$YARDR_BEAD
+REPO=$YARDR_DEPOT_PATH
+BR=${YARDR_BRANCH:-yard/$BEAD}
+REMOTE=origin
+echo "== $(date '+%Y-%m-%dT%H:%M:%S%z') take-branch ${YARDR_DEPOT} $BEAD ($BR from $REMOTE)"
+
+hold() { echo "== hold $BEAD: $1"; "$Y" bead note "$BEAD" "take-branch: $1"; "$Y" bead hold "$BEAD"; exit 0; }
+# Back to the person: the flow's "failed" outcome sends the bead to their
+# stage again. A flow that names none keeps the bead here, held.
+failed() {
+  echo "== $BEAD failed"
+  printf '%s\n' "take-branch: $1" | "$Y" bead "done" "$BEAD" --outcome failed --note - && exit 0
+  hold "$1"
+}
+
+# Only ever this bead's branch: never another bead's, whatever the
+# environment says.
+[ "$BR" = "yard/$BEAD" ] || hold "$BR is not this bead's branch (yard/$BEAD); nothing taken"
+
+# take.base has a rigid shape, a commit's name of 40 or 64 hex digits, so
+# sed reads it from the JSON and no jq is needed. The body and notes are
+# JSON strings too, but a quote in them is escaped, so "take.base": with
+# bare quotes is the metadata key alone.
+show=$("$Y" bead show "$BEAD" --json 2>&1) || hold "could not read the bead: $show"
+base=$(printf '%s\n' "$show" | sed -n 's/.*"take\.base": *"\([0-9a-f]\{40\}\([0-9a-f]\{24\}\)\{0,1\}\)".*/\1/p' | head -n 1)
+[ -n "$base" ] || hold "the bead has no take.base: nobody took it to work on, so there is no commit its branch must be built on"
+
+if ! git -C "$REPO" remote get-url "$REMOTE" >/dev/null 2>&1; then
+  hold "depot $YARDR_DEPOT has no remote $REMOTE"
+fi
+
+# Into a ref of its own first: what came is looked at before any branch is
+# it, and FETCH_HEAD is every fetch's in the repository. --refmap= : and into
+# no tracking ref beside it, which git would otherwise update as it passes.
+# No prompt: a remote that asks for a password fails here instead of waiting.
+tmp=refs/yardr/returned/$BEAD
+trap 'git -C "$REPO" update-ref -d "$tmp" >/dev/null 2>&1' EXIT
+if ! out=$(GIT_TERMINAL_PROMPT=0 git -C "$REPO" fetch --no-tags --refmap= "$REMOTE" "+refs/heads/$BR:$tmp" 2>&1); then
+  printf '%s\n' "$out"
+  failed "could not fetch $BR from $REMOTE: push the branch, then answer the card again.
+$out"
+fi
+head=$(git -C "$REPO" rev-parse --verify -q "$tmp^{commit}") ||
+  failed "fetching $BR from $REMOTE left nothing to read"
+short=$(git -C "$REPO" rev-parse --short "$head")
+
+[ "$head" != "$base" ] ||
+  failed "$BR on $REMOTE is at $short, the commit the work started from: it has no commit beyond it, so there is nothing to review"
+if ! out=$(git -C "$REPO" merge-base --is-ancestor "$base" "$head" 2>&1); then
+  failed "$BR on $REMOTE at $short is not built on $(git -C "$REPO" rev-parse --short "$base" 2>/dev/null || echo "$base"), the commit the work started from: rebase it onto that commit and push again.
+$out"
+fi
+
+ref=refs/heads/$BR
+if ! old=$(git -C "$REPO" rev-parse --verify -q "$ref"); then
+  # No such branch: made, and refused should one appear meanwhile.
+  out=$(git -C "$REPO" update-ref "$ref" "$head" "" 2>&1) || hold "could not make $BR at $short: $out"
+elif [ "$old" != "$head" ]; then
+  if ! out=$(git -C "$REPO" merge-base --is-ancestor "$old" "$head" 2>&1); then
+    failed "this yard's $BR is at $(git -C "$REPO" rev-parse --short "$old"), which $short on $REMOTE does not come after: it is taken by fast-forward only, so push work that builds on it.
+$out"
+  fi
+  # Where the branch is checked out its tree moves with it, which git
+  # refuses over work that is in the way.
+  wt=$(git -C "$REPO" worktree list --porcelain | awk -v ref="branch $ref" '/^worktree /{wt=substr($0, 10)} $0 == ref {print wt; exit}')
+  if [ -n "$wt" ]; then
+    out=$(git -C "$wt" merge --ff-only "$head" 2>&1) ||
+      hold "this yard's $BR is checked out in $wt and could not be moved to $short: $out"
+  else
+    out=$(git -C "$REPO" update-ref "$ref" "$head" "$old" 2>&1) || hold "could not move $BR to $short: $out"
+  fi
+fi
+echo "== took $BR at $head from $REMOTE"
+
+printf '%s\n' "take-branch: took $BR at $short from $REMOTE" | "$Y" bead "done" "$BEAD" --note - ||
+  hold "took $BR at $short from $REMOTE, but the stage names no outcome done to report it with"
+echo "== $BEAD done"

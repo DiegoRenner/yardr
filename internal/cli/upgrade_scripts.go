@@ -33,6 +33,7 @@ var upgradeScriptSources = []string{
 	"contrib/deploy/deploy-dokku",
 	"contrib/deploy/deploy-void",
 	"contrib/peer/return-branch",
+	"contrib/byhand/take-branch",
 }
 
 // upgradeScriptCheckWait bounds one sh -n. A syntax check takes milliseconds,

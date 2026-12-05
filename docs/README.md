@@ -77,6 +77,7 @@ conformance/bdp     runs BDP's provider kit, at the commit its README pins, agai
 contrib/assembly    merge-local, a reference assembly script for an exec group
 contrib/deploy      deploy-dokku, a reference deploy script: pushes a depot's base to a Dokku host after a landing, or a bead's branch to a preview app of its own before one
 contrib/peer        return-branch, the script that pushes the branch of a bead worked for a linked yard
+contrib/byhand      take-branch, the script that fetches the branch a person pushed for a bead they worked on their own machine
 contrib/release     builds the release archives and checksums.txt
 contrib/isolated-yard  a throwaway yard and herdr server for tests that start agents (see its README)
 ```
