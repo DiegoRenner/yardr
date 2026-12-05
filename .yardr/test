@@ -217,9 +217,19 @@ trap 'finish' EXIT
 # and exits 130. The group kill's `|| true` is load-bearing under `set -e`:
 # where the signal already reached the group, there is nothing left to kill.
 killed=
+# termreport names, before the group kill ends them, the processes of this
+# shell's group: a TERM that ended a whole CI step left no other trace of who
+# sent it, and a process listed here that the run did not start is a sender's
+# suspect. On stderr, and never failing, as the kill after it must still run.
+termreport() {
+  tpg=$(ps -o pgid= -p $$ 2>/dev/null | tr -d ' ') || tpg=
+  echo "test: TERM received by pid $$, process group ${tpg:-unknown}, which it is passed on to:" >&2
+  [ -z "$tpg" ] || ps -A -o pid= -o ppid= -o pgid= -o args= 2>/dev/null | awk -v g="$tpg" '$3 == g' >&2 || true
+}
 onterm() {
   killed=143
   trap - TERM
+  termreport
   kill -TERM 0 2>/dev/null || true
   exit 143
 }

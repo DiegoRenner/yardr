@@ -6012,8 +6012,9 @@ func TestYardTestRaceLockTermDuringTicketCreationLeavesNoQueueFiles(t *testing.T
 // A TERM to the shell of a gate queued on the race lock stops it at once:
 // the shell waits for the lock pipeline, where its trap runs, instead of
 // running the pipeline in the foreground, where the trap waits for the leg
-// to end (yardr-k9mv). The gate ends within 2 s of the signal, and its
-// ticket is gone from the queue while the holder's stays. The signal goes
+// to end (yardr-k9mv). The gate ends within 2 s of the signal, after it
+// names the TERM and lists its process group on stderr, and its ticket is
+// gone from the queue while the holder's stays. The signal goes
 // to the shell's pid alone, as the one in the evidence did: to the whole
 // group the lock helper would get one too and clean up whatever the shell
 // does. Where the helper has no /proc, that group's TERM also kills the ps the
@@ -6132,6 +6133,16 @@ func TestYardTestRaceLockTermToQueuedGateStopsItAtOnce(t *testing.T) {
 	}
 	if out := stdout.String() + stderr.String(); strings.Contains(out, ": pass,") {
 		t.Errorf("a killed gate printed a pass test line")
+	}
+	// Before it passes the TERM on, the gate names itself and its group, and
+	// lists the group with the shell in it, so that a TERM that ends a whole
+	// CI step leaves the processes it could have come from in the log.
+	report := fmt.Sprintf("test: TERM received by pid %d, process group %d, which it is passed on to:\n", pid, gatePG)
+	if !strings.Contains(stderr.String(), report) {
+		t.Errorf("a gate ended by TERM did not report it as %q; stderr:\n%s", report, stderr.String())
+	}
+	if listed := regexp.MustCompile(fmt.Sprintf(`(?m)^\s*%d\s+\d+\s+%d\s+\S`, pid, gatePG)); !listed.MatchString(stderr.String()) {
+		t.Errorf("the TERM report does not list the gate's shell (pid %d) in its group %d; stderr:\n%s", pid, gatePG, stderr.String())
 	}
 	// The helper's cleanup runs beside the shell's death, so the ticket
 	// follows the exit: the holder's is what stays.
