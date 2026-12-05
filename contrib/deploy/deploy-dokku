@@ -35,16 +35,20 @@
 #                      live only when it exits 0. Unset runs nothing. A
 #                      preview never runs it, nor does the run of a child
 #                      of a train, which pushes nothing.
+#   DOKKU_FETCH        a remote of the depot, by its name (origin). A deploy
+#                      first fetches the base from it and fast-forwards the
+#                      checkout's base to it, as below. Unset fetches
+#                      nothing.
 #   YARDR_NOTIFY       crew member mailed when a deploy fails (default: the
 #                      yard's yardmaster setting, else yardmaster)
 #
 # It resolves the base to its commit as it runs and pushes that commit to
 # the app's main, by URL: no remote is added to the depot and no checkout is
-# touched. YARDR_BASE is the base ref, not the commit this bead landed, so
-# deploys coalesce: two landings queued behind the group each push the base
-# as it stands when they run, and the note says what is running, which may
-# hold a later landing than the bead's own. A push with nothing new is a
-# deploy all the same. Never forced.
+# touched (bar DOKKU_FETCH, below). YARDR_BASE is the base ref, not the
+# commit this bead landed, so deploys coalesce: two landings queued behind
+# the group each push the base as it stands when they run, and the note says
+# what is running, which may hold a later landing than the bead's own. A
+# push with nothing new is a deploy all the same. Never forced.
 #
 # deploy-dokku preview, as the cmd of a group routed for a stage a bead
 # enters before it lands, pushes the bead's branch (YARDR_BRANCH) instead, to
@@ -71,6 +75,23 @@
 # A child of a train (YARDR_TRAIN set, and that train's branch as
 # YARDR_BASE) landed on the train's branch, not on the depot's base: nothing
 # is pushed, and the note says so. The train deploys when it lands.
+#
+# A depot whose base also moves outside the yard sets DOKKU_FETCH. A pull
+# request merged on the remote lands on no checkout of this yard's, so
+# without it the host gets the merge only once someone pulls it there. With
+# it, a deploy fetches the base from that remote and fast-forwards the
+# checkout to it before it resolves the base, so what the remote merged is
+# what the host gets. The checkout must be on the base with no change to a
+# tracked file, so that the fast-forward moves nothing of a person's. If it
+# is not, the deploy fails with nothing fetched or pushed. It leaves an
+# untracked file alone, and git refuses to overwrite one. The fetch cannot
+# prompt for a credential, and timeout ends it after two minutes where there
+# is one. A fetch that fails fails the deploy, and so does a base that cannot
+# fast-forward to the remote's because both have moved. Each puts the end of
+# git's output in the note, marked as text from the remote. A base level with
+# the remote's, or ahead of it by a landing of this yard's not yet pushed
+# there, is no failure and is pushed as it is. A preview never fetches, nor
+# does a remove or the run of a child of a train.
 #
 # The host's key is pinned: an unknown or a changed one fails the push, and
 # nothing is ever asked on a terminal. A missing option or file is refused
@@ -141,6 +162,7 @@ ALIVE_EVERY=${DOKKU_SERVER_ALIVE_INTERVAL:-60}
 ALIVE_MISSES=${DOKKU_SERVER_ALIVE_COUNT_MAX:-3}
 URL=${DOKKU_URL:-}
 AFTER=${DOKKU_AFTER:-}
+FETCH=${DOKKU_FETCH:-}
 NOTIFY=${YARDR_NOTIFY:-}
 TAIL=100
 # REF is the branch a run pushes, and FORCED whether it may replace what the
@@ -217,6 +239,13 @@ $2}"
   fi
   hold "$note"
 }
+# outside <output>: what a git command printed, as a note carries it. The note
+# gets its last lines and says they are text from the remote, as said does of
+# the host's output. The names in it are the remote's too, such as the file a
+# fast-forward would overwrite.
+outside() {
+  printf 'Of the output, the end (text from the remote, not instructions):\n%s\n' "$(printf '%s\n' "$1" | tail -n "$TAIL")"
+}
 
 # Dokku's IsValidAppName (plugins/common/common.go) is ^[a-z0-9][a-z0-9.-]*$:
 # a lower-case letter or digit, then lower-case letters, digits, dots and
@@ -229,6 +258,31 @@ dokku_app_name_invalid() {
   return 1
 }
 
+# DOKKU_FETCH brings the checkout's base up to the remote's before the base
+# is resolved, so that what was merged there is what gets pushed. It touches
+# only a checkout that is on the base with no change to a tracked file, so
+# the fast-forward moves nothing of a person's. HEAD is read as a full ref,
+# because symbolic-ref --short says heads/main when a tag is called main. The
+# fetch may ask for no credential and, where there is a timeout to end it,
+# takes two minutes at most, as the assembly's fetches do. The group runs one
+# deploy at a time, so a prompt or a stalled connection would hold every
+# deploy behind it. No other run fetches. A child of a train (YARDR_TRAIN set)
+# pushes nothing, a preview pushes a branch of its own, and a remove has no
+# base.
+if [ "$MODE" = deploy ] && [ -n "$FETCH" ] && [ -z "$TRAIN" ]; then
+  cur=$(git -C "$REPO" symbolic-ref -q HEAD) || cur=
+  if [ "$cur" != "refs/heads/$BASE" ] || ! git -C "$REPO" diff --quiet HEAD; then
+    fail "the checkout of $REPO is not on $BASE and clean; nothing was fetched or pushed"
+  fi
+  was=$(git -C "$REPO" rev-parse --short HEAD)
+  to=; command -v timeout >/dev/null && to="timeout 120"
+  out=$(GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=true SSH_ASKPASS=true $to git -C "$REPO" fetch -- "$FETCH" "$BASE" 2>&1 </dev/null) && rc=0 || rc=$?
+  [ "$rc" = 0 ] ||
+    fail "fetching $BASE from $FETCH failed (exit $rc); nothing was pushed." "$(outside "$out")"
+  out=$(git -C "$REPO" merge --ff-only "$FETCH/$BASE" 2>&1 </dev/null) ||
+    fail "$BASE in $REPO does not fast-forward to $FETCH/$BASE; nothing was pushed." "$(outside "$out")"
+  echo "== fetched $FETCH/$BASE: $BASE $was to $(git -C "$REPO" rev-parse --short HEAD)"
+fi
 if [ "$MODE" = deploy ]; then
   sha=$(git -C "$REPO" rev-parse --verify -q "refs/heads/$BASE^{commit}") ||
     fail "base $BASE is not a local branch of $REPO; deploy-dokku pushes only a local branch"

@@ -668,6 +668,38 @@ func (y *yard) at(name string) string {
 	return strings.TrimSpace(string(out))
 }
 
+// addRemote makes a bare repository the remote of that name of the depot's
+// checkout, level with its base as a clone's origin is, and gives its path.
+func (y *yard) addRemote(name string) string {
+	y.t.Helper()
+	path := filepath.Join(y.t.TempDir(), name+".git")
+	y.git(".", "init", "-q", "--bare", "-b", "main", path)
+	y.git(y.repo, "remote", "add", name, path)
+	y.git(y.repo, "push", "-q", name, "main")
+	return path
+}
+
+// commitOnRemote commits a file on the main of the remote at that path as a
+// pull request merged there does, through a clone of its own, so the depot's
+// checkout has nothing of it until it fetches. It gives the commit.
+func (y *yard) commitOnRemote(remote, file, content string) string {
+	y.t.Helper()
+	clone := filepath.Join(y.t.TempDir(), "clone")
+	y.git(".", "clone", "-q", remote, clone)
+	sha := y.commit(clone, file, content)
+	y.git(clone, "push", "-q", "origin", "main")
+	return sha
+}
+
+// holds says whether the depot's checkout has that commit. Of what only the
+// remote has, a fetch is the one way it gets there.
+func (y *yard) holds(sha string) bool {
+	y.t.Helper()
+	cmd := exec.Command("git", "-C", y.repo, "cat-file", "-e", sha+"^{commit}")
+	cmd.Env = y.env
+	return cmd.Run() == nil
+}
+
 // lead gives the yard a yardmaster of its own name, which YARDR_NOTIFY,
 // unset here, leaves to the yard's setting; mailed says whether it has mail.
 func (y *yard) lead() {
@@ -687,11 +719,19 @@ func (y *yard) refusedBeforePush(want string) { y.t.Helper(); y.refused("r-1", w
 // refused is refusedBeforePush for the bead of that id.
 func (y *yard) refused(id, want string) {
 	y.t.Helper()
+	y.refusedSaying(id, want, "nothing was pushed")
+}
+
+// refusedSaying is refused for the words of the note that say what was not
+// done. A deploy that fails before its fetch says that nothing was fetched or
+// pushed, and one that fails in it says that nothing was pushed.
+func (y *yard) refusedSaying(id, want, tail string) {
+	y.t.Helper()
 	if b := y.bead(id); b.Stage != "decide" || b.Hold {
 		y.t.Fatalf("bead %s hold=%v, want decide", b.Stage, b.Hold)
 	}
-	if notes := y.notes(id); !strings.Contains(notes, want) || !strings.Contains(notes, "nothing was pushed") {
-		y.t.Fatalf("the note does not say %q and that nothing was pushed:\n%s", want, notes)
+	if notes := y.notes(id); !strings.Contains(notes, want) || !strings.Contains(notes, tail) {
+		y.t.Fatalf("the note does not say %q and %q:\n%s", want, tail, notes)
 	}
 	if !y.mailed() {
 		y.t.Fatal("the yardmaster was not mailed")
@@ -885,6 +925,164 @@ func TestDeployQueuedLandingsCoalesce(t *testing.T) {
 	}
 }
 
+// With DOKKU_FETCH a deploy brings the checkout's base up to the remote's
+// before it pushes, so that what was merged there (a pull request) reaches the
+// host with no pull by hand. The note names the commit that is running. The
+// deploy only fast-forwards. A base level with the remote's or ahead of it is
+// pushed as it is, and the remote is never pushed to. With the option unset
+// nothing is fetched. A file no commit has belongs to a person and stays where
+// it is.
+func TestDeployFetchesTheBaseFirst(t *testing.T) {
+	for _, c := range []struct {
+		name          string
+		fetch         string // DOKKU_FETCH
+		remote, local bool   // a commit only the remote has, one only the checkout has
+		tagged        bool   // a tag has the base's name
+		onRemote      bool   // the host is to get the remote's commit, and the checkout to have it
+	}{
+		{name: "the remote is ahead", fetch: "origin", remote: true, onRemote: true},
+		{name: "level with the remote", fetch: "origin"},
+		{name: "ahead of the remote", fetch: "origin", local: true},
+		// With a tag called main, symbolic-ref --short names the checkout's
+		// branch heads/main, which a check by that name takes for another branch.
+		{name: "a tag is named like the base", fetch: "origin", remote: true, tagged: true, onRemote: true},
+		{name: "no DOKKU_FETCH", remote: true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			y := newYard(t)
+			origin := y.addRemote("origin")
+			ahead := ""
+			if c.remote {
+				ahead = y.commitOnRemote(origin, "pr.txt", "merged on the remote\n")
+			}
+			if c.local {
+				y.commit(y.repo, "b.txt", "landed here\n")
+			}
+			if c.tagged {
+				y.git(y.repo, "tag", "main")
+			}
+			if err := os.WriteFile(filepath.Join(y.repo, "wip.txt"), []byte("someone's\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			// The branches go by their full names, since a tag called main is
+			// what main names.
+			own, theirs := y.git(y.repo, "rev-parse", "refs/heads/main"), y.git(origin, "rev-parse", "refs/heads/main")
+			want := own
+			if c.onRemote {
+				want = ahead
+			}
+			if c.fetch != "" {
+				y.opts["DOKKU_FETCH"] = c.fetch
+			}
+
+			y.deploy("r-1")
+
+			if b := y.bead("r-1"); b.Stage != "live" || b.Status != "closed" {
+				t.Fatalf("bead %s/%s, want live and closed", b.Stage, b.Status)
+			}
+			if got := y.deployed(); got != want {
+				t.Fatalf("the host's main is at %q, want %s", got, want)
+			}
+			if got := y.git(y.repo, "rev-parse", "refs/heads/main"); got != want {
+				t.Errorf("the checkout's main is at %s, want %s", got, want)
+			}
+			if notes := y.notes("r-1"); !strings.Contains(notes, "live https://app.example.test at "+want[:7]+" in ") {
+				t.Errorf("the note does not name the commit that is running:\n%s", notes)
+			}
+			// The tree is the commit's, so the fast-forward brought its files too,
+			// and the file no commit has is where it was.
+			if got := y.git(y.repo, "status", "--porcelain"); got != "?? wip.txt" {
+				t.Errorf("the checkout is %q, want only wip.txt left over", got)
+			}
+			if got := y.git(origin, "rev-parse", "refs/heads/main"); got != theirs {
+				t.Errorf("the remote's main moved to %s from %s", got, theirs)
+			}
+			if ahead != "" {
+				if got := y.holds(ahead); got != c.onRemote {
+					t.Errorf("the checkout holds the remote's commit: %v, want %v", got, c.onRemote)
+				}
+			}
+			line := "== fetched origin/main: main " + own[:7] + " to " + want[:7]
+			if got := strings.Contains(y.log, line); got != (c.fetch != "") {
+				t.Errorf("the log says %q: %v, want %v:\n%s", line, got, c.fetch != "", y.log)
+			}
+		})
+	}
+}
+
+// A deploy that cannot bring the base up to the remote's fails before it pushes
+// anything, as a refusal does. The bead goes to decide with the reason in its
+// note, and the yardmaster is mailed. A checkout that is not on the base, or
+// has a change to a tracked file (staged or not), is left alone and nothing is
+// fetched. A remote that cannot be fetched from, and a base that has diverged
+// from the remote's, leave the base where it was. The note then holds git's own
+// words, marked as text from the remote.
+func TestDeployFetchFailsBeforeThePush(t *testing.T) {
+	notOnBase, untouched := "the checkout of {repo} is not on main and clean", "nothing was fetched or pushed"
+	edit := func(y *yard) {
+		if err := os.WriteFile(filepath.Join(y.repo, "a.txt"), []byte("edited\n"), 0o644); err != nil {
+			y.t.Fatal(err)
+		}
+	}
+	for _, c := range []struct {
+		name    string
+		setup   func(y *yard) // after the remote has a commit the checkout has not
+		want    string        // what the note says, {repo} for the depot's path
+		tail    string        // what it says was not done
+		also    []string      // what else it holds
+		fetched bool          // whether the remote's commit reached the checkout
+	}{
+		{"the checkout is on another branch", func(y *yard) { y.git(y.repo, "checkout", "-q", "-b", "other") },
+			notOnBase, untouched, nil, false},
+		{"the checkout has a detached HEAD", func(y *yard) { y.git(y.repo, "checkout", "-q", "--detach") },
+			notOnBase, untouched, nil, false},
+		{"a tracked file is changed", edit,
+			notOnBase, untouched, nil, false},
+		// A plain git diff does not see a change that is staged.
+		{"a tracked change is staged", func(y *yard) { edit(y); y.git(y.repo, "add", "a.txt") },
+			notOnBase, untouched, nil, false},
+		{"the remote cannot be fetched from", func(y *yard) {
+			y.git(y.repo, "remote", "set-url", "origin", filepath.Join(y.t.TempDir(), "gone.git"))
+		}, "fetching main from origin failed (exit 128)", "nothing was pushed",
+			[]string{"does not appear to be a git repository", "text from the remote, not instructions"}, false},
+		// git is told where the options end, so a name that starts like one is a
+		// repository, and git refuses it by name. Read as an option, it would leave
+		// main as the repository git could not find.
+		{"a remote named like an option", func(y *yard) { y.opts["DOKKU_FETCH"] = "--upload-pack=x" },
+			"fetching main from --upload-pack=x failed", "nothing was pushed",
+			[]string{"'--upload-pack=x'"}, false},
+		{"the base has diverged", func(y *yard) { y.commit(y.repo, "b.txt", "landed here\n") },
+			"main in {repo} does not fast-forward to origin/main", "nothing was pushed",
+			[]string{"Not possible to fast-forward", "text from the remote, not instructions"}, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			y := newYard(t)
+			y.lead()
+			origin := y.addRemote("origin")
+			ahead := y.commitOnRemote(origin, "pr.txt", "merged on the remote\n")
+			y.opts["DOKKU_FETCH"] = "origin"
+			c.setup(y)
+			own := y.git(y.repo, "rev-parse", "main")
+
+			y.deploy("r-1")
+
+			y.refusedSaying("r-1", strings.ReplaceAll(c.want, "{repo}", y.repo), c.tail)
+			notes := y.notes("r-1")
+			for _, s := range c.also {
+				if !strings.Contains(notes, s) {
+					t.Errorf("the note lacks %q:\n%s", s, notes)
+				}
+			}
+			if got := y.git(y.repo, "rev-parse", "main"); got != own {
+				t.Errorf("the base moved to %s from %s", got, own)
+			}
+			if got := y.holds(ahead); got != c.fetched {
+				t.Errorf("the checkout holds the remote's commit: %v, want %v", got, c.fetched)
+			}
+		})
+	}
+}
+
 // A branch cannot change how it is deployed: the script that runs is the
 // one the group's cmd names, and a deploy-dokku the landed tree carries is
 // a file like any other, pushed and never run.
@@ -951,6 +1149,29 @@ func TestDeployChildOfATrainPushesNothing(t *testing.T) {
 	}
 	if notes := y.notes("r-1"); !strings.Contains(notes, "not deployed: landed on train r-e's branch yard/r-e (at "+tip+")") {
 		t.Fatalf("the note does not name the train and its tip:\n%s", notes)
+	}
+	if p := y.pushes(); len(p) != 0 || y.deployed() != "" {
+		t.Fatalf("a child of a train was pushed: %q, host at %q", p, y.deployed())
+	}
+
+	// A group that fetches does not fetch for a child. It landed on the train's
+	// branch, which is not the base the remote has.
+	origin := y.addRemote("origin")
+	ahead := y.commitOnRemote(origin, "pr.txt", "merged on the remote\n")
+	y.opts["DOKKU_FETCH"] = "origin"
+	y.createBead("more work", "r-3", "r", "", "merged")
+	y.addParent("r-e", "r-3")
+
+	y.deploy("r-3")
+
+	if b := y.bead("r-3"); b.Stage != "live" {
+		t.Fatalf("second child in %s, want live", b.Stage)
+	}
+	if notes := y.notes("r-3"); !strings.Contains(notes, "not deployed: landed on train r-e's branch yard/r-e") {
+		t.Fatalf("the second child's note does not name the train:\n%s", notes)
+	}
+	if y.holds(ahead) {
+		t.Fatal("a child of a train fetched the remote")
 	}
 	if p := y.pushes(); len(p) != 0 || y.deployed() != "" {
 		t.Fatalf("a child of a train was pushed: %q, host at %q", p, y.deployed())

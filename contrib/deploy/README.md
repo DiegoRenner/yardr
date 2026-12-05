@@ -52,12 +52,14 @@ trusting the file: the scan believes whoever answers.
 | `DOKKU_SERVER_ALIVE_COUNT_MAX` | how many of those asks may go unanswered in a row before ssh ends the call; default 3 |
 | `DOKKU_URL` | where the app is opened, for the note, with `{app}` for the app's name; the note names the host and the app when unset |
 | `DOKKU_AFTER` | a command run in the depot, with the deploy's environment, after a deploy's push; the bead goes live only when it exits 0; unset runs nothing |
+| `DOKKU_FETCH` | a remote of the depot, by its name (`origin`); a deploy first fetches the base from it and fast-forwards the checkout's base to it, for a depot whose base also moves outside the yard (a pull request merged on the remote); unset fetches nothing |
 | `YARDR_NOTIFY` | crew member mailed when a deploy fails (default: the yard's `yardmaster` setting, else `yardmaster`) |
 
 It resolves `YARDR_BASE` to its commit as it runs and pushes that commit to
 the app's `main`, by URL: no remote is added to the depot, no checkout is
-touched, and nothing is forced. The bead then reports `done` (to `live`)
-with what is running, where, and how long the push took:
+touched (bar `DOKKU_FETCH`, below), and nothing is forced. The bead then
+reports `done` (to `live`) with what is running, where, and how long the
+push took:
 
 ```text
 live https://app.example.com at 9bf658a in 47 s
@@ -124,6 +126,28 @@ the note, as a failed push does — the push stands, but the bead is not
 live — and a step ended by a signal holds the bead. The step's output is
 in the group's log. A preview never runs it, nor does the run of a child
 of a train, which pushes nothing.
+
+A depot whose base also moves outside the yard sets `DOKKU_FETCH` (say
+`DOKKU_FETCH=origin` in the group's `cmd`). A pull request merged on the
+remote lands on no checkout of this yard's, so without it the host gets the
+merge only once someone pulls it there. With it, a deploy fetches the base
+from that remote and fast-forwards the depot's checkout to it before it
+resolves the base to push, so what the remote merged is what the host gets,
+with no pull by hand. A base level with the remote's, or ahead of it by a
+landing of this yard's that is not pushed there yet, is no failure and is
+pushed as it is. A preview never fetches, nor does a remove or the run of a
+child of a train.
+
+The checkout must be on the base with no change to a tracked file, so that
+the fast-forward moves nothing of a person's. If it is not, the deploy
+reports `failed` with nothing fetched or pushed. It leaves an untracked file
+alone, and git refuses to overwrite one. A fetch that fails also reports
+`failed`, and so does a base that cannot fast-forward to the remote's
+because both have moved. The note then carries the end of git's output,
+marked as text from the remote, and a person brings the two together before
+sending the bead back to `merged`. The fetch cannot prompt for a credential;
+where the machine has `timeout` it ends after two minutes, so a remote that
+needs an unavailable credential or does not answer fails the deploy.
 
 ## A preview of a bead that has not landed
 

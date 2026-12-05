@@ -133,6 +133,29 @@ func TestPreviewPushesTheBranch(t *testing.T) {
 	}
 }
 
+// The fetch belongs to a deploy. A group whose cmd sets DOKKU_FETCH still has
+// its preview push a branch of the bead's own and its remove, which has no
+// base, end well. Neither brings the remote's commit into the checkout.
+func TestPreviewAndRemoveNeverFetch(t *testing.T) {
+	y := previewYard(t)
+	origin := y.addRemote("origin")
+	ahead := y.commitOnRemote(origin, "pr.txt", "merged on the remote\n")
+	y.opts["DOKKU_FETCH"] = "origin"
+
+	y.deploy("r-2")
+	out, ok := y.remove("r")
+
+	if b := y.bead("r-2"); b.Stage != "look" || b.Hold {
+		t.Fatalf("bead %s hold=%v, want look", b.Stage, b.Hold)
+	}
+	if !ok {
+		t.Fatalf("remove failed:\n%s", out)
+	}
+	if y.holds(ahead) {
+		t.Fatal("a preview or a remove fetched the remote")
+	}
+}
+
 // A bead that comes back from the person and is built again has its branch
 // rewritten: the second run pushes to the same app, forced, and makes none.
 func TestPreviewSecondPushIsForced(t *testing.T) {
