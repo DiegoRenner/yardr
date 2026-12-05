@@ -52,7 +52,7 @@ type Stated struct {
 	// changed anything.
 	Changed bool `json:"changed"`
 	// Instead is the word acted on when it is not the one asked: started,
-	// for a review asked of a Linear team that has no review status.
+	// for a review asked of an acme team that has no review status.
 	Instead string `json:"instead,omitempty"`
 }
 

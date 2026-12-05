@@ -104,19 +104,19 @@ func allDeclarations(ctx context.Context, st store.API) []*source.Declaration {
 func (a *app) identityCmd() *cobra.Command {
 	return a.identityOf("crew member", `A crew member's identity in a source is how a hook delivery is matched to it:
 it is mentioned when the delivery mentions its --id or --key, assigned when
-the assignee or the delegate (the agent a Linear issue is handed to) is its
+the assignee or the delegate (the agent an acme issue is handed to) is its
 --id, and never hears of deliveries it is the actor of.
 
-In Linear, --id is the user id and --key the profile URL key
-(https://linear.app/<org>/profiles/<key>): markdown mentions carry only the key.
+In acme, --id is the user id and --key the profile URL key
+(https://acme.example/<org>/profiles/<key>): markdown mentions carry only the key.
 
-In GitHub, --key is the login, in any case. A crew member that speaks as a
-GitHub App has the App's bot as its login, <slug>[bot]: what the bot does
-is then its own, and @<slug> in a comment mentions it.`,
-		`  yardr crew identity yardmaster --source linear --id 4d3a2b1c-... --key yardmaster
-  yardr crew identity yardmaster --source github --key 'yardr[bot]'
+A source that names people by login uses --key, in any case. For an App,
+use its bot's login: what the bot does is then its own, and a mention of
+that login reaches it.`,
+		`  yardr crew identity yardmaster --source acme --id 4d3a2b1c-... --key yardmaster
+  yardr crew identity yardmaster --source acme --key yardmaster
   yardr crew identity yardmaster
-  yardr crew identity yardmaster --source linear --rm`,
+  yardr crew identity yardmaster --source acme --rm`,
 		func(ctx context.Context, st store.API, name string) (map[string]store.Identity, error) {
 			r, err := st.GetCrew(ctx, name)
 			if err != nil {
@@ -134,19 +134,19 @@ assigned to: yardr thread open <source> --assign <user> hands the source
 the part of it the source's issues name an assignee by, and refuses for a
 user who has none there. Only the user and the operator set or remove it.
 
-In a source that hears by identity (Linear, Slack) it also names who
+In a source that hears by identity (such as acme) it also names who
 spoke: a delivery from the id is kept with the user as its speaker, one
 id naming one speaker, and a subscription may filter speaker=<user>. A
 sender who is a crew member of a linked yard is mapped to that crew member
 with yardr peer identity, never to a user.
 
-In Linear that part is --id, the user id; --key is the profile URL key
-(https://linear.app/<org>/profiles/<key>). In GitHub it is --key, the login,
-in any case.`,
-		`  yardr user identity jo --source linear --id 4d3a2b1c-... --key jo
-  yardr user identity jo --source github --key jo-acme
+In acme that part is --id, the user id; --key is the profile URL key
+(https://acme.example/<org>/profiles/<key>). A source that names people by login
+uses --key, in any case.`,
+		`  yardr user identity jo --source acme --id 4d3a2b1c-... --key jo
+  yardr user identity jo --source acme --key jo-acme
   yardr user identity jo
-  yardr user identity jo --source linear --rm`,
+  yardr user identity jo --source acme --rm`,
 		func(ctx context.Context, st store.API, name string) (map[string]store.Identity, error) {
 			u, err := st.GetUser(ctx, name)
 			if err != nil {
@@ -224,7 +224,7 @@ func (a *app) identityOf(kind, long, example string, of func(context.Context, st
 	f := cmd.Flags()
 	f.StringVar(&source, "source", "", "source: "+strings.Join(hooks.Sources(), ", "))
 	f.StringVar(&id.ID, "id", "", "the "+kind+"'s user id in the source")
-	f.StringVar(&id.Key, "key", "", "another name the source knows them by (Linear: profile key; GitHub: login)")
+	f.StringVar(&id.Key, "key", "", "another name the source knows them by (for acme, the profile key; a login where the source uses one)")
 	f.BoolVar(&rm, "rm", false, "remove the identity for --source")
 	return cmd
 }
@@ -314,7 +314,7 @@ at it, from the peer source.
             (yardr crew identity); in yardr, @<name> in the bead's body
             or a note
   involved  mentions, plus: in a hook source, events on what is assigned
-            or (a Linear issue's delegate) delegated to it, or in a thread
+            or (an acme issue's delegate) delegated to it, or in a thread
             it participates in (it acted there, or yardr thread follow);
             in yardr, beads it created, advanced or noted
 
@@ -332,9 +332,9 @@ involved is taking part: yardr thread follow <crew member> --source peer
 A key given more than once holds each value, and any of them matches:
 --where depot=web --where kind=held --where kind=gave_up is either kind,
 in that depot. A bead takes one value: its subscription ends with it.
-Hook sources: ` + strings.Join(store.WhereKeys, ", ") + `. Linear exposes team
-(key or name), project and label (any of the issue's labels). GitHub exposes
-repo (owner/name) and label, and also number, state, merged,
+Hook sources: ` + strings.Join(store.WhereKeys, ", ") + `. acme exposes team
+(key or name), project and label (any of the issue's labels). A source whose
+issues belong to a repository may expose repo (owner/name), label, number, state, merged,
 conclusion, workflow, head_branch, head_sha, head_repo, base, train,
 sender, association, outsider (train: the yardr train whose yard/<train> branch
 a pull request or CI run is on; head_repo: owner/name of the repository the
@@ -382,9 +382,9 @@ the user's inbox, a line the yard writes, apart from the mail (yardr inbox
 for them; a crew member does not decide what a person is told. A user has no
 identity in a hook source, so of a hook source only --scope all reaches
 them.`,
-		Example: `  yardr subscribe yardmaster linear --scope involved
-  yardr subscribe triage linear --scope all --where type=issue --where action=create --where team=ENG
-  yardr subscribe yardmaster github --scope all --where train=yard-sv6b --where conclusion=failure
+		Example: `  yardr subscribe yardmaster acme --scope involved
+  yardr subscribe triage acme --scope all --where type=issue --where action=create --where team=ENG
+  yardr subscribe yardmaster acme --scope all --where train=yard-sv6b --where conclusion=failure
   yardr subscribe yardmaster yardr --done
   yardr subscribe yardmaster yardr --done --where depot=yard --where label=ui
   yardr subscribe approvers yardr --where stage=approved
@@ -825,7 +825,7 @@ func printHookDelivery(w io.Writer, e store.Event, member, home string, files []
 	// mapped sender, outside for one kept under allow, and <crew>@<peer>
 	// for a crew member of a linked yard. The envelope's actor is left as
 	// the source gave it, and a delivery with no speaker (one heard by
-	// address, or GitHub's) renders as it always has. Which of them carry
+	// address, or another source's) renders as it always has. Which of them carry
 	// the cue is hookCue's.
 	if speaker := hookSpeaker(e.Data); speaker != "" {
 		memberID, _ := actor["id"].(string)
@@ -920,7 +920,7 @@ func (a *app) threadCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "thread",
 		Short: "Threads a crew member participates in, and what is said in them",
-		Long: `A crew member participates in a source's thread (in Linear, an issue) once a hook
+		Long: `A crew member participates in a source's thread (in acme, an issue) once a hook
 delivery shows it acting there under its identity, once it answers there
 with yardr reply, opens it with yardr thread open, or after yardr thread
 follow. An involved subscription
@@ -952,7 +952,7 @@ member takes part in.`,
 	follow := &cobra.Command{
 		Use:   "follow <crew member> <thread-id>",
 		Short: "Make a crew member a participant in a thread",
-		Example: `  yardr thread follow yardmaster --source linear 539068e2-ae88-4d09-bd75-22eb4a59612f
+		Example: `  yardr thread follow yardmaster --source acme 539068e2-ae88-4d09-bd75-22eb4a59612f
   yardr thread follow yardmaster --source peer web-d5zc`,
 		Args: threadArgs(&source),
 		RunE: func(c *cobra.Command, args []string) error {

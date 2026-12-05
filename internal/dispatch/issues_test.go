@@ -18,6 +18,7 @@ import (
 	"testing"
 	"time"
 
+	"yardr.dev/yardr/contrib/linear-standin"
 	"yardr.dev/yardr/internal/config"
 	"yardr.dev/yardr/internal/dispatch"
 	"yardr.dev/yardr/internal/hooks"
@@ -46,11 +47,13 @@ merged terminal
 // yardmaster whose env_file holds the credentials the stand-in takes, and a
 // hook per source that maps as the yardmaster.
 type issueYard struct {
-	api   store.API
-	d     *dispatch.Dispatcher
-	src   *standin.Server
-	down  atomic.Bool  // the stand-in answers 503
-	asked atomic.Int64 // requests that reached the stand-in or its outage
+	api        store.API
+	d          *dispatch.Dispatcher
+	src        *standin.Server
+	lin        *linearstandin.Server
+	githubBase string
+	down       atomic.Bool  // the stand-in answers 503
+	asked      atomic.Int64 // requests that reached the stand-in or its outage
 	// creates counts the comments the stand-in was asked to create, and lose
 	// has it take each and lose the answer, as a source that timed out does.
 	creates atomic.Int64
@@ -70,31 +73,37 @@ func newIssueYardIn(t *testing.T, home string) *issueYard {
 	api := storetest.NewIn(t, home)
 	ctx := context.Background()
 	y := &issueYard{api: api, now: time.Date(2026, 10, 5, 12, 0, 0, 0, time.UTC),
-		src: &standin.Server{LinearKey: "lin_api_yardmaster", GitHubToken: "gh-yardmaster"},
+		src: &standin.Server{GitHubToken: "gh-yardmaster"},
+		lin: &linearstandin.Server{Key: "lin_api_yardmaster"},
 		env: filepath.Join(t.TempDir(), "yardmaster.env")}
-	inner := y.src.Handler()
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		y.asked.Add(1)
-		if y.down.Load() {
-			http.Error(w, "down for maintenance", http.StatusServiceUnavailable)
-			return
-		}
-		body, _ := io.ReadAll(r.Body)
-		r.Body = io.NopCloser(bytes.NewReader(body))
-		if bytes.Contains(body, []byte("commentCreate")) {
-			y.creates.Add(1)
-			if y.lose.Load() {
-				inner.ServeHTTP(httptest.NewRecorder(), r)
-				http.Error(w, "gateway timeout", http.StatusGatewayTimeout)
+	wrap := func(inner http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			y.asked.Add(1)
+			if y.down.Load() {
+				http.Error(w, "down for maintenance", http.StatusServiceUnavailable)
 				return
 			}
-		}
-		inner.ServeHTTP(w, r)
-	}))
+			body, _ := io.ReadAll(r.Body)
+			r.Body = io.NopCloser(bytes.NewReader(body))
+			if bytes.Contains(body, []byte("commentCreate")) {
+				y.creates.Add(1)
+				if y.lose.Load() {
+					inner.ServeHTTP(httptest.NewRecorder(), r)
+					http.Error(w, "gateway timeout", http.StatusGatewayTimeout)
+					return
+				}
+			}
+			inner.ServeHTTP(w, r)
+		})
+	}
+	srv := httptest.NewServer(wrap(y.lin.Handler()))
 	t.Cleanup(srv.Close)
 	y.base = srv.URL
-	y.src.Add(standin.Issue{Source: "linear", ID: "uuid-1", Key: "YRD-1", Title: "Web view", Status: "Todo"})
-	y.src.Add(standin.Issue{Source: "linear", ID: "uuid-2", Key: "YRD-2", Title: "Links", Status: "Backlog"})
+	gh := httptest.NewServer(wrap(y.src.Handler()))
+	t.Cleanup(gh.Close)
+	y.githubBase = gh.URL
+	y.lin.Add(linearstandin.Issue{Source: "linear", ID: "uuid-1", Key: "YRD-1", Title: "Web view", Status: "Todo"})
+	y.lin.Add(linearstandin.Issue{Source: "linear", ID: "uuid-2", Key: "YRD-2", Title: "Links", Status: "Backlog"})
 	y.src.Add(standin.Issue{Source: "github", Key: "acme/webapp#7", Title: "Retries", Status: "open"})
 
 	must(t, os.WriteFile(y.env, []byte("LINEAR_API_KEY=lin_api_yardmaster\nGITHUB_TOKEN=gh-yardmaster\n"), 0o600))
@@ -172,7 +181,7 @@ func (y *issueYard) declareGitHubPack(t *testing.T, home string) {
 	dir := filepath.Join("..", "..", "packs", "github")
 	text, err := os.ReadFile(filepath.Join(dir, "github.yaml"))
 	must(t, err)
-	text = []byte(strings.Replace(string(text), "base: https://api.github.com", "base: "+y.base, 1))
+	text = []byte(strings.Replace(string(text), "base: https://api.github.com", "base: "+y.githubBase, 1))
 	d, err := source.Parse(filepath.Join(dir, "github.yaml"), text)
 	must(t, err)
 	must(t, d.CopyCommandFiles(dir, home))
@@ -287,13 +296,13 @@ func TestIssueFollowsItsBead(t *testing.T) {
 	y.declareLinearPack(t, "")
 	y.bead(t, "yard-a", issueA+"/web-view")
 	y.pass(t)
-	want(t, "calls in backlog", len(y.src.Calls()), 0)
+	want(t, "calls in backlog", len(y.lin.Calls()), 0)
 	for _, c := range []struct{ stage, status string }{{"new", "In Progress"}, {"review", "In Review"}, {"merged", "Done"}} {
 		y.to(t, "yard-a", c.stage)
-		want(t, "the issue after "+c.stage, y.src.Status("linear", "YRD-1"), c.status)
+		want(t, "the issue after "+c.stage, y.lin.Status("linear", "YRD-1"), c.status)
 	}
 	want(t, "events", y.said(t, "yard-a"), []string{"started: In Progress (was Todo)", "review: In Review (was In Progress)", "done: Done (was In Review)"})
-	want(t, "calls", y.src.Calls(), []string{"linear read YRD-1", "linear set YRD-1 In Progress",
+	want(t, "calls", y.lin.Calls(), []string{"linear read YRD-1", "linear set YRD-1 In Progress",
 		"linear read YRD-1", "linear set YRD-1 In Review", "linear read YRD-1", "linear set YRD-1 Done"})
 	want(t, "moves left", len(y.pending(t)), 0)
 
@@ -316,7 +325,7 @@ func TestIssueFollowsItsBead(t *testing.T) {
 	}
 	// Nothing more on a later pass.
 	y.pass(t)
-	want(t, "sets", len(y.src.Sets()), 3)
+	want(t, "sets", len(y.lin.Sets()), 3)
 }
 
 // An issue is only moved forward: a bead sent back leaves it, and so does
@@ -331,7 +340,7 @@ func TestIssueOnlyMovesForward(t *testing.T) {
 	_, err := y.api.Done(context.Background(), "yard-a", "changes", "", store.Expect{}, "me")
 	must(t, err)
 	y.pass(t)
-	want(t, "the issue of a bead sent back", y.src.Status("linear", "YRD-1"), "In Review")
+	want(t, "the issue of a bead sent back", y.lin.Status("linear", "YRD-1"), "In Review")
 	e := y.skipped(t, "yard-a")
 	if e.Actor != "hook:linear" || e.Data["reason"] != store.SkipPast || e.Data["status"] != "In Review" || e.Data["state"] != "started" ||
 		e.Data["stage"] != "new" || e.Data["crew"] != "yardmaster" || e.Data["detail"] != "the issue is In Review, which is at or past started" {
@@ -341,20 +350,20 @@ func TestIssueOnlyMovesForward(t *testing.T) {
 	y.to(t, "yard-a", "review")
 	want(t, "events", y.said(t, "yard-a"), []string{"started: In Progress (was Todo)", "review: In Review (was In Progress)",
 		"started skipped: already_past", "review skipped: already_past"})
-	want(t, "sets", len(y.src.Sets()), 2)
+	want(t, "sets", len(y.lin.Sets()), 2)
 
 	// Moved to done by hand while its bead is still in new.
 	y.bead(t, "yard-b", issueB)
 	y.to(t, "yard-b", "new")
-	y.src.Add(standin.Issue{Source: "linear", ID: "uuid-2", Key: "YRD-2", Title: "Links", Status: "Done"})
+	y.lin.Add(linearstandin.Issue{Source: "linear", ID: "uuid-2", Key: "YRD-2", Title: "Links", Status: "Done"})
 	y.to(t, "yard-b", "review")
-	want(t, "the issue moved by hand", y.src.Status("linear", "YRD-2"), "Done")
+	want(t, "the issue moved by hand", y.lin.Status("linear", "YRD-2"), "Done")
 	// Cancelled by hand: past everything.
-	y.src.Add(standin.Issue{Source: "linear", ID: "uuid-2", Key: "YRD-2", Title: "Links", Status: "Canceled"})
+	y.lin.Add(linearstandin.Issue{Source: "linear", ID: "uuid-2", Key: "YRD-2", Title: "Links", Status: "Canceled"})
 	y.to(t, "yard-b", "merged")
-	want(t, "the cancelled issue", y.src.Status("linear", "YRD-2"), "Canceled")
+	want(t, "the cancelled issue", y.lin.Status("linear", "YRD-2"), "Canceled")
 	want(t, "events", y.said(t, "yard-b"), []string{"started: In Progress (was Backlog)", "review skipped: already_past", "done skipped: already_past"})
-	want(t, "sets", len(y.src.Sets()), 3)
+	want(t, "sets", len(y.lin.Sets()), 3)
 }
 
 // Without set_state for the source nothing is sent, and the event names
@@ -367,7 +376,7 @@ func TestIssueNeedsSetState(t *testing.T) {
 	y.bead(t, "yard-a", issueA)
 	y.to(t, "yard-a", "new")
 	want(t, "requests", y.asked.Load(), int64(0))
-	want(t, "the issue", y.src.Status("linear", "YRD-1"), "Todo")
+	want(t, "the issue", y.lin.Status("linear", "YRD-1"), "Todo")
 	e := y.skipped(t, "yard-a")
 	detail, _ := e.Data["detail"].(string)
 	if e.Data["reason"] != store.SkipNoGrant || !strings.Contains(detail, "crew member yardmaster may not set the status of threads in linear") ||
@@ -378,7 +387,7 @@ func TestIssueNeedsSetState(t *testing.T) {
 
 	y.yardmaster(t, "github,linear")
 	y.to(t, "yard-a", "review")
-	want(t, "the issue once allowed", y.src.Status("linear", "YRD-1"), "In Review")
+	want(t, "the issue once allowed", y.lin.Status("linear", "YRD-1"), "In Review")
 	want(t, "events", y.said(t, "yard-a"), []string{"started skipped: no_grant", "review: In Review (was Todo)"})
 }
 
@@ -415,13 +424,13 @@ func TestIssueMoveWaitsOutAnOutage(t *testing.T) {
 	y.down.Store(false)
 	y.d = y.daemon()
 	y.pass(t)
-	want(t, "yard-b's issue, never tried before", y.src.Status("linear", "YRD-2"), "In Progress")
-	want(t, "yard-a's issue before its wait is over", y.src.Status("linear", "YRD-1"), "Todo")
+	want(t, "yard-b's issue, never tried before", y.lin.Status("linear", "YRD-2"), "In Progress")
+	want(t, "yard-a's issue before its wait is over", y.lin.Status("linear", "YRD-1"), "Todo")
 	y.now = y.now.Add(61 * time.Second)
 	y.pass(t)
 	y.pass(t)
-	want(t, "yard-a's issue", y.src.Status("linear", "YRD-1"), "In Progress")
-	want(t, "sets", y.src.Sets(), []string{"linear set YRD-2 In Progress", "linear set YRD-1 In Progress"})
+	want(t, "yard-a's issue", y.lin.Status("linear", "YRD-1"), "In Progress")
+	want(t, "sets", y.lin.Sets(), []string{"linear set YRD-2 In Progress", "linear set YRD-1 In Progress"})
 	want(t, "events", y.said(t, "yard-a"), []string{"started: In Progress (was Todo)"})
 	want(t, "moves left", len(y.pending(t)), 0)
 }
@@ -448,7 +457,7 @@ func TestIssueMoveGivesUp(t *testing.T) {
 		t.Fatalf("skipped %+v", e)
 	}
 	want(t, "moves left", len(y.pending(t)), 0)
-	want(t, "the issue", y.src.Status("linear", "YRD-1"), "Todo")
+	want(t, "the issue", y.lin.Status("linear", "YRD-1"), "Todo")
 }
 
 // A stage mapped to a label adds it to the issue the bead tracks, and to a
@@ -656,14 +665,14 @@ func TestIssueMoveUsesTheCrewCredential(t *testing.T) {
 	must(t, os.WriteFile(y.env, []byte("LINEAR_API_KEY=lin_api_other\n"), 0o600))
 	y.now = y.now.Add(time.Minute)
 	y.pass(t)
-	want(t, "calls", y.src.Calls(), []string{"linear refused"})
+	want(t, "calls", y.lin.Calls(), []string{"linear refused"})
 	if ms = y.pending(t); len(ms) != 1 || ms[0].Attempts != 2 || !strings.Contains(ms[0].Error, "Authentication required") || strings.Contains(ms[0].Error, "lin_api") {
 		t.Fatalf("moves %+v", ms)
 	}
 	must(t, os.WriteFile(y.env, []byte("LINEAR_API_KEY=lin_api_yardmaster\n"), 0o600))
 	y.now = y.now.Add(time.Hour)
 	y.pass(t)
-	want(t, "the issue", y.src.Status("linear", "YRD-1"), "In Progress")
+	want(t, "the issue", y.lin.Status("linear", "YRD-1"), "In Progress")
 
 	// No env_file at all.
 	_, err := y.api.PutCrew(context.Background(), store.CrewMember{Name: "yardmaster", Runner: "fake",
@@ -678,7 +687,7 @@ func TestIssueMoveUsesTheCrewCredential(t *testing.T) {
 	y.yardmaster(t, "linear")
 	y.now = y.now.Add(time.Hour)
 	y.pass(t)
-	want(t, "the issue after the hook was removed", y.src.Status("linear", "YRD-1"), "In Progress")
+	want(t, "the issue after the hook was removed", y.lin.Status("linear", "YRD-1"), "In Progress")
 	t.Run("credential held from another host", func(t *testing.T) {
 		// A source declared at another host than its credential was given for
 		// moves nothing: the pack's thread.state is not run, so the credential
@@ -714,7 +723,7 @@ func TestIssueMoveUsesTheCrewCredential(t *testing.T) {
 		declareAt(y.base)
 		y.now = y.now.Add(time.Minute)
 		y.pass(t)
-		want(t, "the issue", y.src.Status("linear", "YRD-1"), "In Progress")
+		want(t, "the issue", y.lin.Status("linear", "YRD-1"), "In Progress")
 		want(t, "requests to the other host", elsewhere.Load(), int64(0))
 		want(t, "moves left", len(y.pending(t)), 0)
 	})
@@ -729,14 +738,14 @@ func TestIssuesOfTwoSources(t *testing.T) {
 	y.declareGitHubPack(t, y.home)
 	y.bead(t, "yard-a", issueA, issueGH)
 	y.to(t, "yard-a", "new")
-	want(t, "linear after new", y.src.Status("linear", "YRD-1"), "In Progress")
+	want(t, "linear after new", y.lin.Status("linear", "YRD-1"), "In Progress")
 	want(t, "github after new", y.src.Status("github", "acme/webapp#7"), "open")
 	y.to(t, "yard-a", "review")
 	y.to(t, "yard-a", "merged")
-	want(t, "linear", y.src.Status("linear", "YRD-1"), "Done")
+	want(t, "linear", y.lin.Status("linear", "YRD-1"), "Done")
 	want(t, "github", y.src.Status("github", "acme/webapp#7"), "closed")
-	want(t, "sets", y.src.Sets(), []string{"linear set YRD-1 In Progress", "linear set YRD-1 In Review",
-		"github set acme/webapp#7 closed", "linear set YRD-1 Done"})
+	want(t, "linear sets", y.lin.Sets(), []string{"linear set YRD-1 In Progress", "linear set YRD-1 In Review", "linear set YRD-1 Done"})
+	want(t, "github sets", y.src.Sets(), []string{"github set acme/webapp#7 closed"})
 	// An open GitHub issue stands at started already.
 	want(t, "events", y.said(t, "yard-a"), []string{"started skipped: already_past", "started: In Progress (was Todo)",
 		"review: In Review (was In Progress)", "done: closed (was open)", "done: Done (was In Review)"})
@@ -779,7 +788,7 @@ func TestIssueMoveUsesTheCrewEnvCommand(t *testing.T) {
 	yardmaster(map[string]any{"env_command": cmd})
 	y.bead(t, "yard-a", issueA)
 	y.to(t, "yard-a", "new")
-	want(t, "the issue", y.src.Status("linear", "YRD-1"), "In Progress")
+	want(t, "the issue", y.lin.Status("linear", "YRD-1"), "In Progress")
 	raw, err := os.ReadFile(runs)
 	must(t, err)
 	want(t, "the provider's runs", string(raw), "yardmaster in "+dir+"\n")
@@ -789,7 +798,7 @@ func TestIssueMoveUsesTheCrewEnvCommand(t *testing.T) {
 	must(t, os.WriteFile(y.env, []byte("LINEAR_API_KEY=lin_api_other\nGITHUB_TOKEN=gh-yardmaster\n"), 0o600))
 	yardmaster(map[string]any{"env_file": y.env, "env_command": cmd})
 	y.to(t, "yard-a", "review")
-	want(t, "the issue", y.src.Status("linear", "YRD-1"), "In Review")
+	want(t, "the issue", y.lin.Status("linear", "YRD-1"), "In Review")
 	y.bead(t, "yard-g", issueGH)
 	y.to(t, "yard-g", "new")
 	want(t, "moves left", len(y.pending(t)), 0)
@@ -819,7 +828,7 @@ func TestIssueMoveUsesTheCrewEnvCommand(t *testing.T) {
 	provider(`echo "LINEAR_API_KEY=lin_api_yardmaster"`)
 	y.now = y.now.Add(time.Hour)
 	y.pass(t)
-	want(t, "the issue", y.src.Status("linear", "YRD-1"), "Done")
+	want(t, "the issue", y.lin.Status("linear", "YRD-1"), "Done")
 
 	evs, err := y.api.EventsSince(context.Background(), 0, 0)
 	must(t, err)

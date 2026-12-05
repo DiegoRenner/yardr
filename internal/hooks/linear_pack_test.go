@@ -16,9 +16,9 @@ import (
 	"strings"
 	"testing"
 
+	"yardr.dev/yardr/contrib/linear-standin"
 	"yardr.dev/yardr/internal/scripttest"
 	"yardr.dev/yardr/internal/source"
-	"yardr.dev/yardr/internal/standin"
 	"yardr.dev/yardr/internal/store"
 )
 
@@ -131,8 +131,8 @@ func TestLinearPackDeclaredCalls(t *testing.T) {
 		t.Fatalf("after = %+v, want an optional string of at most 512 with no default", after)
 	}
 
-	s := &standin.Server{LinearKey: "lin_api_test"}
-	s.Add(standin.Issue{Source: "linear", ID: "uuid-1", Key: "YRD-1", Title: "Web view", Status: "Todo"})
+	s := &linearstandin.Server{Key: "lin_api_test"}
+	s.Add(linearstandin.Issue{Source: "linear", ID: "uuid-1", Key: "YRD-1", Title: "Web view", Status: "Todo"})
 	var bodies []string
 	inner := s.Handler()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -300,8 +300,8 @@ func TestLinearPackDeclaredCalls(t *testing.T) {
 	// totalCount, which stands on no connection but the search payloads.
 	// Without after the call reads the first page, as before: its
 	// variables carry the issue alone, no cursor.
-	s.Add(standin.Issue{Source: "linear", ID: "uuid-2", Key: "YRD-2", Title: "Links", Status: "Backlog",
-		LinearComments: []standin.LinearComment{
+	s.Add(linearstandin.Issue{Source: "linear", ID: "uuid-2", Key: "YRD-2", Title: "Links", Status: "Backlog",
+		LinearComments: []linearstandin.LinearComment{
 			{ID: "c1", Body: "look?", By: "Ann", ByID: "u-ann"},
 			{ID: "c2", Body: "on it", By: "App", ByID: "a-app", Bot: true},
 		}})
@@ -330,8 +330,8 @@ func TestLinearPackDeclaredCalls(t *testing.T) {
 
 	// Past the 64KB default the raised max takes the answer, refused, not cut, past its own.
 	big := strings.Repeat("w", 25000)
-	s.Add(standin.Issue{Source: "linear", ID: "uuid-3", Key: "YRD-3", Title: "Long", Status: "Backlog",
-		LinearComments: []standin.LinearComment{{ID: "c1", Body: big}, {ID: "c2", Body: big}, {ID: "c3", Body: big}}})
+	s.Add(linearstandin.Issue{Source: "linear", ID: "uuid-3", Key: "YRD-3", Title: "Long", Status: "Backlog",
+		LinearComments: []linearstandin.LinearComment{{ID: "c1", Body: big}, {ID: "c2", Body: big}, {ID: "c3", Body: big}}})
 	res, err = call("read-comments", map[string]string{"issue": "YRD-3"})
 	if err != nil {
 		t.Fatal(err)

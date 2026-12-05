@@ -223,7 +223,7 @@ func CredentialSet(source string, keys []string, d *source.Declaration) (Credent
 }
 
 // CredentialNames says in words what an env_file sets for source's
-// credential: "LINEAR_API_KEY", or for a minted one the App's two names
+// credential: "ACME_API_KEY", or for a minted one the App's two names
 // or its token.
 func CredentialNames(source string, d *source.Declaration) string {
 	var ways []string

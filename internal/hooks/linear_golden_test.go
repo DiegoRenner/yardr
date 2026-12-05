@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
+	"yardr.dev/yardr/contrib/linear-standin"
 	"yardr.dev/yardr/internal/hooks"
 	"yardr.dev/yardr/internal/scripttest"
 	"yardr.dev/yardr/internal/source"
-	"yardr.dev/yardr/internal/standin"
 	"yardr.dev/yardr/internal/store"
 	"yardr.dev/yardr/internal/storetest"
 )
@@ -42,7 +42,7 @@ type goldenStep struct {
 // linearGolden is one stand-in with the pack's declared source against
 // it: the pack's side of the old comparison tests.
 type linearGolden struct {
-	s   *standin.Server
+	s   *linearstandin.Server
 	dec hooks.Declared
 	n   int // calls emitted so far
 }
@@ -56,13 +56,13 @@ func newLinearGolden(t *testing.T) *linearGolden {
 		t.Skip("curl is not installed, and the pack's thread commands call Linear with it")
 	}
 	fixed := time.Date(2026, 10, 11, 12, 0, 0, 0, time.UTC)
-	s := &standin.Server{LinearKey: "lin_api_test", Now: func() time.Time { return fixed }}
-	s.Add(standin.Issue{Source: "linear", ID: "uuid-1", Key: "YRD-1", Title: "Web view", Status: "Todo",
-		LinearComments: []standin.LinearComment{
+	s := &linearstandin.Server{Key: "lin_api_test", Now: func() time.Time { return fixed }}
+	s.Add(linearstandin.Issue{Source: "linear", ID: "uuid-1", Key: "YRD-1", Title: "Web view", Status: "Todo",
+		LinearComments: []linearstandin.LinearComment{
 			{ID: "c1", Body: "look?", At: time.Date(2026, 10, 3, 10, 0, 0, 0, time.UTC), By: "Ann", ByID: "u-ann"},
 			{ID: "c2", Body: "on it", Parent: "c1", At: time.Date(2026, 10, 3, 10, 5, 0, 0, time.UTC), By: "Jane", ByID: "u-jane"},
 		}})
-	s.Add(standin.Issue{Source: "linear", ID: "uuid-2", Key: "YRD-2", Title: "Links", Status: "Backlog"})
+	s.Add(linearstandin.Issue{Source: "linear", ID: "uuid-2", Key: "YRD-2", Title: "Links", Status: "Backlog"})
 	srv := httptest.NewServer(s.Handler())
 	t.Cleanup(srv.Close)
 
@@ -174,7 +174,7 @@ func runThreadStory(t *testing.T) []goldenStep {
 	}
 	emit("state", map[string]any{"stated": st, "status": g.s.Status("linear", "YRD-1")})
 
-	g.s.LinearKey = "oauth-token"
+	g.s.Key = "oauth-token"
 	oms, err := g.dec.Thread(ctx, issue, "oauth-token")
 	if err != nil {
 		t.Fatal(err)
@@ -190,7 +190,7 @@ func runReopenStory(t *testing.T) []goldenStep {
 	g := newLinearGolden(t)
 	ctx := context.Background()
 	const cred = "lin_api_test"
-	g.s.Add(standin.Issue{Source: "linear", ID: "uuid-9", Key: "YRD-9", Title: "Shipped", Status: "Done"})
+	g.s.Add(linearstandin.Issue{Source: "linear", ID: "uuid-9", Key: "YRD-9", Title: "Shipped", Status: "Done"})
 	g.calls()
 	var steps []goldenStep
 	st, err := g.dec.SetState(ctx, "uuid-9", "started", cred)
@@ -215,7 +215,7 @@ func runForwardStory(t *testing.T) []goldenStep {
 	g := newLinearGolden(t)
 	ctx := context.Background()
 	const cred = "lin_api_test"
-	g.s.Add(standin.Issue{Source: "linear", ID: "uuid-9", Key: "YRD-9", Title: "Shipped", Status: "Done"})
+	g.s.Add(linearstandin.Issue{Source: "linear", ID: "uuid-9", Key: "YRD-9", Title: "Shipped", Status: "Done"})
 	g.calls()
 	var steps []goldenStep
 	fw, err := g.dec.Forward(ctx, "uuid-9", "started", cred)
@@ -238,13 +238,13 @@ func runForwardStory(t *testing.T) []goldenStep {
 func runReviewStory(t *testing.T) []goldenStep {
 	t.Helper()
 	g := newLinearGolden(t)
-	old := standin.LinearStates
-	standin.LinearStates = []standin.LinearState{
+	old := linearstandin.LinearStates
+	linearstandin.LinearStates = []linearstandin.LinearState{
 		{ID: "s-todo", Name: "Todo", Type: "unstarted", Position: 0},
 		{ID: "s-doing", Name: "In Progress", Type: "started", Position: 1},
 		{ID: "s-done", Name: "Done", Type: "completed", Position: 2},
 	}
-	t.Cleanup(func() { standin.LinearStates = old })
+	t.Cleanup(func() { linearstandin.LinearStates = old })
 	ctx := context.Background()
 	const cred = "lin_api_test"
 	g.calls()
@@ -267,8 +267,8 @@ func runAuthStory(t *testing.T) []goldenStep {
 	if _, err := exec.LookPath("curl"); err != nil {
 		t.Skip("curl is not installed, and the pack's thread commands call Linear with it")
 	}
-	s := &standin.Server{LinearKey: "lin_api_test"}
-	s.Add(standin.Issue{Source: "linear", ID: "uuid-1", Key: "YRD-1", Title: "Web view", Status: "Todo"})
+	s := &linearstandin.Server{Key: "lin_api_test"}
+	s.Add(linearstandin.Issue{Source: "linear", ID: "uuid-1", Key: "YRD-1", Title: "Web view", Status: "Todo"})
 	var auth []string
 	inner := s.Handler()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -301,9 +301,9 @@ func runAuthStory(t *testing.T) []goldenStep {
 	var steps []goldenStep
 	n := 0
 	for _, c := range []string{"lin_api_test", "oauth-token", "Bearer oauth-token"} {
-		s.LinearKey = strings.TrimPrefix(c, "Bearer ")
+		s.Key = strings.TrimPrefix(c, "Bearer ")
 		if c == "Bearer oauth-token" {
-			s.LinearKey = "oauth-token"
+			s.Key = "oauth-token"
 		}
 		auth = nil
 		if _, err := dec.Thread(ctx, issue, c); err != nil {
@@ -381,7 +381,7 @@ func TestLinearPackThreadKeepsTheTokenOutOfArguments(t *testing.T) {
 	}
 	g := newLinearGolden(t)
 	const cred = "lin_api_MARKER-z00w-token"
-	g.s.LinearKey = cred
+	g.s.Key = cred
 	bin := t.TempDir()
 	args := filepath.Join(bin, "args")
 	for name, real := range map[string]string{"curl": curl, "jq": jq} {

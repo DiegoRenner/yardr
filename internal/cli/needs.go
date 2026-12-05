@@ -68,8 +68,8 @@ const herdrInstall = "curl -fsSL https://herdr.dev/install.sh | sh"
 // and its bytes are the same today; the others were not run. herdr
 // publishes no signature, and its binaries are signed ad hoc, by no
 // Developer ID: these checksums are all that says the file is the one that
-// was verified. The address is GitHub's and answers with a redirect to
-// GitHub's storage.
+// was verified. The download address answers with a redirect to
+// the release host's storage.
 var herdrFetch = &store.Fetch{
 	Verified: store.Verified{From: "https://herdr.dev/docs/install/", On: "2026-11-05"},
 	Version:  "0.9.4",

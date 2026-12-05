@@ -12,7 +12,7 @@ import (
 
 // A link can say who a sender is in a source that hears by identity when
 // the sender is a crew member of the peer's yard, not a user of this one.
-// The mayor of a linked yard comments in Linear under an id of its own, and
+// The mayor of a linked yard comments in acme under an id of its own, and
 // mapping that id to one of this yard's users would make the other yard's
 // word a user's here. The operator maps it to <crew>@<peer> instead
 // (Peer.Identities, yardr peer identity). A delivery from the id is kept

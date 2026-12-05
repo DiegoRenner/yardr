@@ -147,7 +147,7 @@ original_text and diff on each differing object. See docs/lines.md.
 			example{"line", "check ~/lines/starter --depot yardr --crew yardmaster=boss"},
 			example{"line", "check contributors --depot signalbox --group builders=yardr-builders"},
 			example{"line", "check starter --depot yardr --bind builders=claude --members backlog=ada"},
-			example{"connector", "check linear"}),
+			example{"connector", "check acme"}),
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {
 			// The first-run check, which pack check is let through

@@ -17,7 +17,7 @@ import (
 )
 
 // hook add takes a declared source with a hook key, github among them, and
-// its help lists the secrets by source.
+// its help illustrates a declared secret with acme.
 func TestHookAddGitHub(t *testing.T) {
 	t.Parallel()
 	st := storetest.New(t)
@@ -40,8 +40,8 @@ func TestHookAddGitHub(t *testing.T) {
 		t.Fatalf("unknown source err = %v", err)
 	}
 	for _, c := range a.hookCmd().Commands() {
-		if c.Name() == "add" && !strings.Contains(c.Long, "GitHub's is the\nwebhook's secret") {
-			t.Fatalf("hook add help does not work GitHub as the example:\n%s", c.Long)
+		if c.Name() == "add" && !strings.Contains(c.Long, "For acme it is the\nwebhook's secret") {
+			t.Fatalf("hook add help does not use acme as the example:\n%s", c.Long)
 		}
 	}
 }

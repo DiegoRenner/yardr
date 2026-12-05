@@ -1989,7 +1989,7 @@ func TestParseThreadLinkRefusals(t *testing.T) {
 	}
 	link := "link:\n  host: linear.app\n  issue: '^/([^/]+)/issue/([A-Z]+-[0-9]+)'\n  fixed: \"https://linear.app/{1}/issue/{2}\"\n  thread: \"{2}\"\n"
 	for name, tc := range map[string]struct{ text, want string }{
-		"a command that is a string":     {src("thread:\n  reply: linear/thread reply\n"), `f:6: thread.reply: want a list of strings ([program, linear/thread, reply]), got "linear/thread reply"`},
+		"a command that is a string":     {src("thread:\n  reply: linear/thread reply\n"), `f:6: thread.reply: want a list of strings ([program, acme/thread, reply]), got "linear/thread reply"`},
 		"a number among the words":       {src("thread:\n  reply: [linear/thread, 5]\n"), "thread.reply: want a string, got int 5"},
 		"an empty command":               {src("thread:\n  reply: []\n"), "thread.reply: an empty list"},
 		"a program that leaves the file": {src("thread:\n  reply: [../thread, reply]\n"), `thread.reply: the program "../thread" has a '.' or '..' segment`},

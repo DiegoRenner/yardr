@@ -13,9 +13,9 @@ import (
 	"strings"
 	"testing"
 
+	"yardr.dev/yardr/contrib/linear-standin"
 	"yardr.dev/yardr/internal/hooks"
 	"yardr.dev/yardr/internal/source"
-	"yardr.dev/yardr/internal/standin"
 )
 
 // A reply with files in a Linear thread: the pack's thread.reply uploads
@@ -101,7 +101,7 @@ func runLinearReply(t *testing.T, g *linearGolden, cred string, in map[string]an
 }
 
 // newLinearComments are the comments of the golden issue after its own two.
-func newLinearComments(g *linearGolden) []standin.LinearComment {
+func newLinearComments(g *linearGolden) []linearstandin.LinearComment {
 	return g.s.LinearComments("YRD-1")[2:]
 }
 
@@ -250,11 +250,11 @@ func TestLinearPackReplyFilesKeepsSecretsOut(t *testing.T) {
 			setup:  func(g *linearGolden) { g.s.RefuseLinearUpload("shot.png", 307) },
 			stderr: "the upload of file 1 of 1 was refused (HTTP 307)\n"},
 		{name: "a refused fileUpload", files: []string{shot},
-			setup:  func(g *linearGolden) { g.s.LinearKey = "another" },
+			setup:  func(g *linearGolden) { g.s.Key = "another" },
 			stderr: "fileUpload for file 1 of 1 gave no place to send the file (HTTP 200)\n"},
 		{name: "a header it cannot send", files: []string{shot},
 			setup: func(g *linearGolden) {
-				g.s.SetLinearUploadHeaders([]standin.LinearHeader{{Key: "x-note", Value: "one\ntwo"}})
+				g.s.SetLinearUploadHeaders([]linearstandin.LinearHeader{{Key: "x-note", Value: "one\ntwo"}})
 			},
 			stderr: "fileUpload for file 1 of 1 gave no place to send the file (HTTP 200)\n"},
 		{name: "a file over the limit", files: []string{shot, big}, stderr: fmt.Sprintf("file 2 of 2 is %d bytes, over the limit of 8388608\n", 8<<20+1)},
@@ -262,7 +262,7 @@ func TestLinearPackReplyFilesKeepsSecretsOut(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			g := newLinearGolden(t)
-			g.s.LinearKey = cred
+			g.s.Key = cred
 			if c.setup != nil {
 				c.setup(g)
 			}

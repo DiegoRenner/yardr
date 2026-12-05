@@ -25,8 +25,8 @@ type Opener interface {
 	// takes as assignee, source.AssigneeID or source.AssigneeKey; "" for
 	// a source whose Open assigns nobody.
 	Assignee() string
-	// Open starts a thread titled title, with body, in the place in (a
-	// Linear team's key or name, a GitHub owner/repo), marked with key as
+	// Open starts a thread titled title, with body, in the place in (an
+	// acme team's key or name, or owner/repo for a repository), marked with key as
 	// Reply marks a comment, and assigned to assignee, that part of the
 	// person's identity ("" for nobody). It returns the thread as
 	// deliveries from it will name it, so the opener participates in it

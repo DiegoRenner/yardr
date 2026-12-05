@@ -1,4 +1,4 @@
-package standin
+package linearstandin
 
 import (
 	"bytes"
@@ -21,7 +21,7 @@ import (
 // fileUpload with a place, takes the file there only as that place says,
 // and keeps what came of each file.
 func TestLinearFileUpload(t *testing.T) {
-	s := &Server{LinearKey: "tok"}
+	s := &Server{Key: "tok"}
 	srv := httptest.NewServer(s.Handler())
 	defer srv.Close()
 	// no redirect is followed: a refusal's Location is the client's to keep
@@ -177,7 +177,7 @@ func TestLinearFileUpload(t *testing.T) {
 // of posting again.
 func TestLinearCommentCreateIdempotent(t *testing.T) {
 	fixed := time.Date(2026, 11, 16, 12, 0, 0, 0, time.UTC)
-	s := &Server{LinearKey: "tok", Now: func() time.Time { return fixed }}
+	s := &Server{Key: "tok", Now: func() time.Time { return fixed }}
 	s.Add(Issue{Source: "linear", ID: "uuid-1", Key: "YRD-1", Title: "Web view", Status: "Todo"})
 	srv := httptest.NewServer(s.Handler())
 	defer srv.Close()

@@ -324,7 +324,7 @@ func (r *reader) hook(e entry) *Hook {
 			}
 		case "normalize":
 			normalize = &f
-			h.Normalize = r.command(f, "linear/normalize")
+			h.Normalize = r.command(f, "acme/normalize")
 		case "keys":
 			for _, s := range r.strs(f.v, f.path) {
 				if !hookKey.MatchString(s) {
@@ -774,7 +774,7 @@ func (r *reader) hookSignature(e entry, secret bool) HookSignature {
 			r.errf(e.v, join(e.path, "header"), "missing: where the secret arrives (header: its name, or body: a dot path into it)")
 		}
 	} else if header == nil {
-		r.errf(e.v, join(e.path, "header"), "missing: the header the signature arrives in (Linear-Signature)")
+		r.errf(e.v, join(e.path, "header"), "missing: the header the signature arrives in (Acme-Signature)")
 	}
 	if encoding == nil && !secret {
 		r.errf(e.v, join(e.path, "encoding"), "missing: how the signature arrives (%s)", strings.Join(hookEncodings, ", "))
@@ -820,7 +820,7 @@ func signedWhat(secret bool) string {
 	if secret {
 		return "secret"
 	}
-	return "signature (Linear-Signature)"
+	return "signature (Acme-Signature)"
 }
 
 // hookDelivery reads where the service's id of a delivery arrives: in a
@@ -833,7 +833,7 @@ func (r *reader) hookDelivery(e entry) HookDelivery {
 		case "header":
 			header = &f
 			if name, ok := r.str(f.v, f.path); ok && !headerName.MatchString(name) {
-				r.errf(f.v, f.path, "%q is no name of a header: this is the header the service's id of the delivery arrives in (Linear-Delivery)", name)
+				r.errf(f.v, f.path, "%q is no name of a header: this is the header the service's id of the delivery arrives in (Acme-Delivery)", name)
 			} else if ok {
 				d.Header = name
 			}

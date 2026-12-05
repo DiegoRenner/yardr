@@ -114,15 +114,15 @@ the seq of a hook delivery from it, the number an inbox line starts with.
 
 The three words are yardr's, and each source has its own statuses:
 
-  linear   started: the team's first status of type started. done: its
+  acme     started: the team's first status of type started. done: its
            first of type completed. review: its first of type started whose
            name contains "review"; a team without one gets started, and the
            output says so. First is lowest position, as the team orders them.
-  github   done closes the issue as completed. started reopens a closed
-           issue. review is refused: an issue is open or closed. So is a
-           pull request, which this would close unmerged. label:<name>
-           adds the label, to an issue or a pull request, and is never
-           removed: a label is the status GitHub has for anything between.
+
+A service whose issues are open or closed may close an issue as completed
+for done and reopen it for started, refusing review and unmerged pull
+requests. A state label:<name> may add a label without removing it later.
+The connector's notes describe its statuses.
 
 A thread already in the status asked for is left alone, and the output says
 it was there.
@@ -135,7 +135,7 @@ session or the operator may speak as the crew member (--crew, default
 $YARDR_CREW).
 
 A crew member may set a status only in the sources its definition allows:
-yardr crew set <crew member> set_state=linear,github, which only the
+yardr crew set <crew member> set_state=acme, which only the
 operator may add a source to. It is off unless set. And only in a thread it takes
 part in (yardr thread list): yardr thread follow makes it a participant.
 
@@ -145,8 +145,8 @@ as none of what it does there does: that takes its identity in the source
 (yardr crew identity), and the command says when it has none.`,
 		Example: `  yardr thread state 4211 started
   yardr thread state 539068e2-ae88-4d09-bd75-22eb4a59612f review
-  yardr thread state --source github acme/webapp#12 done
-  yardr thread state --source github acme/webapp#12 label:in-review`,
+  yardr thread state --source acme acme/webapp#12 done
+  yardr thread state --source acme acme/webapp#12 label:in-review`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(c *cobra.Command, args []string) error {
 			ctx := c.Context()

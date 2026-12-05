@@ -133,6 +133,7 @@ its calls. The line defines what a stage means in GitHub, not this connector.
    ```sh
    yardr crew set <name> open_threads=github set_state=github
    ```
+   A state of `label:<name>` adds that label and never removes it.
    The reviewer of a pull request from outside reads its whole text
    through the connector's `pr-review` preset, which `yardr connector show github`
    prints: the three read calls `pr_body`, `pr_reviews` and
@@ -167,6 +168,8 @@ its calls. The line defines what a stage means in GitHub, not this connector.
    yardr thread state <owner>/<repo>#<n> started
    ```
    `yardr thread list <name>` shows the thread's id.
+   A reply is a comment on the issue or pull request. Comments are not threaded,
+   so `yardr reply --to` is refused.
    To open an issue assigned to a person, give the yard's user their
    login once, then name them. GitHub requires the credential to have push
    access to set assignees; the command reports an error if GitHub creates

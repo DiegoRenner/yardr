@@ -34,7 +34,7 @@ const (
 	ParticipantOpened   = "opened"   // yardr thread open
 )
 
-// Participation is a crew member taking part in a source's thread (in Linear,
+// Participation is a crew member taking part in a source's thread (in acme,
 // an issue), so that an involved subscription hears of what others do
 // there afterwards.
 type Participation struct {
@@ -164,7 +164,7 @@ func replyHash(to, body string, files []BlobFile) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// newReplyKey is a fresh UUID v4 (RFC 9562), the form Linear takes as a
+// newReplyKey is a fresh UUID v4 (RFC 9562), the form acme takes as a
 // client-chosen comment id.
 func newReplyKey() string {
 	var u [16]byte

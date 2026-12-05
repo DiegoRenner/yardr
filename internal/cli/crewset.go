@@ -54,7 +54,7 @@ the approval would leave it, read from the yard's records now, and the
 command that takes it back. It takes the settings a card carries: prompt,
 preset, kind, model and dir (or --dir). A card's prompt is a file the yard
 writes from the text, named by its digest, and the plan names that file.`,
-		Example: `  yardr crew set yardmaster set_state=linear
+		Example: `  yardr crew set yardmaster set_state=acme
   yardr crew set yardmaster model=opus 'args=["--permission-mode","auto"]' --max-age 24h
   yardr crew set yardmaster --unset open_threads
   yardr crew set yardmaster preset=bypass --dry-run`,

@@ -92,7 +92,8 @@ what a stage means in Linear, not this connector.
    the source's own env file (`yardr source key linear`), so put an OAuth
    token there. Restart the crew member after changing the file.
 4. **Its identity.** The id and the profile key of the user the token acts
-   as, looked up in Linear by hand — both:
+   as, looked up in Linear by hand — both. The profile URL key is the
+   `<key>` in `https://linear.app/<org>/profiles/<key>`:
    ```sh
    yardr crew identity <name> --source linear --id <user id> --key <handle>
    ```
@@ -129,6 +130,9 @@ what a stage means in Linear, not this connector.
    yardr thread state <thread id> started
    ```
    `yardr thread list <name>` shows the thread's id.
+   A reply goes under the conversation the delivered comment belongs to, or
+   creates a new comment for an issue delivery. `--to <message-id>` answers
+   under that message's conversation instead.
    An answer can carry files: `yardr reply <seq> --file shot.png -` (the
    words on stdin) uploads each file to Linear and posts one comment, a PNG
    or JPEG as an image and any other file as a link under its name, at most

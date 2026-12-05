@@ -340,18 +340,18 @@ A file can also name the commands by which the yard speaks in the source's
 threads, and how the source's issues are a bead's link:
 
   thread:
-    reply:  [linear/thread, reply]      # in {thread, parent, body, key}  out {id, url}
-    posted: [linear/thread, posted]     # in {thread, key}                out {id, url} or {}
-    read:   [linear/thread, read]       # in {thread}                     out {messages: [...]}
-    place:  team                        # what --in is called in this source
-    open:   [linear/thread, open]       # in {in, title, body, key}       out {id, title, url}
-    opened: [linear/thread, opened]     # in {in, key}                    out {id, title, url} or {}
-    state:  [linear/thread, state]      # in {thread, state, forward?}    out {status, moved, was?}
-    states: [started, review, done]     # the words thread.state takes
+    reply:  [acme/thread, reply]   # in {thread, parent, body, key}  out {id, url}
+    posted: [acme/thread, posted]  # in {thread, key}                out {id, url} or {}
+    read:   [acme/thread, read]    # in {thread}                     out {messages: [...]}
+    place:  team                     # what --in is called in this source
+    open:   [acme/thread, open]    # in {in, title, body, key}       out {id, title, url}
+    opened: [acme/thread, opened]  # in {in, key}                    out {id, title, url} or {}
+    state:  [acme/thread, state]   # in {thread, state, forward?}    out {status, moved, was?}
+    states: [started, review, done]  # the words thread.state takes
   link:
-    host: linear.app
+    host: acme.example
     issue: '^/([^/]+)/issue/([A-Z][A-Z0-9]*-[0-9]+)'
-    fixed: "https://linear.app/{1}/issue/{2}"   # templates over the
+    fixed: "https://acme.example/{1}/issue/{2}"   # templates over the
     thread: "{2}"                               # expression's groups
 
 Each command is run as the limits command is: a list without a shell, one
@@ -385,7 +385,7 @@ A file can also name the credential helper git runs for the source's host,
 for a depot whose origin is there:
 
   git:
-    credential: [github/git-credential]
+    credential: [acme/git-credential]
 
 The yard copies it with the declaration's other command files and never
 runs it: the depot's git is pointed at the copy, which answers git's own
@@ -396,18 +396,18 @@ to. A line brings no git key; a connector may, with
 the helper's file.
 
 A file can also say what the service sends in: a hook key makes the source
-one a hook receives, as linear and github are, with the secret in the
+one a hook receives, as acme is, with the secret in the
 hook's --secret-file verified as the file says.
 
   hook:
     verify:
       scheme: hmac-sha256
       signed: body
-      signature: { header: Linear-Signature, encoding: hex }
-      delivery:  { header: Linear-Delivery }
+      signature: { header: Acme-Signature, encoding: hex }
+      delivery:  { header: Acme-Delivery }
       timestamp: { body: webhookTimestamp, unit: ms, window: 1m }
     bodies: unique
-    normalize: [linear/normalize]
+    normalize: [acme/normalize]
     keys: [team, project, label]
 
   hook:

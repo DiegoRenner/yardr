@@ -322,7 +322,7 @@ func TestIssueCommentPostedOnce(t *testing.T) {
 	y.lose.Store(true)
 	y.now = y.now.Add(time.Minute)
 	y.pass(t)
-	if got := y.src.LinearComments("YRD-1"); len(got) != 1 || got[0].ID != key || got[0].Body != body {
+	if got := y.lin.LinearComments("YRD-1"); len(got) != 1 || got[0].ID != key || got[0].Body != body {
 		t.Fatalf("comments on the issue %+v, want the one posted under its key", got)
 	}
 	if left := y.comments(t); len(left) != 1 || left[0].Attempts != 2 {
@@ -338,7 +338,7 @@ func TestIssueCommentPostedOnce(t *testing.T) {
 	if y.creates.Load() != created {
 		t.Fatalf("a comment that was posted was created again")
 	}
-	if got := y.src.LinearComments("YRD-1"); len(got) != 1 {
+	if got := y.lin.LinearComments("YRD-1"); len(got) != 1 {
 		t.Fatalf("comments on the issue %+v, want the one", got)
 	}
 	if left := y.comments(t); len(left) != 0 {
@@ -500,7 +500,7 @@ func TestIssueCommentSkipped(t *testing.T) {
 			if left := y.comments(t); len(left) != 0 {
 				t.Fatalf("comments left to post: %+v", left)
 			}
-			if y.creates.Load() != 0 || len(y.src.LinearComments("YRD-1")) != 0 {
+			if y.creates.Load() != 0 || len(y.lin.LinearComments("YRD-1")) != 0 {
 				t.Fatal("a comment was sent that was not to be")
 			}
 			if got := y.eventsOf(t, "yard-a", "thread_comment"); len(got) != 0 {

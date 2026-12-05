@@ -371,7 +371,7 @@ type Delegation struct {
 	At         time.Time `json:"at"`
 	// Mail is the seq of the operator's mail the run cites.
 	Mail uint64 `json:"mail"`
-	// Of is what the run changed: "group reviewers", "hook linear".
+	// Of is what the run changed: "group reviewers", "hook acme".
 	Of string `json:"of"`
 	// State is a delegated pack apply's state: "started" while its import
 	// runs, then "done" or "failed" (delegation_pack.go). Empty on every

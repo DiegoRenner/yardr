@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"yardr.dev/yardr/contrib/linear-standin"
 	"yardr.dev/yardr/internal/scripttest"
 	"yardr.dev/yardr/internal/source"
-	"yardr.dev/yardr/internal/standin"
 	"yardr.dev/yardr/internal/store"
 )
 
@@ -122,18 +122,18 @@ func TestIssueMoveLinearDeclared(t *testing.T) {
 	must(t, err)
 
 	y.to(t, "yard-9", "new")
-	want(t, "the issue", y.src.Status("linear", "YRD-1"), "In Progress")
+	want(t, "the issue", y.lin.Status("linear", "YRD-1"), "In Progress")
 	want(t, "events", y.said(t, "yard-9"), []string{"started: In Progress (was Todo)"})
-	want(t, "calls", y.src.Calls(), []string{"linear read YRD-1", "linear set YRD-1 In Progress"})
+	want(t, "calls", y.lin.Calls(), []string{"linear read YRD-1", "linear set YRD-1 In Progress"})
 	// The daemon called the state command with the crew member's
 	// credential: anything else the stand-in refuses, and nothing moves.
-	y.src.Add(standin.Issue{Source: "linear", ID: "uuid-2", Key: "YRD-2", Title: "Links", Status: "Backlog"})
+	y.lin.Add(linearstandin.Issue{Source: "linear", ID: "uuid-2", Key: "YRD-2", Title: "Links", Status: "Backlog"})
 	must(t, os.WriteFile(y.env, []byte("LINEAR_API_KEY=lin_api_other\n"), 0o600))
 	_, err = y.api.CreateBead(ctx, store.NewBead{ID: "yard-8", Title: "eight", Depot: "yard", Stage: "backlog",
 		Links: []store.NewLink{{Kind: store.LinkTracks, Source: "linear", URL: issueB}}}, "me")
 	must(t, err)
 	y.to(t, "yard-8", "new")
-	if got := y.src.Status("linear", "YRD-2"); got != "Backlog" {
+	if got := y.lin.Status("linear", "YRD-2"); got != "Backlog" {
 		t.Fatalf("the issue with another credential = %q", got)
 	}
 	if ms := y.pending(t); len(ms) != 1 || !strings.Contains(ms[0].Error, "Authentication required") {

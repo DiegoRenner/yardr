@@ -95,7 +95,7 @@ type answerFlags struct {
 func (f *answerFlags) register(c *cobra.Command) {
 	c.Flags().StringArrayVar(&f.binds, "bind", nil, "<group>=<kind>[:<model>][,<preset>]: the agent, model and permission preset of a group the yard lacks (one the line says binds_as another takes that one's unless named here); crew:<name>=… for a crew member (repeatable)")
 	c.Flags().StringArrayVar(&f.members, "members", nil, "<group>=a,b: the members of a people group the yard lacks; empty for anyone (repeatable)")
-	c.Flags().StringArrayVar(&f.opens, "open-threads", nil, "<line's crew member>=linear,github: let the crew member that takes it open threads in these of the sources the line asks for, and in no other; =none for no (repeatable)")
+	c.Flags().StringArrayVar(&f.opens, "open-threads", nil, "<line's crew member>=acme: let the crew member that takes it open threads in these of the sources the line asks for, and in no other; =none for no (repeatable)")
 	c.Flags().StringArrayVar(&f.calls, "calls", nil, "<group>=<source>:read,<call>: let the group's sessions make these of the calls the line asks for of a declared source, and no other; crew:<line's crew member>=… for a crew member; <source>:none for no (repeatable)")
 }
 
@@ -725,8 +725,8 @@ func printFold(w io.Writer, f pack.Fold) {
 }
 
 // notDone is why this run leaves out a stage map or a declared source,
-// by source. The two share only linear, whose declared source a depot
-// pack could also map; then both reasons are kept.
+// by source. A depot pack could map a declared source too; when both
+// have a reason for leaving it out, both reasons are kept.
 func notDone(stageMaps, sources map[string]string) map[string]string {
 	out := maps.Clone(stageMaps)
 	for source, why := range sources {

@@ -33,8 +33,8 @@ which is used instead of the setting. The server reads the address when it
 starts. A session the yard starts and a script group's command do not inherit
 YARDR_HOOK_ADDR, so a server started from one does not listen there. The listener serves POST /hooks/<name>, the yard's peers under
 /peers/ (yardr peer --help), and nothing else. Each verified delivery becomes one 'hook' event; its body is
-kept for 'yardr hook show <seq>', with a declared body secret removed. A redelivery (the same Linear or GitHub body,
-or a repeated Linear-Delivery, X-GitHub-Delivery or Yard-Delivery id) is
+kept for 'yardr hook show <seq>', with a declared body secret removed. A redelivery (the same acme body,
+or a repeated Acme-Delivery or Yard-Delivery id) is
 answered 200 and dropped. The listener is plain HTTP: an address reachable from
 beyond a network you trust needs a TLS terminator in front of it
 (docs/integrations.md).
@@ -49,13 +49,13 @@ until it is fixed. Sources:
           delivery without one is refused (400), since a body may come again
 
 or a declared source with a hook key (yardr source --help): the secret its
-webhooks are signed with, verified as the file says. GitHub's is the
-webhook's secret (X-Hub-Signature-256 HMAC); content type application/json.
+webhooks are signed with, verified as the file says. For acme it is the
+webhook's secret (Acme-Signature HMAC); content type application/json.
 
 A hook can also move the issues beads track (yardr link). --map
 <type>:<stage>=<state> says that when a bead of that type enters that stage,
 the issue of this hook's source it tracks goes to started, review or done, as
-yardr thread state names them (on GitHub also label:<name>, which adds the
+yardr thread state names them (on acme also label:<name>, which adds the
 label to the issue or pull request and is never removed); --as names the crew member it is done as, and a says outcome is reported as that crew member too, so the table's mapping crosses a stage of people they belong to. No
 agent takes part: the daemon makes the call with that crew member's credential,
 from its env_file, and only where the crew member's definition allows it
@@ -101,15 +101,15 @@ add replaces the definition: give the whole map and every --says and --makes
 again to change a line. The crew member must exist and have an identity in the source
 (yardr crew identity), which keeps the source's delivery of the change out
 of its inbox.`,
-		Example: `  yardr hook add linear --source linear --secret-file ~/.yardr/linear.secret
-  yardr hook add gh --source github --secret-file ~/.yardr/github.secret \
+		Example: `  yardr hook add acme --source acme --secret-file ~/.yardr/acme.secret
+  yardr hook add acme --source acme --secret-file ~/.yardr/acme.secret \
       --says "event=pull_request action=closed merged=true -> merged: PR merged" \
       --says "event=pull_request_review action=submitted state=changes_requested sender=user association=owner association=member association=collaborator -> changes"
-  yardr hook add gh --source github --secret-file ~/.yardr/github.secret \
+  yardr hook add acme --source acme --secret-file ~/.yardr/acme.secret \
       --makes "event=issues action=opened -> issue:triage" \
       --makes "event=pull_request action=opened action=ready_for_review -> task:triage@webapp" \
       --says "event=issues action=closed -> dropped"
-  yardr hook add linear --source linear --secret-file ~/.yardr/linear.secret --as yardmaster \
+  yardr hook add acme --source acme --secret-file ~/.yardr/acme.secret --as yardmaster \
       --map task:new=started --map task:review=review --map task:merged=done \
       --map train:open=started --map train:done=done`,
 		Args: cobra.ExactArgs(1),
@@ -190,7 +190,7 @@ of its inbox.`,
 	add.Flags().StringVar(&h.SecretFile, "secret-file", "", "file holding the secret (never the secret itself); required but on a delegated add (--for), which takes the file the yard owns for the hook")
 	add.Flags().StringVar(&h.Unknown, "unknown", "", "for a source that hears by identity, what an unmapped sender is: unknown holds their messages on a mapping card until it is answered, allow hears them as outside, ignore drops them ("+strings.Join(store.HookUnknowns, ", ")+"; default unknown)")
 	add.Flags().StringVar(&h.As, "as", "", "crew member the hook moves tracked issues as (with --map) and reports says outcomes as")
-	add.Flags().StringArrayVar(&maps, "map", nil, "<bead type>:<stage>=<state> (repeatable): a bead entering the stage moves the issue it tracks to "+strings.Join(hooks.States(), ", ")+", or on GitHub adds label:<name> to it")
+	add.Flags().StringArrayVar(&maps, "map", nil, "<bead type>:<stage>=<state> (repeatable): a bead entering the stage moves the issue it tracks to "+strings.Join(hooks.States(), ", ")+", or on acme adds label:<name> to it")
 	add.Flags().StringArrayVar(&says, "says", nil, `"<key>=<value> ... -> <outcome>[: <note>]" (repeatable, in order): an event of the source that matches reports the outcome for the bead it is about: the one that tracks its thread, else the train of its branch`)
 	add.Flags().StringArrayVar(&makes, "makes", nil, `"<key>=<value> ... -> <type>:<stage>[@<depot>]" (repeatable, in order): an event of the source that matches, about a thread no open bead tracks, makes a bead of the type in the stage that tracks it, in the depot or the one whose origin is the event's repository`)
 	_ = add.MarkFlagRequired("source")

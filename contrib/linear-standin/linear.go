@@ -1,4 +1,4 @@
-package standin
+package linearstandin
 
 import (
 	"crypto/rand"

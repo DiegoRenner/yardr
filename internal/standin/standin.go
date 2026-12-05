@@ -1,25 +1,7 @@
-// Package standin serves as much of Linear's and GitHub's APIs as yardr
-// calls to read and set an issue's status, for tests and for trying yardr
-// out with no call to the real services. A declared source's base points
-// its commands at the stand-in: see contrib/isolated-yard/sources.
-//
-// It is written from the two services' documentation, not recorded from
-// them: Linear's GraphQL issue(id:), which takes an issue's id or its
-// identifier (YRD-12), a team's workflow states with their types,
-// issueUpdate(input: {stateId}), issueCreate and commentCreate with the
-// id the caller chose, comment(id:), an issue's comments, the teams
-// listed or one looked up by key or name, and fileUpload with the signed
-// address it answers (PUT /uploads/{id}: see linear.go); GitHub's GET and PATCH
-// /repos/{owner}/{repo}/issues/{number} with state and state_reason, an
-// issue's comments (GET and POST .../comments), its labels (in the issue
-// as GET gives it, and POST .../labels to add some), a pull request's head
-// and base (GET .../pulls/{number}), what its base branch requires (GET
-// .../branches/{branch} and GET .../rules/branches/{branch}), and the
-// check runs and commit statuses on a commit (GET
-// .../commits/{sha}/check-runs and .../status), and what a GitHub App
-// authenticates with: GET /repos/{owner}/{repo}/installation and POST
-// /app/installations/{id}/access_tokens, both as the App (a JWT signed
-// with its key), and an installation token on every other call.
+// Package standin serves GitHub's issue and App APIs for tests and isolated
+// trials, without calls to the real service. A declared source's base points
+// its commands here: see contrib/isolated-yard/sources. It is written from
+// the service's documentation, not recorded traffic.
 //
 // It is also a service that takes a message for a person at POST
 // /1/messages.json, for a declared source with a notify key, as a JSON
@@ -58,27 +40,40 @@ import (
 	"time"
 )
 
-// Issue is an issue of either service. A Linear issue is named by ID or by
-// Key (YRD-12) and is in the status Status names; a GitHub issue is named
-// by Key (owner/repo#number, lowercase) and its Status is open, closed, or
-// closed with another reason as "closed (not planned)".
+// Issue is a GitHub issue named by Key (owner/repo#number, lowercase).
+// Issues returns copies of the issues for a trial's listing.
+func (s *Server) Issues() []Issue {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]Issue, 0, len(s.issues))
+	for _, i := range s.issues {
+		copy := *i
+		copy.Labels = slices.Clone(i.Labels)
+		copy.Comments = slices.Clone(i.Comments)
+		copy.Required = slices.Clone(i.Required)
+		copy.Rules = slices.Clone(i.Rules)
+		copy.Runs = slices.Clone(i.Runs)
+		copy.Statuses = slices.Clone(i.Statuses)
+		out = append(out, copy)
+	}
+	return out
+}
+
+// Status is open, closed, or closed with a reason as "closed (not planned)".
 type Issue struct {
-	Source string `json:"source"` // linear, github
+	Source string `json:"source"` // github
 	ID     string `json:"id,omitempty"`
 	Key    string `json:"key"`
 	Title  string `json:"title"`
 	Status string `json:"status"`
 	Body   string `json:"body,omitempty"`
-	// Assignee is whom the issue was opened assigned to: a Linear user's
-	// id, a GitHub login.
+	// Assignee is the GitHub login the issue was opened assigned to.
 	Assignee string `json:"assignee,omitempty"`
 	Pull     bool   `json:"pull,omitempty"` // GitHub: a pull request
 	// Labels are a GitHub issue's or pull request's, in the order added.
 	Labels []string `json:"labels,omitempty"`
 	// Comments are a GitHub issue's, oldest first.
 	Comments []Comment `json:"comments,omitempty"`
-	// LinearComments are a Linear issue's, oldest first.
-	LinearComments []LinearComment `json:"linear_comments,omitempty"`
 	// Head is a pull request's head commit, Base its base branch.
 	Head string `json:"head,omitempty"`
 	Base string `json:"base,omitempty"`
@@ -230,11 +225,11 @@ type installationToken struct {
 	expires time.Time
 }
 
-// Server is the stand-in. LinearKey and GitHubToken are the credentials it
+// Server is the stand-in. GitHubToken is the credential it
 // takes, with the installation tokens it gave App; any other is refused as
 // the services refuse one.
 type Server struct {
-	LinearKey, GitHubToken string
+	GitHubToken string
 	// GitHubLogin is whose GitHubToken is (default "standin").
 	GitHubLogin string
 	// DropGitHubAssignees simulates GitHub accepting issue creation while
@@ -258,9 +253,6 @@ type Server struct {
 	// with, for a source whose file names a second credential for its
 	// updates (credential.update_env); "" for CRMToken.
 	CRMUpdateToken string
-	// Now is the clock a comment or issue it takes is dated by; time.Now
-	// when nil.
-	Now func() time.Time
 
 	mu       sync.Mutex
 	issues   []*Issue
@@ -275,7 +267,6 @@ type Server struct {
 	notesFor int           // requests for a note, written or not
 	hold     bool          // the next note is written and its answer held
 	holdNote chan struct{} // closed when that note is written and held
-	files    linearFiles   // what fileUpload was asked for, and how it answers (linear.go)
 }
 
 // CustomerNote is a note the customer system took at POST
@@ -498,7 +489,6 @@ func (s *Server) Issue(source, key string) *Issue {
 		out := *i
 		out.Labels = slices.Clone(i.Labels)
 		out.Comments = slices.Clone(i.Comments)
-		out.LinearComments = slices.Clone(i.LinearComments)
 		out.Required = slices.Clone(i.Required)
 		out.Rules = slices.Clone(i.Rules)
 		out.Runs = slices.Clone(i.Runs)
@@ -508,31 +498,7 @@ func (s *Server) Issue(source, key string) *Issue {
 	return nil
 }
 
-// LinearComments are the comments of the Linear issue with key, oldest
-// first.
-func (s *Server) LinearComments(key string) []LinearComment {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if i := s.find("linear", key); i != nil {
-		return slices.Clone(i.LinearComments)
-	}
-	return nil
-}
-
-func (s *Server) now() time.Time {
-	if s.Now != nil {
-		return s.Now()
-	}
-	return time.Now()
-}
-
-// Calls lists what was asked of the stand-in, in order: "linear read
-// YRD-1", "linear set YRD-1 In Progress", "linear comments YRD-1" for the
-// issue's comments, "linear comment YRD-1" for one taken on it, "linear
-// comment YRD-1 c9" for one looked up by id or asked for twice,
-// "linear open YRD-3" for an issue taken, "linear teams" for the teams
-// listed and "linear teams ENG"
-// for one looked up, "github read acme/webapp#7",
+// Calls lists what was asked of the stand-in, in order: "github read acme/webapp#7",
 // "github set acme/webapp#7 closed", "github label acme/webapp#7
 // in-review", "github comment acme/webapp#7 by
 // yardr[bot]", "github comments acme/webapp#7", "github pull acme/webapp#7"
@@ -689,7 +655,7 @@ func (s *Server) note(w http.ResponseWriter, r *http.Request, customer string) {
 	_ = json.NewEncoder(w).Encode(map[string]any{"id": n.ID, "customer": n.Customer, "text": n.Text, "internal_note": "a field the call's select leaves out"})
 }
 
-// Handler serves Linear's GraphQL endpoint at /graphql, GitHub's REST API
+// Handler serves GitHub's REST API
 // at /repos/, and, for whoever runs a trial, GET /issues (the issues and
 // the calls made), POST /issues (add or replace one) and POST /status
 // (source, key, status: a person moving an issue by hand). It takes a
@@ -735,8 +701,6 @@ func (s *Server) Handler() http.Handler {
 		s.HoldNote()
 		fmt.Fprintln(w, "the next note is written, and its answer held until the caller gives up")
 	})
-	mux.HandleFunc("/graphql", s.linear)
-	mux.HandleFunc("/uploads/", s.linearPut)
 	mux.HandleFunc("/repos/", s.github)
 	mux.HandleFunc("/app/installations/", s.appToken)
 	mux.HandleFunc("/issues", func(w http.ResponseWriter, r *http.Request) {
@@ -765,214 +729,6 @@ func (s *Server) Handler() http.Handler {
 		fmt.Fprintf(w, "%s %s is %s\n", i.Source, i.Key, i.Status)
 	})
 	return mux
-}
-
-func (s *Server) linear(w http.ResponseWriter, r *http.Request) {
-	var req struct {
-		Query     string         `json:"query"`
-		Variables map[string]any `json:"variables"`
-	}
-	_ = json.NewDecoder(r.Body).Decode(&req)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	gqlError := func(msg string) {
-		_ = json.NewEncoder(w).Encode(map[string]any{"errors": []any{map[string]any{"message": msg}}})
-	}
-	// A personal key is sent bare, an OAuth token as a bearer token.
-	if got := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "); got != s.LinearKey {
-		s.calls = append(s.calls, "linear refused")
-		gqlError("Authentication required, not authenticated")
-		return
-	}
-	state := func(by func(LinearState) bool) *LinearState {
-		for _, st := range LinearStates {
-			if by(st) {
-				return &st
-			}
-		}
-		return nil
-	}
-	issueURL := func(i *Issue) string {
-		return "https://linear.app/acme/issue/" + i.Key + "/" + strings.ReplaceAll(strings.ToLower(i.Title), " ", "-")
-	}
-	commentNode := func(i *Issue, c LinearComment) map[string]any {
-		node := map[string]any{"id": c.ID, "body": c.Body, "createdAt": c.At.UTC().Format(time.RFC3339),
-			"url": issueURL(i) + "#comment-" + c.ID}
-		if c.Parent != "" {
-			node["parent"] = map[string]any{"id": c.Parent}
-		}
-		switch who := map[string]any{"id": c.ByID, "name": c.By}; {
-		case c.Bot:
-			node["botActor"] = who
-		case c.ByID != "" || c.By != "":
-			node["user"] = who
-		}
-		return node
-	}
-	issueNode := func(i *Issue) map[string]any {
-		// A status the team does not have is one of a type of its own.
-		cur := state(func(st LinearState) bool { return st.Name == i.Status })
-		if cur == nil {
-			cur = &LinearState{ID: "s-other", Name: i.Status, Type: "custom", Position: 9}
-		}
-		nodes := []any{}
-		for _, c := range i.LinearComments {
-			nodes = append(nodes, commentNode(i, c))
-		}
-		return map[string]any{"id": i.ID, "title": i.Title, "url": issueURL(i),
-			"state": cur,
-			"team":  map[string]any{"states": map[string]any{"nodes": LinearStates}},
-			"comments": map[string]any{"nodes": nodes,
-				"pageInfo": map[string]any{"hasNextPage": false, "endCursor": ""}}}
-	}
-	findIssue := func() *Issue {
-		id, _ := req.Variables["id"].(string)
-		return s.find("linear", id)
-	}
-	var data any
-	switch {
-	case strings.Contains(req.Query, "issueUpdate"):
-		i := findIssue()
-		if i == nil {
-			gqlError("Entity not found: Issue")
-			return
-		}
-		in, _ := req.Variables["input"].(map[string]any)
-		to := state(func(st LinearState) bool { return st.ID == in["stateId"] })
-		if to == nil {
-			gqlError("stateId: no such workflow state")
-			return
-		}
-		i.Status = to.Name
-		s.calls = append(s.calls, "linear set "+i.Key+" "+to.Name)
-		s.save()
-		data = map[string]any{"issueUpdate": map[string]any{"success": true,
-			"issue": map[string]any{"state": map[string]any{"name": to.Name}}}}
-	case strings.Contains(req.Query, "commentCreate"):
-		in, _ := req.Variables["input"].(map[string]any)
-		issueID, _ := in["issueId"].(string)
-		i := s.find("linear", issueID)
-		if i == nil {
-			gqlError("Entity not found: Issue")
-			return
-		}
-		parent, _ := in["parentId"].(string)
-		if parent != "" {
-			on := false
-			for _, c := range i.LinearComments {
-				on = on || c.ID == parent
-			}
-			if !on {
-				gqlError("Entity not found: Comment")
-				return
-			}
-		}
-		id, _ := in["id"].(string)
-		if id == "" {
-			id = fmt.Sprintf("c-%d", len(i.LinearComments)+1)
-		}
-		body, _ := in["body"].(string)
-		c := LinearComment{ID: id, Body: body, Parent: parent, At: s.now(), By: "Standin", ByID: "u-standin"}
-		takenIssue, takenComment := s.linearTake(i, c)
-		data = map[string]any{"commentCreate": map[string]any{"success": true,
-			"comment": map[string]any{"id": takenComment.ID, "url": issueURL(takenIssue) + "#comment-" + takenComment.ID}}}
-	case strings.Contains(req.Query, "issueCreate"):
-		in, _ := req.Variables["input"].(map[string]any)
-		teamID, _ := in["teamId"].(string)
-		if teamID != LinearTeam.ID {
-			gqlError("Entity not found: Team")
-			return
-		}
-		id, _ := in["id"].(string)
-		if id == "" {
-			id = fmt.Sprintf("issue-%d", len(s.issues)+1)
-		}
-		n := 0
-		for _, x := range s.issues {
-			if x.Source == "linear" {
-				n++
-			}
-		}
-		title, _ := in["title"].(string)
-		desc, _ := in["description"].(string)
-		assignee, _ := in["assigneeId"].(string)
-		i := &Issue{Source: "linear", ID: id, Key: LinearTeam.Key + "-" + strconv.Itoa(n+1),
-			Title: title, Status: "Backlog", Body: desc, Assignee: assignee}
-		s.issues = append(s.issues, i)
-		s.calls = append(s.calls, "linear open "+i.Key)
-		s.save()
-		data = map[string]any{"issueCreate": map[string]any{"success": true,
-			"issue": map[string]any{"id": i.ID, "title": i.Title, "url": issueURL(i)}}}
-	case strings.Contains(req.Query, "comment(id"):
-		id, _ := req.Variables["id"].(string)
-		i, c := s.findComment(id)
-		if c == nil {
-			gqlError("Entity not found: Comment")
-			return
-		}
-		s.calls = append(s.calls, "linear comment "+i.Key+" "+c.ID)
-		node := commentNode(i, *c)
-		node["issue"] = map[string]any{"id": i.ID, "identifier": i.Key}
-		data = map[string]any{"comment": node}
-	case strings.Contains(req.Query, "teams("):
-		// The teams listed, or the one a filter by key or name names.
-		t, _ := req.Variables["t"].(string)
-		nodes := []any{}
-		if t == "" {
-			s.calls = append(s.calls, "linear teams")
-			nodes = append(nodes, LinearTeam)
-		} else {
-			s.calls = append(s.calls, "linear teams "+t)
-			if strings.EqualFold(LinearTeam.Key, t) || strings.EqualFold(LinearTeam.Name, t) {
-				nodes = append(nodes, LinearTeam)
-			}
-		}
-		data = map[string]any{"teams": map[string]any{"nodes": nodes,
-			"pageInfo": map[string]any{"hasNextPage": false}}}
-	case strings.Contains(req.Query, "comments("):
-		i := findIssue()
-		if i == nil {
-			gqlError("Entity not found: Issue")
-			return
-		}
-		s.calls = append(s.calls, "linear comments "+i.Key)
-		data = map[string]any{"issue": issueNode(i)}
-	case strings.Contains(req.Query, "issue(id"):
-		i := findIssue()
-		if i == nil {
-			gqlError("Entity not found: Issue")
-			return
-		}
-		s.calls = append(s.calls, "linear read "+i.Key)
-		data = map[string]any{"issue": issueNode(i)}
-	case strings.Contains(req.Query, "fileUpload"):
-		slot, msg := s.linearSlot(r, req.Variables)
-		if msg != "" {
-			gqlError(msg)
-			return
-		}
-		data = slot
-	default:
-		gqlError("the stand-in knows issue(id:), issueUpdate, issueCreate, comment(id:), commentCreate, comments, teams and fileUpload only")
-		return
-	}
-	_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
-}
-
-// findComment is the Linear issue and comment with id, or nils when there
-// is none.
-func (s *Server) findComment(id string) (*Issue, *LinearComment) {
-	for _, i := range s.issues {
-		if i.Source != "linear" {
-			continue
-		}
-		for j := range i.LinearComments {
-			if i.LinearComments[j].ID == id {
-				return i, &i.LinearComments[j]
-			}
-		}
-	}
-	return nil, nil
 }
 
 // asApp checks that a call is made as the App (its JWT as the bearer

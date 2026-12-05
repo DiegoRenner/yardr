@@ -13,7 +13,7 @@
 // loopback's traffic from one on all addresses, which is how a stand-in on
 // 8791 once stood in front of a real yard's web view. The issues are kept in
 // -state, so the stand-in can be stopped and started again, on the same
-// -addr, as a source that was down.
+// -addr, as a source that was down. Linear issues use -state with .linear appended.
 //
 // With -github-app-key the stand-in knows a GitHub App too: it makes a
 // throwaway key, writes the private half to the file named (mode 0600),
@@ -63,12 +63,16 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"flag"
+	"io"
 	"log"
 	"net"
 	"net/http"
 	"strings"
 
+	"yardr.dev/yardr/contrib/linear-standin"
 	"yardr.dev/yardr/internal/standin"
 )
 
@@ -87,7 +91,14 @@ func main() {
 	appSlug := flag.String("github-app-slug", "yardr", "the App's slug: it comments as <slug>[bot]")
 	appRepos := flag.String("github-app-repos", "", "owner/repo the App is installed on, comma-separated")
 	flag.Parse()
-	s := &standin.Server{LinearKey: *linear, GitHubToken: *github, File: *state, PushToken: *push, BotToken: *bot, BotDir: *botDir, CRMToken: *crm, CRMUpdateToken: *crmUpdate}
+	s := &standin.Server{GitHubToken: *github, File: *state, PushToken: *push, BotToken: *bot, BotDir: *botDir, CRMToken: *crm, CRMUpdateToken: *crmUpdate}
+	ls := &linearstandin.Server{Key: *linear}
+	if *state != "" {
+		ls.File = *state + ".linear"
+		if err := ls.Load(); err != nil {
+			log.Fatal(err)
+		}
+	}
 	if *appKey != "" {
 		app, err := standin.NewApp(*appID, *appSlug, *appKey, strings.FieldsFunc(*appRepos, func(r rune) bool { return r == ',' })...)
 		if err != nil {
@@ -105,5 +116,50 @@ func main() {
 		log.Fatal(err)
 	}
 	log.Printf("stand-in for Linear (/graphql), GitHub (/repos/) a service that takes messages (/1/messages.json), a bot API (/bot<token>/, with -bot-dir) and a customer system (/crm/) on %s", ln.Addr())
-	log.Fatal(http.Serve(ln, s.Handler()))
+	log.Fatal(http.Serve(ln, handler(s, ls)))
+}
+
+// handler keeps the trial's one address and issue controls over both services.
+func handler(s *standin.Server, ls *linearstandin.Server) http.Handler {
+	mux := http.NewServeMux()
+	gh, lin := s.Handler(), ls.Handler()
+	mux.Handle("/graphql", lin)
+	mux.Handle("/uploads/", lin)
+	mux.Handle("/", gh)
+	mux.HandleFunc("/issues", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			raw, err := io.ReadAll(r.Body)
+			var issue struct {
+				Source string `json:"source"`
+			}
+			if err != nil || json.Unmarshal(raw, &issue) != nil {
+				http.Error(w, "want an issue with source and key", http.StatusBadRequest)
+				return
+			}
+			r.Body = io.NopCloser(bytes.NewReader(raw))
+			if issue.Source == "linear" {
+				lin.ServeHTTP(w, r)
+			} else {
+				gh.ServeHTTP(w, r)
+			}
+			return
+		}
+		issues := []any{}
+		for _, i := range ls.Issues() {
+			issues = append(issues, i)
+		}
+		for _, i := range s.Issues() {
+			issues = append(issues, i)
+		}
+		calls := append(ls.Calls(), s.Calls()...)
+		_ = json.NewEncoder(w).Encode(map[string]any{"issues": issues, "calls": calls})
+	})
+	mux.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) {
+		if r.FormValue("source") == "linear" {
+			lin.ServeHTTP(w, r)
+		} else {
+			gh.ServeHTTP(w, r)
+		}
+	})
+	return mux
 }

@@ -121,13 +121,13 @@ reads its own slice of the one inbox (mail from its user, and an ask's
 answer to the session that asked) and its own handoff, over the one
 shared journal. docs/crew.md has the sessions.
 
---set open_threads=linear,github lets the crew member open threads of its own
+--set open_threads=acme lets the crew member open threads of its own
 in those sources (yardr thread open). It is off unless set, and only the
 operator (the yard's operator setting, else the user running the command)
 may add a source to it: a crew member's session cannot allow itself or
 another crew member.
 
---set set_state=linear,github lets it set the status of a thread it takes
+--set set_state=acme lets it set the status of a thread it takes
 part in in those sources (yardr thread state), under the same rule.
 
 --set peers=north,south lets it mail crew members of those linked yards (yardr

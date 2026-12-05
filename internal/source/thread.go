@@ -367,19 +367,19 @@ func (r *reader) thread(e entry) *Thread {
 	for _, f := range r.entries(e.v, e.path, "reply", "posted", "read", "file", "open", "opened", "state", "place", "states", "labels", "assignee", "files", "formats") {
 		switch f.key {
 		case "reply":
-			t.Reply = r.command(f, "linear/thread, reply")
+			t.Reply = r.command(f, "acme/thread, reply")
 		case "posted":
-			t.Posted = r.command(f, "linear/thread, posted")
+			t.Posted = r.command(f, "acme/thread, posted")
 		case "read":
-			t.Read = r.command(f, "linear/thread, read")
+			t.Read = r.command(f, "acme/thread, read")
 		case "file":
-			t.File = r.command(f, "linear/thread, file")
+			t.File = r.command(f, "acme/thread, file")
 		case "open":
-			t.Open = r.command(f, "linear/thread, open")
+			t.Open = r.command(f, "acme/thread, open")
 		case "opened":
-			t.Opened = r.command(f, "linear/thread, opened")
+			t.Opened = r.command(f, "acme/thread, opened")
 		case "state":
-			t.State = r.command(f, "linear/thread, state")
+			t.State = r.command(f, "acme/thread, state")
 		case "place":
 			place = &f
 			if s, ok := r.str(f.v, f.path); ok && !validName.MatchString(s) {
@@ -444,7 +444,7 @@ func (r *reader) thread(e entry) *Thread {
 // threadStates are the words a thread.state takes.
 var threadStates = []string{"started", "review", "done"}
 
-// hostName is the host of the source's issue URLs (linear.app).
+// hostName is the host of the source's issue URLs (acme.example).
 var hostName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9.-]{0,252}$`)
 
 // groupRefAt is a group of a link template at where it stands: {1}, {2}.
@@ -463,7 +463,7 @@ func (r *reader) link(e entry) *Link {
 		case "host":
 			host = &f
 			if s, ok := r.str(f.v, f.path); ok && !hostName.MatchString(s) {
-				r.errf(f.v, f.path, "%q is no host of the source's issue URLs (linear.app)", s)
+				r.errf(f.v, f.path, "%q is no host of the source's issue URLs (acme.example)", s)
 			} else if ok {
 				l.Host = s
 			}
@@ -510,13 +510,13 @@ func (r *reader) link(e entry) *Link {
 		return l
 	}
 	if host == nil {
-		r.errf(e.v, join(e.path, "host"), "missing: the host the source's issue URLs are on (linear.app)")
+		r.errf(e.v, join(e.path, "host"), "missing: the host the source's issue URLs are on (acme.example)")
 	}
 	if issue == nil {
 		r.errf(e.v, join(e.path, "issue"), "missing: the regular expression that reads an issue from a URL's path")
 	}
 	if fixed == nil {
-		r.errf(e.v, join(e.path, "fixed"), "missing: the issue's one fixed form, a template over the expression's groups (https://linear.app/{1}/issue/{2})")
+		r.errf(e.v, join(e.path, "fixed"), "missing: the issue's one fixed form, a template over the expression's groups (https://acme.example/{1}/issue/{2})")
 	}
 	if thread == nil {
 		r.errf(e.v, join(e.path, "thread"), "missing: the id a thread command takes for the issue, a template over the expression's groups ({2})")

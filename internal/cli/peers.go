@@ -686,9 +686,9 @@ func (a *app) peerIdentityCmd() *cobra.Command {
 	var rm bool
 	cmd := &cobra.Command{
 		Use: "identity <peer> [<crew>]", Short: "Who a sender is in a source, when a crew member of a peer's yard (no <crew>: list)", Args: cobra.RangeArgs(1, 2),
-		Long: `yardr user identity maps a sender of a source that hears by identity (Linear,
-Slack) to a user of this yard. A sender who is a crew member of a linked yard,
-such as that yard's mayor commenting in Linear, is mapped here to that crew
+		Long: `yardr user identity maps a sender of a source that hears by identity (such as
+acme) to a user of this yard. A sender who is a crew member of a linked yard,
+such as that yard's mayor commenting in acme, is mapped here to that crew
 member instead, so that what they say does not become a user's word. A
 delivery from the id is kept with the speaker <crew>@<peer>, whatever the
 hook's --unknown word, and offers no mapping card. It reaches crew as that
@@ -705,9 +705,9 @@ yard: an approval that arrives through the reach of the peer it is about is
 refused, since a peer must not say who its own crew is here. Removing one is
 typed in a terminal. Without <crew> the command lists the link's, as yardr
 peer show does. Removing the link removes them.`,
-		Example: `  yardr peer identity north mayor --source linear --id 4d3a2b1c-...
+		Example: `  yardr peer identity north mayor --source acme --id 4d3a2b1c-...
   yardr peer identity north
-  yardr peer identity north mayor --source linear --rm`,
+  yardr peer identity north mayor --source acme --rm`,
 		RunE: func(c *cobra.Command, args []string) error {
 			ctx := c.Context()
 			st, err := a.store(ctx)

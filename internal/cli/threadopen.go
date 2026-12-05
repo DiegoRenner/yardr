@@ -19,9 +19,9 @@ func (a *app) threadOpenCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "open <source> --in <team|repo> [--assign <user>] <title|->",
 		Short: "Open a thread in a source, as yourself",
-		Long: `Opens a thread of the crew member's own in a source: in Linear an issue in the
-team --in names (its key or its name), in GitHub an issue in the repository
---in names (owner/repo). -b is the body (- reads it from stdin); text only.
+		Long: `Opens a thread of the crew member's own in a source: in acme an issue in the
+team --in names (its key or its name). A source whose issues belong to a
+repository takes owner/repo instead. -b is the body (- reads it from stdin); text only.
 The title may be - too, to read it from stdin: write a title or a body that
 quotes code or file names that way, since inside a double-quoted argument the
 shell runs every backtick span and $( ) and puts what it prints in the text.
@@ -43,22 +43,22 @@ session or the operator may speak as the crew member (--crew, default
 $YARDR_CREW).
 
 A crew member may open threads only in the sources its definition allows:
-yardr crew set <crew member> open_threads=linear,github, which only the
+yardr crew set <crew member> open_threads=acme, which only the
 operator may add a source to. It is off unless set, and the command then
 refuses and says so.
 
 The thread is recorded, with an id chosen for it, before it is opened, and
-the id goes with the post (as the issue's id in Linear, as a marker in the
-body on GitHub). Run again with the same source, place, title and body
+the id goes with the post (as the issue's id in acme, or as a marker in the
+body for a service that uses one). Run again with the same source, place, title and body
 after a lost answer, yardr first looks for the thread that id made and
 does not open it twice. The thread is the crew member's at once: it takes
 part in it (yardr thread list shows it, how=opened), so an involved
 subscription delivers what others say there with no mention, to be
 answered with yardr reply; a thread_opened event is logged. Prints the URL
 of the thread.`,
-		Example: `  yardr thread open linear --in YRD - -b - < train.md
-  yardr thread open linear --in YRD --assign jo - < decide.md
-  yardr thread open github --in acme/webapp - -b - < retries.md`,
+		Example: `  yardr thread open acme --in YRD - -b - < train.md
+  yardr thread open acme --in YRD --assign jo - < decide.md
+  yardr thread open acme --in acme/webapp - -b - < retries.md`,
 		Args: cobra.ExactArgs(2),
 		RunE: func(c *cobra.Command, args []string) error {
 			ctx := c.Context()
@@ -159,7 +159,7 @@ of the thread.`,
 		},
 	}
 	cmd.Flags().StringVar(&member, "crew", "", "who is opening it (default $YARDR_CREW)")
-	cmd.Flags().StringVar(&in, "in", "", "where: a Linear team's key or name, a GitHub owner/repo")
+	cmd.Flags().StringVar(&in, "in", "", "where: a team's key or name (acme), or owner/repo for a repository")
 	cmd.Flags().StringVarP(&body, "body", "b", "", "the thread's body (- reads stdin; with the title - too, the lines after the first)")
 	cmd.Flags().StringVar(&assign, "assign", "", "the user of the yard it is assigned to, as who they are in the source")
 	return cmd

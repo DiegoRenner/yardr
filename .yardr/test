@@ -2127,7 +2127,7 @@ internal/dispatch/harnesslogin.go 1021 harness login leading and onboarding mark
 internal/pack/export.go 1012 pack export and its object shapes
 internal/pack/pack.go 1669 pack reading, checking and its shapes
 internal/rpc/user.go 1053 the user server and callers (pairing is userpair.go, envelopes usere2e.go)
-internal/standin/standin.go 1508 the fake Linear, GitHub and edge APIs
+internal/standin/standin.go 1264 the fake Linear, GitHub and edge APIs
 internal/store/asks.go 1672 ask and answer parsing and storage
 internal/store/beads.go 2557 bead CRUD, queries and dispatch reads
 internal/store/crew.go 1455 crew records and their events

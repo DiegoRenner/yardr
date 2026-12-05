@@ -13,7 +13,7 @@ import (
 
 // Identity is who a crew member is in a source, so a delivery can tell when it
 // is mentioned, assigned, or the one acting. A source may name people two
-// ways: Linear's markdown mentions carry a profile key ("yardmaster"), its
+// ways: acme's markdown mentions carry a profile key ("yardmaster"), its
 // rich-text, assignee and delegate fields a user id; either matches a
 // mention.
 type Identity struct {
@@ -1051,7 +1051,7 @@ func hookDeliveries(tx *bolt.Tx, data map[string]any) (deliveries, notified map[
 		}
 		mentioned := known && slices.ContainsFunc(mentions, id.mentionedAs)
 		// An issue delegated to the crew member is its to work as much as one
-		// assigned to it: in Linear an agent is the delegate, and the
+		// assigned to it: in acme an agent is the delegate, and the
 		// assignee stays the person who handed it over.
 		assigned := known && (id.is(assignee) || id.is(delegate))
 		participant := lazy(func() bool { return participates(tx, r.Name, source, threadID) })

@@ -40,7 +40,7 @@ the address it is published at), that comes first, marked as its own
 words, which yardr does not check.
 ` + naming,
 		Example: examplesOf(use,
-			example{"connector", "show linear"},
+			example{"connector", "show acme"},
 			example{"line", "show starter"}),
 		Args: cobra.ExactArgs(1),
 		RunE: func(c *cobra.Command, args []string) error {

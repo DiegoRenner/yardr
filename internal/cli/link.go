@@ -89,15 +89,15 @@ func (a *app) linkCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "link",
 		Short: "Link beads to the outside issues they belong to",
-		Long: `A link records the issue outside the yard (a Linear issue, a GitHub issue)
+		Long: `A link records the issue outside the yard (an acme issue)
 that a bead belongs to. A bead that tracks an issue is the one whose stage
 moves it; a bead that relates to an issue only shows it. A bead tracks at
 most one issue per source, and an issue has at most one tracking bead.
 
 <issue> is the issue's URL, or the seq of a hook delivery from its thread
 (the number an inbox line starts with). The URL is kept in one form per
-issue: a Linear URL loses its title slug, whatever follows the issue is
-dropped. Linking calls neither Linear nor GitHub.
+issue: an acme URL loses its title slug, whatever follows the issue is
+dropped. Linking makes no call to the source.
 
 The link's source is told by the URL's host. When a builtin and a declared
 source share a host, link add takes --source to say which the link is of;

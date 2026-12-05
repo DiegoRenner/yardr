@@ -106,17 +106,17 @@ bead forward. The link must send thread; a crew member needs the yard in
 its peers setting, a person needs nothing and no --crew, and a bead's
 agent is refused. --to is not for it.
 
-A hook delivery is answered in its source: in Linear, under the
-conversation the delivered comment belongs to (a new comment for an issue
-delivery); in GitHub, as a comment on the issue or pull request.
---to <message-id> answers under that message's conversation instead
-(ids from yardr thread show; refused where comments are not threaded, as
-on GitHub). --to is for hook deliveries only.
+A hook delivery is answered in its source: acme replies under the delivered
+comment's conversation, or with a new comment for an issue delivery. A source
+without threaded comments replies on the issue or pull request itself.
+--to <message-id> answers under that message's conversation instead (ids
+from yardr thread show); refused where comments are not threaded.
+--to is for hook deliveries only.
 
 With --file <path>, given more than once for several, the reply carries
 files into the thread: pictures arrive as pictures, anything else as a
 document, each under its own name. The text stays the caption where it
-fits, else it is sent first and the files follow without one; in Linear
+fits, else it is sent first and the files follow without one; in acme
 the files follow the words in one comment, a picture as an image and
 anything else as a link. A source
 whose file does not say its replies take files is refused: --file there
@@ -159,8 +159,8 @@ and YARDR_ACTOR) or an operator of the yard (a user whose role is operator)
 may speak as the crew member (--crew, default $YARDR_CREW).
 
 A reply in a source is recorded, with an id chosen for it, before it is
-posted, and the id goes with the post (as the comment's id in Linear, as
-a marker in the body on GitHub). Run again with the same text after a
+posted, and the id goes with the post (as the comment's id in acme, or
+a marker in the body for a service that uses one). Run again with the same text after a
 lost answer (a timeout), yardr first looks for the comment that id made
 and does not post it twice. After posting, the crew member takes part in
 the thread at once (yardr thread list shows it, how=replied) and a replied
@@ -683,7 +683,7 @@ func (a *app) threadShowCmd() *cobra.Command {
 		Short: "Print the source thread of a hook delivery, or what a linked yard wrote on a bead that is at it",
 		Long: `Reads the thread of hook event <seq> from its source, with your own
 credential (as yardr reply does), and prints every message in order: full
-id, the message it answers (in Linear, its conversation's root), author,
+id, the message it answers (in acme, its conversation's root), author,
 time and body. The delivered message is marked with *.
 
 For a bead of this yard that is at a linked yard (named by its id, or by

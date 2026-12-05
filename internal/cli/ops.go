@@ -252,7 +252,7 @@ git depot's base is origin's default branch as the checkout has it
 adds a depot or changes an existing depot's path, base or test command.`,
 		Example: `  yardr depot add webapp ~/projects/webapp                 # existing clone
   yardr depot add invoices ~/Documents/invoices --kind dir # a folder, no git
-  yardr depot add webapp --clone git@github.com:me/webapp.git   # clones to ~/.yardr/depots/webapp
+  yardr depot add webapp --clone git@git.example:me/webapp.git   # clones to ~/.yardr/depots/webapp
   yardr depot add legacy ~/src/legacy --base origin/release
   yardr depot add webapp ~/projects/webapp --test 'make test'    # what tests it, for agents and scripts`,
 		Args: cobra.RangeArgs(1, 2),
