@@ -105,6 +105,8 @@ tried as a directory: write ./starter for a directory of that name.
 			cmd.AddCommand(a.packApplyCmd(naming, use))
 		case "install":
 			cmd.AddCommand(a.packInstallCmd(use))
+		case "setup":
+			cmd.AddCommand(a.connectorSetupCmd())
 		case "needs":
 			cmd.AddCommand(a.packNeedsCmd(use))
 		case "export":

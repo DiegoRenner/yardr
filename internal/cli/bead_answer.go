@@ -12,7 +12,7 @@ import (
 )
 
 func (a *app) newBeadAnswerCmd() *cobra.Command {
-	var ansWords, ansDecline, ansAccount, ansHost, ansSite, ansSignIn string
+	var ansWords, ansDecline string
 
 	var ansLater, ansSecret, ansApprove bool
 	var ansValue []string
@@ -29,11 +29,6 @@ older one for display, and every pick stays as a note. Nothing is deleted.
   yardr bead answer <id> <ask> --later             put it aside for 24 hours
   yardr bead answer <id> <ask> --decline -      refuse to decide it, the words on stdin
   yardr bead answer <id> <ask> --secret            give the secret a secret ask asks for
-  yardr bead answer <id> <ask> <n> --secret        pick a setup ask's preset with the account typed
-  yardr bead answer <id> <ask> <n> --account <source>   pick a setup ask's preset, taking a listed account
-  yardr bead answer <id> <ask> <n> --secret --host <host>   the same, for a server of your own at <host>
-  yardr bead answer <id> <ask> <n> --secret --site <site>   the same, for a site of your own at <site> (one path segment)
-  yardr bead answer <id> <ask> <n>                 pick a drift card's preset, keeping the standing account
   yardr bead answer <id> <ask> --approve           approve the command a run ask proposes
   yardr bead answer <id> <ask> --approve --value <name>=<value>   approve it giving the values the card asks for
 
@@ -92,37 +87,6 @@ names and the file: give it again. A secret ask takes no pick and no
 words, which are refused and kept nowhere; --later puts it aside as any
 ask, and it is declined with --decline '', without words.
 
-<n> --secret answers a setup ask (yardr bead ask --setup): the preset
-pick with the account typed unseen beside it, as --secret types it.
-<n> --account <source> answers it taking the named candidate's account
-instead, one the card lists with its address; where the card lists any,
-exactly one of the two settles the account, and where it lists none the
-typed value does. A drift card, on a connector already applied, is kept with a
-bare <n> where its file holds every name, typed missing names where the
-update newly needs them, or a candidate's file taken as ever. The yard
-then applies the connector, takes the account, and grants the preset picked,
-as the operator, and records what ran. It is the operator's to give, and
-is refused from the pane of an agent. A pick with --secret or --account
-is allowed on a setup ask only, as a bare pick that keeps is; everywhere
-else a secret answer still takes no pick.
-
---host <host> beside either, or beside a bare <n> that keeps a card's standing
-account, where the card asks one (its host line, above the account: a connector
-whose source declares a base_template), sends the connector's calls to a server of
-your own: a name or an address with an optional port and nothing else, held to
-what a base is. The account typed or taken is given for that host, and the yard
-sets the host before it writes the account. The account that stands, kept with
-a bare <n>, was given for the host in use: the new host holds it back until it
-is typed again (yardr source key), and a card with part of it standing takes
-every name typed with a host. The host is the operator's to type, here or on
-the card, and an agent has no word for it. --site <site> beside either, where
-the card asks one (its site line: a connector whose source declares a
-path_template), scopes the connector's calls to that site: one path segment and
-nothing else, held to what a base is. The account is given for that host and
-site together (its key is the host with the segment after it), and the yard
-sets the site before it writes the account, as it sets a host; a kept account
-was given for the site in use, so a new site holds it back until typed again.
-
 --approve answers a run ask (yardr bead ask --run): the yard runs the
 command the ask holds, exactly as its card shows it, as the operator, and
 records on the bead what ran and what it printed. It is the operator's to
@@ -149,10 +113,9 @@ refuse the approval and nothing runs.
 
 A weighty card is one whose approval widens what reaches outside the yard,
 whose word or credential counts as a person's, or what runs inside it; its
-WEIGHTY lines say how, and every secret ask and every setup ask is one. The
-approvals above stand behind a gate for it: --approve, --secret, <n> --secret,
-<n> --account <source>, a bare <n> on a drift card, and a pick on a mapping
-ask that maps the sender to a user or a crew member of a linked yard. At a
+WEIGHTY lines say how, and every secret ask and every connector setup is
+one. The approvals above stand behind a gate for it: --approve, --secret, and a
+pick on a mapping ask that maps the sender to a user or a crew member of a linked yard. At a
 terminal the command prints the card's weight and asks for the ask's number
 typed back, before it reads a value, and goes on only when it is: friction
 against approving on reflex,
@@ -191,49 +154,9 @@ options go as mail to the asker instead (yardr mail <asker>@<peer>).`,
 				return fmt.Errorf("ask %q: want the ask's seq, as prime, review and chat print it", args[1])
 			}
 			declined := c.Flags().Changed("decline")
-			if ansSecret && ansAccount != "" {
-				return fmt.Errorf("--secret types the account and --account takes a listed one: one of the two")
-			}
-			if ansHost != "" && !ansSecret && ansAccount == "" && !keepsAccount(c.Context(), st, id, askSeq, args, ansWords, ansLater, declined) {
-				return fmt.Errorf("--host goes with a setup ask's approval: yardr bead answer %s %d <n> --secret --host <host>, <n> --account <source> --host <host>, or a bare <n> --host <host> where the card's account stands", id, askSeq)
-			}
-			if ansSite != "" && !ansSecret && ansAccount == "" && !keepsAccount(c.Context(), st, id, askSeq, args, ansWords, ansLater, declined) {
-				return fmt.Errorf("--site goes with a setup ask's approval: yardr bead answer %s %d <n> --secret --site <site>, <n> --account <source> --site <site>, or a bare <n> --site <site> where the card's account stands", id, askSeq)
-			}
-			if ansSignIn != "" && !ansSecret && ansAccount == "" && !keepsAccount(c.Context(), st, id, askSeq, args, ansWords, ansLater, declined) {
-				return fmt.Errorf("--sign-in goes with a setup ask's approval: yardr bead answer %s %d <n> --secret --sign-in <choice>, <n> --account <source> --sign-in <choice>, or a bare <n> --sign-in <choice> where the card's account stands", id, askSeq)
-			}
-			if ansAccount != "" {
-				if len(args) != 3 || ansWords != "" || ansLater || declined || len(ansValue) > 0 {
-					return fmt.Errorf("--account takes a candidate of a setup ask with its preset pick: yardr bead answer %s %d <n> --account <source>", id, askSeq)
-				}
-				n, pickErr := strconv.Atoi(args[2])
-				if pickErr != nil || n < 1 {
-					return fmt.Errorf("--account takes a candidate of a setup ask with its preset pick: yardr bead answer %s %d <n> --account <source>", id, askSeq)
-				}
-				return a.approveSetupAccount(c, st, id, askSeq, n, ansAccount, ansHost, ansSite, ansSignIn)
-			}
 			if ansSecret {
 				if len(args) > 2 || ansWords != "" || ansLater || declined || len(ansValue) > 0 {
-					// A pick with --secret settles a setup ask alone.
-					if len(args) == 3 && ansWords == "" && !ansLater && !declined && len(ansValue) == 0 {
-						if n, pickErr := strconv.Atoi(args[2]); pickErr == nil && n >= 1 {
-							return a.approveSetup(c, st, id, askSeq, n, ansHost, ansSite, ansSignIn)
-						}
-					}
 					return fmt.Errorf("--secret gives the secret and takes nothing else: the value is typed at a terminal")
-				}
-				if setup, err := askedSetup(c.Context(), st, id, askSeq); err == nil && setup != nil {
-					return fmt.Errorf("ask %d sets up a connector: pick its preset with the account: yardr bead answer %s %d <n> --secret (or --account <source> where the card lists one)", askSeq, id, askSeq)
-				}
-				if ansHost != "" {
-					return fmt.Errorf("--host goes with a setup ask's account, and ask %d asks for a secret, which has no host: yardr bead answer %s %d --secret", askSeq, id, askSeq)
-				}
-				if ansSite != "" {
-					return fmt.Errorf("--site goes with a setup ask's account, and ask %d asks for a secret, which has no site: yardr bead answer %s %d --secret", askSeq, id, askSeq)
-				}
-				if ansSignIn != "" {
-					return fmt.Errorf("--sign-in goes with a setup ask's account, and ask %d asks for a secret, which has no sign-in: yardr bead answer %s %d --secret", askSeq, id, askSeq)
 				}
 				return a.giveSecret(c, st, id, askSeq)
 			}
@@ -311,11 +234,6 @@ options go as mail to the asker instead (yardr mail <asker>@<peer>).`,
 				if ansLater || declined {
 					return fmt.Errorf("an option with --later or --decline: pick, put aside, or decline, one of the three")
 				}
-				if len(args) == 3 && ans.Words == "" {
-					if setup, err := askedSetup(c.Context(), st, id, askSeq); err == nil && setup != nil && setup.Given && len(setup.Missing) == 0 {
-						return a.approveSetupKeep(c, st, id, askSeq, n, ansHost, ansSite, ansSignIn)
-					}
-				}
 			} else {
 				switch {
 				case ansLater && (ansWords != "" || declined):
@@ -359,9 +277,5 @@ options go as mail to the asker instead (yardr mail <asker>@<peer>).`,
 	answer.Flags().BoolVar(&ansApprove, "approve", false, "approve the command a run ask proposes: the yard runs it as you, exactly as the card shows it")
 	answer.Flags().StringArrayVar(&ansValue, "value", nil, "with --approve: <name>=<value> the approval gives in the clear, one the card asks for (repeatable)")
 	answer.Flags().BoolVar(&ansSecret, "secret", false, "give the secret a secret ask asks for: typed unseen at a terminal, after its card's gate")
-	answer.Flags().StringVar(&ansAccount, "account", "", "with a preset pick on a setup ask: take this listed candidate's account instead of typing one")
-	answer.Flags().StringVar(&ansHost, "host", "", "with a setup ask's account, or the bare pick that keeps it, where the card asks a host: the host of a server of your own that the connector's calls go to, in place of the address in use")
-	answer.Flags().StringVar(&ansSignIn, "sign-in", "", "with a setup ask's approval, where the card offers a choice of sign-in: yardr, the default (connect the account at the edge's page the card names, then approve), or gws (the gws login on this machine mints each token)")
-	answer.Flags().StringVar(&ansSite, "site", "", "with a setup ask's account, or the bare pick that keeps it, where the card asks a site: the site (one path segment) that the connector's calls are scoped to, in place of the address in use")
 	return answer
 }

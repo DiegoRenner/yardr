@@ -191,13 +191,11 @@ open within about two minutes. The phone's token stays valid, so a yard the
 phone reaches without the edge, at the yard's own listener, still answers it
 until `yardr user device rm` removes it.
 
-Approvals cross the link: `ApproveAsk` and `ApproveSetup` are taken from a
-paired device of the operator down the link, as from the yard's own
-machine — pairing is the grant, and `yardr user device rm` is the revoke.
+Approvals cross the link: `ApproveAsk` is taken from a paired device of the
+operator down the link, as from the yard's own machine — pairing is the grant, and `yardr user device rm` is the revoke.
 Each approval and its answer reads as any call does: whole, with the
 token, on a plain call; ciphertext, with no token, over a sealed channel.
-A setup approval that types the account carries a secret, as does `GiveSecret`.
-Which secrets cross depends on whose device gives and on whether its call came
+`GiveSecret` carries a secret. Which secrets cross depends on whose device gives and on whether its call came
 sealed: inside the channel of a
 device paired with the QR, or [sealed in place](users.md#sealed-in-place). A
 sealed call crosses as ciphertext and no token crosses with it, so the edge
@@ -269,12 +267,7 @@ On a connected yard a plain call gives no other secret: model credentials such
 as an API key, and hook signing secrets, are answered from a sealed device
 (above) or at the yard's own machine, as on a LAN without TLS, and `GiveSecret`
 is refused down the link in a plain call for every other ask, in words that name
-both. `ApproveSetup` with the account typed (`values`) crosses from the
-operator's sealed device, paired with the QR or sealed in place. A plain call
-is refused in words that name a sealed device and the yard's own machine
-(`yardr bead answer <bead> <ask> <n> --secret`); a setup approved by taking a
-candidate or keeping the account types nothing and crosses
-with the other approvals. On a hosted yard every secret crosses, sealed or
+both. On a hosted yard every secret crosses, sealed or
 plain, from a paired device of the operator: the service runs the edge and the
 machine the yard lives on, and the operator has no shell there to answer at (the
 yard's `hosted` setting, [configuration.md](configuration.md#settings)). A

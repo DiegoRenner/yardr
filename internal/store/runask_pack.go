@@ -431,7 +431,7 @@ func (w *wtx) packApplyCard(run AskRun, asking bool) (AskRun, error) {
 			if dirForm {
 				return AskRun{}, fmt.Errorf("connector %s: it goes into the yard and no depot: propose the apply with no depot (the run ask %s apply %s)", name, noun, name)
 			}
-			return AskRun{}, fmt.Errorf("connector %s: it goes into the yard and no depot, and a setup card installs it: yardr bead ask <bead> - --setup %s, with the question and context on stdin", name, name)
+			return AskRun{}, fmt.Errorf("connector %s: it goes into the yard and no depot, and a setup card installs it: the run ask connector setup %s --crew <name> --preset <preset> --account <source>|keep|new", name, name)
 		}
 		if err := packSourceWords(name, replace); err != nil {
 			return AskRun{}, err
@@ -725,7 +725,7 @@ func changedCopyLines(carried AskSource, diffs map[string]AskFileDiff) []string 
 // keeps a line of its own, having no command line to carry it. Where
 // settleAccount the credential is no part of what stays owed after: the
 // card settles the account itself, as a setup card does. base is the region
-// base a setup ask chose; with none, an existing source's settings decide
+// base a setup chose; with none, an existing source's settings decide
 // where its calls go.
 func (w *wtx) packOneSourceDoes(carried AskSource, d *source.Declaration, settleAccount bool, base string) ([]string, error) {
 	src, was, err := sourceIn(w.Tx, carried.Name)

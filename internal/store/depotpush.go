@@ -709,7 +709,7 @@ func (w *wtx) depotPushCard(bead string, gp AskDepotPush, asking bool) (AskDepot
 
 // askedDepotPush checks the depot-push an ask to proposes, written by
 // actor on the bead id, and answers it as the ask stores it. Who may
-// file is the setup asks' rule: a crew member or a user, never a bead's
+// file is the run asks' rule: a crew member or a user, never a bead's
 // agent. Who it is put to is the operator alone, as ApproveAsk's rule
 // is. A half-done depot (one half standing from a carry that failed
 // after it) is filed again to complete it, not refused as already on.

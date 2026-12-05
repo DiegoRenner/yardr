@@ -328,7 +328,7 @@ func TestPackApplyRefusals(t *testing.T) {
 }
 
 // A pack of kind source is never installed through this row with a depot
-// or mappings: the setup card is its one route.
+// or mappings: the connector setup card is its one route.
 func TestPackApplySourceKindPointsToSetup(t *testing.T) {
 	t.Parallel()
 	y, _ := runYard(t)
@@ -336,7 +336,7 @@ func TestPackApplySourceKindPointsToSetup(t *testing.T) {
 	y.firstInstallDepot(t)
 	ask := packAsk()
 	ask.Run.Argv = []string{"pack apply wired --depot web"}
-	if _, err := y.AddAsk(y.ctx, y.bead, ask, "yardmaster"); err == nil || !strings.Contains(err.Error(), "--setup wired") {
+	if _, err := y.AddAsk(y.ctx, y.bead, ask, "yardmaster"); err == nil || !strings.Contains(err.Error(), "the run ask connector setup wired") {
 		t.Fatalf("a source pack to a depot: AddAsk = %v", err)
 	}
 }
@@ -633,7 +633,7 @@ func TestPackApplyStaleBuild(t *testing.T) {
 	}
 }
 
-// The last comparison of a pack apply's and a setup's approval holds the
+// The last comparison of a pack apply's and a connector setup's approval holds the
 // card's sentences and how it is taken back, with the build struck from the
 // label the first sentence names: a build that moved alone reads as the card
 // it was, and a sentence that moved with it is named as itself, not as the
@@ -641,13 +641,13 @@ func TestPackApplyStaleBuild(t *testing.T) {
 func TestStaleCardsReadAlikeWithoutBuild(t *testing.T) {
 	t.Parallel()
 	w := &wtx{}
-	cardOf := func(build string) (AskRun, AskSetup) {
+	cardOf := func(build string) (AskRun, AskRun) {
 		seen := map[string]string{"pack wired": "embedded in yardr " + build, "pack wired build": build,
 			"pack wired bytes": "b", "pack wired presets": "p"}
 		does := []string{"pack wired (embedded in yardr " + build + "), of kind source, into the yard: it adds 1 source.",
 			"source wired: its calls go to https://wired.example.com/v1."}
 		run := AskRun{Argv: []string{"pack", "apply", "wired"}, Does: does, Back: "yardr source rm wired", BackBy: "the operator", Seen: seen}
-		return run, AskSetup{Pack: "wired", Does: does, Back: run.Back, BackBy: run.BackBy, Seen: seen}
+		return run, AskRun{Argv: []string{"pack", "setup", "wired"}, Does: does, Back: run.Back, BackBy: run.BackBy, Seen: seen}
 	}
 	for _, c := range []struct {
 		name   string
@@ -669,7 +669,7 @@ func TestStaleCardsReadAlikeWithoutBuild(t *testing.T) {
 			nowSetup.Back = nowRun.Back
 			for which, err := range map[string]error{
 				"pack apply": w.packApplyStale(1, wasRun, nowRun),
-				"setup":      w.setupStale(1, wasSetup, nowSetup),
+				"setup":      w.connectorSetupStale(1, wasSetup, nowSetup),
 			} {
 				switch {
 				case c.want == "" && err != nil:

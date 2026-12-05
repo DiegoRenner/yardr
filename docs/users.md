@@ -68,7 +68,7 @@ alone. Anyone who may write to the yard sets it, as a crew member's.
 
 **Who is an operator.** Each user has a role, `operator` or `member`. An
 operator approves through a door (footplate, the web view, a
-[device](#devices)): run asks, setup asks, secrets, and reading the grants.
+[device](#devices)): run asks, secrets, and reading the grants.
 An operator administers the yard at the shell: users, depots, sources and
 their grants, settings, peers, hooks. A member is a party of the yard and
 no more. There may be several operators, and every check of who may do
@@ -80,7 +80,7 @@ user the setting names.
 addressee (`--to`), and the store takes its answer only from them or an
 operator; anyone else's is refused, naming the addressee. Run asks keep
 their own rule for approving — any operator approves one, whoever of them it
-was put to — but a run, secret, setup or depot-push ask is put aside or
+was put to — but a run, secret or depot-push ask is put aside or
 declined by its addressee or an operator, as a plain ask is answered. A stage
 ask is its members' to answer
 ([chat.md](chat.md#questions-for-you)). An operator reads and acknowledges
@@ -1080,10 +1080,8 @@ them ([api.md](api.md#for-the-operator-alone)). It gives the credential a
 sits and written by the yard into the source's file. It approves a
 [run ask](chat.md#questions-for-you), whichever operator it was put to,
 and the yard then runs the one command that ask holds, as that device's
-operator. It approves a [setup
-ask](chat.md#setting-up-a-connectors-sources) with the preset pick and the
-account together, and the yard then applies the connector, takes the account
-and grants the preset picked, as the operator. It answers the card put for a
+operator, a [connector's setup](chat.md#setting-up-a-connectors-sources)
+among them. It answers the card put for a
 crew member blocked at a dialog, and the yard then presses the pick in that
 crew member's pane ([crew.md](crew.md#a-crew-member-blocked-at-a-question)).
 It reads every grant of the yard's sources, the whole of who may call what.
@@ -1117,15 +1115,13 @@ stream the mail of its user alone: its own mail, the reactions on it and
 its own read receipts, nothing of anyone else's. `device add` for a user
 who is not an operator says that it reads every bead. It is also what a
 lost token gives away until its device is removed. Four things at the
-terminal a device does not read whole: the mail of others; the candidates
-of a setup card, the yard's other accounts the card offers to reuse, each
-a file of the yard's with the values it holds, and the file the account of
-an approved setup is set in, which `Bead` and `UserAsks` tell to a device of
-a current operator alone, as the stream does the file a `source_set`
+terminal a device does not read whole: the mail of others; what a run card
+says of the yard's records, and what its approval printed, which `Bead` and
+`UserAsks` tell to a device of a current operator alone, as the stream does
+the file a `source_set`
 points a source at and the command it mints its token with, the file a
 `user_set` points a user at and the secret file a `hook_blocked` names (to
-any other the card reads as one with none, the setup's result says the
-account is set and not where, or that it failed and no more, and the events
+any other the card reads as its command and help line alone, and the events
 name the source and not its file or command, the user and not their file,
 the hook and not its secret file, so a lost token of another user, or of
 one who was the operator, gives away no address or file of an account the
@@ -1207,7 +1203,7 @@ front of the listener and nothing more
 ([api.md](api.md#tls-is-yours-and-the-clients-rule)); nothing secret
 crosses a link to another yard.
 
-**A stolen device of the operator can approve run and setup asks.** Whoever
+**A stolen device of the operator can approve run asks.** Whoever
 holds its token can approve every open run ask that is asked of the operator,
 a strong one included (below). They need not wait for one: a device cannot
 write a run ask, but it writes mail as the operator, and the yardmaster does
@@ -1243,9 +1239,10 @@ covered below under Strong cards. Row by row:
 | `hook rm <name>`: a hook removed | That endpoint takes no more deliveries, and what it was set to do (what it says, makes, maps and acts as) is gone with it, to be typed again by the operator unless it stood in the shape the `hook add` card makes. The card is strong (`trust`). It is also how a hook the yardmaster added for the operator is taken back |
 | `source add <file>`, replacing a source that stands: a source's declaration replaced | The new declaration and each command file it names are installed as the card's diff showed them. The card is strong (code) in every replacement form: what the source then runs and where it sends are the holder's, and stand after the device is removed |
 | `line apply <name>` / `connector apply <name>`, with no flag: an embedded import whose card fits 40 lines | For a connector, its sources are added or replaced with their diffs on the card, with its command files installed from the yardr build the yard runs. For a line, it is re-applied to the one depot that holds it where its plan asks nothing and is not refused: objects the yard lacks are created, while existing files, flows, pointers, groups, routes, crew settings, subscriptions and hook fields that differ are listed as `differs` and left as the yard has them (use `--replace <file>` on the row below to overwrite a role, script or frame under `~/.yardr/packs/<name>/`). Missing hook fields and table lines are added. Either still grants no call, makes no hook and sets no credential's file |
-| `line apply <name>`, first install of an embedded depot line to a named depot | The line is installed to the named depot with the mappings and plan the card showed. Where the line brings a program or trust the card is strong, and what the install made stands after the device is removed; a credential by itself does not make a card strong. A line too large for a whole card, whether first installed or re-applied to a named depot, is a summary card, gated by its weight. A connector named with `--depot` is not this row's: it is sent to `bead ask --setup`, and named bare it is the row above's, with its sources whole on the card |
+| `line apply <name>`, first install of an embedded depot line to a named depot | The line is installed to the named depot with the mappings and plan the card showed. Where the line brings a program or trust the card is strong, and what the install made stands after the device is removed; a credential by itself does not make a card strong. A line too large for a whole card, whether first installed or re-applied to a named depot, is a summary card, gated by its weight. A connector named with `--depot` is not this row's: it is sent to the `connector setup` row, and named bare it is the row above's, with its sources whole on the card |
 | `line apply <name> --replace <file>`, over a differing role, script or frame under `~/.yardr/packs/<name>/` | The line's bytes stand where the yard's copy stood: each replaced file is shown whole on the card with both hashes, the yard's full text, the diff and the line's full text, never summarized, and no other copy of the yard's file is kept. The card is strong (`code`). It stands after the device is removed, and only the operator restores the prior copy from outside the yard |
 | `line apply <dir>` / `connector apply <dir>`, a directory inside a depot's main checkout, pinned by its digest: a line or connector applied from files that stand in that checkout | The card applies the import by kind: a connector adds its declarations and command files to the yard; a line changes flows, groups, roles and scripts in its depot and adds any declared sources to the yard. The holder must first have the files standing in a depot checkout. A stolen token cannot write to that checkout, but approving the card can still change yard sources or depot state; those changes stand after the device is removed. Only the operator takes them back, by restoring the prior sources and depot files from the card's plan |
+| `connector setup <connector> --crew\|--group … --preset … --account <source>\|keep\|new`: an embedded or directory-applied connector set up | The connector is applied (the `connector apply` row), its account is taken from a source the yard has one for or kept, and the preset's calls are granted to the crew member or group named (the `source grant` row). With `--source-base` its calls go to the base named (the `source set … base=` row). With `new` no account is set: the secret card gives it after, and the giving above covers it. The card is weighty. What it applied and granted stands after the device is removed. Only the operator takes it back, with `source revoke` and `source rm` |
 | `line apply <url> --sha256 <digest>` / `connector apply <url> --sha256 <digest>`, the yardr-packs repository's URL alone: an import fetched and held to its digest | The import the card showed, fetched from the repository, stands as an embedded import's approval leaves it, and stands after the device is removed. No other URL is applied this way. Only the operator takes it back, by hand from the card's plan |
 | `line install <line>`: a program a line declares it needs, installed from the install file the card showed whole | The install runs with the approver's rights and puts a program on the machine that the yard then runs: the card shows each missing program, its line, and its install file whole with its sha256, and approving runs exactly those bytes. The card is strong (code). It stands after the device is removed, and only the operator takes it back, by removing the program where its install put it |
 | `hook add <name> --source <source>`: a new webhook endpoint for a declared source | A URL on the yard, `POST /hooks/<name>`, that runs the source's normalize command on each delivery it verifies with the signing secret the holder gave on the hook's own secret card: the holder knows the secret, so can send deliveries the yard hears as the source's, which reach whoever subscribes to it. Where the yard registers the hook itself the secret is the yard's made one, which the holder never sees, and the approval registers it at the service with the values the holder gives the card's asked names. It maps no stage and acts as no crew member; a hook with a table is the next row's; a standing hook's signing secret is rotated on its own secret card |
@@ -1254,7 +1251,7 @@ covered below under Strong cards. Row by row:
 | `user set <user> tell=<parts>`, asked of the operator: which parts a source tells the operator or another user of outside the yard | That user's phone is told of more or of less, and what still waited to be told of a part that is dropped is not told. Where it is told and with which address stay as they are, and the inbox and the queue of decisions are filled as before. The holder gains nothing to read |
 | `user key <user> <source>`: a user's own address in a source | The given address is written into that user's 0600 env file, and the yard's hearer may be subscribed to its deliveries beside it. Only the operator gives another address |
 | `source check <source> --user <user>`, asked of the operator: one real test message to the user through the source | That user's phone is told once, with the test message the card carries whole. The holder gains nothing to read, and no record of the yard changes |
-| `user set <user> role=operator\|member`: a user's role changed | The user becomes an operator, and so does whoever speaks as them, their devices among them, approving run and setup asks and administering the yard; or an operator becomes a member and approves nothing from then on. The card is strong (`trust`) either way, the user the `operator` setting names and the last operator are not made members, and what an operator approved stands after the role is taken back. Only the operator takes it back |
+| `user set <user> role=operator\|member`: a user's role changed | The user becomes an operator, and so does whoever speaks as them, their devices among them, approving run asks and administering the yard; or an operator becomes a member and approves nothing from then on. The card is strong (`trust`) either way, the user the `operator` setting names and the last operator are not made members, and what an operator approved stands after the role is taken back. Only the operator takes it back |
 | `user add <name>`: a user added | A user the holder names reads mail from now on, and may be subscribed to the yard's events. The holder reads the yard's mail already; the user is told nothing outside the yard until `notify` is set, which no run ask holds |
 | `user invite <name> --email <address> [--role operator]`: a teammate invited | A user the holder names is added, as an operator where the card says `--role operator`, their address is mapped to them in `web_jwt_users`, and the invite is reported to the edge, so the holder can have a second person admitted to this yard as that user, as an operator where the card names it. Until the report lands nobody is admitted. The card is strong (trust), and the person admitted stands after the device is removed |
 | `user device pair <user> <device>`: a pairing opened for one device of the user | A second device of that user is paired once its code is used, and calls as that user from then on. Removing the holder's device leaves the new one standing, and removing the new one leaves the holder's: the holder keeps a way in until both are removed, which the card names by listing the devices the user then has. Only the operator or that user pairs another, and either removes one |
@@ -1287,7 +1284,7 @@ as a person does. So a stolen phone that is paired and unlocked can
 approve any card, one that installs a program or adds trust among them,
 and what the approval made stands after `yardr user device rm` has ended
 the device. The hosted web asks more of a weighty card than a device does:
-every weighty run or setup card is approved there in a session the gateway
+every weighty run card is approved there in a session the gateway
 authenticated for a weighty card no more than fifteen minutes earlier,
 which the yard reads from the
 signed time the gateway gives and from no token of the yard's; one fresh
@@ -1309,13 +1306,6 @@ card's is; a routine card, and every narrowing, `peer rm`
 among them, is approved as it always was. A delegated run is no card, so
 it takes none of these gates: the operator's cited mail is its approval
 ([above](#what-it-runs)).
-
-A setup approval is no run ask, and gives a holder nothing past what one
-decision carries: an embedded connector applied (the `connector apply`
-row), its account typed (the giving above) or taken from a source the yard
-has one for, whose file the connector's sources then read, and the picked
-preset's calls granted (the `source grant` row). It is asked as a run ask
-is, by mail to the yardmaster.
 
 What it still cannot have run, by a card or by the yardmaster on its mail:
 adding a device, changing the operator, where a user's
@@ -1404,8 +1394,7 @@ runs and has connected to the edge, a paired device of the operator gives any
 secret ask down the link when the call came sealed, as it does on a hosted
 yard: an API key, a source's credential with every name its card asks for at
 once (an application's id and its secret), a hook's signing secret, a user's
-own address or credential, a login's code, and the account a setup approval
-types (`ApproveSetup`'s `values`). The edge carries the call as
+own address or credential, and a login's code. The edge carries the call as
 ciphertext and reads nothing of the value, so a phone with no terminal behind
 it can set a source up. A device paired with the QR's key calls sealed, and so
 does one [sealed in place](#sealed-in-place), which is the weaker of the two: it

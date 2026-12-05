@@ -342,7 +342,7 @@ Mail was queued for one of a linked yard: the conversation with `<data.to>@<data
 
 ```json
 {
-  "seq": 211,
+  "seq": 194,
   "kind": "mail",
   "actor": "jo",
   "data": {
@@ -370,7 +370,7 @@ A user or a crew member acknowledged its mail: either everything through `data.t
 
 ```json
 {
-  "seq": 213,
+  "seq": 196,
   "kind": "mail_read",
   "data": {
     "reader": "jo",
@@ -393,13 +393,13 @@ A crew member acknowledged its inbox through at least one non-mail delivery, suc
 
 ```json
 {
-  "seq": 339,
+  "seq": 317,
   "kind": "inbox_read",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 337
+    "through": 315
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -421,13 +421,13 @@ The yard typed an inbox line into a crew member's pane and advanced its notified
 
 ```json
 {
-  "seq": 338,
+  "seq": 316,
   "kind": "inbox_shown",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 337
+    "through": 315
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -503,7 +503,7 @@ A crew member's session sat down at its harness's login screen or left it, or th
 
 ```json
 {
-  "seq": 142,
+  "seq": 128,
   "kind": "crew_login",
   "data": {
     "crew": "signalman",
@@ -547,11 +547,11 @@ The yard fetched the files of a kept hook delivery and recorded them: [`Delivery
 
 ```json
 {
-  "seq": 150,
+  "seq": 136,
   "kind": "hook_files",
   "actor": "hook:telegram",
   "data": {
-    "seq": 149
+    "seq": 135
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -571,7 +571,7 @@ A user acknowledged their notifications, in this client or another.
 
 ```json
 {
-  "seq": 215,
+  "seq": 198,
   "kind": "notifications_read",
   "data": {
     "reader": "jo",
@@ -721,7 +721,7 @@ A hook's thread made its bounded few beads in a day, so the event that would hav
 
 ```json
 {
-  "seq": 198,
+  "seq": 184,
   "kind": "flap_held",
   "actor": "yard",
   "data": {
@@ -887,10 +887,10 @@ nothing else. What is not the same:
   a device of a user, for an ask with `secret.user` or `secret.as` that
   names them: their own address or credential in a source, with
   `secret.login` the code their own login's sign-in page shows.
-  `ApproveAsk` and `ApproveSetup` are the calls on the listener that have
-  the operator's commands run: the command of a run ask, which is one of a
-  fixed list ([users.md](users.md#devices) has them, row by row), and the
-  apply, account and grants of a setup. `PutStageFile` and `CopyRepoFlows`
+  `ApproveAsk` is the call on the listener that has the operator's
+  commands run: the command of a run ask, which is one of a fixed list
+  ([users.md](users.md#devices) has them, row by row), a connector's setup
+  among them. `PutStageFile` and `CopyRepoFlows`
   change what every bead of a flow is shown, a stage file and a copy of a
   depot's flows, and the listener holds them to an approval's rule.
 - **Arguments by name only.** The array yardr's own builds send is refused.
@@ -898,7 +898,7 @@ nothing else. What is not the same:
   inbox calls, `UserAsks`, `UserOpenAsks`, `Waiting` and `BeadMoves`, and the `actor` of `Mail`, `MailPeer`,
   `AnswerAsk`, `DeferAsk`, `DeclineAsk`, their three guarded writes,
   `TakeBackAsk`, `AddNote`, `MoveBead`,
-  `GiveSecret`, `ApproveAsk`, `ApproveSetup`, `TelemetrySet`, `PutStageFile`,
+  `GiveSecret`, `ApproveAsk`, `TelemetrySet`, `PutStageFile`,
   `PutPrompt`, `PutGroupSettings`, `PutRoute`, `CopyRepoFlows` and `IdentityHeldPayloads`, may be left out: the yard fills in the user. One that names anyone else is refused with the
   code `error` (`this device calls as jo: "actor" is jo or left out, not
   yardmaster`). One side of `Conversation` is the user: `a` left out is the
@@ -913,21 +913,6 @@ nothing else. What is not the same:
   `setting_changed` in the stream follows the same rule: it has its
   `value` only for a key the device is told, and for any other it has the
   `key` and no `value`.
-- **`Bead` tells a setup card's account file and candidates, and the file
-  an approved setup's account is set in, to a device of an operator
-  alone**: the file a typed value goes to (`asks[].setup.account_file`),
-  the yard sources whose account the card offers to reuse
-  (`asks[].setup.candidates`), each a file of the yard's with the values it
-  holds, and the sentence of `asks[].setup.does` that names the file and
-  them; and in `asks[].ran.result` of the approved setup the file the
-  account is set in, which is the candidate's when the approval took one, in
-  its line and in the words of a carrying out that failed. To any other
-  device the card is that of a setup with none and naming no file: both
-  fields are absent, and the sentence says the account as such a card does;
-  the line of the result reads `the account <names> is set`, with no file,
-  and a failure reads that it failed and no more. So it is to every device
-  of a yard with no operator. The socket tells the whole card and result, as
-  it tells the operator's words in `Settings`.
 - **The stream tells a device that is no operator's only the data its
   kind lists.** Each kind of event has a row of keys: the names of what the
   event is about, numbers, the words of a fixed vocabulary, and every field
@@ -1405,21 +1390,20 @@ filing, a provider step, a code card's sign-in code, a session's screen, a depot
 file's or a prompt's save, a group's settings save, a route's change, a copy of a depot's flows, the messages a mapping card holds and
 a webhook delivery's body are what the yard holds
 to this itself, as far as it can see.
-[`GiveSecret`, `ApproveAsk`, `ApproveSetup`, `SourceGrants`, `Teammates`,
+[`GiveSecret`, `ApproveAsk`, `SourceGrants`, `Teammates`,
 `UninviteTeammate`, `ProviderStep`, `LoginCode`, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, `Limits`, `Groups`, `Routes`, `TelemetryShow`, `TelemetrySet`,
 `PutStageFile`, `PutPrompt`, `PutGroupSettings`, `PutRoute`, `CopyRepoFlows`, `IdentityHeldPayloads` and
 `HookPayload`](#for-the-operator-alone) are taken only from a request
 that reached the listener from the yard's own machine, where the proxy or
-tunnel that ends TLS stands (or a client on that machine) — the two
-approvals, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, `Limits`, `Groups`, `Routes`, the teammates
+tunnel that ends TLS stands (or a client on that machine) — the
+approval, `SessionScreen`, `Line`, `ReadyStages`, `Providers`, `ProviderStatus`, `Limits`, `Groups`, `Routes`, the teammates
 calls, `LoginCode` (sealed or plain, as the code of a harness login is given), `IdentityHeldPayloads` and `HookPayload` also down the link from
 the edge, `PutStageFile`, `PutPrompt`, `PutGroupSettings`, `PutRoute` and `CopyRepoFlows` there on a hosted yard and, on any
 other, when the call came sealed, and `GiveSecret` there for every secret on a
 hosted yard and, on any
 other, for every secret when the call came sealed from the operator's device and
 for the code of a harness login alone when it came plain, and on either from a
-member's own device the code of their own sign-in when the call came sealed,
-`ApproveSetup` with the account typed being a secret there too
+member's own device the code of their own sign-in when the call came sealed
 ([edge.md](edge.md#footplate-through-the-link)) — and never from one whose
 proxy says it came in plain (`X-Forwarded-Proto: http`; the header is read
 for a no and never for a yes). Any other is refused with
@@ -1543,20 +1527,6 @@ paired device of theirs where the yard is hosted. A
 giving that is taken is held to the approvals' rule there: when the edge says
 the device reached it in plain HTTP, it is refused as they are.
 
-`ApproveSetup` carries a secret when it types the account (`values`), and is
-held to the same rule down the link. A hosted yard takes it whole. Any other
-yard takes it whole when the call came sealed from the operator's own device,
-paired with the QR or sealed in place, and refuses a plain call with `values`
-in words that name a sealed device (pairing with the QR makes one) and the
-yard's own machine (`yardr bead answer <bead> <ask> <n> --secret`). Without
-`values`, a candidate taken (`account`) or the account kept (neither) holds no
-secret and crosses sealed or plain. In a plain call it reads the body to tell,
-as it does for a giving, and a body it cannot read as the arguments of the call
-is refused so too. A client offers to type a setup's account down a connected
-yard's link only from a sealed device. The plain refusal comes after the
-request has crossed, so it cannot keep the edge from having read what was
-sent; its words say so, as they do for a giving.
-
 A hosted yard takes `GiveSecret`, `SourceGrants`, `SessionScreen`,
 `Teammates`, `UninviteTeammate`, `TelemetryShow`, `IdentityHeldPayloads` and
 `HookPayload` from one peer besides
@@ -1566,7 +1536,7 @@ when the request says it came to the router over https
 peer. The header is read for a yes here, as it is read for a no from the
 yard's own machine: without it, or saying anything but https, the call is
 refused as from any other machine. From the router's peer `ApproveAsk`,
-`ApproveSetup`, `TelemetrySet`, `PutStageFile`, `PutPrompt`, `PutGroupSettings`, `PutRoute` and `CopyRepoFlows` are refused
+`TelemetrySet`, `PutStageFile`, `PutPrompt`, `PutGroupSettings`, `PutRoute` and `CopyRepoFlows` are refused
 as from anywhere else: down the link from the edge the approvals are taken,
 and the save and the copy as above, from the router never, and the switch is
 changed from neither.
@@ -1589,7 +1559,7 @@ POST /call/Head
 {}
 
 {
-  "result": 208
+  "result": 191
 }
 ```
 
@@ -1644,8 +1614,8 @@ POST /call/Users
   "result": [
     {
       "name": "hal",
-      "cursor": 177,
-      "notification_cursor": 177
+      "cursor": 163,
+      "notification_cursor": 163
     },
     {
       "name": "jo",
@@ -1655,8 +1625,8 @@ POST /call/Users
     },
     {
       "name": "sam",
-      "cursor": 176,
-      "notification_cursor": 176
+      "cursor": 162,
+      "notification_cursor": 162
     }
   ]
 }
@@ -2158,7 +2128,7 @@ POST /call/Conversation
       "as": "jo"
     },
     {
-      "seq": 209,
+      "seq": 192,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2167,7 +2137,7 @@ POST /call/Conversation
       "on": "Line · footplate · default · review"
     },
     {
-      "seq": 210,
+      "seq": 193,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2193,7 +2163,7 @@ POST /call/Conversation
 {
   "result": [
     {
-      "seq": 209,
+      "seq": 192,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2202,7 +2172,7 @@ POST /call/Conversation
       "on": "Line · footplate · default · review"
     },
     {
-      "seq": 210,
+      "seq": 193,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2229,7 +2199,7 @@ POST /call/Conversation
 {
   "result": [
     {
-      "seq": 211,
+      "seq": 194,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "clerk@north",
@@ -2683,265 +2653,6 @@ POST /call/UserAsks
         "bead_title": "Read the CRM",
         "topic": "",
         "ask": 45,
-        "question": "Set up the courier source?",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "turn": 0,
-        "setup": {
-          "pack": "courier",
-          "label": "embedded in yardr doctest",
-          "account": ["COURIER_ACCOUNT"],
-          "account_file": "/home/jo/.yardr/sources/courier.env",
-          "candidates": [
-            {
-              "source": "courier-existing",
-              "file": "/home/jo/.yardr/sources/courier-existing.env",
-              "values": {
-                "COURIER_ACCOUNT": "jo@example.test"
-              }
-            }
-          ],
-          "does": ["connector courier (embedded in yardr doctest), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.", "source courier: its calls go to https://eu.courier.example.com/api (base eu). Its credential is the variable COURIER_TOKEN (the name, never the value), minted from COURIER_ACCOUNT by the declaration's own mint command [courier-mint] (command file courier-mint, copied to \u003chome\u003e/sources/courier/courier-mint: sha256 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc, mode 0700), run with the mint's inputs and the operator's local logins where the source's mint_command is unset: one the operator sets wins over it, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no second credential for updates.", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command but its mint command, said with its credential above.", "the host of source courier: its calls go to https://eu.courier.example.com/api. To send them to a server of your own instead, give its host with --host \u003chost\u003e (a name or an address with an optional port, yours to type): they then go to https://\u003chost\u003e/api, and the account below is given for that host.", "the site of source courier: its calls go to https://eu.courier.example.com/api. To scope them to a site of your own instead, give its site with --site \u003csite\u003e (one path segment, yours to type): they then go to https://courier.example.com/ex/\u003csite\u003e/api, and the account below is given for that host and site.", "the account COURIER_ACCOUNT: already given for courier-existing (COURIER_ACCOUNT=jo@example.test, in /home/jo/.yardr/sources/courier-existing.env). Take it with --account courier-existing, or type another unseen (written to /home/jo/.yardr/sources/courier.env, named in the answer, never the value).", "grants to group builders and crew yardmaster — pick one:"],
-          "back": "yardr source rm courier; yardr source revoke courier \u003cwhat\u003e --group builders --crew yardmaster",
-          "back_by": "the operator",
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "courier",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "courier",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "group": "builders"
-            },
-            {
-              "crew": "yardmaster"
-            }
-          ],
-          "base": "eu",
-          "host_template": "https://{host}/api",
-          "site_template": "https://courier.example.com/ex/{site}/api"
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account COURIER_ACCOUNT of connector courier"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets group builders and crew yardmaster call put of courier (an update)"
-          },
-          {
-            "class": "code",
-            "line": "brings a program the yard will run: the command file courier-mint of courier (new)"
-          }
-        ]
-      },
-      {
-        "bead": "yd-crm",
-        "bead_title": "Read the CRM",
-        "topic": "",
-        "ask": 46,
-        "question": "Set up the courier source for the night crew?",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "turn": 0,
-        "setup": {
-          "pack": "courier",
-          "label": "embedded in yardr doctest",
-          "account": ["COURIER_ACCOUNT"],
-          "account_file": "/home/jo/.yardr/sources/courier.env",
-          "candidates": [
-            {
-              "source": "courier-existing",
-              "file": "/home/jo/.yardr/sources/courier-existing.env",
-              "values": {
-                "COURIER_ACCOUNT": "jo@example.test"
-              }
-            }
-          ],
-          "does": ["connector courier (embedded in yardr doctest), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.", "source courier: its calls go to https://eu.courier.example.com/api (base eu). Its credential is the variable COURIER_TOKEN (the name, never the value), minted from COURIER_ACCOUNT by the declaration's own mint command [courier-mint] (command file courier-mint, copied to \u003chome\u003e/sources/courier/courier-mint: sha256 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc, mode 0700), run with the mint's inputs and the operator's local logins where the source's mint_command is unset: one the operator sets wins over it, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no second credential for updates.", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command but its mint command, said with its credential above.", "the host of source courier: its calls go to https://eu.courier.example.com/api. To send them to a server of your own instead, give its host with --host \u003chost\u003e (a name or an address with an optional port, yours to type): they then go to https://\u003chost\u003e/api, and the account below is given for that host.", "the site of source courier: its calls go to https://eu.courier.example.com/api. To scope them to a site of your own instead, give its site with --site \u003csite\u003e (one path segment, yours to type): they then go to https://courier.example.com/ex/\u003csite\u003e/api, and the account below is given for that host and site.", "the account COURIER_ACCOUNT: already given for courier-existing (COURIER_ACCOUNT=jo@example.test, in /home/jo/.yardr/sources/courier-existing.env). Take it with --account courier-existing, or type another unseen (written to /home/jo/.yardr/sources/courier.env, named in the answer, never the value).", "grants to crew yardmaster — pick one:"],
-          "back": "yardr source rm courier; yardr source revoke courier \u003cwhat\u003e --crew yardmaster",
-          "back_by": "the operator",
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "courier",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "courier",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "crew": "yardmaster"
-            }
-          ],
-          "base": "eu",
-          "host_template": "https://{host}/api",
-          "site_template": "https://courier.example.com/ex/{site}/api"
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account COURIER_ACCOUNT of connector courier"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets crew yardmaster call put of courier (an update)"
-          },
-          {
-            "class": "code",
-            "line": "brings a program the yard will run: the command file courier-mint of courier (new)"
-          }
-        ]
-      },
-      {
-        "bead": "yd-crm",
-        "bead_title": "Read the CRM",
-        "topic": "",
-        "ask": 47,
-        "question": "Update the ledger source?",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "turn": 0,
-        "setup": {
-          "pack": "ledger",
-          "label": "embedded in yardr doctest",
-          "account": ["LEDGER_TOKEN", "LEDGER_UPDATE_TOKEN"],
-          "account_file": "/home/jo/.yardr/sources/ledger.env",
-          "given": true,
-          "does": ["connector ledger (embedded in yardr doctest), into the yard: it replaces 1 source and copies no command files, and changes nothing else. It makes no hook and sets no credential's file.", "source ledger: its calls go to https://ledger.example.com/v2. Its credential is the variable LEDGER_TOKEN (the name, never the value), with LEDGER_UPDATE_TOKEN for updates, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no mint.", "it would replace the source ledger the yard has under that name.", "source ledger base: \"https://ledger.example.com/api\" -\u003e \"https://ledger.example.com/v2\".", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command.", "the account LEDGER_TOKEN and LEDGER_UPDATE_TOKEN: given, in /home/jo/.yardr/sources/ledger.env. Type another unseen to change it, or approve keeping it with a bare preset pick (written to /home/jo/.yardr/sources/ledger.env, named in the answer, never the value).", "grants to group builders and crew yardmaster — pick one:"],
-          "back": "yardr source rm ledger; yardr source revoke ledger \u003cwhat\u003e --group builders --crew yardmaster",
-          "back_by": "the operator",
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "ledger",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "ledger",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "group": "builders"
-            },
-            {
-              "crew": "yardmaster"
-            }
-          ]
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account LEDGER_TOKEN and LEDGER_UPDATE_TOKEN of connector ledger"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets group builders and crew yardmaster call put of ledger (an update)"
-          }
-        ]
-      },
-      {
-        "bead": "yd-crm",
-        "bead_title": "Read the CRM",
-        "topic": "",
-        "ask": 48,
-        "question": "Update the parcel source?",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "turn": 0,
-        "setup": {
-          "pack": "parcel",
-          "label": "embedded in yardr doctest",
-          "account": ["PARCEL_TOKEN", "PARCEL_UPDATE_TOKEN"],
-          "account_file": "/home/jo/.yardr/sources/parcel.env",
-          "missing": ["PARCEL_UPDATE_TOKEN"],
-          "does": ["connector parcel (embedded in yardr doctest), into the yard: it replaces 1 source and copies no command files, and changes nothing else. It makes no hook and sets no credential's file.", "source parcel: its calls go to https://parcel.example.com/api. Its credential is the variable PARCEL_TOKEN (the name, never the value), with PARCEL_UPDATE_TOKEN for updates, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no mint.", "it would replace the source parcel the yard has under that name.", "source parcel credential: {\"env\":\"PARCEL_TOKEN\",\"header\":\"Authorization: Bearer {credential}\"} -\u003e {\"env\":\"PARCEL_TOKEN\",\"header\":\"Authorization: Bearer {credential}\",\"update_env\":\"PARCEL_UPDATE_TOKEN\"}.", "source parcel calls: [{\"name\":\"ping\",\"kind\":\"read\",\"request\":{\"method\":\"GET\",\"path\":\"/me\"},\"answer\":{\"max\":65536}}] -\u003e [{\"name\":\"ping\",\"kind\":\"read\",\"request\":{\"method\":\"GET\",\"path\":\"/me\"},\"answer\":{\"max\":65536}},{\"name\":\"put\",\"kind\":\"update\",\"request\":{\"method\":\"POST\",\"path\":\"/it\"},\"answer\":{\"max\":65536}}].", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command.", "the account PARCEL_TOKEN and PARCEL_UPDATE_TOKEN: given, in /home/jo/.yardr/sources/parcel.env, but missing PARCEL_UPDATE_TOKEN: type PARCEL_UPDATE_TOKEN unseen (written to /home/jo/.yardr/sources/parcel.env, named in the answer, never the value).", "grants to group builders and crew yardmaster — pick one:"],
-          "back": "yardr source rm parcel; yardr source revoke parcel \u003cwhat\u003e --group builders --crew yardmaster",
-          "back_by": "the operator",
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "parcel",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "parcel",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "group": "builders"
-            },
-            {
-              "crew": "yardmaster"
-            }
-          ]
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account PARCEL_TOKEN and PARCEL_UPDATE_TOKEN of connector parcel"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets group builders and crew yardmaster call put of parcel (an update)"
-          }
-        ]
-      },
-      {
-        "bead": "yd-crm",
-        "bead_title": "Read the CRM",
-        "topic": "",
-        "ask": 55,
         "question": "The API key Claude Code will use",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -2964,7 +2675,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 60,
+        "ask": 50,
         "question": "Hook the bot's messages up?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -2987,7 +2698,7 @@ POST /call/UserAsks
         "bead": "yd-links",
         "bead_title": "Move the links",
         "topic": "topic:linear-out",
-        "ask": 61,
+        "ask": 51,
         "question": "Turn push off for the yard depot?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3010,7 +2721,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 66,
+        "ask": 56,
         "question": "Pair jo's watch?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3032,7 +2743,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 67,
+        "ask": 57,
         "question": "Pair jo's second phone?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3054,7 +2765,7 @@ POST /call/UserAsks
         "bead": "yd-greet",
         "bead_title": "The greeting",
         "topic": "",
-        "ask": 70,
+        "ask": 60,
         "question": "Welcome the newcomer on Monday?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3064,7 +2775,7 @@ POST /call/UserAsks
         "bead": "yd-greet",
         "bead_title": "The greeting",
         "topic": "",
-        "ask": 71,
+        "ask": 61,
         "question": "A lunch for the newcomer?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3074,142 +2785,19 @@ POST /call/UserAsks
         "bead": "yd-greet",
         "bead_title": "The greeting",
         "topic": "",
-        "ask": 72,
+        "ask": 62,
         "question": "A desk by the window?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
         "turn": 0
-      },
-      {
-        "bead": "yd-crm",
-        "bead_title": "Read the CRM",
-        "topic": "",
-        "ask": 75,
-        "question": "Set up the hosted source?",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "turn": 0,
-        "setup": {
-          "pack": "hosted",
-          "label": "embedded in yardr doctest",
-          "account": ["HOSTED_ACCOUNT"],
-          "account_file": "/home/jo/.yardr/sources/hosted.env",
-          "does": ["connector hosted (embedded in yardr doctest), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.", "source hosted: its calls go to https://hosted.example.com/api. Its credential is the variable HOSTED_TOKEN (the name, never the value), minted from HOSTED_ACCOUNT by the declaration's own mint command [hosted-mint] (command file hosted-mint, copied to \u003chome\u003e/sources/hosted/hosted-mint: sha256 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc, mode 0700), run with the mint's inputs and the operator's local logins where the source's mint_command is unset: one the operator sets wins over it, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no second credential for updates.", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command but its mint command, said with its credential above.", "the account HOSTED_ACCOUNT: type it unseen. It is written to /home/jo/.yardr/sources/hosted.env, named in the answer, never the value.", "the sign-in is yardr or gws (--sign-in \u003cchoice\u003e; yardr when none is given). yardr: Connect hosted at https://edge.example.com/connectors/google, read what that page says, then approve; the yard asks the edge for each token with the account, and no gws login is needed. gws: each token is minted from a gws login on this machine, as the connector's own mint does.", "grants to crew yardmaster — pick one:"],
-          "back": "yardr source rm hosted; yardr source revoke hosted \u003cwhat\u003e --crew yardmaster",
-          "back_by": "the operator",
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "hosted",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "hosted",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "crew": "yardmaster"
-            }
-          ],
-          "sign_in": ["yardr", "gws"]
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account HOSTED_ACCOUNT of connector hosted"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets crew yardmaster call put of hosted (an update)"
-          },
-          {
-            "class": "code",
-            "line": "brings a program the yard will run: the command file hosted-mint of hosted (new)"
-          }
-        ]
       }
     ],
     "decided": [
       {
-        "bead": "yd-crm",
-        "bead_title": "Read the CRM",
-        "topic": "",
-        "ask": 76,
-        "question": "Set up the hosted source for the elders too?",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "turn": 1,
-        "state": "declined",
-        "words": "the builders' card covers it",
-        "setup": {
-          "pack": "hosted",
-          "label": "embedded in yardr doctest",
-          "account": ["HOSTED_ACCOUNT"],
-          "account_file": "/home/jo/.yardr/sources/hosted.env",
-          "does": ["connector hosted (embedded in yardr doctest), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.", "source hosted: its calls go to https://hosted.example.com/api. Its credential is the variable HOSTED_TOKEN (the name, never the value), minted from HOSTED_ACCOUNT by the declaration's own mint command [hosted-mint] (command file hosted-mint, copied to \u003chome\u003e/sources/hosted/hosted-mint: sha256 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc, mode 0700), run with the mint's inputs and the operator's local logins where the source's mint_command is unset: one the operator sets wins over it, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no second credential for updates.", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command but its mint command, said with its credential above.", "the account HOSTED_ACCOUNT: type it unseen. It is written to /home/jo/.yardr/sources/hosted.env, named in the answer, never the value.", "the sign-in is yardr or gws (--sign-in \u003cchoice\u003e; yardr when none is given). yardr: Connect hosted at https://edge.example.com/connectors/google, read what that page says, then approve; the yard asks the edge for each token with the account, and no gws login is needed. gws: each token is minted from a gws login on this machine, as the connector's own mint does.", "grants to group elders and crew yardmaster — pick one:"],
-          "back": "yardr source rm hosted; yardr source revoke hosted \u003cwhat\u003e --group elders --crew yardmaster",
-          "back_by": "the operator",
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "hosted",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "hosted",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "group": "elders"
-            },
-            {
-              "crew": "yardmaster"
-            }
-          ],
-          "sign_in": ["yardr", "gws"]
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account HOSTED_ACCOUNT of connector hosted"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets group elders and crew yardmaster call put of hosted (an update)"
-          },
-          {
-            "class": "code",
-            "line": "brings a program the yard will run: the command file hosted-mint of hosted (new)"
-          }
-        ]
-      },
-      {
         "bead": "yd-letin",
         "bead_title": "A message reached talk from U111 in channel C1. Who is this?",
         "topic": "",
-        "ask": 73,
+        "ask": 63,
         "question": "A message reached talk from U111 in channel C1. Who is this?",
         "asker": "yard",
         "since": "2026-10-08T09:30:00Z",
@@ -3217,7 +2805,7 @@ POST /call/UserAsks
         "state": "answered",
         "option": 6,
         "option_label": "Let in, once",
-        "delivered": [203, 204],
+        "delivered": [189, 190],
         "weight": [
           {
             "class": "as-user",
@@ -3229,7 +2817,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 68,
+        "ask": 58,
         "question": "Invite Rhea to the yard?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3258,7 +2846,7 @@ POST /call/UserAsks
         "bead": "yd-links",
         "bead_title": "Move the links",
         "topic": "topic:linear-out",
-        "ask": 64,
+        "ask": 54,
         "question": "Can the note wait?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3270,7 +2858,7 @@ POST /call/UserAsks
         "bead": "yd-greet",
         "bead_title": "The greeting",
         "topic": "",
-        "ask": 62,
+        "ask": 52,
         "question": "Turn push off for the yard depot?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3298,7 +2886,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 58,
+        "ask": 48,
         "question": "May the builders write notes in the CRM?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3325,7 +2913,7 @@ POST /call/UserAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 56,
+        "ask": 46,
         "question": "The API key Claude Code needs at first login",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -3343,201 +2931,6 @@ POST /call/UserAsks
           {
             "class": "credential",
             "line": "gives a credential or an address to the yard: ANTHROPIC_API_KEY, the API key Claude Code runs with, asked for crew member yardmaster; it is read by every Claude Code session that burns the operator's login (the crew, groups without login_for, the operator's conversations), from its next start"
-          }
-        ]
-      },
-      {
-        "bead": "yd-crm",
-        "bead_title": "Read the CRM",
-        "topic": "",
-        "ask": 53,
-        "question": "Update the parcel source for the elders too?",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "turn": 1,
-        "state": "declined",
-        "words": "the builders' card covers it",
-        "setup": {
-          "pack": "parcel",
-          "label": "embedded in yardr doctest",
-          "account": ["PARCEL_TOKEN", "PARCEL_UPDATE_TOKEN"],
-          "account_file": "/home/jo/.yardr/sources/parcel.env",
-          "missing": ["PARCEL_UPDATE_TOKEN"],
-          "does": ["connector parcel (embedded in yardr doctest), into the yard: it replaces 1 source and copies no command files, and changes nothing else. It makes no hook and sets no credential's file.", "source parcel: its calls go to https://parcel.example.com/api. Its credential is the variable PARCEL_TOKEN (the name, never the value), with PARCEL_UPDATE_TOKEN for updates, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no mint.", "it would replace the source parcel the yard has under that name.", "source parcel credential: {\"env\":\"PARCEL_TOKEN\",\"header\":\"Authorization: Bearer {credential}\"} -\u003e {\"env\":\"PARCEL_TOKEN\",\"header\":\"Authorization: Bearer {credential}\",\"update_env\":\"PARCEL_UPDATE_TOKEN\"}.", "source parcel calls: [{\"name\":\"ping\",\"kind\":\"read\",\"request\":{\"method\":\"GET\",\"path\":\"/me\"},\"answer\":{\"max\":65536}}] -\u003e [{\"name\":\"ping\",\"kind\":\"read\",\"request\":{\"method\":\"GET\",\"path\":\"/me\"},\"answer\":{\"max\":65536}},{\"name\":\"put\",\"kind\":\"update\",\"request\":{\"method\":\"POST\",\"path\":\"/it\"},\"answer\":{\"max\":65536}}].", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command.", "the account PARCEL_TOKEN and PARCEL_UPDATE_TOKEN: given, in /home/jo/.yardr/sources/parcel.env, but missing PARCEL_UPDATE_TOKEN: type PARCEL_UPDATE_TOKEN unseen (written to /home/jo/.yardr/sources/parcel.env, named in the answer, never the value).", "grants to group elders and crew yardmaster — pick one:"],
-          "back": "yardr source rm parcel; yardr source revoke parcel \u003cwhat\u003e --group elders --crew yardmaster",
-          "back_by": "the operator",
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "parcel",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "parcel",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "group": "elders"
-            },
-            {
-              "crew": "yardmaster"
-            }
-          ]
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account PARCEL_TOKEN and PARCEL_UPDATE_TOKEN of connector parcel"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets group elders and crew yardmaster call put of parcel (an update)"
-          }
-        ]
-      },
-      {
-        "bead": "yd-crm",
-        "bead_title": "Read the CRM",
-        "topic": "",
-        "ask": 51,
-        "question": "Update the ledger source for the elders too?",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "turn": 1,
-        "state": "declined",
-        "words": "the builders' card covers it",
-        "setup": {
-          "pack": "ledger",
-          "label": "embedded in yardr doctest",
-          "account": ["LEDGER_TOKEN", "LEDGER_UPDATE_TOKEN"],
-          "account_file": "/home/jo/.yardr/sources/ledger.env",
-          "given": true,
-          "does": ["connector ledger (embedded in yardr doctest), into the yard: it replaces 1 source and copies no command files, and changes nothing else. It makes no hook and sets no credential's file.", "source ledger: its calls go to https://ledger.example.com/v2. Its credential is the variable LEDGER_TOKEN (the name, never the value), with LEDGER_UPDATE_TOKEN for updates, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no mint.", "it would replace the source ledger the yard has under that name.", "source ledger base: \"https://ledger.example.com/api\" -\u003e \"https://ledger.example.com/v2\".", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command.", "the account LEDGER_TOKEN and LEDGER_UPDATE_TOKEN: given, in /home/jo/.yardr/sources/ledger.env. Type another unseen to change it, or approve keeping it with a bare preset pick (written to /home/jo/.yardr/sources/ledger.env, named in the answer, never the value).", "grants to group elders and crew yardmaster — pick one:"],
-          "back": "yardr source rm ledger; yardr source revoke ledger \u003cwhat\u003e --group elders --crew yardmaster",
-          "back_by": "the operator",
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "ledger",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "ledger",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "group": "elders"
-            },
-            {
-              "crew": "yardmaster"
-            }
-          ]
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account LEDGER_TOKEN and LEDGER_UPDATE_TOKEN of connector ledger"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets group elders and crew yardmaster call put of ledger (an update)"
-          }
-        ]
-      },
-      {
-        "bead": "yd-crm",
-        "bead_title": "Read the CRM",
-        "topic": "",
-        "ask": 49,
-        "question": "Set up the courier source for the elders too?",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "turn": 1,
-        "state": "declined",
-        "words": "the builders' card covers it",
-        "setup": {
-          "pack": "courier",
-          "label": "embedded in yardr doctest",
-          "account": ["COURIER_ACCOUNT"],
-          "account_file": "/home/jo/.yardr/sources/courier.env",
-          "candidates": [
-            {
-              "source": "courier-existing",
-              "file": "/home/jo/.yardr/sources/courier-existing.env",
-              "values": {
-                "COURIER_ACCOUNT": "jo@example.test"
-              }
-            }
-          ],
-          "does": ["connector courier (embedded in yardr doctest), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.", "source courier: its calls go to https://eu.courier.example.com/api (base eu). Its credential is the variable COURIER_TOKEN (the name, never the value), minted from COURIER_ACCOUNT by the declaration's own mint command [courier-mint] (command file courier-mint, copied to \u003chome\u003e/sources/courier/courier-mint: sha256 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc, mode 0700), run with the mint's inputs and the operator's local logins where the source's mint_command is unset: one the operator sets wins over it, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no second credential for updates.", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command but its mint command, said with its credential above.", "the host of source courier: its calls go to https://eu.courier.example.com/api. To send them to a server of your own instead, give its host with --host \u003chost\u003e (a name or an address with an optional port, yours to type): they then go to https://\u003chost\u003e/api, and the account below is given for that host.", "the site of source courier: its calls go to https://eu.courier.example.com/api. To scope them to a site of your own instead, give its site with --site \u003csite\u003e (one path segment, yours to type): they then go to https://courier.example.com/ex/\u003csite\u003e/api, and the account below is given for that host and site.", "the account COURIER_ACCOUNT: already given for courier-existing (COURIER_ACCOUNT=jo@example.test, in /home/jo/.yardr/sources/courier-existing.env). Take it with --account courier-existing, or type another unseen (written to /home/jo/.yardr/sources/courier.env, named in the answer, never the value).", "grants to group elders and crew yardmaster — pick one:"],
-          "back": "yardr source rm courier; yardr source revoke courier \u003cwhat\u003e --group elders --crew yardmaster",
-          "back_by": "the operator",
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "courier",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "courier",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "group": "elders"
-            },
-            {
-              "crew": "yardmaster"
-            }
-          ],
-          "base": "eu",
-          "host_template": "https://{host}/api",
-          "site_template": "https://courier.example.com/ex/{site}/api"
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account COURIER_ACCOUNT of connector courier"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets group elders and crew yardmaster call put of courier (an update)"
-          },
-          {
-            "class": "code",
-            "line": "brings a program the yard will run: the command file courier-mint of courier (new)"
           }
         ]
       },
@@ -3823,37 +3216,11 @@ POST /call/UserAsks
 | `open[].secret.reach` | array of string, may be absent | what the value reaches once it is given, in short lines under the line: where it lands, which reads use it, and which do not; absent on a harness-key ask and a waiting login's input, whose line already says where the value goes |
 | `open[].concealed` | bool, may be absent | whether a secret ask's value is drawn hidden: false where the source marks every asked name as no secret; absent (concealed) on any other ask |
 | `open[].run` | object, may be absent | the command a run ask proposes, as `Bead` says it; absent on any other ask |
-| `open[].run.argv` | array of string | the command in words, without the leading `yardr`. On a run ask that sets a setting, adds a source, or applies a line with a depot or mappings named, a device of the current operator is told them, whoever the ask was put to. Any other device is told `[]`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
-| `open[].run.command` | string | the command whole, as it is typed in a terminal. Never shorten it. On a run ask that sets a setting, adds a source, or applies a line with a depot or mappings named, a device of the current operator is told it, whoever the ask was put to. Any other device is told `""`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
+| `open[].run.argv` | array of string | the command in words, without the leading `yardr`. On a run ask that sets a setting, adds a source, sets up a connector, or applies a line with a depot or mappings named, a device of the current operator is told them, whoever the ask was put to. Any other device is told `[]`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
+| `open[].run.command` | string | the command whole, as it is typed in a terminal. Never shorten it. On a run ask that sets a setting, adds a source, sets up a connector, or applies a line with a depot or mappings named, a device of the current operator is told it, whoever the ask was put to. Any other device is told `""`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
 | `open[].run.does` | array of string | what the command changes, in the yard's words |
 | `open[].run.back` | string | the command that takes the change back |
 | `open[].run.back_by` | string, may be absent | who may run it, as `Bead` says it; absent where that is anyone |
-| `open[].setup` | object, may be absent | the setup a setup ask proposes, as `Bead` says it; absent on any other ask |
-| `open[].setup.pack` | string | the connector to set up, with `kind: source`: one yardr embeds, or one the operator applied from a directory and left as it was |
-| `open[].setup.base` | string, may be absent | the selected region base name; absent when calls go to the declaration's own base |
-| `open[].setup.host_template` | string, may be absent | the address a host of the operator's own fills, with `{host}` where it goes (`https://{host}/api/v1`): the card asks for that host above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `host`. Absent where no source the connector carries declares a `base_template` |
-| `open[].setup.site_template` | string, may be absent | the address a site of the operator's own fills, with `{site}` as one path segment (`https://api.example.com/ex/{site}/wiki`): the card asks for that site above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `site`. Absent where no source the connector carries declares a `path_template` |
-| `open[].setup.sign_in` | array of string, may be absent | the sign-in the card offers beside the preset pick, the default first: `yardr`, where the person connects the account at the edge's page the card's words name and the yard then asks the edge for each token, and `gws`, where the gws login on the yard's machine mints each token as the connector's own mint does. [`ApproveSetup`](#for-the-operator-alone) takes the pick as `sign_in`. Absent where the card offers no choice: the yard is connected to no edge, or a source of the connector cannot be minted for through one |
-| `open[].setup.label` | string, may be absent | where the connector was read from, as the card shows it: the build it is embedded in, or the directory the operator applied it from and the commit it was at |
-| `open[].setup.account` | array of string | the names to type unseen beside the preset pick |
-| `open[].setup.account_file` | string, may be absent | the file the value goes to, on the yard's machine. A device of the current operator is told it, whoever the ask was put to. Any other device is told the card with the field absent, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
-| `open[].setup.given` | bool, may be absent | on an update, where the yard already holds the source the connector brings: `true` when its account file already holds every name of `setup.account`, so that a bare preset pick keeps it; absent on a first setup, where nothing stands yet, and where the file lacks a name (`setup.missing`) |
-| `open[].setup.missing` | array of string, may be absent | on an update, the names of `setup.account` the account file that stands does not set, where the connector newly needs them (every name where the file is not there): the answer types exactly these, or takes a candidate; absent on a first setup and where the file holds every name |
-| `open[].setup.candidates` | array, may be absent | yard sources whose account the card offers to reuse, as `Bead` tells them. A device of the current operator is told them, whoever the ask was put to. Any other device is told the card as one with none, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
-| `open[].setup.candidates[].source` | string | the source whose account the card offers |
-| `open[].setup.candidates[].file` | string | the file holding the shared account inputs; told to a device of the current operator alone |
-| `open[].setup.candidates[].values` | object | the shared account input names and values the file holds; told to a device of the current operator alone |
-| `open[].setup.does` | array of string | what approving changes and what is there now, in the yard's words. The account sentence, which names the file the value goes to and, where the card lists candidates, each by source, values and file, is told to a device of the current operator alone. Any other device is told the account sentence of a card with none and naming no file |
-| `open[].setup.back` | string | the commands that take the setup back |
-| `open[].setup.back_by` | string, may be absent | who may run them, as `Bead` says it; absent where that is anyone |
-| `open[].setup.presets` | array | the connector's presets with their grants, in the order the ask's options count them |
-| `open[].setup.presets[].name` | string | the preset's name, as the option's label shows it |
-| `open[].setup.presets[].grants` | array | what of each source the preset grants |
-| `open[].setup.presets[].grants[].source` | string | the source the connector declares |
-| `open[].setup.presets[].grants[].calls` | array of string | `read` for every read call, calls by name |
-| `open[].setup.to` | array | who the grants are for |
-| `open[].setup.to[].group` | string, may be absent | the group, and so each session it starts |
-| `open[].setup.to[].crew` | string, may be absent | the crew member |
 | `open[].depot_push` | object, may be absent | the yard's depot-push card; absent on any other ask, and on a device that is not the current operator's. The socket tells the whole card |
 | `open[].depot_push.depot` | string | the depot whose push is changed |
 | `open[].depot_push.off` | bool, may be absent | true when the card turns push off; absent when it turns push on |
@@ -3883,37 +3250,11 @@ POST /call/UserAsks
 | `decided[].secret.reach` | array of string, may be absent | what the value reaches once it is given, in short lines under the line: where it lands, which reads use it, and which do not; absent on a harness-key ask and a waiting login's input, whose line already says where the value goes |
 | `decided[].concealed` | bool, may be absent | whether a secret ask's value is drawn hidden: false where the source marks every asked name as no secret; absent (concealed) on any other ask |
 | `decided[].run` | object, may be absent | the command a run ask proposes, as `Bead` says it; absent on any other ask |
-| `decided[].run.argv` | array of string | the command in words, without the leading `yardr`. On a run ask that sets a setting, adds a source, or applies a line with a depot or mappings named, a device of the current operator is told them, whoever the ask was put to. Any other device is told `[]`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
-| `decided[].run.command` | string | the command whole, as it is typed in a terminal. Never shorten it. On a run ask that sets a setting, adds a source, or applies a line with a depot or mappings named, a device of the current operator is told it, whoever the ask was put to. Any other device is told `""`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
+| `decided[].run.argv` | array of string | the command in words, without the leading `yardr`. On a run ask that sets a setting, adds a source, sets up a connector, or applies a line with a depot or mappings named, a device of the current operator is told them, whoever the ask was put to. Any other device is told `[]`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
+| `decided[].run.command` | string | the command whole, as it is typed in a terminal. Never shorten it. On a run ask that sets a setting, adds a source, sets up a connector, or applies a line with a depot or mappings named, a device of the current operator is told it, whoever the ask was put to. Any other device is told `""`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
 | `decided[].run.does` | array of string | what the command changes, in the yard's words |
 | `decided[].run.back` | string | the command that takes the change back |
 | `decided[].run.back_by` | string, may be absent | who may run it, as `Bead` says it; absent where that is anyone |
-| `decided[].setup` | object, may be absent | the setup a setup ask proposes, as `Bead` says it; absent on any other ask |
-| `decided[].setup.pack` | string | the connector to set up, with `kind: source`: one yardr embeds, or one the operator applied from a directory and left as it was |
-| `decided[].setup.base` | string, may be absent | the selected region base name; absent when calls go to the declaration's own base |
-| `decided[].setup.host_template` | string, may be absent | the address a host of the operator's own fills, with `{host}` where it goes (`https://{host}/api/v1`): the card asks for that host above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `host`. Absent where no source the connector carries declares a `base_template` |
-| `decided[].setup.site_template` | string, may be absent | the address a site of the operator's own fills, with `{site}` as one path segment (`https://api.example.com/ex/{site}/wiki`): the card asks for that site above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `site`. Absent where no source the connector carries declares a `path_template` |
-| `decided[].setup.sign_in` | array of string, may be absent | the sign-in the card offers beside the preset pick, the default first: `yardr`, where the person connects the account at the edge's page the card's words name and the yard then asks the edge for each token, and `gws`, where the gws login on the yard's machine mints each token as the connector's own mint does. [`ApproveSetup`](#for-the-operator-alone) takes the pick as `sign_in`. Absent where the card offers no choice: the yard is connected to no edge, or a source of the connector cannot be minted for through one |
-| `decided[].setup.label` | string, may be absent | where the connector was read from, as the card shows it: the build it is embedded in, or the directory the operator applied it from and the commit it was at |
-| `decided[].setup.account` | array of string | the names to type unseen beside the preset pick |
-| `decided[].setup.account_file` | string, may be absent | the file the value goes to, on the yard's machine. A device of the current operator is told it, whoever the ask was put to. Any other device is told the card with the field absent, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
-| `decided[].setup.given` | bool, may be absent | on an update, where the yard already holds the source the connector brings: `true` when its account file already holds every name of `setup.account`, so that a bare preset pick keeps it; absent on a first setup, where nothing stands yet, and where the file lacks a name (`setup.missing`) |
-| `decided[].setup.missing` | array of string, may be absent | on an update, the names of `setup.account` the account file that stands does not set, where the connector newly needs them (every name where the file is not there): the answer types exactly these, or takes a candidate; absent on a first setup and where the file holds every name |
-| `decided[].setup.candidates` | array, may be absent | yard sources whose account the card offers to reuse, as `Bead` tells them. A device of the current operator is told them, whoever the ask was put to. Any other device is told the card as one with none, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
-| `decided[].setup.candidates[].source` | string | the source whose account the card offers |
-| `decided[].setup.candidates[].file` | string | the file holding the shared account inputs; told to a device of the current operator alone |
-| `decided[].setup.candidates[].values` | object | the shared account input names and values the file holds; told to a device of the current operator alone |
-| `decided[].setup.does` | array of string | what approving changes and what is there now, in the yard's words. The account sentence, which names the file the value goes to and, where the card lists candidates, each by source, values and file, is told to a device of the current operator alone. Any other device is told the account sentence of a card with none and naming no file |
-| `decided[].setup.back` | string | the commands that take the setup back |
-| `decided[].setup.back_by` | string, may be absent | who may run them, as `Bead` says it; absent where that is anyone |
-| `decided[].setup.presets` | array | the connector's presets with their grants, in the order the ask's options count them |
-| `decided[].setup.presets[].name` | string | the preset's name, as the option's label shows it |
-| `decided[].setup.presets[].grants` | array | what of each source the preset grants |
-| `decided[].setup.presets[].grants[].source` | string | the source the connector declares |
-| `decided[].setup.presets[].grants[].calls` | array of string | `read` for every read call, calls by name |
-| `decided[].setup.to` | array | who the grants are for |
-| `decided[].setup.to[].group` | string, may be absent | the group, and so each session it starts |
-| `decided[].setup.to[].crew` | string, may be absent | the crew member |
 | `decided[].depot_push` | object, may be absent | the yard's depot-push card; absent on any other ask, and on a device that is not the current operator's. The socket tells the whole card |
 | `decided[].depot_push.depot` | string | the depot whose push is changed |
 | `decided[].depot_push.off` | bool, may be absent | true when the card turns push off; absent when it turns push on |
@@ -3921,10 +3262,10 @@ POST /call/UserAsks
 | `decided[].depot_push.back` | string | the filing that takes the change back |
 | `decided[].depot_push.back_by` | string, may be absent | who may file `back`, in words that stand before `can take it back`; absent where that is anyone |
 | `open[].shows_code` | bool, may be absent | `true` on a code card, an open ask the yard asked that shows a sign-in code it holds in memory: read the code with [`LoginCode`](#for-the-operator-alone) and show it, large and selectable, under the question, or the refusal in its place. The code is in no field of the ask. Absent on any other ask, and on a row that is no longer open |
-| `decided[].given` | array of string, may be absent | the names a secret ask was given values for, or the account names a setup ask was approved with, which reads "gave `<names>`"; absent on any other ask |
-| `decided[].ran` | object, may be absent | the command the yard ran when a run ask was approved, which reads "approved, ran: `<command>`"; the setup a setup ask approved, which reads "approved, being carried out", "approved, ran" or "approved, failed" with the preset and the names given; or the carrying out of a depot-push card, which reads "approved, to be carried out", "approved, ran" or "approved, failed". Absent on any other ask and on an ask that was declined or put aside. A depot-push card and its `ran` are told only to a device of the current operator; other devices are told neither |
-| `decided[].ran.argv` | array of string | the command that ran, in words: the one the ask proposed; on a setup ask, `setup` with the connector's name. On a run ask that set a setting or added a source, a device of the current operator is told them, whoever the ask was put to. Any other device is told `[]`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. A depot-push card and its `ran` are absent for devices of nonoperators. The socket tells the whole result |
-| `decided[].ran.result` | string | what the command printed; on a setup ask not yet carried out or a depot-push ask, `approved, to be carried out`, and afterwards what the carrying out printed. Its line `the account <names> is set in <file>` names the file the account is set in, which is the candidate's when the approval took one, and the words of a carrying out that failed can name it too, and the candidate's source: both are told to a device of the current operator alone, whoever the ask was put to ([over the network](#over-the-network)). A depot-push result is told to a device of the current operator alone too. Any other device is told `the account <names> is set` for that line and, for a failure, that it failed and no more; so is every device of a yard with no operator. The socket tells the whole result |
+| `decided[].given` | array of string, may be absent | the names a secret ask was given values for, which reads "gave `<names>`"; absent on any other ask |
+| `decided[].ran` | object, may be absent | the command the yard ran when a run ask was approved, which reads "approved, ran: `<command>`"; or the carrying out of a depot-push card, which reads "approved, to be carried out", "approved, ran" or "approved, failed". Absent on any other ask and on an ask that was declined or put aside. A depot-push card and its `ran` are told only to a device of the current operator; other devices are told neither |
+| `decided[].ran.argv` | array of string | the command that ran, in words: the one the ask proposed. On a run ask that set a setting, added a source or set up a connector, a device of the current operator is told them, whoever the ask was put to. Any other device is told `[]`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. A depot-push card and its `ran` are absent for devices of nonoperators. The socket tells the whole result |
+| `decided[].ran.result` | string | what the command printed; on a run ask the server carries out (a line or connector apply, a connector setup) not yet carried out, or a depot-push ask, `approved, to be carried out`, and afterwards what the carrying out printed. A run ask's result and a depot-push result are told to a device of the current operator alone, whoever the ask was put to ([over the network](#over-the-network)); any other device is told `""`, and so is every device of a yard with no operator. The socket tells the whole result |
 | `decided[].ran.pending_reason` | string, may be absent | while an approved member invite or removal is still owed after a signed 429 or 503, why the edge refused its report, in the edge's words. It is cleared when the report lands or the carrying out fails, and is told to a device of the current operator alone; other devices are told none |
 | `decided[].state` | string | `answered`, `put aside`, `declined` or `taken back`. A later build may add a state: one a client does not know is still not open, and is shown by its word |
 | `decided[].option` | number, may be absent | the picked option's number; absent on a words answer, an aside ask, a declined one and one taken back |
@@ -4230,265 +3571,6 @@ POST /call/UserOpenAsks
         "bead_title": "Read the CRM",
         "topic": "",
         "ask": 45,
-        "question": "Set up the courier source?",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "turn": 0,
-        "setup": {
-          "pack": "courier",
-          "label": "embedded in yardr doctest",
-          "account": ["COURIER_ACCOUNT"],
-          "account_file": "/home/jo/.yardr/sources/courier.env",
-          "candidates": [
-            {
-              "source": "courier-existing",
-              "file": "/home/jo/.yardr/sources/courier-existing.env",
-              "values": {
-                "COURIER_ACCOUNT": "jo@example.test"
-              }
-            }
-          ],
-          "does": ["connector courier (embedded in yardr doctest), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.", "source courier: its calls go to https://eu.courier.example.com/api (base eu). Its credential is the variable COURIER_TOKEN (the name, never the value), minted from COURIER_ACCOUNT by the declaration's own mint command [courier-mint] (command file courier-mint, copied to \u003chome\u003e/sources/courier/courier-mint: sha256 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc, mode 0700), run with the mint's inputs and the operator's local logins where the source's mint_command is unset: one the operator sets wins over it, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no second credential for updates.", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command but its mint command, said with its credential above.", "the host of source courier: its calls go to https://eu.courier.example.com/api. To send them to a server of your own instead, give its host with --host \u003chost\u003e (a name or an address with an optional port, yours to type): they then go to https://\u003chost\u003e/api, and the account below is given for that host.", "the site of source courier: its calls go to https://eu.courier.example.com/api. To scope them to a site of your own instead, give its site with --site \u003csite\u003e (one path segment, yours to type): they then go to https://courier.example.com/ex/\u003csite\u003e/api, and the account below is given for that host and site.", "the account COURIER_ACCOUNT: already given for courier-existing (COURIER_ACCOUNT=jo@example.test, in /home/jo/.yardr/sources/courier-existing.env). Take it with --account courier-existing, or type another unseen (written to /home/jo/.yardr/sources/courier.env, named in the answer, never the value).", "grants to group builders and crew yardmaster — pick one:"],
-          "back": "yardr source rm courier; yardr source revoke courier \u003cwhat\u003e --group builders --crew yardmaster",
-          "back_by": "the operator",
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "courier",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "courier",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "group": "builders"
-            },
-            {
-              "crew": "yardmaster"
-            }
-          ],
-          "base": "eu",
-          "host_template": "https://{host}/api",
-          "site_template": "https://courier.example.com/ex/{site}/api"
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account COURIER_ACCOUNT of connector courier"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets group builders and crew yardmaster call put of courier (an update)"
-          },
-          {
-            "class": "code",
-            "line": "brings a program the yard will run: the command file courier-mint of courier (new)"
-          }
-        ]
-      },
-      {
-        "bead": "yd-crm",
-        "bead_title": "Read the CRM",
-        "topic": "",
-        "ask": 46,
-        "question": "Set up the courier source for the night crew?",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "turn": 0,
-        "setup": {
-          "pack": "courier",
-          "label": "embedded in yardr doctest",
-          "account": ["COURIER_ACCOUNT"],
-          "account_file": "/home/jo/.yardr/sources/courier.env",
-          "candidates": [
-            {
-              "source": "courier-existing",
-              "file": "/home/jo/.yardr/sources/courier-existing.env",
-              "values": {
-                "COURIER_ACCOUNT": "jo@example.test"
-              }
-            }
-          ],
-          "does": ["connector courier (embedded in yardr doctest), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.", "source courier: its calls go to https://eu.courier.example.com/api (base eu). Its credential is the variable COURIER_TOKEN (the name, never the value), minted from COURIER_ACCOUNT by the declaration's own mint command [courier-mint] (command file courier-mint, copied to \u003chome\u003e/sources/courier/courier-mint: sha256 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc, mode 0700), run with the mint's inputs and the operator's local logins where the source's mint_command is unset: one the operator sets wins over it, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no second credential for updates.", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command but its mint command, said with its credential above.", "the host of source courier: its calls go to https://eu.courier.example.com/api. To send them to a server of your own instead, give its host with --host \u003chost\u003e (a name or an address with an optional port, yours to type): they then go to https://\u003chost\u003e/api, and the account below is given for that host.", "the site of source courier: its calls go to https://eu.courier.example.com/api. To scope them to a site of your own instead, give its site with --site \u003csite\u003e (one path segment, yours to type): they then go to https://courier.example.com/ex/\u003csite\u003e/api, and the account below is given for that host and site.", "the account COURIER_ACCOUNT: already given for courier-existing (COURIER_ACCOUNT=jo@example.test, in /home/jo/.yardr/sources/courier-existing.env). Take it with --account courier-existing, or type another unseen (written to /home/jo/.yardr/sources/courier.env, named in the answer, never the value).", "grants to crew yardmaster — pick one:"],
-          "back": "yardr source rm courier; yardr source revoke courier \u003cwhat\u003e --crew yardmaster",
-          "back_by": "the operator",
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "courier",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "courier",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "crew": "yardmaster"
-            }
-          ],
-          "base": "eu",
-          "host_template": "https://{host}/api",
-          "site_template": "https://courier.example.com/ex/{site}/api"
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account COURIER_ACCOUNT of connector courier"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets crew yardmaster call put of courier (an update)"
-          },
-          {
-            "class": "code",
-            "line": "brings a program the yard will run: the command file courier-mint of courier (new)"
-          }
-        ]
-      },
-      {
-        "bead": "yd-crm",
-        "bead_title": "Read the CRM",
-        "topic": "",
-        "ask": 47,
-        "question": "Update the ledger source?",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "turn": 0,
-        "setup": {
-          "pack": "ledger",
-          "label": "embedded in yardr doctest",
-          "account": ["LEDGER_TOKEN", "LEDGER_UPDATE_TOKEN"],
-          "account_file": "/home/jo/.yardr/sources/ledger.env",
-          "given": true,
-          "does": ["connector ledger (embedded in yardr doctest), into the yard: it replaces 1 source and copies no command files, and changes nothing else. It makes no hook and sets no credential's file.", "source ledger: its calls go to https://ledger.example.com/v2. Its credential is the variable LEDGER_TOKEN (the name, never the value), with LEDGER_UPDATE_TOKEN for updates, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no mint.", "it would replace the source ledger the yard has under that name.", "source ledger base: \"https://ledger.example.com/api\" -\u003e \"https://ledger.example.com/v2\".", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command.", "the account LEDGER_TOKEN and LEDGER_UPDATE_TOKEN: given, in /home/jo/.yardr/sources/ledger.env. Type another unseen to change it, or approve keeping it with a bare preset pick (written to /home/jo/.yardr/sources/ledger.env, named in the answer, never the value).", "grants to group builders and crew yardmaster — pick one:"],
-          "back": "yardr source rm ledger; yardr source revoke ledger \u003cwhat\u003e --group builders --crew yardmaster",
-          "back_by": "the operator",
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "ledger",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "ledger",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "group": "builders"
-            },
-            {
-              "crew": "yardmaster"
-            }
-          ]
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account LEDGER_TOKEN and LEDGER_UPDATE_TOKEN of connector ledger"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets group builders and crew yardmaster call put of ledger (an update)"
-          }
-        ]
-      },
-      {
-        "bead": "yd-crm",
-        "bead_title": "Read the CRM",
-        "topic": "",
-        "ask": 48,
-        "question": "Update the parcel source?",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "turn": 0,
-        "setup": {
-          "pack": "parcel",
-          "label": "embedded in yardr doctest",
-          "account": ["PARCEL_TOKEN", "PARCEL_UPDATE_TOKEN"],
-          "account_file": "/home/jo/.yardr/sources/parcel.env",
-          "missing": ["PARCEL_UPDATE_TOKEN"],
-          "does": ["connector parcel (embedded in yardr doctest), into the yard: it replaces 1 source and copies no command files, and changes nothing else. It makes no hook and sets no credential's file.", "source parcel: its calls go to https://parcel.example.com/api. Its credential is the variable PARCEL_TOKEN (the name, never the value), with PARCEL_UPDATE_TOKEN for updates, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no mint.", "it would replace the source parcel the yard has under that name.", "source parcel credential: {\"env\":\"PARCEL_TOKEN\",\"header\":\"Authorization: Bearer {credential}\"} -\u003e {\"env\":\"PARCEL_TOKEN\",\"header\":\"Authorization: Bearer {credential}\",\"update_env\":\"PARCEL_UPDATE_TOKEN\"}.", "source parcel calls: [{\"name\":\"ping\",\"kind\":\"read\",\"request\":{\"method\":\"GET\",\"path\":\"/me\"},\"answer\":{\"max\":65536}}] -\u003e [{\"name\":\"ping\",\"kind\":\"read\",\"request\":{\"method\":\"GET\",\"path\":\"/me\"},\"answer\":{\"max\":65536}},{\"name\":\"put\",\"kind\":\"update\",\"request\":{\"method\":\"POST\",\"path\":\"/it\"},\"answer\":{\"max\":65536}}].", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command.", "the account PARCEL_TOKEN and PARCEL_UPDATE_TOKEN: given, in /home/jo/.yardr/sources/parcel.env, but missing PARCEL_UPDATE_TOKEN: type PARCEL_UPDATE_TOKEN unseen (written to /home/jo/.yardr/sources/parcel.env, named in the answer, never the value).", "grants to group builders and crew yardmaster — pick one:"],
-          "back": "yardr source rm parcel; yardr source revoke parcel \u003cwhat\u003e --group builders --crew yardmaster",
-          "back_by": "the operator",
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "parcel",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "parcel",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "group": "builders"
-            },
-            {
-              "crew": "yardmaster"
-            }
-          ]
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account PARCEL_TOKEN and PARCEL_UPDATE_TOKEN of connector parcel"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets group builders and crew yardmaster call put of parcel (an update)"
-          }
-        ]
-      },
-      {
-        "bead": "yd-crm",
-        "bead_title": "Read the CRM",
-        "topic": "",
-        "ask": 55,
         "question": "The API key Claude Code will use",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4511,7 +3593,7 @@ POST /call/UserOpenAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 60,
+        "ask": 50,
         "question": "Hook the bot's messages up?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4534,7 +3616,7 @@ POST /call/UserOpenAsks
         "bead": "yd-links",
         "bead_title": "Move the links",
         "topic": "topic:linear-out",
-        "ask": 61,
+        "ask": 51,
         "question": "Turn push off for the yard depot?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4557,7 +3639,7 @@ POST /call/UserOpenAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 66,
+        "ask": 56,
         "question": "Pair jo's watch?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4579,7 +3661,7 @@ POST /call/UserOpenAsks
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
-        "ask": 67,
+        "ask": 57,
         "question": "Pair jo's second phone?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4601,7 +3683,7 @@ POST /call/UserOpenAsks
         "bead": "yd-greet",
         "bead_title": "The greeting",
         "topic": "",
-        "ask": 70,
+        "ask": 60,
         "question": "Welcome the newcomer on Monday?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4611,7 +3693,7 @@ POST /call/UserOpenAsks
         "bead": "yd-greet",
         "bead_title": "The greeting",
         "topic": "",
-        "ask": 71,
+        "ask": 61,
         "question": "A lunch for the newcomer?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -4621,70 +3703,11 @@ POST /call/UserOpenAsks
         "bead": "yd-greet",
         "bead_title": "The greeting",
         "topic": "",
-        "ask": 72,
+        "ask": 62,
         "question": "A desk by the window?",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
         "turn": 0
-      },
-      {
-        "bead": "yd-crm",
-        "bead_title": "Read the CRM",
-        "topic": "",
-        "ask": 75,
-        "question": "Set up the hosted source?",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "turn": 0,
-        "setup": {
-          "pack": "hosted",
-          "label": "embedded in yardr doctest",
-          "account": ["HOSTED_ACCOUNT"],
-          "account_file": "/home/jo/.yardr/sources/hosted.env",
-          "does": ["connector hosted (embedded in yardr doctest), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.", "source hosted: its calls go to https://hosted.example.com/api. Its credential is the variable HOSTED_TOKEN (the name, never the value), minted from HOSTED_ACCOUNT by the declaration's own mint command [hosted-mint] (command file hosted-mint, copied to \u003chome\u003e/sources/hosted/hosted-mint: sha256 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc, mode 0700), run with the mint's inputs and the operator's local logins where the source's mint_command is unset: one the operator sets wins over it, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no second credential for updates.", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command but its mint command, said with its credential above.", "the account HOSTED_ACCOUNT: type it unseen. It is written to /home/jo/.yardr/sources/hosted.env, named in the answer, never the value.", "the sign-in is yardr or gws (--sign-in \u003cchoice\u003e; yardr when none is given). yardr: Connect hosted at https://edge.example.com/connectors/google, read what that page says, then approve; the yard asks the edge for each token with the account, and no gws login is needed. gws: each token is minted from a gws login on this machine, as the connector's own mint does.", "grants to crew yardmaster — pick one:"],
-          "back": "yardr source rm hosted; yardr source revoke hosted \u003cwhat\u003e --crew yardmaster",
-          "back_by": "the operator",
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "hosted",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "hosted",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "crew": "yardmaster"
-            }
-          ],
-          "sign_in": ["yardr", "gws"]
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account HOSTED_ACCOUNT of connector hosted"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets crew yardmaster call put of hosted (an update)"
-          },
-          {
-            "class": "code",
-            "line": "brings a program the yard will run: the command file hosted-mint of hosted (new)"
-          }
-        ]
       }
     ]
   }
@@ -4716,37 +3739,11 @@ POST /call/UserOpenAsks
 | `open[].secret.reach` | array of string, may be absent | what the value reaches once it is given, in short lines under the line: where it lands, which reads use it, and which do not; absent on a harness-key ask and a waiting login's input, whose line already says where the value goes |
 | `open[].concealed` | bool, may be absent | whether a secret ask's value is drawn hidden: false where the source marks every asked name as no secret; absent (concealed) on any other ask |
 | `open[].run` | object, may be absent | the command a run ask proposes, as `Bead` says it; absent on any other ask |
-| `open[].run.argv` | array of string | the command in words, without the leading `yardr`. On a run ask that sets a setting, adds a source, or applies a line with a depot or mappings named, a device of the current operator is told them, whoever the ask was put to. Any other device is told `[]`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
-| `open[].run.command` | string | the command whole, as it is typed in a terminal. Never shorten it. On a run ask that sets a setting, adds a source, or applies a line with a depot or mappings named, a device of the current operator is told it, whoever the ask was put to. Any other device is told `""`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
+| `open[].run.argv` | array of string | the command in words, without the leading `yardr`. On a run ask that sets a setting, adds a source, sets up a connector, or applies a line with a depot or mappings named, a device of the current operator is told them, whoever the ask was put to. Any other device is told `[]`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
+| `open[].run.command` | string | the command whole, as it is typed in a terminal. Never shorten it. On a run ask that sets a setting, adds a source, sets up a connector, or applies a line with a depot or mappings named, a device of the current operator is told it, whoever the ask was put to. Any other device is told `""`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
 | `open[].run.does` | array of string | what the command changes, in the yard's words |
 | `open[].run.back` | string | the command that takes the change back |
 | `open[].run.back_by` | string, may be absent | who may run it, as `Bead` says it; absent where that is anyone |
-| `open[].setup` | object, may be absent | the setup a setup ask proposes, as `Bead` says it; absent on any other ask |
-| `open[].setup.pack` | string | the connector to set up, with `kind: source`: one yardr embeds, or one the operator applied from a directory and left as it was |
-| `open[].setup.base` | string, may be absent | the selected region base name; absent when calls go to the declaration's own base |
-| `open[].setup.host_template` | string, may be absent | the address a host of the operator's own fills, with `{host}` where it goes (`https://{host}/api/v1`): the card asks for that host above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `host`. Absent where no source the connector carries declares a `base_template` |
-| `open[].setup.site_template` | string, may be absent | the address a site of the operator's own fills, with `{site}` as one path segment (`https://api.example.com/ex/{site}/wiki`): the card asks for that site above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `site`. Absent where no source the connector carries declares a `path_template` |
-| `open[].setup.sign_in` | array of string, may be absent | the sign-in the card offers beside the preset pick, the default first: `yardr`, where the person connects the account at the edge's page the card's words name and the yard then asks the edge for each token, and `gws`, where the gws login on the yard's machine mints each token as the connector's own mint does. [`ApproveSetup`](#for-the-operator-alone) takes the pick as `sign_in`. Absent where the card offers no choice: the yard is connected to no edge, or a source of the connector cannot be minted for through one |
-| `open[].setup.label` | string, may be absent | where the connector was read from, as the card shows it: the build it is embedded in, or the directory the operator applied it from and the commit it was at |
-| `open[].setup.account` | array of string | the names to type unseen beside the preset pick |
-| `open[].setup.account_file` | string, may be absent | the file the value goes to, on the yard's machine. A device of the current operator is told it, whoever the ask was put to. Any other device is told the card with the field absent, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
-| `open[].setup.given` | bool, may be absent | on an update, where the yard already holds the source the connector brings: `true` when its account file already holds every name of `setup.account`, so that a bare preset pick keeps it; absent on a first setup, where nothing stands yet, and where the file lacks a name (`setup.missing`) |
-| `open[].setup.missing` | array of string, may be absent | on an update, the names of `setup.account` the account file that stands does not set, where the connector newly needs them (every name where the file is not there): the answer types exactly these, or takes a candidate; absent on a first setup and where the file holds every name |
-| `open[].setup.candidates` | array, may be absent | yard sources whose account the card offers to reuse, as `Bead` tells them. A device of the current operator is told them, whoever the ask was put to. Any other device is told the card as one with none, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card |
-| `open[].setup.candidates[].source` | string | the source whose account the card offers |
-| `open[].setup.candidates[].file` | string | the file holding the shared account inputs; told to a device of the current operator alone |
-| `open[].setup.candidates[].values` | object | the shared account input names and values the file holds; told to a device of the current operator alone |
-| `open[].setup.does` | array of string | what approving changes and what is there now, in the yard's words. The account sentence, which names the file the value goes to and, where the card lists candidates, each by source, values and file, is told to a device of the current operator alone. Any other device is told the account sentence of a card with none and naming no file |
-| `open[].setup.back` | string | the commands that take the setup back |
-| `open[].setup.back_by` | string, may be absent | who may run them, as `Bead` says it; absent where that is anyone |
-| `open[].setup.presets` | array | the connector's presets with their grants, in the order the ask's options count them |
-| `open[].setup.presets[].name` | string | the preset's name, as the option's label shows it |
-| `open[].setup.presets[].grants` | array | what of each source the preset grants |
-| `open[].setup.presets[].grants[].source` | string | the source the connector declares |
-| `open[].setup.presets[].grants[].calls` | array of string | `read` for every read call, calls by name |
-| `open[].setup.to` | array | who the grants are for |
-| `open[].setup.to[].group` | string, may be absent | the group, and so each session it starts |
-| `open[].setup.to[].crew` | string, may be absent | the crew member |
 | `open[].depot_push` | object, may be absent | the yard's depot-push card; absent on any other ask, and on a device that is not the current operator's. The socket tells the whole card |
 | `open[].depot_push.depot` | string | the depot whose push is changed |
 | `open[].depot_push.off` | bool, may be absent | true when the card turns push off; absent when it turns push on |
@@ -5091,7 +4088,7 @@ POST /call/Bead
         "turn": 1
       },
       {
-        "ask": 61,
+        "ask": 51,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -5115,7 +4112,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 64,
+        "ask": 54,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -5697,620 +4694,6 @@ POST /call/Bead
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
-        "question": "Set up the courier source?",
-        "context": ["The nightly run pages through it."],
-        "options": [
-          {
-            "label": "read",
-            "consequence": "may make every read call of the source courier (https://eu.courier.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source."
-          },
-          {
-            "label": "all",
-            "consequence": "may make every read call of the source courier (https://eu.courier.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source. may make the call put (POST /it) of the source courier (https://eu.courier.example.com), which changes something there."
-          },
-          {
-            "label": "You decide",
-            "consequence": "the recommended preset, read, is granted"
-          }
-        ],
-        "recommend": 1,
-        "why": "reading is the job",
-        "state": "open",
-        "turn": 0,
-        "setup": {
-          "pack": "courier",
-          "label": "embedded in yardr doctest",
-          "account": ["COURIER_ACCOUNT"],
-          "account_file": "/home/jo/.yardr/sources/courier.env",
-          "candidates": [
-            {
-              "source": "courier-existing",
-              "file": "/home/jo/.yardr/sources/courier-existing.env",
-              "values": {
-                "COURIER_ACCOUNT": "jo@example.test"
-              }
-            }
-          ],
-          "does": ["connector courier (embedded in yardr doctest), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.", "source courier: its calls go to https://eu.courier.example.com/api (base eu). Its credential is the variable COURIER_TOKEN (the name, never the value), minted from COURIER_ACCOUNT by the declaration's own mint command [courier-mint] (command file courier-mint, copied to \u003chome\u003e/sources/courier/courier-mint: sha256 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc, mode 0700), run with the mint's inputs and the operator's local logins where the source's mint_command is unset: one the operator sets wins over it, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no second credential for updates.", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command but its mint command, said with its credential above.", "the host of source courier: its calls go to https://eu.courier.example.com/api. To send them to a server of your own instead, give its host with --host \u003chost\u003e (a name or an address with an optional port, yours to type): they then go to https://\u003chost\u003e/api, and the account below is given for that host.", "the site of source courier: its calls go to https://eu.courier.example.com/api. To scope them to a site of your own instead, give its site with --site \u003csite\u003e (one path segment, yours to type): they then go to https://courier.example.com/ex/\u003csite\u003e/api, and the account below is given for that host and site.", "the account COURIER_ACCOUNT: already given for courier-existing (COURIER_ACCOUNT=jo@example.test, in /home/jo/.yardr/sources/courier-existing.env). Take it with --account courier-existing, or type another unseen (written to /home/jo/.yardr/sources/courier.env, named in the answer, never the value).", "grants to group builders and crew yardmaster — pick one:"],
-          "back": "yardr source rm courier; yardr source revoke courier \u003cwhat\u003e --group builders --crew yardmaster",
-          "back_by": "the operator",
-          "carried": [
-            {
-              "name": "courier",
-              "text": "name: courier\nbase: https://courier.example.com/api\nbases:\n  us: https://courier.example.com/api\n  eu: https://eu.courier.example.com/api\nbase_template: https://{host}/api\npath_template: https://courier.example.com/ex/{site}/api\ncredential:\n  env: COURIER_TOKEN\n  header: \"Authorization: Bearer {credential}\"\n  mint: [COURIER_ACCOUNT]\n  mint_command: [courier-mint]\ncalls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n  put: { kind: update, request: { method: POST, path: /it } }\n",
-              "files": [
-                {
-                  "program": "courier-mint",
-                  "text": "#!/bin/sh\nexit 1\n",
-                  "sha256": "275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc"
-                }
-              ]
-            }
-          ],
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "courier",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "courier",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "group": "builders"
-            },
-            {
-              "crew": "yardmaster"
-            }
-          ],
-          "base": "eu",
-          "host_template": "https://{host}/api",
-          "site_template": "https://courier.example.com/ex/{site}/api"
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account COURIER_ACCOUNT of connector courier"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets group builders and crew yardmaster call put of courier (an update)"
-          },
-          {
-            "class": "code",
-            "line": "brings a program the yard will run: the command file courier-mint of courier (new)"
-          }
-        ]
-      },
-      {
-        "ask": 46,
-        "to": "jo",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "question": "Set up the courier source for the night crew?",
-        "context": ["The night run pages through it."],
-        "options": [
-          {
-            "label": "read",
-            "consequence": "may make every read call of the source courier (https://eu.courier.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source."
-          },
-          {
-            "label": "all",
-            "consequence": "may make every read call of the source courier (https://eu.courier.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source. may make the call put (POST /it) of the source courier (https://eu.courier.example.com), which changes something there."
-          },
-          {
-            "label": "You decide",
-            "consequence": "no preset is recommended, so pick one of the presets above"
-          }
-        ],
-        "state": "open",
-        "turn": 0,
-        "setup": {
-          "pack": "courier",
-          "label": "embedded in yardr doctest",
-          "account": ["COURIER_ACCOUNT"],
-          "account_file": "/home/jo/.yardr/sources/courier.env",
-          "candidates": [
-            {
-              "source": "courier-existing",
-              "file": "/home/jo/.yardr/sources/courier-existing.env",
-              "values": {
-                "COURIER_ACCOUNT": "jo@example.test"
-              }
-            }
-          ],
-          "does": ["connector courier (embedded in yardr doctest), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.", "source courier: its calls go to https://eu.courier.example.com/api (base eu). Its credential is the variable COURIER_TOKEN (the name, never the value), minted from COURIER_ACCOUNT by the declaration's own mint command [courier-mint] (command file courier-mint, copied to \u003chome\u003e/sources/courier/courier-mint: sha256 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc, mode 0700), run with the mint's inputs and the operator's local logins where the source's mint_command is unset: one the operator sets wins over it, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no second credential for updates.", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command but its mint command, said with its credential above.", "the host of source courier: its calls go to https://eu.courier.example.com/api. To send them to a server of your own instead, give its host with --host \u003chost\u003e (a name or an address with an optional port, yours to type): they then go to https://\u003chost\u003e/api, and the account below is given for that host.", "the site of source courier: its calls go to https://eu.courier.example.com/api. To scope them to a site of your own instead, give its site with --site \u003csite\u003e (one path segment, yours to type): they then go to https://courier.example.com/ex/\u003csite\u003e/api, and the account below is given for that host and site.", "the account COURIER_ACCOUNT: already given for courier-existing (COURIER_ACCOUNT=jo@example.test, in /home/jo/.yardr/sources/courier-existing.env). Take it with --account courier-existing, or type another unseen (written to /home/jo/.yardr/sources/courier.env, named in the answer, never the value).", "grants to crew yardmaster — pick one:"],
-          "back": "yardr source rm courier; yardr source revoke courier \u003cwhat\u003e --crew yardmaster",
-          "back_by": "the operator",
-          "carried": [
-            {
-              "name": "courier",
-              "text": "name: courier\nbase: https://courier.example.com/api\nbases:\n  us: https://courier.example.com/api\n  eu: https://eu.courier.example.com/api\nbase_template: https://{host}/api\npath_template: https://courier.example.com/ex/{site}/api\ncredential:\n  env: COURIER_TOKEN\n  header: \"Authorization: Bearer {credential}\"\n  mint: [COURIER_ACCOUNT]\n  mint_command: [courier-mint]\ncalls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n  put: { kind: update, request: { method: POST, path: /it } }\n",
-              "files": [
-                {
-                  "program": "courier-mint",
-                  "text": "#!/bin/sh\nexit 1\n",
-                  "sha256": "275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc"
-                }
-              ]
-            }
-          ],
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "courier",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "courier",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "crew": "yardmaster"
-            }
-          ],
-          "base": "eu",
-          "host_template": "https://{host}/api",
-          "site_template": "https://courier.example.com/ex/{site}/api"
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account COURIER_ACCOUNT of connector courier"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets crew yardmaster call put of courier (an update)"
-          },
-          {
-            "class": "code",
-            "line": "brings a program the yard will run: the command file courier-mint of courier (new)"
-          }
-        ]
-      },
-      {
-        "ask": 47,
-        "to": "jo",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "question": "Update the ledger source?",
-        "context": ["The build brings the ledger's new base."],
-        "options": [
-          {
-            "label": "read",
-            "consequence": "may make every read call of the source ledger (https://ledger.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source (new)."
-          },
-          {
-            "label": "all",
-            "consequence": "may make every read call of the source ledger (https://ledger.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source (new). may make the call put (POST /it) of the source ledger (https://ledger.example.com), which changes something there (new)."
-          },
-          {
-            "label": "You decide",
-            "consequence": "no preset is recommended, so pick one of the presets above"
-          }
-        ],
-        "state": "open",
-        "turn": 0,
-        "setup": {
-          "pack": "ledger",
-          "label": "embedded in yardr doctest",
-          "account": ["LEDGER_TOKEN", "LEDGER_UPDATE_TOKEN"],
-          "account_file": "/home/jo/.yardr/sources/ledger.env",
-          "given": true,
-          "does": ["connector ledger (embedded in yardr doctest), into the yard: it replaces 1 source and copies no command files, and changes nothing else. It makes no hook and sets no credential's file.", "source ledger: its calls go to https://ledger.example.com/v2. Its credential is the variable LEDGER_TOKEN (the name, never the value), with LEDGER_UPDATE_TOKEN for updates, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no mint.", "it would replace the source ledger the yard has under that name.", "source ledger base: \"https://ledger.example.com/api\" -\u003e \"https://ledger.example.com/v2\".", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command.", "the account LEDGER_TOKEN and LEDGER_UPDATE_TOKEN: given, in /home/jo/.yardr/sources/ledger.env. Type another unseen to change it, or approve keeping it with a bare preset pick (written to /home/jo/.yardr/sources/ledger.env, named in the answer, never the value).", "grants to group builders and crew yardmaster — pick one:"],
-          "back": "yardr source rm ledger; yardr source revoke ledger \u003cwhat\u003e --group builders --crew yardmaster",
-          "back_by": "the operator",
-          "carried": [
-            {
-              "name": "ledger",
-              "text": "name: ledger\nbase: https://ledger.example.com/v2\ncredential: { env: LEDGER_TOKEN, update_env: LEDGER_UPDATE_TOKEN, header: \"Authorization: Bearer {credential}\" }\ncalls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n  put: { kind: update, request: { method: POST, path: /it } }\n"
-            }
-          ],
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "ledger",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "ledger",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "group": "builders"
-            },
-            {
-              "crew": "yardmaster"
-            }
-          ]
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account LEDGER_TOKEN and LEDGER_UPDATE_TOKEN of connector ledger"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets group builders and crew yardmaster call put of ledger (an update)"
-          }
-        ]
-      },
-      {
-        "ask": 48,
-        "to": "jo",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "question": "Update the parcel source?",
-        "context": ["The build gives the parcel's put call a token of its own."],
-        "options": [
-          {
-            "label": "read",
-            "consequence": "may make every read call of the source parcel (https://parcel.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source (new)."
-          },
-          {
-            "label": "all",
-            "consequence": "may make every read call of the source parcel (https://parcel.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source (new). may make the call put (POST /it) of the source parcel (https://parcel.example.com), which changes something there (new), waiting on the preset all."
-          },
-          {
-            "label": "You decide",
-            "consequence": "no preset is recommended, so pick one of the presets above"
-          }
-        ],
-        "state": "open",
-        "turn": 0,
-        "setup": {
-          "pack": "parcel",
-          "label": "embedded in yardr doctest",
-          "account": ["PARCEL_TOKEN", "PARCEL_UPDATE_TOKEN"],
-          "account_file": "/home/jo/.yardr/sources/parcel.env",
-          "missing": ["PARCEL_UPDATE_TOKEN"],
-          "does": ["connector parcel (embedded in yardr doctest), into the yard: it replaces 1 source and copies no command files, and changes nothing else. It makes no hook and sets no credential's file.", "source parcel: its calls go to https://parcel.example.com/api. Its credential is the variable PARCEL_TOKEN (the name, never the value), with PARCEL_UPDATE_TOKEN for updates, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no mint.", "it would replace the source parcel the yard has under that name.", "source parcel credential: {\"env\":\"PARCEL_TOKEN\",\"header\":\"Authorization: Bearer {credential}\"} -\u003e {\"env\":\"PARCEL_TOKEN\",\"header\":\"Authorization: Bearer {credential}\",\"update_env\":\"PARCEL_UPDATE_TOKEN\"}.", "source parcel calls: [{\"name\":\"ping\",\"kind\":\"read\",\"request\":{\"method\":\"GET\",\"path\":\"/me\"},\"answer\":{\"max\":65536}}] -\u003e [{\"name\":\"ping\",\"kind\":\"read\",\"request\":{\"method\":\"GET\",\"path\":\"/me\"},\"answer\":{\"max\":65536}},{\"name\":\"put\",\"kind\":\"update\",\"request\":{\"method\":\"POST\",\"path\":\"/it\"},\"answer\":{\"max\":65536}}].", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command.", "the account PARCEL_TOKEN and PARCEL_UPDATE_TOKEN: given, in /home/jo/.yardr/sources/parcel.env, but missing PARCEL_UPDATE_TOKEN: type PARCEL_UPDATE_TOKEN unseen (written to /home/jo/.yardr/sources/parcel.env, named in the answer, never the value).", "grants to group builders and crew yardmaster — pick one:"],
-          "back": "yardr source rm parcel; yardr source revoke parcel \u003cwhat\u003e --group builders --crew yardmaster",
-          "back_by": "the operator",
-          "carried": [
-            {
-              "name": "parcel",
-              "text": "name: parcel\nbase: https://parcel.example.com/api\ncredential: { env: PARCEL_TOKEN, update_env: PARCEL_UPDATE_TOKEN, header: \"Authorization: Bearer {credential}\" }\ncalls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n  put: { kind: update, request: { method: POST, path: /it } }\n"
-            }
-          ],
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "parcel",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "parcel",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "group": "builders"
-            },
-            {
-              "crew": "yardmaster"
-            }
-          ]
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account PARCEL_TOKEN and PARCEL_UPDATE_TOKEN of connector parcel"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets group builders and crew yardmaster call put of parcel (an update)"
-          }
-        ]
-      },
-      {
-        "ask": 49,
-        "to": "jo",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "question": "Set up the courier source for the elders too?",
-        "context": ["They read the same pages."],
-        "options": [
-          {
-            "label": "read",
-            "consequence": "may make every read call of the source courier (https://eu.courier.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source."
-          },
-          {
-            "label": "all",
-            "consequence": "may make every read call of the source courier (https://eu.courier.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source. may make the call put (POST /it) of the source courier (https://eu.courier.example.com), which changes something there."
-          },
-          {
-            "label": "You decide",
-            "consequence": "no preset is recommended, so pick one of the presets above"
-          }
-        ],
-        "state": "declined",
-        "words": "the builders' card covers it",
-        "turn": 1,
-        "setup": {
-          "pack": "courier",
-          "label": "embedded in yardr doctest",
-          "account": ["COURIER_ACCOUNT"],
-          "account_file": "/home/jo/.yardr/sources/courier.env",
-          "candidates": [
-            {
-              "source": "courier-existing",
-              "file": "/home/jo/.yardr/sources/courier-existing.env",
-              "values": {
-                "COURIER_ACCOUNT": "jo@example.test"
-              }
-            }
-          ],
-          "does": ["connector courier (embedded in yardr doctest), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.", "source courier: its calls go to https://eu.courier.example.com/api (base eu). Its credential is the variable COURIER_TOKEN (the name, never the value), minted from COURIER_ACCOUNT by the declaration's own mint command [courier-mint] (command file courier-mint, copied to \u003chome\u003e/sources/courier/courier-mint: sha256 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc, mode 0700), run with the mint's inputs and the operator's local logins where the source's mint_command is unset: one the operator sets wins over it, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no second credential for updates.", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command but its mint command, said with its credential above.", "the host of source courier: its calls go to https://eu.courier.example.com/api. To send them to a server of your own instead, give its host with --host \u003chost\u003e (a name or an address with an optional port, yours to type): they then go to https://\u003chost\u003e/api, and the account below is given for that host.", "the site of source courier: its calls go to https://eu.courier.example.com/api. To scope them to a site of your own instead, give its site with --site \u003csite\u003e (one path segment, yours to type): they then go to https://courier.example.com/ex/\u003csite\u003e/api, and the account below is given for that host and site.", "the account COURIER_ACCOUNT: already given for courier-existing (COURIER_ACCOUNT=jo@example.test, in /home/jo/.yardr/sources/courier-existing.env). Take it with --account courier-existing, or type another unseen (written to /home/jo/.yardr/sources/courier.env, named in the answer, never the value).", "grants to group elders and crew yardmaster — pick one:"],
-          "back": "yardr source rm courier; yardr source revoke courier \u003cwhat\u003e --group elders --crew yardmaster",
-          "back_by": "the operator",
-          "carried": [
-            {
-              "name": "courier",
-              "text": "name: courier\nbase: https://courier.example.com/api\nbases:\n  us: https://courier.example.com/api\n  eu: https://eu.courier.example.com/api\nbase_template: https://{host}/api\npath_template: https://courier.example.com/ex/{site}/api\ncredential:\n  env: COURIER_TOKEN\n  header: \"Authorization: Bearer {credential}\"\n  mint: [COURIER_ACCOUNT]\n  mint_command: [courier-mint]\ncalls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n  put: { kind: update, request: { method: POST, path: /it } }\n",
-              "files": [
-                {
-                  "program": "courier-mint",
-                  "text": "#!/bin/sh\nexit 1\n",
-                  "sha256": "275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc"
-                }
-              ]
-            }
-          ],
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "courier",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "courier",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "group": "elders"
-            },
-            {
-              "crew": "yardmaster"
-            }
-          ],
-          "base": "eu",
-          "host_template": "https://{host}/api",
-          "site_template": "https://courier.example.com/ex/{site}/api"
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account COURIER_ACCOUNT of connector courier"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets group elders and crew yardmaster call put of courier (an update)"
-          },
-          {
-            "class": "code",
-            "line": "brings a program the yard will run: the command file courier-mint of courier (new)"
-          }
-        ]
-      },
-      {
-        "ask": 51,
-        "to": "jo",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "question": "Update the ledger source for the elders too?",
-        "context": ["They read the same pages."],
-        "options": [
-          {
-            "label": "read",
-            "consequence": "may make every read call of the source ledger (https://ledger.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source (new)."
-          },
-          {
-            "label": "all",
-            "consequence": "may make every read call of the source ledger (https://ledger.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source (new). may make the call put (POST /it) of the source ledger (https://ledger.example.com), which changes something there (new)."
-          },
-          {
-            "label": "You decide",
-            "consequence": "no preset is recommended, so pick one of the presets above"
-          }
-        ],
-        "state": "declined",
-        "words": "the builders' card covers it",
-        "turn": 1,
-        "setup": {
-          "pack": "ledger",
-          "label": "embedded in yardr doctest",
-          "account": ["LEDGER_TOKEN", "LEDGER_UPDATE_TOKEN"],
-          "account_file": "/home/jo/.yardr/sources/ledger.env",
-          "given": true,
-          "does": ["connector ledger (embedded in yardr doctest), into the yard: it replaces 1 source and copies no command files, and changes nothing else. It makes no hook and sets no credential's file.", "source ledger: its calls go to https://ledger.example.com/v2. Its credential is the variable LEDGER_TOKEN (the name, never the value), with LEDGER_UPDATE_TOKEN for updates, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no mint.", "it would replace the source ledger the yard has under that name.", "source ledger base: \"https://ledger.example.com/api\" -\u003e \"https://ledger.example.com/v2\".", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command.", "the account LEDGER_TOKEN and LEDGER_UPDATE_TOKEN: given, in /home/jo/.yardr/sources/ledger.env. Type another unseen to change it, or approve keeping it with a bare preset pick (written to /home/jo/.yardr/sources/ledger.env, named in the answer, never the value).", "grants to group elders and crew yardmaster — pick one:"],
-          "back": "yardr source rm ledger; yardr source revoke ledger \u003cwhat\u003e --group elders --crew yardmaster",
-          "back_by": "the operator",
-          "carried": [
-            {
-              "name": "ledger",
-              "text": "name: ledger\nbase: https://ledger.example.com/v2\ncredential: { env: LEDGER_TOKEN, update_env: LEDGER_UPDATE_TOKEN, header: \"Authorization: Bearer {credential}\" }\ncalls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n  put: { kind: update, request: { method: POST, path: /it } }\n"
-            }
-          ],
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "ledger",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "ledger",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "group": "elders"
-            },
-            {
-              "crew": "yardmaster"
-            }
-          ]
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account LEDGER_TOKEN and LEDGER_UPDATE_TOKEN of connector ledger"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets group elders and crew yardmaster call put of ledger (an update)"
-          }
-        ]
-      },
-      {
-        "ask": 53,
-        "to": "jo",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "question": "Update the parcel source for the elders too?",
-        "context": ["They read the same pages."],
-        "options": [
-          {
-            "label": "read",
-            "consequence": "may make every read call of the source parcel (https://parcel.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source (new)."
-          },
-          {
-            "label": "all",
-            "consequence": "may make every read call of the source parcel (https://parcel.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source (new). may make the call put (POST /it) of the source parcel (https://parcel.example.com), which changes something there (new), waiting on the preset all."
-          },
-          {
-            "label": "You decide",
-            "consequence": "no preset is recommended, so pick one of the presets above"
-          }
-        ],
-        "state": "declined",
-        "words": "the builders' card covers it",
-        "turn": 1,
-        "setup": {
-          "pack": "parcel",
-          "label": "embedded in yardr doctest",
-          "account": ["PARCEL_TOKEN", "PARCEL_UPDATE_TOKEN"],
-          "account_file": "/home/jo/.yardr/sources/parcel.env",
-          "missing": ["PARCEL_UPDATE_TOKEN"],
-          "does": ["connector parcel (embedded in yardr doctest), into the yard: it replaces 1 source and copies no command files, and changes nothing else. It makes no hook and sets no credential's file.", "source parcel: its calls go to https://parcel.example.com/api. Its credential is the variable PARCEL_TOKEN (the name, never the value), with PARCEL_UPDATE_TOKEN for updates, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no mint.", "it would replace the source parcel the yard has under that name.", "source parcel credential: {\"env\":\"PARCEL_TOKEN\",\"header\":\"Authorization: Bearer {credential}\"} -\u003e {\"env\":\"PARCEL_TOKEN\",\"header\":\"Authorization: Bearer {credential}\",\"update_env\":\"PARCEL_UPDATE_TOKEN\"}.", "source parcel calls: [{\"name\":\"ping\",\"kind\":\"read\",\"request\":{\"method\":\"GET\",\"path\":\"/me\"},\"answer\":{\"max\":65536}}] -\u003e [{\"name\":\"ping\",\"kind\":\"read\",\"request\":{\"method\":\"GET\",\"path\":\"/me\"},\"answer\":{\"max\":65536}},{\"name\":\"put\",\"kind\":\"update\",\"request\":{\"method\":\"POST\",\"path\":\"/it\"},\"answer\":{\"max\":65536}}].", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command.", "the account PARCEL_TOKEN and PARCEL_UPDATE_TOKEN: given, in /home/jo/.yardr/sources/parcel.env, but missing PARCEL_UPDATE_TOKEN: type PARCEL_UPDATE_TOKEN unseen (written to /home/jo/.yardr/sources/parcel.env, named in the answer, never the value).", "grants to group elders and crew yardmaster — pick one:"],
-          "back": "yardr source rm parcel; yardr source revoke parcel \u003cwhat\u003e --group elders --crew yardmaster",
-          "back_by": "the operator",
-          "carried": [
-            {
-              "name": "parcel",
-              "text": "name: parcel\nbase: https://parcel.example.com/api\ncredential: { env: PARCEL_TOKEN, update_env: PARCEL_UPDATE_TOKEN, header: \"Authorization: Bearer {credential}\" }\ncalls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n  put: { kind: update, request: { method: POST, path: /it } }\n"
-            }
-          ],
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "parcel",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "parcel",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "group": "elders"
-            },
-            {
-              "crew": "yardmaster"
-            }
-          ]
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account PARCEL_TOKEN and PARCEL_UPDATE_TOKEN of connector parcel"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets group elders and crew yardmaster call put of parcel (an update)"
-          }
-        ]
-      },
-      {
-        "ask": 55,
-        "to": "jo",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
         "question": "The API key Claude Code will use",
         "context": ["Create an API key for Claude Code usage."],
         "options": [],
@@ -6331,7 +4714,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 56,
+        "ask": 46,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -6356,7 +4739,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 58,
+        "ask": 48,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -6383,7 +4766,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 60,
+        "ask": 50,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -6408,7 +4791,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 66,
+        "ask": 56,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -6431,7 +4814,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 67,
+        "ask": 57,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -6454,7 +4837,7 @@ POST /call/Bead
         ]
       },
       {
-        "ask": 68,
+        "ask": 58,
         "to": "jo",
         "asker": "yardmaster",
         "since": "2026-10-08T09:30:00Z",
@@ -6479,182 +4862,6 @@ POST /call/Bead
           {
             "class": "trust",
             "line": "widens who the yard listens to: a new user, rhea, whose answers and approvals the yard takes"
-          }
-        ]
-      },
-      {
-        "ask": 75,
-        "to": "jo",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "question": "Set up the hosted source?",
-        "context": ["The yardmaster reads its pages."],
-        "options": [
-          {
-            "label": "read",
-            "consequence": "may make every read call of the source hosted (https://hosted.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source."
-          },
-          {
-            "label": "all",
-            "consequence": "may make every read call of the source hosted (https://hosted.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source. may make the call put (POST /it) of the source hosted (https://hosted.example.com), which changes something there."
-          },
-          {
-            "label": "You decide",
-            "consequence": "no preset is recommended, so pick one of the presets above"
-          }
-        ],
-        "state": "open",
-        "turn": 0,
-        "setup": {
-          "pack": "hosted",
-          "label": "embedded in yardr doctest",
-          "account": ["HOSTED_ACCOUNT"],
-          "account_file": "/home/jo/.yardr/sources/hosted.env",
-          "does": ["connector hosted (embedded in yardr doctest), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.", "source hosted: its calls go to https://hosted.example.com/api. Its credential is the variable HOSTED_TOKEN (the name, never the value), minted from HOSTED_ACCOUNT by the declaration's own mint command [hosted-mint] (command file hosted-mint, copied to \u003chome\u003e/sources/hosted/hosted-mint: sha256 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc, mode 0700), run with the mint's inputs and the operator's local logins where the source's mint_command is unset: one the operator sets wins over it, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no second credential for updates.", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command but its mint command, said with its credential above.", "the account HOSTED_ACCOUNT: type it unseen. It is written to /home/jo/.yardr/sources/hosted.env, named in the answer, never the value.", "the sign-in is yardr or gws (--sign-in \u003cchoice\u003e; yardr when none is given). yardr: Connect hosted at https://edge.example.com/connectors/google, read what that page says, then approve; the yard asks the edge for each token with the account, and no gws login is needed. gws: each token is minted from a gws login on this machine, as the connector's own mint does.", "grants to crew yardmaster — pick one:"],
-          "back": "yardr source rm hosted; yardr source revoke hosted \u003cwhat\u003e --crew yardmaster",
-          "back_by": "the operator",
-          "carried": [
-            {
-              "name": "hosted",
-              "text": "name: hosted\nbase: https://hosted.example.com/api\ncredential:\n  env: HOSTED_TOKEN\n  header: \"Authorization: Bearer {credential}\"\n  mint:\n    - name: HOSTED_ACCOUNT\n      secret: false\n  mint_command: [hosted-mint]\n  mint_scopes: [https://hosted.example.com/auth/read]\ncalls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n  put: { kind: update, request: { method: POST, path: /it } }\n",
-              "files": [
-                {
-                  "program": "hosted-mint",
-                  "text": "#!/bin/sh\nexit 1\n",
-                  "sha256": "275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc"
-                }
-              ]
-            }
-          ],
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "hosted",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "hosted",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "crew": "yardmaster"
-            }
-          ],
-          "sign_in": ["yardr", "gws"]
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account HOSTED_ACCOUNT of connector hosted"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets crew yardmaster call put of hosted (an update)"
-          },
-          {
-            "class": "code",
-            "line": "brings a program the yard will run: the command file hosted-mint of hosted (new)"
-          }
-        ]
-      },
-      {
-        "ask": 76,
-        "to": "jo",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "question": "Set up the hosted source for the elders too?",
-        "context": ["They read the same pages."],
-        "options": [
-          {
-            "label": "read",
-            "consequence": "may make every read call of the source hosted (https://hosted.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source."
-          },
-          {
-            "label": "all",
-            "consequence": "may make every read call of the source hosted (https://hosted.example.com): today that is ping (GET /me), and it covers any read call the operator later gives the source. may make the call put (POST /it) of the source hosted (https://hosted.example.com), which changes something there."
-          },
-          {
-            "label": "You decide",
-            "consequence": "no preset is recommended, so pick one of the presets above"
-          }
-        ],
-        "state": "declined",
-        "words": "the builders' card covers it",
-        "turn": 1,
-        "setup": {
-          "pack": "hosted",
-          "label": "embedded in yardr doctest",
-          "account": ["HOSTED_ACCOUNT"],
-          "account_file": "/home/jo/.yardr/sources/hosted.env",
-          "does": ["connector hosted (embedded in yardr doctest), into the yard: it adds 1 source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.", "source hosted: its calls go to https://hosted.example.com/api. Its credential is the variable HOSTED_TOKEN (the name, never the value), minted from HOSTED_ACCOUNT by the declaration's own mint command [hosted-mint] (command file hosted-mint, copied to \u003chome\u003e/sources/hosted/hosted-mint: sha256 275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc, mode 0700), run with the mint's inputs and the operator's local logins where the source's mint_command is unset: one the operator sets wins over it, sent in the header \"Authorization: Bearer {credential}\" on every call. It has no second credential for updates.", "call ping (read): GET /me. It takes no parameter, and sends no query.", "call ping sends no body. Its answer is returned as it comes, at most 65536 bytes.", "call put (update): POST /it. It takes no parameter, and sends no query.", "call put sends no body. Its answer is returned as it comes, at most 65536 bytes.", "it has no check call, no idempotency header, no way to tell a user, no way to hear deliveries, no limits command, no way to speak in threads, no bead link, no identity fold (its identity keys keep their case), no hook deliveries into the yard and no pull-request or CI events.", "it names no command but its mint command, said with its credential above.", "the account HOSTED_ACCOUNT: type it unseen. It is written to /home/jo/.yardr/sources/hosted.env, named in the answer, never the value.", "the sign-in is yardr or gws (--sign-in \u003cchoice\u003e; yardr when none is given). yardr: Connect hosted at https://edge.example.com/connectors/google, read what that page says, then approve; the yard asks the edge for each token with the account, and no gws login is needed. gws: each token is minted from a gws login on this machine, as the connector's own mint does.", "grants to group elders and crew yardmaster — pick one:"],
-          "back": "yardr source rm hosted; yardr source revoke hosted \u003cwhat\u003e --group elders --crew yardmaster",
-          "back_by": "the operator",
-          "carried": [
-            {
-              "name": "hosted",
-              "text": "name: hosted\nbase: https://hosted.example.com/api\ncredential:\n  env: HOSTED_TOKEN\n  header: \"Authorization: Bearer {credential}\"\n  mint:\n    - name: HOSTED_ACCOUNT\n      secret: false\n  mint_command: [hosted-mint]\n  mint_scopes: [https://hosted.example.com/auth/read]\ncalls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n  put: { kind: update, request: { method: POST, path: /it } }\n",
-              "files": [
-                {
-                  "program": "hosted-mint",
-                  "text": "#!/bin/sh\nexit 1\n",
-                  "sha256": "275239824e00e61b0a220e61a41791c7e9b4bd726f8b0c27077a338f8131c9dc"
-                }
-              ]
-            }
-          ],
-          "presets": [
-            {
-              "name": "read",
-              "grants": [
-                {
-                  "source": "hosted",
-                  "calls": ["read"]
-                }
-              ]
-            },
-            {
-              "name": "all",
-              "grants": [
-                {
-                  "source": "hosted",
-                  "calls": ["read", "put"]
-                }
-              ]
-            }
-          ],
-          "to": [
-            {
-              "group": "elders"
-            },
-            {
-              "crew": "yardmaster"
-            }
-          ],
-          "sign_in": ["yardr", "gws"]
-        },
-        "weight": [
-          {
-            "class": "credential",
-            "line": "gives a credential or an address to the yard: the account HOSTED_ACCOUNT of connector hosted"
-          },
-          {
-            "class": "outside",
-            "line": "lets the yard change something outside it: the preset all lets group elders and crew yardmaster call put of hosted (an update)"
-          },
-          {
-            "class": "code",
-            "line": "brings a program the yard will run: the command file hosted-mint of hosted (new)"
           }
         ]
       }
@@ -6688,7 +4895,7 @@ POST /call/Bead
     "notes": [],
     "asks": [
       {
-        "ask": 73,
+        "ask": 63,
         "to": "jo",
         "asker": "yard",
         "since": "2026-10-08T09:30:00Z",
@@ -6731,7 +4938,7 @@ POST /call/Bead
         "state": "answered",
         "option": 6,
         "turn": 1,
-        "delivered": [203, 204],
+        "delivered": [189, 190],
         "weight": [
           {
             "class": "as-user",
@@ -6829,7 +5036,7 @@ POST /call/Bead
 | `asks[].secret.line` | string | what the card says is asked for, in the yard's words and never the asker's: the names, the source, and where the source's calls go; with `user`, whose address it is and the command that tells them through the source; with `crew`, whose credential it is, that the env_file line is the one written, and when it takes effect; with `as`, whose credential it is and that a call made as them reads it; with `login`, the waiting login the value goes to, and whose it is where `as` names a user; with `harness`, whose API key it is and when it takes effect. Show it as it is |
 | `asks[].secret.reach` | array of string, may be absent | what the value reaches once it is given, in short lines under the line: where it lands, which reads use it, and which do not. Absent on a harness-key ask and a waiting login's input, whose line already says where the value goes |
 | `asks[].concealed` | bool, may be absent | whether a secret ask's value is drawn hidden: false where the source marks every asked name as no secret, which is shown with a field that echoes; absent (concealed) on any other ask |
-| `asks[].given` | array of string, may be absent | the names a secret ask was given values for, or the account names a setup ask was approved with, which reads "gave `<names>`"; absent on any other ask and until it is given |
+| `asks[].given` | array of string, may be absent | the names a secret ask was given values for, which reads "gave `<names>`"; absent on any other ask and until it is given |
 | `asks[].depot_push` | object, may be absent | the yard's depot-push card for turning one depot's push to its HTTPS origin on or off. Absent on any other ask, and on a device that is not the current operator's; the socket tells the whole card. It has no options and takes no words: `AnswerAsk` refuses a pick and words on it, and it is approved with [`ApproveAsk`](#for-the-operator-alone), by the operator, at the yard or from a device of the operator. Approval carries the change out after the call; it never runs `git push` |
 | `asks[].depot_push.depot` | string | the depot whose push is changed |
 | `asks[].depot_push.off` | bool, may be absent | true when the card turns push off; absent when it turns push on |
@@ -6837,43 +5044,16 @@ POST /call/Bead
 | `asks[].depot_push.back` | string | the filing that takes the change back |
 | `asks[].depot_push.back_by` | string, may be absent | who may file `back`, in words that stand before `can take it back`; absent where that is anyone |
 | `asks[].run` | object, may be absent | the command a run ask proposes: one yardr command that is the operator's to give, which the yard runs when the operator approves the ask. Absent on any other ask. Such an ask has no options and takes no words: `AnswerAsk` refuses a pick and words on it, `DeferAsk` and `DeclineAsk` take it as any ask, and it is approved with [`ApproveAsk`](#for-the-operator-alone), by the operator: at the yard (`yardr bead answer <bead> <ask> --approve`, with `--value <name>=<value>` where the card asks for values in the clear), or from a device of the operator. A strong card ([weighty cards](#weighty-cards)) is approved from a device as any weighty card is; the bead page approves it only on a hosted yard, under a fresh sign-in. A command that is a user's own (`subscribe <user> yardr`, `user set <user> tell=<parts>`, `user key <user> <source>`, `user device pair <user> <device>`) is approved at the yard by the one it was asked of, that user or the operator. All of `run` is the yard's, made when the ask was written, and none of it the asker's: show it apart from `question` and `context`, which are the asker's words, and draw those as plain text |
-| `asks[].run.argv` | array of string | the command in words, without the leading `yardr`, as the yard parsed it. On a run ask that sets a setting, adds a source, or applies a line with a depot or mappings named, told to a device of the operator alone ([over the network](#over-the-network)): `[]` on any other device's card, and on every device's of a yard with no operator. The socket tells the whole card |
-| `asks[].run.command` | string | the command whole, as it is typed in a terminal and as it would run. Never shorten it: a view that cannot show it whole says where the ask can be read instead. On a run ask that sets a setting, adds a source, or applies a line with a depot or mappings named, told to a device of the operator alone ([over the network](#over-the-network)): `""` on any other device's card, and on every device's of a yard with no operator. The socket tells the whole card |
+| `asks[].run.argv` | array of string | the command in words, without the leading `yardr`, as the yard parsed it. On a run ask that sets a setting, adds a source, sets up a connector, or applies a line with a depot or mappings named, told to a device of the operator alone ([over the network](#over-the-network)): `[]` on any other device's card, and on every device's of a yard with no operator. The socket tells the whole card |
+| `asks[].run.command` | string | the command whole, as it is typed in a terminal and as it would run. Never shorten it: a view that cannot show it whole says where the ask can be read instead. On a run ask that sets a setting, adds a source, sets up a connector, or applies a line with a depot or mappings named, told to a device of the operator alone ([over the network](#over-the-network)): `""` on any other device's card, and on every device's of a yard with no operator. The socket tells the whole card |
 | `asks[].run.does` | array of string | what the command changes and what is there now, in the yard's words, a sentence each, with what it names as the yard knows it |
 | `asks[].run.back` | string | the command that takes the change back |
 | `asks[].run.back_by` | string, may be absent | who may run `back`, in words that stand before "can take it back": `only the operator` for a source's limits, `<user> or the operator` for a user's subscription and for what they are told of. Absent where that is anyone, which reads "anyone can take it back" |
 | `asks[].run.ask` | array of string, may be absent | the names the approval gives values for in the clear, one field on the card each, in this order: a hook add the yard registers itself asks for its register call's asked parameters, and the approval carries them to the call. Absent on any other run ask |
-| `asks[].ran` | object, may be absent | the command the yard ran when a run ask was approved, which reads "approved, ran: `<command>`" with `result` under it; the setup a setup ask approved, which reads "approved, being carried out", "approved, ran" or "approved, failed" with the preset and the names given; or the carrying out of a depot-push card, which reads "approved, to be carried out", "approved, ran" or "approved, failed". Absent on any other ask and until it is approved. A depot-push card and its `ran` are absent for devices of nonoperators; the socket tells the whole card |
-| `asks[].ran.argv` | array of string | the command that ran, in words: the one the ask proposed; on a setup ask, `setup` with the connector's name. On a run ask that set a setting or added a source, told to a device of the operator alone ([over the network](#over-the-network)): `[]` on any other device's card, and on every device's of a yard with no operator. A depot-push card and its `ran` are absent for devices of nonoperators. The socket tells the whole card |
-| `asks[].ran.result` | string | what the command printed, made by the yard: a line for each thing it changed, with a line break between them; on a setup ask or depot-push ask not yet carried out, `approved, to be carried out`, and afterwards what the carrying out printed. Its line `the account <names> is set in <file>` names the file the account is set in, which is the candidate's when the approval took one, and the words of a carrying out that failed can name it too, and the candidate's source: both are told to a device of the operator alone ([over the network](#over-the-network)). A depot-push result is told to a device of the operator alone too; any other device is told `the account <names> is set` for that line and, for a failure, that it failed and no more; so is every device of a yard with no operator. The socket tells the whole result |
+| `asks[].ran` | object, may be absent | the command the yard ran when a run ask was approved, which reads "approved, ran: `<command>`" with `result` under it; or the carrying out of a depot-push card, which reads "approved, to be carried out", "approved, ran" or "approved, failed". Absent on any other ask and until it is approved. A depot-push card and its `ran` are absent for devices of nonoperators; the socket tells the whole card |
+| `asks[].ran.argv` | array of string | the command that ran, in words: the one the ask proposed. On a run ask that set a setting, added a source or set up a connector, told to a device of the operator alone ([over the network](#over-the-network)): `[]` on any other device's card, and on every device's of a yard with no operator. A depot-push card and its `ran` are absent for devices of nonoperators. The socket tells the whole card |
+| `asks[].ran.result` | string | what the command printed, made by the yard: a line for each thing it changed, with a line break between them; on a run ask the server carries out (a line or connector apply, a connector setup) or a depot-push ask not yet carried out, `approved, to be carried out`, and afterwards what the carrying out printed. A run ask's result and a depot-push result are told to a device of the operator alone ([over the network](#over-the-network)); any other device is told `""`, and so is every device of a yard with no operator. The socket tells the whole result |
 | `asks[].ran.pending_reason` | string, may be absent | while an approved member invite or removal is still owed after a signed 429 or 503, why the edge refused its report, in the edge's words. It is cleared when the report lands or the carrying out fails, and is told to a device of the current operator alone; other devices are told none |
-| `asks[].setup` | object, may be absent | the setup a setup ask proposes: the connector with the yard's sentences for what approving it does, the account to type beside the preset pick or the candidates to take instead (on an update, the account that already stands), and the presets the ask's options count. Absent on any other ask. `AnswerAsk` refuses a pick and words on it, `DeferAsk` and `DeclineAsk` take it as any ask, and it is approved with [`ApproveSetup`](#for-the-operator-alone), by the operator: at the yard (`yardr bead answer <bead> <ask> <n> --secret`, `--account <source>` where the card lists a candidate, or a bare `<n>` where the card is `given`), or from a device of the operator, with the account typed down the link from the edge taken on a hosted yard or in a sealed call ([TLS is yours](#tls-is-yours-and-the-clients-rule)). A strong card ([weighty cards](#weighty-cards)) is approved from a device as any weighty card is; the bead page approves it only on a hosted yard, under a fresh sign-in. All of `setup` is the yard's, made when the ask was written, and none of it the asker's: show it apart from `question` and `context`, which are the asker's words, and draw those as plain text |
-| `asks[].setup.pack` | string | the connector to set up, with `kind: source` (one yardr embeds, or one the operator applied from a directory and left as it was), whose `yardr connector show <connector>` prints the presets numbered |
-| `asks[].setup.base` | string, may be absent | the selected region base name; absent when calls go to the declarations' own bases |
-| `asks[].setup.host_template` | string, may be absent | the address a host of the operator's own fills, with `{host}` where it goes (`https://{host}/api/v1`): the card asks for that host above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `host`. Absent where no source the connector carries declares a `base_template` |
-| `asks[].setup.site_template` | string, may be absent | the address a site of the operator's own fills, with `{site}` as one path segment (`https://api.example.com/ex/{site}/wiki`): the card asks for that site above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `site`. Absent where no source the connector carries declares a `path_template` |
-| `asks[].setup.sign_in` | array of string, may be absent | the sign-in the card offers beside the preset pick, the default first: `yardr`, where the person connects the account at the edge's page the card's words name and the yard then asks the edge for each token, and `gws`, where the gws login on the yard's machine mints each token as the connector's own mint does. [`ApproveSetup`](#for-the-operator-alone) takes the pick as `sign_in`. Absent where the card offers no choice: the yard is connected to no edge, or a source of the connector cannot be minted for through one |
-| `asks[].setup.label` | string, may be absent | where the connector was read from, as the card shows it: the build it is embedded in, or the directory the operator applied it from and the commit it was at |
-| `asks[].setup.account` | array of string | the names the account is made of: the mint's inputs where the connector's credential is minted, else every credential name. A first setup types every one beside the preset pick; an update says by `given` and `missing` which of them the account file that stands holds. Where the card lists candidates, the answer names one of them instead |
-| `asks[].setup.account_file` | string, may be absent | the file a typed value goes to, on the yard's machine; on an update, the account file that stands. Told to a device of the operator alone ([over the network](#over-the-network)): absent on any other device's card, and on every device's of a yard with no operator. The socket tells the whole card |
-| `asks[].setup.given` | bool, may be absent | on an update, where the yard already holds the source the connector brings: `true` when its account file already holds every name of `setup.account`, so that a bare preset pick keeps it, typing every name changes it, and a candidate may be taken instead; absent on a first setup, where nothing stands yet, and where the file lacks a name (`setup.missing`) |
-| `asks[].setup.missing` | array of string, may be absent | on an update, the names of `setup.account` the account file that stands does not set, where the connector newly needs them (every name where the file is not there): the answer types exactly these, and the names that stand stay, or takes a candidate; absent on a first setup and where the file holds every name |
-| `asks[].setup.candidates` | array, may be absent | yard sources whose account the card offers to reuse; absent where none match. Told to a device of the operator alone ([over the network](#over-the-network)): any other device is told the card as one with none, and so is every device of a yard with no operator. The socket tells the whole card |
-| `asks[].setup.candidates[].source` | string | the source whose account the card offers |
-| `asks[].setup.candidates[].file` | string | the file holding the shared account inputs; told to a device of the operator alone |
-| `asks[].setup.candidates[].values` | object | the shared account input names and values the file holds; told to a device of the operator alone |
-| `asks[].setup.does` | array of string | what approving changes and what is there now, in the yard's words, a sentence each, with what it names as the yard knows it. The account sentence, which names the file the value goes to and, where the card lists candidates, each by source, values and file, is told to a device of the operator alone: any other device is told the account sentence of a card with none and naming no file |
-| `asks[].setup.back` | string | the commands that take the setup back |
-| `asks[].setup.back_by` | string, may be absent | who may run `back`, in words that stand before "can take it back". Absent where that is anyone, which reads "anyone can take it back" |
-| `asks[].setup.carried` | array | what the connector brings, behind the card's sentences for checking the reading: each source's whole declaration with its command files' bytes, the inventory of the copies it would replace, and the replacement diffs |
-| `asks[].setup.presets` | array | the connector's presets with their grants, in the order the ask's options count them |
-| `asks[].setup.presets[].name` | string | the preset's name, as the option's label shows it |
-| `asks[].setup.presets[].grants` | array | what of each source the preset grants |
-| `asks[].setup.presets[].grants[].source` | string | the source the connector declares |
-| `asks[].setup.presets[].grants[].calls` | array of string | `read` for every read call, calls by name |
-| `asks[].setup.to` | array | who the grants are for |
-| `asks[].setup.to[].group` | string, may be absent | the group, and so each session it starts |
-| `asks[].setup.to[].crew` | string, may be absent | the crew member |
 
 Read it again on every event whose `bead` is the bead: `noted` and the bead's other events, whose kinds are yardr's own.
 
@@ -7506,7 +5686,7 @@ POST /call/AnswerAsk
 
 ### `DeferAsk`
 
-Puts the ask aside: it leaves the person's queue for 24 hours or until the asker's next note on the bead, whichever is first. It is what `yardr bead answer` does with `--later`. A plain ask, and a run, secret, setup or depot-push ask, is put aside by its addressee or an operator and refused for anyone else, naming the addressee. On a `bead@peer` it is 24 hours by this yard's clock and nothing else, and the put-aside travels home as an answer does. It answers nothing; putting it aside is then a `noted` event in the stream.
+Puts the ask aside: it leaves the person's queue for 24 hours or until the asker's next note on the bead, whichever is first. It is what `yardr bead answer` does with `--later`. A plain ask, and a run, secret or depot-push ask, is put aside by its addressee or an operator and refused for anyone else, naming the addressee. On a `bead@peer` it is 24 hours by this yard's clock and nothing else, and the put-aside travels home as an answer does. It answers nothing; putting it aside is then a `noted` event in the stream.
 
 | argument | type | |
 |---|---|---|
@@ -7523,7 +5703,7 @@ POST /call/DeferAsk
 
 ### `DeclineAsk`
 
-Ends the ask with no option picked: the person will not decide it. It is what `yardr bead answer` does with `--decline`, and reads wherever the ask is shown as "`<user>` declined to decide this: `<words>`". A plain ask, and a run, secret, setup or depot-push ask, is declined by its addressee or an operator and refused for anyone else, naming the addressee. On a `bead@peer` the decline travels home as an answer does, and ends the ask in both yards. It answers nothing; declining is then a `noted` event in the stream.
+Ends the ask with no option picked: the person will not decide it. It is what `yardr bead answer` does with `--decline`, and reads wherever the ask is shown as "`<user>` declined to decide this: `<words>`". A plain ask, and a run, secret or depot-push ask, is declined by its addressee or an operator and refused for anyone else, naming the addressee. On a `bead@peer` the decline travels home as an answer does, and ends the ask in both yards. It answers nothing; declining is then a `noted` event in the stream.
 
 | argument | type | |
 |---|---|---|
@@ -7556,14 +5736,14 @@ POST /call/DeclineAsk
 
 ```
 POST /call/AnswerAskExpected
-{"bead":"yd-greet","ask":70,"turn":0,"option":1,"words":"Monday it is","actor":"jo"}
+{"bead":"yd-greet","ask":60,"turn":0,"option":1,"words":"Monday it is","actor":"jo"}
 
 {}
 ```
 
 ```
 POST /call/AnswerAskExpected
-{"bead":"yd-greet","ask":70,"turn":1,"option":2,"actor":"jo"}
+{"bead":"yd-greet","ask":60,"turn":1,"option":2,"actor":"jo"}
 
 {}
 ```
@@ -7581,7 +5761,7 @@ POST /call/AnswerAskExpected
 
 ```
 POST /call/DeferAskExpected
-{"bead":"yd-greet","ask":71,"turn":0,"actor":"jo"}
+{"bead":"yd-greet","ask":61,"turn":0,"actor":"jo"}
 
 {}
 ```
@@ -7601,7 +5781,7 @@ POST /call/DeferAskExpected
 
 ```
 POST /call/DeclineAskExpected
-{"bead":"yd-greet","ask":72,"turn":0,"words":"the desk is taken","actor":"jo"}
+{"bead":"yd-greet","ask":62,"turn":0,"words":"the desk is taken","actor":"jo"}
 
 {}
 ```
@@ -7659,7 +5839,7 @@ The files a kept hook delivery carried, as the yard fetched them: a photo, a doc
 
 ```
 POST /call/DeliveryFiles
-{"seq":149}
+{"seq":135}
 
 {
   "result": [
@@ -8399,7 +6579,7 @@ POST /call/MailExchange
         ]
       },
       {
-        "seq": 245,
+        "seq": 228,
         "at": "2026-10-08T09:30:00Z",
         "from": "jo",
         "to": "yardmaster",
@@ -8491,11 +6671,10 @@ no card ([weighty cards](#weighty-cards)). Where they are served, and to whom:
   is read for the ask it names, and nothing of it is said back; so is
   a plain giving of a device of the operator down the link from the edge, unless
   the yard is hosted
-  ([TLS is yours](#tls-is-yours-and-the-clients-rule)), as is a
-  plain `ApproveSetup` of the operator's device that types the account. Against
+  ([TLS is yours](#tls-is-yours-and-the-clients-rule)). Against
   such an answer a client says "answer it at the yard" and sends its user
   to a terminal there (`ssh -t <host> yardr bead answer <bead> <ask>
-  --secret`, `<n> --secret` for a setup, or `--approve`).
+  --secret`, or `--approve`).
 
 Over the listener the value travels under the TLS in front of it and under
 no other protection, and the yard takes it only where it can see that the
@@ -8559,7 +6738,7 @@ field when the call returns, whatever it answered.
 ### Weighty cards
 
 A card the person approves rather than answers in words (a run ask, a
-setup ask, a secret ask, a mapping ask) may be *weighty*: approving it
+secret ask, a mapping ask) may be *weighty*: approving it
 widens what reaches outside the yard, whose word or credential counts as a
 person's, or what runs inside the yard. The yard weighs every card in the
 write that stores it, from the card it wrote and its own records, never
@@ -8570,12 +6749,12 @@ yard's line for it and what this card does. A routine card has none.
 
 | class | the yard's line | the cards that carry it |
 |---|---|---|
-| `credential` | gives a credential or an address to the yard | every secret ask; `user key`; a setup ask, which takes the account |
+| `credential` | gives a credential or an address to the yard | every secret ask; `user key`; `connector setup`, which takes an account |
 | `as-user` | lets calls or words count as a person's | `source grant ... --as <user>`; a secret ask with `secret.as`; `user identity`; a mapping ask, whose picks write a user's identity |
-| `outside` | lets the yard change something outside it | `source grant` of an update call, or of a preset holding one; `source set` of `calls_per_hour` or `updates_per_hour` that raises the updates a caller can make in an hour, the lower of the two; `source set` of `base` or `host`; a setup ask whose presets grant an update call; `line apply --depot` whose mappings grant an update call or let a crew member open threads |
-| `code` | brings a program the yard will run | a `source add` that replaces a source, whatever it changes; `source add` and `line apply` whose command files are new or differ from the copies that stand; a setup ask whose connector brings such files; a depot line's first install whose plan makes files, groups or crew; `line apply --depot` with a `--bind`, or whose mappings grant a call that sends a file; `crew add`, which starts a new agent on the role its card shows whole; `group add`, which starts sessions of the command or the agent its card shows; a general run card (`--run-word`, `G:`), which runs any command no card fits as typed and so always weighs `code` |
+| `outside` | lets the yard change something outside it | `source grant` of an update call, or of a preset holding one; `source set` of `calls_per_hour` or `updates_per_hour` that raises the updates a caller can make in an hour, the lower of the two; `source set` of `base` or `host`; `connector setup` whose preset grants an update call; `line apply --depot` whose mappings grant an update call or let a crew member open threads |
+| `code` | brings a program the yard will run | a `source add` that replaces a source, whatever it changes; `source add` and `line apply` whose command files are new or differ from the copies that stand; `connector setup`, whose connector's command files it brings whatever stands, or whose preset grants a call that sends a file; a depot line's first install whose plan makes files, groups or crew; `line apply --depot` with a `--bind`, or whose mappings grant a call that sends a file; `crew add`, which starts a new agent on the role its card shows whole; `group add`, which starts sessions of the command or the agent its card shows; a general run card (`--run-word`, `G:`), which runs any command no card fits as typed and so always weighs `code` |
 | `trust` | widens who the yard listens to | `user add`; `peer allow` adding a kind, raising the mail limit, or exposing, trusting or sending on (`--expose`, `--trust`, `--reach`); `peer add`; `peer set`; `crew set peers=` adding a peer; `hook add`; `line apply --depot` with `--members` |
-| `reads` | widens what a standing grant of read reaches | `source add` or `line apply`, or a setup ask, that replaces a declaration with a new or changed read call while someone holds a grant of `read` of it |
+| `reads` | widens what a standing grant of read reaches | `source add`, `line apply` or `connector setup` that replaces a declaration with a new or changed read call while someone holds a grant of `read` of it |
 
 A card that narrows (a revoke, a lower limit, a kind taken off a link) is
 never weighty. A later build may add a class: a
@@ -8583,7 +6762,7 @@ client draws one it does not know as weighty, with its line. Show the
 lines first on the card, above everything the asker wrote, as `yardr bead
 ask` prints them: `WEIGHTY · <class>: <line>`.
 
-An approval (`ApproveAsk`, `ApproveSetup`, `GiveSecret`, a pick on a
+An approval (`ApproveAsk`, `GiveSecret`, a pick on a
 mapping ask with `AnswerAsk`) weighs the card again. Where the weight is
 not the one the card showed, or the card was written before cards were
 weighed and weighs as weighty now, nothing runs and the call is refused
@@ -8639,13 +6818,13 @@ Without `weighed` it is refused before anything is read or written, with
 does, and take it so.
 
 A card the yard weighs `trust` or `code` is *strong*. A strong card is
-approved from a device as any weighty card is: `ApproveAsk` and
-`ApproveSetup` take it on the listener from a device of the operator,
+approved from a device as any weighty card is: `ApproveAsk` takes it on
+the listener from a device of the operator,
 with `weighed`, and the answer's event records `via` and no `witness`.
 What a strong card brings (a program the yard runs, a link, a user or an
 endpoint the yard listens to) stands after the device is removed
 ([users.md](users.md#devices) says what that costs). The bead page asks
-more: on a hosted yard it approves every weighty run or setup card under
+more: on a hosted yard it approves every weighty run card under
 a fresh sign-in. Approving starts the gateway re-authentication unless
 the session's last authentication was a weighty-card re-authentication
 by this user inside the gateway's window, and the answer's event records
@@ -8812,7 +6991,7 @@ POST /call/GiveSecret
 
 ```
 POST /call/GiveSecret
-{"bead":"yd-crm","ask":55,"values":{"ANTHROPIC_API_KEY":"what-the-person-typed"},"actor":"jo","weighed":true}
+{"bead":"yd-crm","ask":45,"values":{"ANTHROPIC_API_KEY":"what-the-person-typed"},"actor":"jo","weighed":true}
 
 {
   "result": {
@@ -8872,12 +7051,12 @@ POST /call/ApproveAsk
 
 ```
 POST /call/ApproveAsk
-{"bead":"yd-crm","ask":66,"actor":"jo","weighed":true}
+{"bead":"yd-crm","ask":56,"actor":"jo","weighed":true}
 
 {
   "result": {
     "bead": "yd-crm",
-    "ask": 66,
+    "ask": 56,
     "asker": "yardmaster",
     "argv": ["user", "device", "pair", "jo", "watch", "--url", "https://mac.example.net"],
     "does": ["opens a pairing for the device watch of jo, reached at https://mac.example.net.", "jo has 1 device: phone (never used).", "Approval opens the pairing for that device alone: its code is good for ten minutes and for one device, and whoever has the code within those minutes is answered with that device's token.", "Nothing in the yard keeps the code after it is used or runs out.", "The new device then calls as jo until yardr user device rm jo watch, and jo will then have 2 devices."],
@@ -8913,130 +7092,6 @@ POST /call/ApproveAsk
 | `pairing.qr` | string | what a QR code of the pairing holds: `<address>#<code>`, with `#<yard>` where the address is the edge's and the channel key as a fourth field where the yard has one |
 
 The change and the answer are one write: the command ran and the ask is approved, or neither. For a `user device pair` approval the pairing opens in that same write and is published to the server's memory only once it commits: a refused approval — a stale card, a pairing already open (refused in the pairing's words, the ask staying open), a refused leave, a taken device name, a removed user — opens none and answers no code, and a pairing whose time has run out is ended in the transaction that opens the next. For a depot-push ask, the approval records `ran` as pending; the server then checks the card, source and token again before writing the assembly command and the depot's local Git config. It verifies both writes, never runs `git push`, and updates `ran` to say whether it ran or failed. A depot-push card and its answer are sent to the current operator alone on the listener, and its approval sentence is held from nonoperator devices in the event stream. When the call ends without a reply (the server went away), a client cannot know which: say "the yard did not answer; read the card again", never "approved", and read `Bead` again, where `asks[].ran` is there once the command ran.
-
-### `ApproveSetup`
-
-Approves a setup ask (an ask of `Bead` with `setup`), and the yard then applies the connector, takes the account, and grants the preset picked, as the operator: `setup.pack`, the account `setup.account`, and the preset's grants to `setup.to`. It is what `yardr bead answer <n> --secret` (or `--account <source>`, or a bare `<n>` where the card is `given`) does. The request settles the account in one of three ways: it types it, takes a candidate the card lists, or keeps the account that stands. What the card says (`setup.given`, `setup.missing`, `setup.candidates`) decides which are open to it, and the paragraph under the reply's fields says how. The examples are, in order, a first setup with the account typed, a first setup with a candidate taken, an update that keeps the account that stands, an update that types the names it is missing, and a first setup of a connector the edge can mint for, with its sign-in chosen. In one write the yard checks that it would write the same card now and records the approval, which holds the preset, the names given, the candidate taken or the account kept, and `ran`; the server carries it out after the call. Typed values live in its memory alone until the account's write; a picked candidate hands none. Where the connector's source names a check call, the typed account is tried with it before the write: a refused check refuses the approval with the check's words. A refused approval changes nothing, records nothing and leaves the ask open. It is the operator's to approve: on the socket it is refused for anyone else and for a call that comes from the pane of an agent, whatever `actor` says, and on the listener it is there for a device of the operator and for no other caller. Down the link from the edge the account typed (`values`) is a secret, taken on a hosted yard or in a sealed call from the operator's device. Any other yard refuses a plain call in words that name a sealed device (pairing with the QR makes one) and the yard's own machine (`yardr bead answer <bead> <ask> <n> --secret`), and takes a candidate taken and the account kept ([TLS is yours](#tls-is-yours-and-the-clients-rule)). Picking `you decide` grants the asker's recommended preset, and is refused where none is recommended. Refused too: an ask that sets up no connector; one that was declined, taken back or approved already, since a setup runs once for one ask; a `bead@peer`, since a setup is approved in the yard that asked and never over a link; values and a candidate together; values that are not exactly the names the card asks for, and a candidate the card lists none of; and an ask whose card is from before the yard changed, where the connector's bytes or presets, a source, the account's owed-ness, a candidate or a grantee moved. That one is declined, and asked again if it is still wanted. A newer build alone is no such change. A setup takes the account, so its card is always weighty ([weighty cards](#weighty-cards)): the call is refused unless it says `weighed`, with nothing changed and the ask open. A setup whose connector brings a program the yard will run is a strong card, and a device approves a strong card as it does any weighty one, with `weighed`: the answer's event carries `via` and no `data.witness`. On a hosted yard the bead page approves it only under a fresh sign-in, which the answer's event records (`data.witness`); a stale witness, or another user's, refuses with the ask open. The answer is then a `noted` event in the stream.
-
-| argument | type | |
-|---|---|---|
-| `bead` | string | the bead |
-| `ask` | number | the ask note's seq |
-| `option` | number | the preset pick, counting `asks[].options` as shown, `you decide` last |
-| `values` | object | each name the person typed, with its value: every name of `setup.account` on a first setup, the names of `setup.missing` alone on an update that has any, and on an update that is `given` every name of `setup.account`, to change the account that stands; left out where a candidate is taken or the account is kept, and taken down the link from the edge on a hosted yard or in a sealed call from the operator's device |
-| `account` | string | the candidate taken instead of typing, one the card lists (`setup.candidates[].source`); left out where the values are typed or the account is kept |
-| `actor` | string | who approves: the operator's name |
-| `weighed` | bool | `true` once the person has seen the card's weight and passed the client's gate; left out, `false`, and a weighty card, which every setup is, is refused |
-| `host` | string | the host of a server of the operator's own, a name or an address with an optional port and nothing else, that every source of the connector declaring a `base_template` is set to, in place of its own address: asked where `setup.host_template` stands, typed by the operator on the card, and an asker has no word for it. It is held to what a base is, in the checks' words, and the typed account's check call goes to it; the yard sets it before it writes the account, so the key is given for that host. An account that stands (`setup.given`) was given for the host in use, so a host given with the request that keeps it holds it back until it is typed again, and with part of it standing (`setup.missing`) every name of `setup.account` is typed with a host. Left out for the address in use, and by a client from before it |
-| `site` | string | the site of the operator's own, one path segment and nothing else, that every source of the connector declaring a `path_template` is set to, in place of its own address: asked where `setup.site_template` stands, typed by the operator on the card, and an asker has no word for it. It is held to what a base is, in the checks' words, and the typed account's check call goes to it; the yard sets it before it writes the account, so the key is given for that host and site together. An account that stands was given for the site in use, so a site given with the request that keeps it holds it back until it is typed again. Left out for the address in use, and by a client from before it |
-| `sign_in` | string | the sign-in taken of the choices the card offers (`setup.sign_in`): `yardr` or `gws`. Left out, the card's first, `yardr`; left out too by a client from before it, which then gets the same. A card that offers no choice refuses one. A `yardr` sign-in is a change for a preset the grantees hold already, as a host or a site is, since it moves where the mint goes |
-
-```
-POST /call/ApproveSetup
-{"bead":"yd-crm","ask":45,"option":1,"values":{"COURIER_ACCOUNT":"what-the-person-typed"},"site":"cloud-1","actor":"jo","weighed":true}
-
-{
-  "result": {
-    "bead": "yd-crm",
-    "ask": 45,
-    "asker": "yardmaster",
-    "pack": "courier",
-    "preset": "read",
-    "given": ["COURIER_ACCOUNT"],
-    "site": "cloud-1",
-    "result": "approved, to be carried out"
-  }
-}
-```
-
-```
-POST /call/ApproveSetup
-{"bead":"yd-crm","ask":46,"option":1,"account":"courier-existing","host":"courier.example.net","actor":"jo","weighed":true}
-
-{
-  "result": {
-    "bead": "yd-crm",
-    "ask": 46,
-    "asker": "yardmaster",
-    "pack": "courier",
-    "preset": "read",
-    "account": "courier-existing",
-    "host": "courier.example.net",
-    "result": "approved, to be carried out"
-  }
-}
-```
-
-```
-POST /call/ApproveSetup
-{"bead":"yd-crm","ask":47,"option":1,"actor":"jo","weighed":true}
-
-{
-  "result": {
-    "bead": "yd-crm",
-    "ask": 47,
-    "asker": "yardmaster",
-    "pack": "ledger",
-    "preset": "read",
-    "keep": true,
-    "result": "approved, to be carried out"
-  }
-}
-```
-
-```
-POST /call/ApproveSetup
-{"bead":"yd-crm","ask":48,"option":1,"values":{"PARCEL_UPDATE_TOKEN":"what-the-person-typed"},"actor":"jo","weighed":true}
-
-{
-  "result": {
-    "bead": "yd-crm",
-    "ask": 48,
-    "asker": "yardmaster",
-    "pack": "parcel",
-    "preset": "read",
-    "given": ["PARCEL_UPDATE_TOKEN"],
-    "result": "approved, to be carried out"
-  }
-}
-```
-
-```
-POST /call/ApproveSetup
-{"bead":"yd-crm","ask":75,"option":1,"values":{"HOSTED_ACCOUNT":"ada@example.com"},"sign_in":"yardr","actor":"jo","weighed":true}
-
-{
-  "result": {
-    "bead": "yd-crm",
-    "ask": 75,
-    "asker": "yardmaster",
-    "pack": "hosted",
-    "preset": "read",
-    "given": ["HOSTED_ACCOUNT"],
-    "sign_in": "yardr",
-    "result": "approved, to be carried out"
-  }
-}
-```
-
-| field of the result | type | |
-|---|---|---|
-| `bead` | string | the bead |
-| `ask` | number | the ask that was approved |
-| `asker` | string | who proposed the setup |
-| `pack` | string | the connector set up |
-| `preset` | string | the preset picked |
-| `given` | array of string, may be absent | the account names that were typed; absent when a candidate was taken or the account was kept |
-| `account` | string, may be absent | the candidate taken: its `source` in `setup.candidates`; absent when the account was typed or kept |
-| `keep` | bool, may be absent | `true` when the account that stands was kept with a bare preset pick; absent when it was typed or a candidate was taken |
-| `host` | string, may be absent | the host the approval gave, which the server sets the connector's sources to before it writes the account; absent where none was given |
-| `site` | string, may be absent | the site the approval gave, which the server sets the connector's sources to before it writes the account; absent where none was given |
-| `sign_in` | string, may be absent | the sign-in the approval took of the card's choices, which the server carries out after the call: `yardr` probes each source of the connector through the edge with the account written, then sets its hosted mint, and `gws` sets nothing more, the connector's own mint standing; absent where the card offered no choice |
-| `result` | string | `approved, to be carried out`: the server carries the setup out after the call |
-
-What the card holds decides the account. On a first setup, neither `setup.given` nor `setup.missing`, nothing stands yet: the request types every name of `setup.account` in `values`, or names a candidate in `account`. On an update the account file that stands is `setup.account_file`. When it holds every name (`setup.given`), the request sends neither `values` nor `account` to keep it, which the reply says as `keep`, or types every name of `setup.account` to change it, or names a candidate. When it lacks some (`setup.missing`), the request types exactly those names and the others stay where they are, or names a candidate. The reply has one of `given` (the names typed), `account` (the candidate taken) and `keep`. A `host` goes beside the first two on a first setup that asks one (`setup.host_template`), and the reply says it as `host`; a `site` goes the same way where `setup.site_template` stands, and the reply says it as `site`; the second example takes a candidate for a server of the operator's own. A `sign_in` goes beside any of the three where the card offers a choice (`setup.sign_in`), and the reply says it as `sign_in`; the fifth example chooses `yardr`, where the person connects the account at the edge's page the card names before approving, and the server then probes each source of the connector through the edge with the account written, and sets its hosted mint. With no connection yet the carrying out fails with `connect first at` the page, and sets nothing.
-
-The approval and the answer are one write: the ask is approved, or neither. The carrying out follows after the call: while `ran.result` is `approved, to be carried out` the setup reads as being carried out, and as ran or failed once the server finishes it; read `Bead` again for it. When the call ends without a reply (the server went away), a client cannot know whether the approval landed: say "the yard did not answer; read the card again", never "approved", and read `Bead` again. An open ask is approved again; an approved one is left for the server, whose failure names the account asked again.
 
 ### `SourceGrants`
 
@@ -9084,7 +7139,7 @@ POST /call/SourceGrants
           "at": "2026-10-08T09:30:00Z",
           "by": "jo",
           "bead": "yd-crm",
-          "ask": 58,
+          "ask": 48,
           "asker": "yardmaster"
         },
         "read": {
@@ -10433,7 +8488,7 @@ POST /call/UninviteTeammate
 {
   "result": {
     "bead": "yd-uninvite",
-    "ask": 104
+    "ask": 86
   }
 }
 ```
@@ -11086,7 +9141,7 @@ Reads the messages a mapping card holds: the bodies of the deliveries of a sende
 
 ```
 POST /call/IdentityHeldPayloads
-{"bead":"yd-held","ask":105,"actor":"jo"}
+{"bead":"yd-held","ask":87,"actor":"jo"}
 
 {
   "result": ["{\"channel\":\"C1\",\"sender\":\"U222\",\"text\":\"Is the shed still free on Monday?\"}"]
@@ -11107,7 +9162,7 @@ Reads the stored body of a hook event, as `yardr hook show <seq>` does: the deli
 
 ```
 POST /call/HookPayload
-{"seq":203}
+{"seq":189}
 
 {
   "result": "eyJjaGFubmVsIjoiQzEiLCJzZW5kZXIiOiJVMTExIiwidGV4dCI6IkNhbiB0aGUgc2hlZCBsYW5kIG9uIE1vbmRheT8ifQ=="
@@ -11584,7 +9639,7 @@ POST /call/Limits
       }
     ],
     "unmapped": ["grok", "codex"],
-    "head": 335
+    "head": 313
   }
 }
 ```
@@ -11632,7 +9687,7 @@ POST /call/Limits
     ],
     "sources": [],
     "unmapped": [],
-    "head": 335
+    "head": 313
   }
 }
 ```
@@ -11675,7 +9730,7 @@ POST /call/Limits
       }
     ],
     "unmapped": [],
-    "head": 335
+    "head": 313
   }
 }
 ```

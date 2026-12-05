@@ -288,11 +288,6 @@ func questionText(a store.BeadAsk, beadTitle string, now time.Time) string {
 		for _, does := range a.DepotPush.Does {
 			b.WriteString(does + "\n")
 		}
-	case a.Setup != nil:
-		fmt.Fprintf(&b, "This one sets up %s, and takes its account typed unseen beside the choice.\n", a.Setup.Pack)
-		for _, does := range a.Setup.Does {
-			b.WriteString(does + "\n")
-		}
 	case len(a.Options) > 0:
 		b.WriteString("Choices:\n")
 		for i, o := range a.Options {
@@ -319,7 +314,7 @@ func questionText(a store.BeadAsk, beadTitle string, now time.Time) string {
 // answered by an approval, a secret or words, as questionText says.
 func choices(a store.BeadAsk) []map[string]any {
 	out := []map[string]any{}
-	if a.Secret != nil || a.Run != nil || a.DepotPush != nil || a.Setup != nil {
+	if a.Secret != nil || a.Run != nil || a.DepotPush != nil {
 		return out
 	}
 	for i, o := range a.Options {

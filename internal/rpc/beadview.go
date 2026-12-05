@@ -2,23 +2,18 @@ package rpc
 
 import (
 	"context"
+	"path/filepath"
 	"slices"
+	"strings"
 
 	"yardr.dev/yardr/internal/eta"
 	"yardr.dev/yardr/internal/store"
 )
 
 // bead is Bead as a device is told it: the view the store gives, but for
-// the file of a setup card's typed account, the candidates of the card, each
-// a file of the yard's with the values it holds, and for the file the account
-// of an approved setup is set in, which is the candidate's when the approval
-// took one: only a device of the operator is told them (isOperator, as
-// store.DeviceTold tells the operator's words). To any other device the card reads
-// as one with none and naming no file
-// (store.SetupAsked.WithoutCandidatesAndFile) and what the setup printed says
-// the account is set and not where, or that it failed and no more, since the
-// words of a failure name the file too (store.SetupAsked.WithoutAccountFile),
-// and in a yard without an operator it does to every device. A run ask is told
+// what only a device of the operator is told (isOperator, as
+// store.DeviceTold tells the operator's words), and in a yard without an
+// operator no device is. A run ask is told
 // as its asker typed it, and not as the yard wrote it up from its own records:
 // what the command changes and takes back, the files it carries, the plan of a
 // pack, and what it printed when approved, which name the files and the
@@ -56,7 +51,7 @@ func (u *UserServer) bead(ctx context.Context, id, viewer string) (*userBeadView
 		view.ETA, view.Late = est.ETA, est.Late
 	}
 	cards := slices.ContainsFunc(v.Asks, func(a store.BeadAsk) bool {
-		return a.Run != nil || a.Setup != nil || a.DepotPush != nil
+		return a.Run != nil || a.DepotPush != nil
 	})
 	yard := slices.ContainsFunc(v.Notes, func(n store.BeadNote) bool {
 		_, ok := store.HeldYardNote(n.Author, n.Text)
@@ -79,7 +74,6 @@ func (u *UserServer) bead(ctx context.Context, id, viewer string) (*userBeadView
 	for i := range v.Asks {
 		a := &v.Asks[i]
 		a.Weight = withoutWeightWords(a.Run, a.Weight)
-		a.Setup, a.Ran = withoutAccount(a.Setup, a.Ran)
 		a.Run, a.Ran = withoutRunWords(a.Run, a.Ran)
 		a.DepotPush, a.Ran = withoutDepotPush(a.DepotPush, a.Ran)
 		if held, ok := store.HeldYardWords(a.By, a.Words); ok {
@@ -87,26 +81,6 @@ func (u *UserServer) bead(ctx context.Context, id, viewer string) (*userBeadView
 		}
 	}
 	return view, nil
-}
-
-// withoutAccount cuts a setup ask's card and what its approval printed to what
-// a device that is no operator's is told: the card with no candidates and no
-// file of the typed account (store.SetupAsked.WithoutCandidatesAndFile) and
-// the result without the file the account is set in
-// (store.SetupAsked.WithoutAccountFile). bead and userAsks both cut here, so
-// the two calls cannot tell one device different things. The card and the
-// result are copied, not changed. An ask with no card, a run ask among them,
-// comes back as it is: a run ask is cut by withoutRunWords.
-func withoutAccount(card *store.SetupAsked, ran *store.AskRan) (*store.SetupAsked, *store.AskRan) {
-	if card == nil {
-		return card, ran
-	}
-	if ran != nil {
-		told := card.WithoutAccountFile(*ran)
-		ran = &told
-	}
-	bare := card.WithoutCandidatesAndFile()
-	return &bare, ran
 }
 
 // withoutRunWords cuts a run ask's card, and what its approval printed, to what
@@ -122,7 +96,8 @@ func withoutAccount(card *store.SetupAsked, ran *store.AskRan) (*store.SetupAske
 // words themselves carry a value or a path (store.RunArgvHeld), argv and
 // command are cut too, and an approval's argv with them: what the asker typed
 // is then the question and the command's help line. A directory pack's label
-// is cut too, because it includes the path the argv holds. The card and the
+// is cut too: an apply's argv names it, and a setup's label names the
+// directory the connector was applied from. The card and the
 // result are copied, not changed, and an ask with no run comes back as it is.
 func withoutRunWords(run *store.RunAsked, ran *store.AskRan) (*store.RunAsked, *store.AskRan) {
 	if run == nil {
@@ -138,7 +113,7 @@ func withoutRunWords(run *store.RunAsked, ran *store.AskRan) (*store.RunAsked, *
 		pack := *bare.Pack
 		pack.Plan, pack.Mappings, pack.Files, pack.Replace = nil, store.Mappings{}, nil, nil
 		pack.Digest, pack.Summary = "", false
-		if heldPackDirectory(run.Argv) {
+		if heldPackDirectory(run.Argv, run.Pack) {
 			pack.Label = ""
 		}
 		bare.Pack = &pack
@@ -154,13 +129,23 @@ func withoutRunWords(run *store.RunAsked, ran *store.AskRan) (*store.RunAsked, *
 	return &bare, ran
 }
 
-// heldPackDirectory reports whether argv names a directory pack whose path
-// is held from devices that are not the operator. Its path also appears in
-// the pack label, which the run card otherwise keeps beside its name. A
-// URL holds a slash, so it reads as a directory: it is the repository's
-// public address, and stays.
-func heldPackDirectory(argv []string) bool {
-	return len(argv) >= 3 && slices.Equal(argv[:2], []string{"pack", "apply"}) && store.IsPackDir(argv[2]) && !store.IsPackURL(argv[2])
+// heldPackDirectory reports whether a pack label contains a directory path
+// held from devices that are not the operator: an apply names that path in
+// argv, and a setup of an applied connector names it in the label. A URL
+// holds a slash, so it reads as a directory: it is the repository's public
+// address, and stays.
+func heldPackDirectory(argv []string, pack *store.AskPack) bool {
+	if len(argv) < 3 || argv[0] != "pack" {
+		return false
+	}
+	if argv[1] == "apply" {
+		return store.IsPackDir(argv[2]) && !store.IsPackURL(argv[2])
+	}
+	if argv[1] != "setup" || pack == nil {
+		return false
+	}
+	dir, _, ok := strings.Cut(pack.Label, " at ")
+	return ok && filepath.IsAbs(dir)
 }
 
 // withoutWeightWords cuts a run ask's weight along with its words: where

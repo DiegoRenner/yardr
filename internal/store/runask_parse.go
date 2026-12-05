@@ -36,7 +36,9 @@ func RunCommands() []string {
 // directory, and pack apply with any word past the
 // pack's name, whose mappings are the operator's configuration as the
 // card's are (Mappings), or of a directory, whose path is the yard's
-// machine's too. Bead and UserAsks tell those words to a device of
+// machine's too, and pack setup whole, whose --source-base may name a
+// self-hosted or private host, as a source add's file may: holding the
+// row whole is simpler than holding that flag alone. Bead and UserAsks tell those words to a device of
 // the operator alone, and the sentence of an approval of one is marked for
 // WithoutHeld. Every other row's words are names and numbers the stream and
 // the calls tell every device already.
@@ -44,6 +46,7 @@ func RunArgvHeld(argv []string) bool {
 	return len(argv) >= 2 && (slices.Equal(argv[:2], []string{"settings", "set"}) ||
 		slices.Equal(argv[:2], []string{"source", "add"}) ||
 		slices.Equal(argv[:2], []string{"depot", "add"}) ||
+		slices.Equal(argv[:2], []string{"pack", "setup"}) ||
 		slices.Equal(argv[:2], []string{"group", "add"}) ||
 		slices.Equal(argv[:2], []string{"group", "set"}) ||
 		slices.Equal(argv[:2], []string{"crew", "set"}) && slices.ContainsFunc(argv[2:], func(word string) bool { return strings.HasPrefix(word, "prompt=") || strings.HasPrefix(word, "dir=") })) ||

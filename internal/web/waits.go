@@ -128,9 +128,8 @@ type Reason struct {
 	// SecretReach what its value reaches, in the yard's short lines;
 	// RunCommand the command a run ask proposes, whole, "" otherwise,
 	// with the yard's sentences for what it does, the command that takes
-	// it back and who may run it; SetupPack the pack a setup ask
-	// applies, "" otherwise, with the same. HTML-only, as the
-	// recommendation is: the card shows them as the bead's page does.
+	// it back and who may run it. HTML-only, as the recommendation is:
+	// the card shows them as the bead's page does.
 	Ask         uint64            `json:"-"`
 	Asker       string            `json:"-"`
 	Since       time.Time         `json:"-"`
@@ -143,20 +142,11 @@ type Reason struct {
 	RunDoes     []string          `json:"-"`
 	RunBack     string            `json:"-"`
 	RunBackBy   string            `json:"-"`
-	SetupPack   string            `json:"-"`
-	SetupDoes   []string          `json:"-"`
-	SetupBack   string            `json:"-"`
-	SetupBackBy string            `json:"-"`
 	// RunAsk are the names a run card's approval gives values for in the
-	// clear, SetupAccount the account names a setup card's approval takes
-	// unseen: the fields the card carries beside its approval, so a card
-	// that asks for them is not approved without them. SetupHost is the
-	// address a host of the operator's own fills where the card asks one
-	// above the account. HTML-only, as the options are.
-	RunAsk       []string `json:"-"`
-	SetupAccount []string `json:"-"`
-	SetupHost    string   `json:"-"`
-	SetupSite    string   `json:"-"`
+	// clear: the fields the card carries beside its approval, so a card
+	// that asks for them is not approved without them. HTML-only, as the
+	// options are.
+	RunAsk []string `json:"-"`
 	// Weight is the card's weight, each class with the yard's line, as
 	// the yard weighed it when it wrote the card, absent on a routine
 	// card; Identity is what a mapping ask maps, absent on any other
@@ -636,14 +626,6 @@ func askReason(r store.ResolvedAsk) Reason {
 	case r.Ask.Secret != nil:
 		// The yard's line, never the asker's words: what is asked for.
 		out.SecretLine, out.SecretLogin, out.SecretReach = r.Ask.Secret.Line(agents.Catalogue()), r.Ask.Secret.LoginLines(), r.Ask.Secret.Reach()
-	case r.Ask.Setup != nil:
-		out.SetupPack = r.Ask.Setup.Pack
-		out.SetupDoes = r.Ask.Setup.Does
-		out.SetupBack = r.Ask.Setup.Back
-		out.SetupBackBy = r.Ask.Setup.BackBy
-		out.SetupAccount = r.Ask.Setup.Account
-		out.SetupHost = r.Ask.Setup.HostTemplate
-		out.SetupSite = r.Ask.Setup.SiteTemplate
 	}
 	if r.Ask.Recommend >= 1 && r.Ask.Recommend <= len(r.Ask.Options) {
 		out.Recommend = r.Ask.Recommend

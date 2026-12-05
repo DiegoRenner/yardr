@@ -226,39 +226,8 @@ calls:
 	if got := weightClasses(mappingWeight(AskIdentity{Source: "talk", Sender: "U1"})); !slices.Equal(got, []string{WeightAsUser}) {
 		t.Errorf("a mapping card weighs %v", got)
 	}
-	// A setup takes the account, is outside where a preset grants an
-	// update, and brings what its pack carries; one of reads alone and no
-	// commands gives the credential only.
-	carried := AskSource{Name: "crm", Text: runCRM}
-	setup := func(presets ...AskPreset) []string {
-		var ws []AskWeight
-		if err := y.write(func(w *wtx) (err error) {
-			ws, err = w.setupWeight(AskSetup{Pack: "crm-pack", Account: []string{"CRM_TOKEN"}, To: []Grantee{{Crew: "yardmaster"}},
-				Carried: []AskSource{carried}, Presets: presets})
-			return err
-		}); err != nil {
-			t.Fatal(err)
-		}
-		return weightClasses(ws)
-	}
-	if got := setup(AskPreset{Name: "reader", Grants: []AskPresetGrant{{Source: "crm", Calls: []string{GrantRead}}}},
-		AskPreset{Name: "writer", Grants: []AskPresetGrant{{Source: "crm", Calls: []string{GrantRead, "note"}}}}); !slices.Equal(got, []string{WeightCredential, WeightOutside}) {
-		t.Errorf("a setup with an update preset weighs %v", got)
-	}
-	if got := setup(AskPreset{Name: "reader", Grants: []AskPresetGrant{{Source: "crm", Calls: []string{GrantRead}}}}); !slices.Equal(got, []string{WeightCredential}) {
-		t.Errorf("a setup of reads weighs %v", got)
-	}
-	carried.Files = []AskFile{file("./thread.sh", "#!/bin/sh\n")}
-	if got := setup(AskPreset{Name: "reader", Grants: []AskPresetGrant{{Source: "crm", Calls: []string{GrantRead}}}}); !slices.Equal(got, []string{WeightCredential, WeightCode}) {
-		t.Errorf("a setup whose pack brings a command weighs %v", got)
-	}
-	carried.Inventory = []AskInventory{{Path: "./thread.sh", SHA256: sha256Hex("#!/bin/sh\n")}}
-	if got := setup(AskPreset{Name: "reader", Grants: []AskPresetGrant{{Source: "crm", Calls: []string{GrantRead}}}}); !slices.Equal(got, []string{WeightCredential, WeightCode}) {
-		t.Errorf("a setup whose pack brings the copy that stands weighs %v", got)
-	}
-
 	// Every other row is routine whatever it is asked.
-	weighty := []string{"peer add", "peer set", "peer allow", "source set", "source grant", "source add", "pack apply", "pack install", "hook add", "user key", "user add", "user invite", "user login", "crew add", "group add", "group set", "crew set", "user identity", "depot test", "depot add", "call", "settings set", "hook rm", "user set role", "source move", "user device pair", "flow set", "flow set-stage", "flow copy-repo", "harness install", "harness logout", "provider"}
+	weighty := []string{"peer add", "peer set", "peer allow", "source set", "source grant", "source add", "pack apply", "pack setup", "pack install", "hook add", "user key", "user add", "user invite", "user login", "crew add", "group add", "group set", "crew set", "user identity", "depot test", "depot add", "call", "settings set", "hook rm", "user set role", "source move", "user device pair", "flow set", "flow set-stage", "flow copy-repo", "harness install", "harness logout", "provider"}
 	for _, c := range runList {
 		// The two forms of user set are two rows of one command's words.
 		name := strings.Join(c.words, " ")

@@ -264,13 +264,9 @@ func (u *UserServer) settings(ctx context.Context) (map[string]string, error) {
 }
 
 // userAsks is UserAsks as a device is told it, and userOpenAsks UserOpenAsks
-// as one is told it: the setup asks read as Bead tells them
-// (withoutAccount): a device of a current operator is told the file of the
-// card's typed account, the candidates of the card and the file the account
-// of an approved setup is set in, and no other device is. The run asks read
-// as Bead tells them too (withoutRunWords).
+// as one is told it: the run asks read as Bead tells them (withoutRunWords).
 //
-// The store puts a setup ask to an operator alone, and that holds only when
+// The store puts a run ask to an operator alone, and that holds only when
 // the ask is made. The user's role can change afterwards, and the user the
 // ask was put to keeps it in their queue. Without this hold their device would
 // be told by UserAsks what its Bead holds back, and a token of theirs taken
@@ -298,7 +294,6 @@ func (u *UserServer) userAsks(ctx context.Context, name string, _, _ string) (*s
 	for i := range q.Decided {
 		d := &q.Decided[i]
 		d.Weight = withoutWeightWords(d.Run, d.Weight)
-		d.Setup, d.Ran = withoutAccount(d.Setup, d.Ran)
 		d.Run, d.Ran = withoutRunWords(d.Run, d.Ran)
 		d.DepotPush, d.Ran = withoutDepotPush(d.DepotPush, d.Ran)
 		if held, ok := store.HeldYardWords(d.By, d.Words); ok {
@@ -323,11 +318,10 @@ func (u *UserServer) userOpenAsks(ctx context.Context, name string, _, _ string)
 }
 
 // shapeOpenAsks shapes open rows as a device that is no operator's is told
-// them (withoutAccount, withoutRunWords, withoutDepotPush).
+// them (withoutRunWords, withoutDepotPush).
 func shapeOpenAsks(open []store.OpenAsk) {
 	for i := range open {
 		open[i].Weight = withoutWeightWords(open[i].Run, open[i].Weight)
-		open[i].Setup, _ = withoutAccount(open[i].Setup, nil)
 		open[i].Run, _ = withoutRunWords(open[i].Run, nil)
 		open[i].DepotPush, _ = withoutDepotPush(open[i].DepotPush, nil)
 	}
@@ -883,10 +877,9 @@ func (u *UserServer) call(w http.ResponseWriter, r *http.Request) {
 	// Down the link the operator's GiveSecret is taken for every ask on a
 	// hosted yard, and on any other when the call came sealed, else for one
 	// ask alone, which only its body names (loginCode): the checks wait for
-	// the body, as a user's own does. So does an ApproveSetup's, which
-	// carries a secret when it types the account (typesAccount). Every other
-	// operator call is judged before its body is read.
-	overLink := operators && (name == "GiveSecret" || name == "ApproveSetup") && r.RemoteAddr == linkRemoteAddr
+	// the body, as a user's own does. Every other operator call is judged
+	// before its body is read.
+	overLink := operators && name == "GiveSecret" && r.RemoteAddr == linkRemoteAddr
 	if operators && !overLink {
 		if why := u.operatorInTheClear(r, name); why != "" {
 			writeJSON(w, reply{Error: toWire(errors.New(why))})

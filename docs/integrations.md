@@ -884,7 +884,7 @@ decides the machine. It is held to the checks of a base with a stand-in host
 in the mark (https only, no user, query or fragment, no `..`), and it is
 refused beside `credential.url`, in a file with no calls and without a
 `base` to be the default. The operator gives the host with `yardr source set
-<source> host=<host>`, on a setup card, or in neither place at all:
+<source> host=<host>`, on the destination card, or in neither place at all:
 
 ```sh
 yardr source set crm host=crm.example.net        # https://crm.example.net/api/v1
@@ -904,8 +904,7 @@ keeps `base`; a declaration that no longer has a template sends the calls to
 its own base again, and a host the checks refuse sends them nowhere.
 
 Which host the credential goes to is the operator's word alone, so the host
-is typed by them in a terminal, on the setup card
-([below](#a-declared-source)), or on the destination card (`source set
+is typed by them in a terminal, or on the destination card (`source set
 <source> host=<host>`, which an agent may propose and only the operator
 approves): typed at a terminal, `yardr source set` is refused from an
 agent's pane. A credential is given for the
@@ -916,20 +915,10 @@ send it there are held back naming both hosts, until `yardr source key`
 gives it again for this one. A base setting that takes the source off a host
 holds the key back the same way.
 
-The setup card of a connector whose source declares a template
-([chat.md](chat.md#setting-up-a-packs-sources)) asks cloud or self-hosted
-above the account: its host line says where the calls go now and how to send
-them to a server of your own. The operator types the host with the approval,
-in the host field above the account on the bead's page or as `--host <host>`
-beside `yardr bead answer <id> <ask> <n> --secret`, `<n> --account <source>`
-or a bare `<n>` that keeps an account that stands. The yard holds it to what a
-base is, tries the typed account's check call against it, and sets the source
-to it before it writes the account, so the key is given once, for that host.
-An account that stands was given for the host in use, so a host given with a
-bare pick that keeps it holds it back until it is typed again, which the
-carried-out card says, and a card with only part of the account standing takes
-every name typed with a host. The asker has no flag for it: `yardr bead ask
---setup` takes `--source-base` for a region and nothing for a host.
+A connector whose source declares a template is set up step by step, not on
+a connector setup card ([chat.md](chat.md#setting-up-a-connectors-sources)):
+the connector applied, the host set, then the key and the grants, so the key
+is given once, for that host.
 
 A service that scopes its calls by site, under one host, declares the address
 that site fills beside `base`, which stays the default:
@@ -944,8 +933,8 @@ and never as the host: the file decides the host and the rest of the path and
 the operator decides the one segment. It is held to the checks of a base with
 a stand-in site in the mark, and refused beside `credential.url`, in a file
 with no calls and without a `base` to be the default, as `base_template` is.
-The operator gives the site with `yardr source set <source> site=<site>`, on
-a setup card, or on the destination card:
+The operator gives the site with `yardr source set <source> site=<site>`, or
+on the destination card:
 
 ```sh
 yardr source set confluence site=cloud-1        # https://api.example.com/ex/cloud-1/wiki
@@ -976,20 +965,9 @@ alone: neither direction ever carries a credential to a site it was not given
 for. Setting a site never carries a key to it, and a base or host setting that
 takes the source off a site holds the key back the same way.
 
-The setup card of a connector whose source declares a path template asks for the
-site above the account beside any host it asks for: its site line says where
-the calls go now and how to scope them to a site of your own. The operator
-types the site with the approval, in the site field above the account on the
-bead's page or as `--site <site>` beside `yardr bead answer <id> <ask> <n>
---secret`, `<n> --account <source>` or a bare `<n>` that keeps an account that
-stands. Without it the setup would key the account to the declaration's own
-base and a later `site=` would hold it back, so the site is given with the
-account, not after it: the yard holds it to what a base is, tries the typed
-account's check call against it, and sets the source to it before it writes
-the account, so the key is given once, for that host and site. An account
-that stands was given for the site in use, so a site given with a bare pick
-that keeps it holds it back until it is typed again. The asker has no flag
-for it, as for a host.
+A connector whose source declares a path template is set up step by step too,
+as one with a host template is: the site set before the key is given, so the
+key is given once, for that host and site.
 
 - **The file holds no secret.** It names the variable the credential is in;
   the value is read from the `env_file` at each call (mode 0600, as every
@@ -1206,8 +1184,8 @@ for it, as for a host.
   default: pages }`, the path `/v2/{kind}/{id}/children` is sent as
   `/v2/pages/<id>/children` when a call names no kind.
 - **Who calls one**: `yardr source check`, `yardr doctor --try` (the same
-  check call, of every source), a setup card (the typed account, before
-  anything is stored), the daemon for a source a user
+  check call, of every source), a connector setup card (the account it keeps
+  or takes, before the card is filed or approved), the daemon for a source a user
   names as their notify and for the webhook of a hook that hears a
   person's chat back ([subscriptions.md](subscriptions.md#a-quiet-hook)),
   and the server for `yardr call`, a call by a
@@ -1234,9 +1212,9 @@ for it, as for a host.
   source's env_file, mint_command, call limits, region base and ignored
   senders, and every grant of it stands. Where an
   embedded connector brings the source, a crew member proposes the whole setup
-  as one card instead (`yardr bead ask <id> - --setup <connector> --crew <crew
-  member> --recommend <n>`, with `Q:`, `C:` and `W:` lines on stdin,
-  [chat.md](chat.md#setting-up-a-packs-sources)): the apply, the account
+  as one run card instead (`R: connector setup <connector> --crew <crew
+  member> --preset <preset> --account <source>|new|keep`,
+  [chat.md](chat.md#setting-up-a-connectors-sources)): the apply, the account
   and the preset grants together. A source's records move to another
   source on a card of their own (`source move`); removing a source
   (`source rm <name>`) and moving its links (`link move`) ride the general
@@ -1246,9 +1224,8 @@ for it, as for a host.
   asked for with a secret ask). A source's destination moves on its own
   card instead (`source set <source> base=<name>`, `host=<host>`,
   `site=<site>`, or any with nothing after it), which shows the whole
-  address each way; a base alone at setup is still named there
-  (`yardr bead ask ... --setup <connector> --source-base <name>`), and a host
-  or a site at setup is typed on that card by the operator. `env_file` and `mint_command` stay typed,
+  address each way; a base at setup is named on the connector setup card
+  (`--source-base <name>`), and a host or a site is typed by the operator. `env_file` and `mint_command` stay typed,
   since no card can show that file or that program: `source add` is the
   one exception, and its file's bytes are on the card.
 - **Its name is none of `peer`, `token`, `yardr`**, the sources yardr
@@ -3147,12 +3124,12 @@ the connector; `source check` then passes before the first delivery, and
 says which program or name does not hold when it does not.
 
 `yardr doctor --try` makes the same call, whichever it names, and a
-setup card tries the typed account with it before anything is stored.
-The card runs a check that names `run` from the connector's carried
-programs: on a first setup those are installed only after the
-approval, so the try runs from a scratch copy of the carried bytes,
-and on a setup again the carried bytes are tried rather than the
-standing copy.
+connector setup card tries the account it keeps or takes with it before
+the card is filed and again before it is approved. The card runs a check
+that names `run` from the connector's carried programs: on a first setup
+those are installed only after the approval, so the try runs from a scratch
+copy of the carried bytes, and on a setup again the carried bytes are tried
+rather than the standing copy.
 
 **A call may build its body with a command.** Where a fixed body cannot
 say the request — ranges worked out from a read first, a message

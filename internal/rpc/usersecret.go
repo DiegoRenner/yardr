@@ -3,14 +3,12 @@ package rpc
 import (
 	"context"
 	"encoding/json"
-	"slices"
 
 	"yardr.dev/yardr/internal/store"
 )
 
 // The secrets a device may give are told from the body of the call that
-// carries them: which ask a GiveSecret names, and whether an ApproveSetup types
-// the account. The listener reads the body to judge such a call before it takes
+// carries them: which ask a GiveSecret names. The listener reads the body to judge such a call before it takes
 // it down the link from the edge (UserServer.call, inTheClear).
 
 // ownSecret reports whether body, the arguments of GiveSecret from the
@@ -128,11 +126,9 @@ func (u *UserServer) loginInput(ctx context.Context, body []byte, user string, i
 
 // crossesConnected reports whether the operator's call name, with the
 // arguments body from the device of user, is one that a yard connected to the
-// edge and not hosted takes down the link: a GiveSecret or ApproveSetup that
-// came sealed, for any secret or typed account. A plain call crosses only for
-// a harness login's code (loginCode), or an ApproveSetup without typed account
-// values (typesAccount), which takes a candidate or keeps the account.
-// Hosted yards take both whole and do not ask (call). The device is the
+// edge and not hosted takes down the link: a GiveSecret that came sealed, for
+// any secret. A plain call crosses only for a harness login's code
+// (loginCode). Hosted yards take it whole and do not ask (call). The device is the
 // operator's already, for call asks this of nobody else's (operatorCall); and
 // the store still decides who may give what, with the user of the device as the
 // actor.
@@ -159,33 +155,13 @@ func (u *UserServer) loginInput(ctx context.Context, body []byte, user string, i
 // device sealed in place.
 func (u *UserServer) crossesConnected(ctx context.Context, name string, body []byte, user string) bool {
 	switch name {
-	case "GiveSecret", "ApproveSetup":
+	case "GiveSecret":
 		if _, sealed := ctx.Value(e2eSessionKey{}).(*e2eSession); sealed {
 			return true
-		}
-		if name == "ApproveSetup" {
-			return !typesAccount(body)
 		}
 		return u.loginCode(ctx, body, user)
 	}
 	return false
-}
-
-// typesAccount reports whether body, the arguments of an ApproveSetup, carries
-// values in a plain call: the account a person typed, a secret on its way to
-// the file a source's credential is read from. It is read as the call reads it (named),
-// so a body the call would refuse, or values that are no object of strings, are
-// taken to carry some: the refusal is the safe answer to what cannot be told.
-func typesAccount(body []byte) bool {
-	args, err := named("ApproveSetup", body)
-	if err != nil {
-		return true
-	}
-	var values map[string]string
-	if json.Unmarshal(args[slices.Index(OperatorCalls["ApproveSetup"], "values")], &values) != nil {
-		return true
-	}
-	return len(values) > 0
 }
 
 // ownPairApproval reports whether body, the arguments of ApproveAsk

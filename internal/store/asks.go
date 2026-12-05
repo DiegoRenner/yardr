@@ -113,13 +113,6 @@ type Ask struct {
 	// command its approval runs. It has no options, recommendation or
 	// about-beads, and is for the operator (or the user whose own command it is).
 	Run *AskRun `json:"run,omitempty"`
-	// Setup makes the ask a setup ask: the whole setup of a pack's
-	// sources as one decision, the apply, the account and the grants.
-	// Its options are the pack's presets, stored with the yard's
-	// rendering of each, with YouDecide last; the writer sends the pack
-	// and the grantees alone. It is for the operator, and is approved
-	// by ApproveSetup with the preset pick and the account together.
-	Setup *AskSetup `json:"setup,omitempty"`
 	// DepotPush makes the ask a depot-push ask: turning one depot's
 	// push to its origin on or off as one decision, carried out by the
 	// server on approval. Such an ask has no options, no recommendation
@@ -157,10 +150,7 @@ type Ask struct {
 
 // Answer is the JSON of a note of kind answer: what one person did with one
 // ask. Exactly one of a pick (Option), words alone (Words with none of the
-// rest), Later, Decline, Given, Ran and TakeBack is set, except a setup
-// approval, which holds the picked preset (Option), the names given (Given) or
-// the candidate taken (Account), and what the yard runs (Ran) together, written
-// by ApproveSetup alone.
+// rest), Later, Decline, Given, Ran and TakeBack is set.
 type Answer struct {
 	// Ask is the ask note's seq.
 	Ask uint64 `json:"ask"`
@@ -174,9 +164,6 @@ type Answer struct {
 	Decline bool `json:"decline,omitempty"`
 	// Given are the names a secret ask was given values for. GiveSecret's alone.
 	Given []string `json:"given,omitempty"`
-	// Account is the candidate a setup approval took instead of typing: the
-	// picked source's name, "" for a typed one. ApproveSetup's, with Ran.
-	Account string `json:"account,omitempty"`
 	// Ran is what an approved run ask ran and printed. Only ApproveAsk writes it.
 	Ran *AskRan `json:"ran,omitempty"`
 	// TakeBack ends the ask as asked no more: the note's author is the asker
@@ -230,17 +217,6 @@ func ParseAnswer(n Note) (Answer, error) {
 // user, never by a bead's agent. Like a secret ask it stays in the yard: a
 // To of <person>@<peer> is refused, and no copy is sent to a name with
 // reach.
-//
-// An ask with Setup proposes the whole setup of a pack's sources as one
-// decision, for the operator to approve with the preset pick and the
-// account together (ApproveSetup). It is checked against the yard and the
-// server's reading of the pack in the write that stores it (askedSetup),
-// and stored with the yard's own sentences and its options, one per preset
-// with YouDecide last. It takes a recommendation counting the presets, no
-// options and no about-beads, at most MaxRunContext lines of context, and
-// is written by a crew member or a user, never by a bead's agent. Like a
-// run ask it stays in the yard: a To of <person>@<peer> is refused, and no
-// copy is sent to a name with reach.
 //
 // An ask with options may name, for each option or for none, where picking it
 // sends the bead (Move): a stage or an outcome the stage its question outcome
@@ -356,19 +332,15 @@ func (s *Store) newAsk(ctx context.Context, ask Ask, actor string) (func(w *wtx,
 	if err := askMovesShape(&ask); err != nil {
 		return nil, err
 	}
-	// A setup ask's recommendation counts the pack's presets, which only
-	// the write reads; askedSetup checks it there.
-	if ask.Setup == nil {
-		switch {
-		case ask.Recommend != 0 && len(ask.Options) == 0:
-			return nil, fmt.Errorf("--recommend %d: the ask has no options to recommend", ask.Recommend)
-		case ask.Recommend < 0 || ask.Recommend > len(ask.Options):
-			return nil, fmt.Errorf("--recommend %d: the ask has options 1..%d", ask.Recommend, len(ask.Options))
-		case ask.Recommend != 0 && strings.TrimSpace(ask.Why) == "":
-			return nil, fmt.Errorf("--recommend %d needs --why: why this option, in a line", ask.Recommend)
-		case ask.Recommend == 0 && strings.TrimSpace(ask.Why) != "":
-			return nil, fmt.Errorf("--why needs --recommend: which option it is for")
-		}
+	switch {
+	case ask.Recommend != 0 && len(ask.Options) == 0:
+		return nil, fmt.Errorf("--recommend %d: the ask has no options to recommend", ask.Recommend)
+	case ask.Recommend < 0 || ask.Recommend > len(ask.Options):
+		return nil, fmt.Errorf("--recommend %d: the ask has options 1..%d", ask.Recommend, len(ask.Options))
+	case ask.Recommend != 0 && strings.TrimSpace(ask.Why) == "":
+		return nil, fmt.Errorf("--recommend %d needs --why: why this option, in a line", ask.Recommend)
+	case ask.Recommend == 0 && strings.TrimSpace(ask.Why) != "":
+		return nil, fmt.Errorf("--why needs --recommend: which option it is for")
 	}
 	ask.Why = strings.TrimSpace(ask.Why)
 	// yardr adds YouDecide itself, in the write below, naming the actor
@@ -418,24 +390,10 @@ func (s *Store) newAsk(ctx context.Context, ask Ask, actor string) (func(w *wtx,
 			return nil, err
 		}
 	}
-	if ask.Setup != nil {
-		switch {
-		case ask.Secret != nil || ask.Run != nil:
-			return nil, fmt.Errorf("an ask asks for a secret, proposes a command, or sets up a connector: --secret, --run or --setup, one of the three")
-		case len(ask.Options) > 0:
-			return nil, fmt.Errorf("a setup ask takes no --option: its options are the connector's presets, picked with the account")
-		case len(about) > 0:
-			return nil, fmt.Errorf("a setup ask takes no --about: it is about the connector it names")
-		case runContextLines(ask.Context) > MaxRunContext:
-			return nil, fmt.Errorf("a setup ask takes at most %d lines of --context, and this has %d: the connector and what the yard says of it must stay in sight", MaxRunContext, runContextLines(ask.Context))
-		case outside:
-			return nil, fmt.Errorf("a setup is approved in the yard that runs it, by its operator: %s is of another yard, and no approval crosses a link", ask.To)
-		}
-	}
 	if ask.DepotPush != nil {
 		switch {
-		case ask.Secret != nil || ask.Run != nil || ask.Setup != nil:
-			return nil, fmt.Errorf("an ask asks for a secret, proposes a command, sets up a connector, or turns a depot's push on or off: --secret, --run, --setup or --depot-push, one of the four")
+		case ask.Secret != nil || ask.Run != nil:
+			return nil, fmt.Errorf("an ask asks for a secret, proposes a command, or turns a depot's push on or off: --secret, --run or --depot-push, one of the three")
 		case len(ask.Options) > 0 || ask.Recommend != 0:
 			return nil, fmt.Errorf("a depot-push ask takes no --option and no --recommend: its answer is the operator's approval, or a decline")
 		case len(about) > 0:
@@ -518,14 +476,6 @@ func (s *Store) newAsk(ctx context.Context, ask Ask, actor string) (func(w *wtx,
 				return 0, err
 			}
 		}
-		if ask.Setup != nil {
-			var setup *AskSetup
-			var options []AskOption
-			if setup, options, err = w.askedSetup(ctx, ask, ask.To, actor); err != nil {
-				return 0, err
-			}
-			ask.Setup, ask.Options = setup, options
-		}
 		if ask.DepotPush != nil {
 			if ask.DepotPush, err = w.askedDepotPush(ctx, *ask.DepotPush, row.ID, ask.To, actor); err != nil {
 				return 0, err
@@ -588,10 +538,10 @@ func (s *Store) newAsk(ctx context.Context, ask Ask, actor string) (func(w *wtx,
 			}
 			return w.queuePeer(p, m, actor)
 		}
-		if ask.Secret != nil || ask.Run != nil || ask.Setup != nil || ask.DepotPush != nil {
+		if ask.Secret != nil || ask.Run != nil || ask.DepotPush != nil {
 			// Nothing of a secret ask crosses a link, and a run ask is
-			// approved in this yard alone, as a setup and a depot-push
-			// card are: no copy is queued.
+			// approved in this yard alone, as a depot-push card is: no
+			// copy is queued.
 			return seq, nil
 		}
 		if !outside {
@@ -702,8 +652,8 @@ func (s *Store) AskNew(ctx context.Context, nb NewBead, ask Ask, actor string) (
 // alone on an ask with no options, Later, or Decline with why.
 //
 // A plain ask takes its answer only from whom it was put to or an
-// operator; anyone else's is refused naming the addressee. A run, secret,
-// setup or depot-push ask takes Later and a decline under the same rule, and
+// operator; anyone else's is refused naming the addressee. A run, secret
+// or depot-push ask takes Later and a decline under the same rule, and
 // its settling answer through its own approval alone; a mapping ask takes
 // Later from anyone and a decline from whom it was put to; a stage ask takes
 // every answer from its members alone (below).
@@ -730,11 +680,6 @@ func (s *Store) AskNew(ctx context.Context, nb NewBead, ask Ask, actor string) (
 // A run ask takes Later and Decline with its words, and nothing else here:
 // a pick and words are refused, so that no path but ApproveAsk runs its
 // command, from this yard or over a link.
-//
-// A setup ask takes Later and Decline with its words, and nothing else
-// here: a pick and words are refused, so that no path but ApproveSetup
-// settles its preset and its account together, from this yard or over a
-// link.
 //
 // An answer on a stage ask is its members' to give: a pick, words, Later
 // or Decline from anyone else is refused whole, with the membership
@@ -903,7 +848,7 @@ func (s *Store) recordAnswer(ctx context.Context, id string, ans Answer, actor s
 // it. Whether a decline needs words is the ask's to say (answerable). What the
 // yard alone records is refused from a caller, as it would say what did not
 // happen: Given is GiveSecret's ("gave" of a value no file holds), Ran
-// ApproveAsk's, Account ApproveSetup's with Ran, Delivered a mapping pick's,
+// ApproveAsk's, Delivered a mapping pick's,
 // and TakeBack TakeBackAsk's, which asks who takes it back.
 func answerShape(id string, ans *Answer) error {
 	ans.Words = strings.TrimSpace(ans.Words)
@@ -912,9 +857,6 @@ func answerShape(id string, ans *Answer) error {
 	}
 	if len(ans.Given) > 0 {
 		return fmt.Errorf("answer %d: a secret is given with yardr bead answer %s %d --secret, and recorded by the yard alone", ans.Ask, id, ans.Ask)
-	}
-	if ans.Account != "" {
-		return fmt.Errorf("answer %d: a setup's account is taken with yardr bead answer %s %d <n> --account <source>, and recorded by the yard alone", ans.Ask, id, ans.Ask)
 	}
 	if ans.Ran != nil {
 		return fmt.Errorf("answer %d: a command is approved with yardr bead answer %s %d --approve, and what ran is recorded by the yard alone", ans.Ask, id, ans.Ask)
@@ -944,7 +886,7 @@ func answerShape(id string, ans *Answer) error {
 // of rules for an answer written here, one queued home to another yard, and
 // one another yard sent home. mayAnswer asks the policy whether the
 // answerer may answer an ask put to to (ActAnswerAsk): any answer to a plain
-// ask, and Later or a decline to a run, secret, setup or depot-push ask; nil
+// ask, and Later or a decline to a run, secret or depot-push ask; nil
 // where the answer is recorded as the addressee's, checked before. With the
 // refusal it answers what the other yard is told of one that came from
 // there: RefusedNoSuchAsk for an ask that is none, RefusedAskDeclined,
@@ -972,7 +914,7 @@ func answerable(id string, notes []Note, ans Answer, at time.Time, actor string,
 	// addressee's or an operator's to answer, and nobody else is told
 	// whether it would otherwise land. Later and a decline on an approval card
 	// are held to the same. A stage ask: stageAnswer; a mapping ask: answerMapping.
-	approval := ask.Secret != nil || ask.Run != nil || ask.Setup != nil || ask.DepotPush != nil
+	approval := ask.Secret != nil || ask.Run != nil || ask.DepotPush != nil
 	if ask.Stage == "" && ask.Identity == nil && mayAnswer != nil && (!approval || ans.Decline || ans.Later) {
 		if err := mayAnswer(ask.To); err != nil {
 			return "", err
@@ -991,18 +933,6 @@ func answerable(id string, notes []Note, ans Answer, at time.Time, actor string,
 		return "", fmt.Errorf("ask %d takes an approval, not words: yardr bead answer %s %d --approve", ans.Ask, id, ans.Ask)
 	case ask.DepotPush != nil && (ans.Option != 0 || ans.Words != "" && !ans.Decline):
 		return "", fmt.Errorf("ask %d takes an approval, not words: yardr bead answer %s %d --approve", ans.Ask, id, ans.Ask)
-	// A setup ask has options, but a pick alone settles nothing: the
-	// preset pick goes with the account, in one approval; a drift card
-	// whose file holds every name is kept with a bare pick, through the
-	// same approval.
-	case ask.Setup != nil && (ans.Option != 0 || ans.Words != "" && !ans.Decline):
-		if ask.Setup.Given && len(ask.Setup.Missing) == 0 {
-			if len(ask.Setup.Candidates) > 0 {
-				return "", fmt.Errorf("ask %d takes a preset pick with the account, not words alone: yardr bead answer %s %d <n>, <n> --secret, or <n> --account <source>", ans.Ask, id, ans.Ask)
-			}
-			return "", fmt.Errorf("ask %d takes a preset pick with the account, not words alone: yardr bead answer %s %d <n> or <n> --secret", ans.Ask, id, ans.Ask)
-		}
-		return "", fmt.Errorf("ask %d takes a preset pick with the account, not words alone: yardr bead answer %s %d <n> --secret (or --account <source> where the card lists one)", ans.Ask, id, ans.Ask)
 	case ask.Secret == nil && ans.Decline && ans.Words == "":
 		return RefusedNotAsk, fmt.Errorf("declining ask %d needs words: --decline - with why you will not decide it on stdin", ans.Ask)
 	}
@@ -1024,9 +954,6 @@ func answerable(id string, notes []Note, ans Answer, at time.Time, actor string,
 	case AskAnswered:
 		if ask.Run != nil {
 			return RefusedAskAnswered, fmt.Errorf("ask %d was approved already, and the yard ran its command", ans.Ask)
-		}
-		if ask.Setup != nil {
-			return RefusedAskAnswered, fmt.Errorf("ask %d was approved already: a setup runs once for one ask", ans.Ask)
 		}
 		if ask.DepotPush != nil {
 			return RefusedAskAnswered, fmt.Errorf("ask %d was approved already, and the yard carries its push change out", ans.Ask)
@@ -1344,9 +1271,6 @@ func (r ResolvedAsk) lines(cat Catalogue, mark func(string) string) []string {
 	if r.Ask.Run != nil && r.State == AskAnswered {
 		state = "approved"
 	}
-	if r.Ask.Setup != nil && r.State == AskAnswered {
-		state = "approved"
-	}
 	if r.Ask.DepotPush != nil && r.State == AskAnswered {
 		state = "approved"
 	}
@@ -1383,7 +1307,7 @@ func (r ResolvedAsk) lines(cat Catalogue, mark func(string) string) []string {
 		// A context line is one line, refused with a break at the
 		// write; one stored before that folds to the line it is.
 		line = OneLine(line)
-		if r.Ask.Run != nil || r.Ask.Setup != nil || r.Ask.DepotPush != nil {
+		if r.Ask.Run != nil || r.Ask.DepotPush != nil {
 			line = OneLine(r.Note.Author) + " says: " + line
 		}
 		// A bare line stands where the weight lines do, so the mark goes
@@ -1414,22 +1338,6 @@ func (r ResolvedAsk) lines(cat Catalogue, mark func(string) string) []string {
 			}
 		}
 		out = append(out, "  "+strings.ReplaceAll(NoteLetters(r.Ask.Run.TakenBack()), "\n", "\n  "))
-	case r.Ask.Setup != nil && r.State == AskAnswered:
-	case r.Ask.Setup != nil:
-		out = append(out, "  when you approve, the yard applies the connector, takes the account, and grants the preset you pick, and nothing else:",
-			"      "+strings.ReplaceAll(NoteLetters(r.Ask.Setup.Summary()), "\n", "\n      "))
-		for _, does := range r.Ask.Setup.Does {
-			out = append(out, "  the yard says: "+safeSourceCardLine(does))
-		}
-		for i, o := range r.Ask.Options {
-			line := fmt.Sprintf("    %d. %s: %s", i+1, OneLine(o.Label), OneLine(o.Consequence))
-			if i+1 == r.Ask.Recommend {
-				line += fmt.Sprintf(" (recommended: %s)", OneLine(r.Ask.Why))
-			}
-			out = append(out, line)
-		}
-		out = append(out, carriedLines(r.Ask.Setup.Carried)...)
-		out = append(out, "  "+strings.ReplaceAll(NoteLetters(r.Ask.Setup.TakenBack()), "\n", "\n  "))
 	case r.Ask.DepotPush != nil && r.State == AskAnswered:
 	case r.Ask.DepotPush != nil:
 		what := "turn push on for depot " + r.Ask.DepotPush.Depot
@@ -1486,33 +1394,6 @@ func (r ResolvedAsk) lines(cat Catalogue, mark func(string) string) []string {
 			}
 			out = append(out, c.Answer.Ran.resultLines()...)
 			out = append(out, "  "+strings.ReplaceAll(NoteLetters(r.Ask.Run.TakenBack()), "\n", "\n  "))
-		case r.Ask.Setup != nil && c.Answer.Ran != nil:
-			// An approved setup the server has not carried out yet reads
-			// as waiting, and one whose carrying out failed as failed:
-			// the three readings of a setup ask, as a run ask's are.
-			preset := ""
-			if c.Answer.Option >= 1 && c.Answer.Option <= len(r.Ask.Options) {
-				preset = OneLine(r.Ask.Options[c.Answer.Option-1].Label)
-			}
-			what := fmt.Sprintf("setup of connector %s, preset %s to %s",
-				OneLine(r.Ask.Setup.Pack), preset, OneLine(r.Ask.Setup.Grantees()))
-			if c.Answer.Account != "" {
-				what += "; took " + OneLine(c.Answer.Account)
-			} else if len(c.Answer.Given) > 0 {
-				what += "; gave " + OneLine(strings.Join(c.Answer.Given, " and "))
-			} else {
-				what += "; kept"
-			}
-			switch {
-			case c.Answer.Ran.Failed:
-				out = append(out, fmt.Sprintf("  %s approved, failed: %s", by, what))
-			case c.Answer.Ran.Result == CarryPending:
-				out = append(out, fmt.Sprintf("  %s approved, to be carried out: %s", by, what))
-			default:
-				out = append(out, fmt.Sprintf("  %s approved, ran: %s", by, what))
-			}
-			out = append(out, c.Answer.Ran.resultLines()...)
-			out = append(out, "  "+strings.ReplaceAll(NoteLetters(r.Ask.Setup.TakenBack()), "\n", "\n  "))
 		case r.Ask.DepotPush != nil && c.Answer.Ran != nil:
 			what := "depot-push " + OneLine(r.Ask.DepotPush.Depot)
 			if r.Ask.DepotPush.Off {
@@ -1571,14 +1452,6 @@ func (r ResolvedAsk) lines(cat Catalogue, mark func(string) string) []string {
 	switch {
 	case r.State == AskDeclined, r.State == AskTakenBack, r.movedBead():
 	case r.State == AskAnswered && len(r.Ask.Options) == 0:
-	case r.Ask.Setup != nil && r.Ask.Setup.Given && len(r.Ask.Setup.Missing) == 0 && len(r.Ask.Setup.Candidates) > 0:
-		out = append(out, fmt.Sprintf("  answer with: yardr bead answer %s %d <n>, <n> --secret, or <n> --account <source>", r.Note.Bead, r.Note.Seq))
-	case r.Ask.Setup != nil && r.Ask.Setup.Given && len(r.Ask.Setup.Missing) == 0:
-		out = append(out, fmt.Sprintf("  answer with: yardr bead answer %s %d <n> or <n> --secret", r.Note.Bead, r.Note.Seq))
-	case r.Ask.Setup != nil && len(r.Ask.Setup.Candidates) > 0:
-		out = append(out, fmt.Sprintf("  answer with: yardr bead answer %s %d <n> --secret, or <n> --account <source>", r.Note.Bead, r.Note.Seq))
-	case r.Ask.Setup != nil:
-		out = append(out, fmt.Sprintf("  answer with: yardr bead answer %s %d <n> --secret", r.Note.Bead, r.Note.Seq))
 	case r.Ask.Run != nil || r.Ask.DepotPush != nil:
 		out = append(out, fmt.Sprintf("  approve with: yardr bead answer %s %d --approve", r.Note.Bead, r.Note.Seq))
 	case r.Ask.Secret != nil:

@@ -194,43 +194,11 @@ func secretAsked(prefix string) []field {
 func runAsked(prefix string) []field {
 	return []field{
 		{prefix + "run", "object?", "the command a run ask proposes, as `Bead` says it; absent on any other ask"},
-		{prefix + "run.argv", "array of string", "the command in words, without the leading `yardr`. On a run ask that sets a setting, adds a source, or applies a line with a depot or mappings named, a device of the current operator is told them, whoever the ask was put to. Any other device is told `[]`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card"},
-		{prefix + "run.command", "string", "the command whole, as it is typed in a terminal. Never shorten it. On a run ask that sets a setting, adds a source, or applies a line with a depot or mappings named, a device of the current operator is told it, whoever the ask was put to. Any other device is told `\"\"`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card"},
+		{prefix + "run.argv", "array of string", "the command in words, without the leading `yardr`. On a run ask that sets a setting, adds a source, sets up a connector, or applies a line with a depot or mappings named, a device of the current operator is told them, whoever the ask was put to. Any other device is told `[]`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card"},
+		{prefix + "run.command", "string", "the command whole, as it is typed in a terminal. Never shorten it. On a run ask that sets a setting, adds a source, sets up a connector, or applies a line with a depot or mappings named, a device of the current operator is told it, whoever the ask was put to. Any other device is told `\"\"`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card"},
 		{prefix + "run.does", "array of string", "what the command changes, in the yard's words"},
 		{prefix + "run.back", "string", "the command that takes the change back"},
 		{prefix + "run.back_by", "string?", "who may run it, as `Bead` says it; absent where that is anyone"},
-	}
-}
-
-// setupAsked is the setup a setup ask proposes, on a row of the queue.
-func setupAsked(prefix string) []field {
-	return []field{
-		{prefix + "setup", "object?", "the setup a setup ask proposes, as `Bead` says it; absent on any other ask"},
-		{prefix + "setup.pack", "string", "the connector to set up, with `kind: source`: one yardr embeds, or one the operator applied from a directory and left as it was"},
-		{prefix + "setup.base", "string?", "the selected region base name; absent when calls go to the declaration's own base"},
-		{prefix + "setup.host_template", "string?", "the address a host of the operator's own fills, with `{host}` where it goes (`https://{host}/api/v1`): the card asks for that host above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `host`. Absent where no source the connector carries declares a `base_template`"},
-		{prefix + "setup.site_template", "string?", "the address a site of the operator's own fills, with `{site}` as one path segment (`https://api.example.com/ex/{site}/wiki`): the card asks for that site above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `site`. Absent where no source the connector carries declares a `path_template`"},
-		{prefix + "setup.sign_in", "array of string?", "the sign-in the card offers beside the preset pick, the default first: `yardr`, where the person connects the account at the edge's page the card's words name and the yard then asks the edge for each token, and `gws`, where the gws login on the yard's machine mints each token as the connector's own mint does. [`ApproveSetup`](#for-the-operator-alone) takes the pick as `sign_in`. Absent where the card offers no choice: the yard is connected to no edge, or a source of the connector cannot be minted for through one"},
-		{prefix + "setup.label", "string?", "where the connector was read from, as the card shows it: the build it is embedded in, or the directory the operator applied it from and the commit it was at"},
-		{prefix + "setup.account", "array of string", "the names to type unseen beside the preset pick"},
-		{prefix + "setup.account_file", "string?", "the file the value goes to, on the yard's machine. A device of the current operator is told it, whoever the ask was put to. Any other device is told the card with the field absent, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card"},
-		{prefix + "setup.given", "bool?", "on an update, where the yard already holds the source the connector brings: `true` when its account file already holds every name of `setup.account`, so that a bare preset pick keeps it; absent on a first setup, where nothing stands yet, and where the file lacks a name (`setup.missing`)"},
-		{prefix + "setup.missing", "array of string?", "on an update, the names of `setup.account` the account file that stands does not set, where the connector newly needs them (every name where the file is not there): the answer types exactly these, or takes a candidate; absent on a first setup and where the file holds every name"},
-		{prefix + "setup.candidates", "array?", "yard sources whose account the card offers to reuse, as `Bead` tells them. A device of the current operator is told them, whoever the ask was put to. Any other device is told the card as one with none, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. The socket tells the whole card"},
-		{prefix + "setup.candidates[].source", "string", "the source whose account the card offers"},
-		{prefix + "setup.candidates[].file", "string", "the file holding the shared account inputs; told to a device of the current operator alone"},
-		{prefix + "setup.candidates[].values", "object", "the shared account input names and values the file holds; told to a device of the current operator alone"},
-		{prefix + "setup.does", "array of string", "what approving changes and what is there now, in the yard's words. The account sentence, which names the file the value goes to and, where the card lists candidates, each by source, values and file, is told to a device of the current operator alone. Any other device is told the account sentence of a card with none and naming no file"},
-		{prefix + "setup.back", "string", "the commands that take the setup back"},
-		{prefix + "setup.back_by", "string?", "who may run them, as `Bead` says it; absent where that is anyone"},
-		{prefix + "setup.presets", "array", "the connector's presets with their grants, in the order the ask's options count them"},
-		{prefix + "setup.presets[].name", "string", "the preset's name, as the option's label shows it"},
-		{prefix + "setup.presets[].grants", "array", "what of each source the preset grants"},
-		{prefix + "setup.presets[].grants[].source", "string", "the source the connector declares"},
-		{prefix + "setup.presets[].grants[].calls", "array of string", "`read` for every read call, calls by name"},
-		{prefix + "setup.to", "array", "who the grants are for"},
-		{prefix + "setup.to[].group", "string?", "the group, and so each session it starts"},
-		{prefix + "setup.to[].crew", "string?", "the crew member"},
 	}
 }
 
@@ -251,7 +219,6 @@ func queueCard(prefix string) []field {
 	fields := queueRow(prefix)
 	fields = append(fields, secretAsked(prefix)...)
 	fields = append(fields, runAsked(prefix)...)
-	fields = append(fields, setupAsked(prefix)...)
 	return append(fields, depotPushAsked(prefix)...)
 }
 
@@ -563,10 +530,10 @@ var apiCalls = []apiCall{
 		args:     []field{{"name", "string", "the user"}, {"actor", "string", "who reads: the user's name, or an operator's; left out, the user"}, {"viewer", "string", "who reads the queue; a device's viewer is its user; left out, the yard itself"}},
 		requests: []string{`{"name":"jo","actor":"jo","viewer":"jo"}`},
 		fields: append(append(queueCard("open[]."), append(queueCard("decided[]."), showsCode("open[]."))...),
-			field{"decided[].given", "array of string?", "the names a secret ask was given values for, or the account names a setup ask was approved with, which reads \"gave `<names>`\"; absent on any other ask"},
-			field{"decided[].ran", "object?", "the command the yard ran when a run ask was approved, which reads \"approved, ran: `<command>`\"; the setup a setup ask approved, which reads \"approved, being carried out\", \"approved, ran\" or \"approved, failed\" with the preset and the names given; or the carrying out of a depot-push card, which reads \"approved, to be carried out\", \"approved, ran\" or \"approved, failed\". Absent on any other ask and on an ask that was declined or put aside. A depot-push card and its `ran` are told only to a device of the current operator; other devices are told neither"},
-			field{"decided[].ran.argv", "array of string", "the command that ran, in words: the one the ask proposed; on a setup ask, `setup` with the connector's name. On a run ask that set a setting or added a source, a device of the current operator is told them, whoever the ask was put to. Any other device is told `[]`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. A depot-push card and its `ran` are absent for devices of nonoperators. The socket tells the whole result"},
-			field{"decided[].ran.result", "string", "what the command printed; on a setup ask not yet carried out or a depot-push ask, `approved, to be carried out`, and afterwards what the carrying out printed. Its line `the account <names> is set in <file>` names the file the account is set in, which is the candidate's when the approval took one, and the words of a carrying out that failed can name it too, and the candidate's source: both are told to a device of the current operator alone, whoever the ask was put to ([over the network](#over-the-network)). A depot-push result is told to a device of the current operator alone too. Any other device is told `the account <names> is set` for that line and, for a failure, that it failed and no more; so is every device of a yard with no operator. The socket tells the whole result"},
+			field{"decided[].given", "array of string?", "the names a secret ask was given values for, which reads \"gave `<names>`\"; absent on any other ask"},
+			field{"decided[].ran", "object?", "the command the yard ran when a run ask was approved, which reads \"approved, ran: `<command>`\"; or the carrying out of a depot-push card, which reads \"approved, to be carried out\", \"approved, ran\" or \"approved, failed\". Absent on any other ask and on an ask that was declined or put aside. A depot-push card and its `ran` are told only to a device of the current operator; other devices are told neither"},
+			field{"decided[].ran.argv", "array of string", "the command that ran, in words: the one the ask proposed. On a run ask that set a setting, added a source or set up a connector, a device of the current operator is told them, whoever the ask was put to. Any other device is told `[]`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. A depot-push card and its `ran` are absent for devices of nonoperators. The socket tells the whole result"},
+			field{"decided[].ran.result", "string", "what the command printed; on a run ask the server carries out (a line or connector apply, a connector setup) not yet carried out, or a depot-push ask, `approved, to be carried out`, and afterwards what the carrying out printed. A run ask's result and a depot-push result are told to a device of the current operator alone, whoever the ask was put to ([over the network](#over-the-network)); any other device is told `\"\"`, and so is every device of a yard with no operator. The socket tells the whole result"},
 			field{"decided[].ran.pending_reason", "string?", "while an approved member invite or removal is still owed after a signed 429 or 503, why the edge refused its report, in the edge's words. It is cleared when the report lands or the carrying out fails, and is told to a device of the current operator alone; other devices are told none"},
 			field{"decided[].state", "string", "`answered`, `put aside`, `declined` or `taken back`. A later build may add a state: one a client does not know is still not open, and is shown by its word"},
 			field{"decided[].option", "number?", "the picked option's number; absent on a words answer, an aside ask, a declined one and one taken back"},
@@ -706,7 +673,7 @@ var apiCalls = []apiCall{
 			{"asks[].secret.line", "string", "what the card says is asked for, in the yard's words and never the asker's: the names, the source, and where the source's calls go; with `user`, whose address it is and the command that tells them through the source; with `crew`, whose credential it is, that the env_file line is the one written, and when it takes effect; with `as`, whose credential it is and that a call made as them reads it; with `login`, the waiting login the value goes to, and whose it is where `as` names a user; with `harness`, whose API key it is and when it takes effect. Show it as it is"},
 			{"asks[].secret.reach", "array of string?", "what the value reaches once it is given, in short lines under the line: where it lands, which reads use it, and which do not. Absent on a harness-key ask and a waiting login's input, whose line already says where the value goes"},
 			{"asks[].concealed", "bool?", "whether a secret ask's value is drawn hidden: false where the source marks every asked name as no secret, which is shown with a field that echoes; absent (concealed) on any other ask"},
-			{"asks[].given", "array of string?", "the names a secret ask was given values for, or the account names a setup ask was approved with, which reads \"gave `<names>`\"; absent on any other ask and until it is given"},
+			{"asks[].given", "array of string?", "the names a secret ask was given values for, which reads \"gave `<names>`\"; absent on any other ask and until it is given"},
 			{"asks[].depot_push", "object?", "the yard's depot-push card for turning one depot's push to its HTTPS origin on or off. Absent on any other ask, and on a device that is not the current operator's; the socket tells the whole card. It has no options and takes no words: `AnswerAsk` refuses a pick and words on it, and it is approved with [`ApproveAsk`](#for-the-operator-alone), by the operator, at the yard or from a device of the operator. Approval carries the change out after the call; it never runs `git push`"},
 			{"asks[].depot_push.depot", "string", "the depot whose push is changed"},
 			{"asks[].depot_push.off", "bool?", "true when the card turns push off; absent when it turns push on"},
@@ -714,43 +681,16 @@ var apiCalls = []apiCall{
 			{"asks[].depot_push.back", "string", "the filing that takes the change back"},
 			{"asks[].depot_push.back_by", "string?", "who may file `back`, in words that stand before `can take it back`; absent where that is anyone"},
 			{"asks[].run", "object?", "the command a run ask proposes: one yardr command that is the operator's to give, which the yard runs when the operator approves the ask. Absent on any other ask. Such an ask has no options and takes no words: `AnswerAsk` refuses a pick and words on it, `DeferAsk` and `DeclineAsk` take it as any ask, and it is approved with [`ApproveAsk`](#for-the-operator-alone), by the operator: at the yard (`yardr bead answer <bead> <ask> --approve`, with `--value <name>=<value>` where the card asks for values in the clear), or from a device of the operator. A strong card ([weighty cards](#weighty-cards)) is approved from a device as any weighty card is; the bead page approves it only on a hosted yard, under a fresh sign-in. A command that is a user's own (`subscribe <user> yardr`, `user set <user> tell=<parts>`, `user key <user> <source>`, `user device pair <user> <device>`) is approved at the yard by the one it was asked of, that user or the operator. All of `run` is the yard's, made when the ask was written, and none of it the asker's: show it apart from `question` and `context`, which are the asker's words, and draw those as plain text"},
-			{"asks[].run.argv", "array of string", "the command in words, without the leading `yardr`, as the yard parsed it. On a run ask that sets a setting, adds a source, or applies a line with a depot or mappings named, told to a device of the operator alone ([over the network](#over-the-network)): `[]` on any other device's card, and on every device's of a yard with no operator. The socket tells the whole card"},
-			{"asks[].run.command", "string", "the command whole, as it is typed in a terminal and as it would run. Never shorten it: a view that cannot show it whole says where the ask can be read instead. On a run ask that sets a setting, adds a source, or applies a line with a depot or mappings named, told to a device of the operator alone ([over the network](#over-the-network)): `\"\"` on any other device's card, and on every device's of a yard with no operator. The socket tells the whole card"},
+			{"asks[].run.argv", "array of string", "the command in words, without the leading `yardr`, as the yard parsed it. On a run ask that sets a setting, adds a source, sets up a connector, or applies a line with a depot or mappings named, told to a device of the operator alone ([over the network](#over-the-network)): `[]` on any other device's card, and on every device's of a yard with no operator. The socket tells the whole card"},
+			{"asks[].run.command", "string", "the command whole, as it is typed in a terminal and as it would run. Never shorten it: a view that cannot show it whole says where the ask can be read instead. On a run ask that sets a setting, adds a source, sets up a connector, or applies a line with a depot or mappings named, told to a device of the operator alone ([over the network](#over-the-network)): `\"\"` on any other device's card, and on every device's of a yard with no operator. The socket tells the whole card"},
 			{"asks[].run.does", "array of string", "what the command changes and what is there now, in the yard's words, a sentence each, with what it names as the yard knows it"},
 			{"asks[].run.back", "string", "the command that takes the change back"},
 			{"asks[].run.back_by", "string?", "who may run `back`, in words that stand before \"can take it back\": `only the operator` for a source's limits, `<user> or the operator` for a user's subscription and for what they are told of. Absent where that is anyone, which reads \"anyone can take it back\""},
 			{"asks[].run.ask", "array of string?", "the names the approval gives values for in the clear, one field on the card each, in this order: a hook add the yard registers itself asks for its register call's asked parameters, and the approval carries them to the call. Absent on any other run ask"},
-			{"asks[].ran", "object?", "the command the yard ran when a run ask was approved, which reads \"approved, ran: `<command>`\" with `result` under it; the setup a setup ask approved, which reads \"approved, being carried out\", \"approved, ran\" or \"approved, failed\" with the preset and the names given; or the carrying out of a depot-push card, which reads \"approved, to be carried out\", \"approved, ran\" or \"approved, failed\". Absent on any other ask and until it is approved. A depot-push card and its `ran` are absent for devices of nonoperators; the socket tells the whole card"},
-			{"asks[].ran.argv", "array of string", "the command that ran, in words: the one the ask proposed; on a setup ask, `setup` with the connector's name. On a run ask that set a setting or added a source, told to a device of the operator alone ([over the network](#over-the-network)): `[]` on any other device's card, and on every device's of a yard with no operator. A depot-push card and its `ran` are absent for devices of nonoperators. The socket tells the whole card"},
-			{"asks[].ran.result", "string", "what the command printed, made by the yard: a line for each thing it changed, with a line break between them; on a setup ask or depot-push ask not yet carried out, `approved, to be carried out`, and afterwards what the carrying out printed. Its line `the account <names> is set in <file>` names the file the account is set in, which is the candidate's when the approval took one, and the words of a carrying out that failed can name it too, and the candidate's source: both are told to a device of the operator alone ([over the network](#over-the-network)). A depot-push result is told to a device of the operator alone too; any other device is told `the account <names> is set` for that line and, for a failure, that it failed and no more; so is every device of a yard with no operator. The socket tells the whole result"},
+			{"asks[].ran", "object?", "the command the yard ran when a run ask was approved, which reads \"approved, ran: `<command>`\" with `result` under it; or the carrying out of a depot-push card, which reads \"approved, to be carried out\", \"approved, ran\" or \"approved, failed\". Absent on any other ask and until it is approved. A depot-push card and its `ran` are absent for devices of nonoperators; the socket tells the whole card"},
+			{"asks[].ran.argv", "array of string", "the command that ran, in words: the one the ask proposed. On a run ask that set a setting, added a source or set up a connector, told to a device of the operator alone ([over the network](#over-the-network)): `[]` on any other device's card, and on every device's of a yard with no operator. A depot-push card and its `ran` are absent for devices of nonoperators. The socket tells the whole card"},
+			{"asks[].ran.result", "string", "what the command printed, made by the yard: a line for each thing it changed, with a line break between them; on a run ask the server carries out (a line or connector apply, a connector setup) or a depot-push ask not yet carried out, `approved, to be carried out`, and afterwards what the carrying out printed. A run ask's result and a depot-push result are told to a device of the operator alone ([over the network](#over-the-network)); any other device is told `\"\"`, and so is every device of a yard with no operator. The socket tells the whole result"},
 			{"asks[].ran.pending_reason", "string?", "while an approved member invite or removal is still owed after a signed 429 or 503, why the edge refused its report, in the edge's words. It is cleared when the report lands or the carrying out fails, and is told to a device of the current operator alone; other devices are told none"},
-			{"asks[].setup", "object?", "the setup a setup ask proposes: the connector with the yard's sentences for what approving it does, the account to type beside the preset pick or the candidates to take instead (on an update, the account that already stands), and the presets the ask's options count. Absent on any other ask. `AnswerAsk` refuses a pick and words on it, `DeferAsk` and `DeclineAsk` take it as any ask, and it is approved with [`ApproveSetup`](#for-the-operator-alone), by the operator: at the yard (`yardr bead answer <bead> <ask> <n> --secret`, `--account <source>` where the card lists a candidate, or a bare `<n>` where the card is `given`), or from a device of the operator, with the account typed down the link from the edge taken on a hosted yard or in a sealed call ([TLS is yours](#tls-is-yours-and-the-clients-rule)). A strong card ([weighty cards](#weighty-cards)) is approved from a device as any weighty card is; the bead page approves it only on a hosted yard, under a fresh sign-in. All of `setup` is the yard's, made when the ask was written, and none of it the asker's: show it apart from `question` and `context`, which are the asker's words, and draw those as plain text"},
-			{"asks[].setup.pack", "string", "the connector to set up, with `kind: source` (one yardr embeds, or one the operator applied from a directory and left as it was), whose `yardr connector show <connector>` prints the presets numbered"},
-			{"asks[].setup.base", "string?", "the selected region base name; absent when calls go to the declarations' own bases"},
-			{"asks[].setup.host_template", "string?", "the address a host of the operator's own fills, with `{host}` where it goes (`https://{host}/api/v1`): the card asks for that host above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `host`. Absent where no source the connector carries declares a `base_template`"},
-			{"asks[].setup.site_template", "string?", "the address a site of the operator's own fills, with `{site}` as one path segment (`https://api.example.com/ex/{site}/wiki`): the card asks for that site above the account, and [`ApproveSetup`](#for-the-operator-alone) takes it as `site`. Absent where no source the connector carries declares a `path_template`"},
-			{"asks[].setup.sign_in", "array of string?", "the sign-in the card offers beside the preset pick, the default first: `yardr`, where the person connects the account at the edge's page the card's words name and the yard then asks the edge for each token, and `gws`, where the gws login on the yard's machine mints each token as the connector's own mint does. [`ApproveSetup`](#for-the-operator-alone) takes the pick as `sign_in`. Absent where the card offers no choice: the yard is connected to no edge, or a source of the connector cannot be minted for through one"},
-			{"asks[].setup.label", "string?", "where the connector was read from, as the card shows it: the build it is embedded in, or the directory the operator applied it from and the commit it was at"},
-			{"asks[].setup.account", "array of string", "the names the account is made of: the mint's inputs where the connector's credential is minted, else every credential name. A first setup types every one beside the preset pick; an update says by `given` and `missing` which of them the account file that stands holds. Where the card lists candidates, the answer names one of them instead"},
-			{"asks[].setup.account_file", "string?", "the file a typed value goes to, on the yard's machine; on an update, the account file that stands. Told to a device of the operator alone ([over the network](#over-the-network)): absent on any other device's card, and on every device's of a yard with no operator. The socket tells the whole card"},
-			{"asks[].setup.given", "bool?", "on an update, where the yard already holds the source the connector brings: `true` when its account file already holds every name of `setup.account`, so that a bare preset pick keeps it, typing every name changes it, and a candidate may be taken instead; absent on a first setup, where nothing stands yet, and where the file lacks a name (`setup.missing`)"},
-			{"asks[].setup.missing", "array of string?", "on an update, the names of `setup.account` the account file that stands does not set, where the connector newly needs them (every name where the file is not there): the answer types exactly these, and the names that stand stay, or takes a candidate; absent on a first setup and where the file holds every name"},
-			{"asks[].setup.candidates", "array?", "yard sources whose account the card offers to reuse; absent where none match. Told to a device of the operator alone ([over the network](#over-the-network)): any other device is told the card as one with none, and so is every device of a yard with no operator. The socket tells the whole card"},
-			{"asks[].setup.candidates[].source", "string", "the source whose account the card offers"},
-			{"asks[].setup.candidates[].file", "string", "the file holding the shared account inputs; told to a device of the operator alone"},
-			{"asks[].setup.candidates[].values", "object", "the shared account input names and values the file holds; told to a device of the operator alone"},
-			{"asks[].setup.does", "array of string", "what approving changes and what is there now, in the yard's words, a sentence each, with what it names as the yard knows it. The account sentence, which names the file the value goes to and, where the card lists candidates, each by source, values and file, is told to a device of the operator alone: any other device is told the account sentence of a card with none and naming no file"},
-			{"asks[].setup.back", "string", "the commands that take the setup back"},
-			{"asks[].setup.back_by", "string?", "who may run `back`, in words that stand before \"can take it back\". Absent where that is anyone, which reads \"anyone can take it back\""},
-			{"asks[].setup.carried", "array", "what the connector brings, behind the card's sentences for checking the reading: each source's whole declaration with its command files' bytes, the inventory of the copies it would replace, and the replacement diffs"},
-			{"asks[].setup.presets", "array", "the connector's presets with their grants, in the order the ask's options count them"},
-			{"asks[].setup.presets[].name", "string", "the preset's name, as the option's label shows it"},
-			{"asks[].setup.presets[].grants", "array", "what of each source the preset grants"},
-			{"asks[].setup.presets[].grants[].source", "string", "the source the connector declares"},
-			{"asks[].setup.presets[].grants[].calls", "array of string", "`read` for every read call, calls by name"},
-			{"asks[].setup.to", "array", "who the grants are for"},
-			{"asks[].setup.to[].group", "string?", "the group, and so each session it starts"},
-			{"asks[].setup.to[].crew", "string?", "the crew member"},
 		},
 		after: "Read it again on every event whose `bead` is the bead: `noted` and the bead's other events, whose kinds are yardr's own.",
 	},
@@ -826,7 +766,7 @@ var apiCalls = []apiCall{
 	},
 	{
 		method: "DeferAsk",
-		says:   "Puts the ask aside: it leaves the person's queue for 24 hours or until the asker's next note on the bead, whichever is first. It is what `yardr bead answer` does with `--later`. A plain ask, and a run, secret, setup or depot-push ask, is put aside by its addressee or an operator and refused for anyone else, naming the addressee. On a `bead@peer` it is 24 hours by this yard's clock and nothing else, and the put-aside travels home as an answer does. It answers nothing; putting it aside is then a `noted` event in the stream.",
+		says:   "Puts the ask aside: it leaves the person's queue for 24 hours or until the asker's next note on the bead, whichever is first. It is what `yardr bead answer` does with `--later`. A plain ask, and a run, secret or depot-push ask, is put aside by its addressee or an operator and refused for anyone else, naming the addressee. On a `bead@peer` it is 24 hours by this yard's clock and nothing else, and the put-aside travels home as an answer does. It answers nothing; putting it aside is then a `noted` event in the stream.",
 		args: []field{
 			{"bead", "string", "the bead"},
 			{"ask", "number", "the ask note's seq"},
@@ -836,7 +776,7 @@ var apiCalls = []apiCall{
 	},
 	{
 		method: "DeclineAsk",
-		says:   "Ends the ask with no option picked: the person will not decide it. It is what `yardr bead answer` does with `--decline`, and reads wherever the ask is shown as \"`<user>` declined to decide this: `<words>`\". A plain ask, and a run, secret, setup or depot-push ask, is declined by its addressee or an operator and refused for anyone else, naming the addressee. On a `bead@peer` the decline travels home as an answer does, and ends the ask in both yards. It answers nothing; declining is then a `noted` event in the stream.",
+		says:   "Ends the ask with no option picked: the person will not decide it. It is what `yardr bead answer` does with `--decline`, and reads wherever the ask is shown as \"`<user>` declined to decide this: `<words>`\". A plain ask, and a run, secret or depot-push ask, is declined by its addressee or an operator and refused for anyone else, naming the addressee. On a `bead@peer` the decline travels home as an answer does, and ends the ask in both yards. It answers nothing; declining is then a `noted` event in the stream.",
 		args: []field{
 			{"bead", "string", "the bead"},
 			{"ask", "number", "the ask note's seq"},
@@ -1206,53 +1146,6 @@ var apiOperatorCalls = []apiCall{
 			{"pairing.qr", "string", "what a QR code of the pairing holds: `<address>#<code>`, with `#<yard>` where the address is the edge's and the channel key as a fourth field where the yard has one"},
 		},
 		after: "The change and the answer are one write: the command ran and the ask is approved, or neither. For a `user device pair` approval the pairing opens in that same write and is published to the server's memory only once it commits: a refused approval — a stale card, a pairing already open (refused in the pairing's words, the ask staying open), a refused leave, a taken device name, a removed user — opens none and answers no code, and a pairing whose time has run out is ended in the transaction that opens the next. For a depot-push ask, the approval records `ran` as pending; the server then checks the card, source and token again before writing the assembly command and the depot's local Git config. It verifies both writes, never runs `git push`, and updates `ran` to say whether it ran or failed. A depot-push card and its answer are sent to the current operator alone on the listener, and its approval sentence is held from nonoperator devices in the event stream. When the call ends without a reply (the server went away), a client cannot know which: say \"the yard did not answer; read the card again\", never \"approved\", and read `Bead` again, where `asks[].ran` is there once the command ran.",
-	},
-	{
-		method: "ApproveSetup",
-		says: "Approves a setup ask (an ask of `Bead` with `setup`), and the yard then applies the connector, takes the account, and grants the preset picked, as the operator: `setup.pack`, the account `setup.account`, and the preset's grants to `setup.to`. " +
-			"It is what `yardr bead answer <n> --secret` (or `--account <source>`, or a bare `<n>` where the card is `given`) does. " +
-			"The request settles the account in one of three ways: it types it, takes a candidate the card lists, or keeps the account that stands. What the card says (`setup.given`, `setup.missing`, `setup.candidates`) decides which are open to it, and the paragraph under the reply's fields says how. The examples are, in order, a first setup with the account typed, a first setup with a candidate taken, an update that keeps the account that stands, an update that types the names it is missing, and a first setup of a connector the edge can mint for, with its sign-in chosen. " +
-			"In one write the yard checks that it would write the same card now and records the approval, which holds the preset, the names given, the candidate taken or the account kept, and `ran`; the server carries it out after the call. Typed values live in its memory alone until the account's write; a picked candidate hands none. Where the connector's source names a check call, the typed account is tried with it before the write: a refused check refuses the approval with the check's words. A refused approval changes nothing, records nothing and leaves the ask open. " +
-			"It is the operator's to approve: on the socket it is refused for anyone else and for a call that comes from the pane of an agent, whatever `actor` says, and on the listener it is there for a device of the operator and for no other caller. Down the link from the edge the account typed (`values`) is a secret, taken on a hosted yard or in a sealed call from the operator's device. Any other yard refuses a plain call in words that name a sealed device (pairing with the QR makes one) and the yard's own machine (`yardr bead answer <bead> <ask> <n> --secret`), and takes a candidate taken and the account kept ([TLS is yours](#tls-is-yours-and-the-clients-rule)). Picking `you decide` grants the asker's recommended preset, and is refused where none is recommended. " +
-			"Refused too: an ask that sets up no connector; one that was declined, taken back or approved already, since a setup runs once for one ask; a `bead@peer`, since a setup is approved in the yard that asked and never over a link; values and a candidate together; values that are not exactly the names the card asks for, and a candidate the card lists none of; and an ask whose card is from before the yard changed, where the connector's bytes or presets, a source, the account's owed-ness, a candidate or a grantee moved. That one is declined, and asked again if it is still wanted. A newer build alone is no such change. A setup takes the account, so its card is always weighty ([weighty cards](#weighty-cards)): the call is refused unless it says `weighed`, with nothing changed and the ask open. A setup whose connector brings a program the yard will run is a strong card, and a device approves a strong card as it does any weighty one, with `weighed`: the answer's event carries `via` and no `data.witness`. On a hosted yard the bead page approves it only under a fresh sign-in, which the answer's event records (`data.witness`); a stale witness, or another user's, refuses with the ask open. The answer is then a `noted` event in the stream.",
-		args: []field{
-			{"bead", "string", "the bead"},
-			{"ask", "number", "the ask note's seq"},
-			{"option", "number", "the preset pick, counting `asks[].options` as shown, `you decide` last"},
-			{"values", "object", "each name the person typed, with its value: every name of `setup.account` on a first setup, the names of `setup.missing` alone on an update that has any, and on an update that is `given` every name of `setup.account`, to change the account that stands; left out where a candidate is taken or the account is kept, and taken down the link from the edge on a hosted yard or in a sealed call from the operator's device"},
-			{"account", "string", "the candidate taken instead of typing, one the card lists (`setup.candidates[].source`); left out where the values are typed or the account is kept"},
-			{"actor", "string", "who approves: the operator's name"},
-			{"weighed", "bool", "`true` once the person has seen the card's weight and passed the client's gate; left out, `false`, and a weighty card, which every setup is, is refused"},
-			{"host", "string", "the host of a server of the operator's own, a name or an address with an optional port and nothing else, that every source of the connector declaring a `base_template` is set to, in place of its own address: asked where `setup.host_template` stands, typed by the operator on the card, and an asker has no word for it. It is held to what a base is, in the checks' words, and the typed account's check call goes to it; the yard sets it before it writes the account, so the key is given for that host. An account that stands (`setup.given`) was given for the host in use, so a host given with the request that keeps it holds it back until it is typed again, and with part of it standing (`setup.missing`) every name of `setup.account` is typed with a host. Left out for the address in use, and by a client from before it"},
-			{"site", "string", "the site of the operator's own, one path segment and nothing else, that every source of the connector declaring a `path_template` is set to, in place of its own address: asked where `setup.site_template` stands, typed by the operator on the card, and an asker has no word for it. It is held to what a base is, in the checks' words, and the typed account's check call goes to it; the yard sets it before it writes the account, so the key is given for that host and site together. An account that stands was given for the site in use, so a site given with the request that keeps it holds it back until it is typed again. Left out for the address in use, and by a client from before it"},
-			{"sign_in", "string", "the sign-in taken of the choices the card offers (`setup.sign_in`): `yardr` or `gws`. Left out, the card's first, `yardr`; left out too by a client from before it, which then gets the same. A card that offers no choice refuses one. A `yardr` sign-in is a change for a preset the grantees hold already, as a host or a site is, since it moves where the mint goes"},
-		},
-		requests: []string{
-			`{"bead":"yd-crm","ask":%d,"option":1,"values":{"COURIER_ACCOUNT":"what-the-person-typed"},"site":"cloud-1","actor":"jo","weighed":true}`,
-			`{"bead":"yd-crm","ask":%d,"option":1,"account":"courier-existing","host":"courier.example.net","actor":"jo","weighed":true}`,
-			`{"bead":"yd-crm","ask":%d,"option":1,"actor":"jo","weighed":true}`,
-			`{"bead":"yd-crm","ask":%d,"option":1,"values":{"PARCEL_UPDATE_TOKEN":"what-the-person-typed"},"actor":"jo","weighed":true}`,
-			`{"bead":"yd-crm","ask":%d,"option":1,"values":{"HOSTED_ACCOUNT":"ada@example.com"},"sign_in":"yardr","actor":"jo","weighed":true}`,
-		},
-		fields: []field{
-			{"bead", "string", "the bead"},
-			{"ask", "number", "the ask that was approved"},
-			{"asker", "string", "who proposed the setup"},
-			{"pack", "string", "the connector set up"},
-			{"preset", "string", "the preset picked"},
-			{"given", "array of string?", "the account names that were typed; absent when a candidate was taken or the account was kept"},
-			{"account", "string?", "the candidate taken: its `source` in `setup.candidates`; absent when the account was typed or kept"},
-			{"keep", "bool?", "`true` when the account that stands was kept with a bare preset pick; absent when it was typed or a candidate was taken"},
-			{"host", "string?", "the host the approval gave, which the server sets the connector's sources to before it writes the account; absent where none was given"},
-			{"site", "string?", "the site the approval gave, which the server sets the connector's sources to before it writes the account; absent where none was given"},
-			{"sign_in", "string?", "the sign-in the approval took of the card's choices, which the server carries out after the call: `yardr` probes each source of the connector through the edge with the account written, then sets its hosted mint, and `gws` sets nothing more, the connector's own mint standing; absent where the card offered no choice"},
-			{"result", "string", "`approved, to be carried out`: the server carries the setup out after the call"},
-		},
-		after: "What the card holds decides the account. On a first setup, neither `setup.given` nor `setup.missing`, nothing stands yet: the request types every name of `setup.account` in `values`, or names a candidate in `account`. " +
-			"On an update the account file that stands is `setup.account_file`. When it holds every name (`setup.given`), the request sends neither `values` nor `account` to keep it, which the reply says as `keep`, or types every name of `setup.account` to change it, or names a candidate. " +
-			"When it lacks some (`setup.missing`), the request types exactly those names and the others stay where they are, or names a candidate. " +
-			"The reply has one of `given` (the names typed), `account` (the candidate taken) and `keep`. A `host` goes beside the first two on a first setup that asks one (`setup.host_template`), and the reply says it as `host`; a `site` goes the same way where `setup.site_template` stands, and the reply says it as `site`; the second example takes a candidate for a server of the operator's own. A `sign_in` goes beside any of the three where the card offers a choice (`setup.sign_in`), and the reply says it as `sign_in`; the fifth example chooses `yardr`, where the person connects the account at the edge's page the card names before approving, and the server then probes each source of the connector through the edge with the account written, and sets its hosted mint. With no connection yet the carrying out fails with `connect first at` the page, and sets nothing.\n\n" +
-			"The approval and the answer are one write: the ask is approved, or neither. The carrying out follows after the call: while `ran.result` is `approved, to be carried out` the setup reads as being carried out, and as ran or failed once the server finishes it; read `Bead` again for it. When the call ends without a reply (the server went away), a client cannot know whether the approval landed: say \"the yard did not answer; read the card again\", never \"approved\", and read `Bead` again. An open ask is approved again; an approved one is left for the server, whose failure names the account asked again.",
 	},
 	{
 		method: "SourceGrants",
@@ -2654,66 +2547,6 @@ func apiStore(t *testing.T) (*store.Store, string) {
 		_, err = st.Done(ctx, hedge.ID, outcome, "", store.Expect{}, "yardmaster")
 		must(err)
 	}
-	// The pack a setup ask of the doc sets up: one minted source the yard
-	// does not hold, with two presets over its calls. An existing matching
-	// source gives the card a candidate for the API contract to show.
-	courierMint := []byte("#!/bin/sh\nexit 1\n")
-	courierMintHash := sha256.Sum256(courierMint)
-	if _, err = st.PutSource(ctx, "courier-existing.yaml", apiSetupSource("courier-existing"), "jo"); err != nil {
-		t.Fatal(err)
-	}
-	existingDir := filepath.Join(home, "sources", "courier-existing")
-	if err := os.MkdirAll(existingDir, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(existingDir, "courier-mint"), courierMint, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	existingAccount := filepath.Join(home, "sources", "courier-existing.env")
-	if _, err = st.SetSource(ctx, "courier-existing", store.SourceEnvFile, existingAccount, "jo"); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(existingAccount, []byte("COURIER_ACCOUNT=jo@example.test\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	presets := func(source string) []store.AskPreset {
-		return []store.AskPreset{
-			{Name: "read", Grants: []store.AskPresetGrant{{Source: source, Calls: []string{"read"}}}},
-			{Name: "all", Grants: []store.AskPresetGrant{{Source: source, Calls: []string{"read", "put"}}}},
-		}
-	}
-	packs := map[string]*store.PackReading{"courier": {Name: "courier", Kind: "source", Label: "embedded in yardr doctest",
-		Sources: []store.AskSource{{Name: "courier", Text: apiSetupSource("courier"), Files: []store.AskFile{{
-			Program: "courier-mint", Text: string(courierMint), SHA256: hex.EncodeToString(courierMintHash[:]),
-		}}}},
-		Presets: presets("courier")}}
-	// Two packs the yard applied before and the build has updated since,
-	// so that their cards are the update's: each source stands in the yard
-	// as it was, with the account file the yard keeps for it. ledger's file
-	// holds every name the updated source needs, so its card reads given
-	// and a bare pick keeps the account; parcel's lacks the name its update
-	// call newly needs, so its card reads missing and the answer types it.
-	ledger := apiSource("ledger", "LEDGER_TOKEN", "LEDGER_UPDATE_TOKEN")
-	for _, u := range []struct{ name, was, now, account string }{
-		{"ledger", ledger, strings.Replace(ledger, "/api", "/v2", 1), "LEDGER_TOKEN=held-by-the-fixture\nLEDGER_UPDATE_TOKEN=held-by-the-fixture\n"},
-		{"parcel", apiSource("parcel", "PARCEL_TOKEN", ""), apiSource("parcel", "PARCEL_TOKEN", "PARCEL_UPDATE_TOKEN"), "PARCEL_TOKEN=held-by-the-fixture\n"},
-	} {
-		if _, err = st.PutSource(ctx, u.name+".yaml", u.was, "jo"); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(filepath.Join(home, "sources", u.name+".env"), []byte(u.account), 0o600); err != nil {
-			t.Fatal(err)
-		}
-		packs[u.name] = &store.PackReading{Name: u.name, Kind: "source", Label: "embedded in yardr doctest",
-			Sources: []store.AskSource{{Name: u.name, Text: u.now}}, Presets: presets(u.name)}
-	}
-	hostedMint := []byte("#!/bin/sh\nexit 1\n")
-	hostedMintHash := sha256.Sum256(hostedMint)
-	packs["hosted"] = &store.PackReading{Name: "hosted", Kind: "source", Label: "embedded in yardr doctest",
-		Sources: []store.AskSource{{Name: "hosted", Text: apiHostedSource("hosted"), Files: []store.AskFile{{
-			Program: "hosted-mint", Text: string(hostedMint), SHA256: hex.EncodeToString(hostedMintHash[:]),
-		}}}},
-		Presets: presets("hosted")}
 	st.SetPackReader(func(ctx context.Context, name string, depot string, mappings store.Mappings, yard store.API) (*store.PackReading, error) {
 		if strings.HasPrefix(name, "__ready_stages:") {
 			typ := strings.TrimPrefix(name, "__ready_stages:")
@@ -2728,43 +2561,8 @@ func apiStore(t *testing.T) (*store.Store, string) {
 					"kind": "", "prompt": "", "prompt_error": "permission denied", "cmd": "", "card": true},
 			}}}, nil
 		}
-		if reading, ok := packs[name]; ok {
-			return reading, nil
-		}
 		return nil, fmt.Errorf("pack %s: yardr embeds no pack of that name", name)
 	})
-	// The setup asks ApproveSetup approves in the doc, in the order of its
-	// requests: a first setup with the account typed, one with a candidate
-	// taken, an update that keeps the account that stands, and one that
-	// types the name it is missing.
-	setup := func(question, why, pack string, to ...store.Grantee) uint64 {
-		base := ""
-		if pack == "courier" {
-			base = "eu"
-		}
-		seq, err := st.AddAsk(ctx, crm.ID, store.Ask{Question: question, To: "jo", Context: []string{why},
-			Setup: &store.AskSetup{Pack: pack, To: to, Base: base}}, "yardmaster")
-		must(err)
-		return seq
-	}
-	setupTo := []store.Grantee{{Group: "builders"}, {Crew: "yardmaster"}}
-	apiSetupAsks[0], err = st.AddAsk(ctx, crm.ID, store.Ask{Question: "Set up the courier source?", To: "jo",
-		Context: []string{"The nightly run pages through it."}, Recommend: 1, Why: "reading is the job",
-		Setup: &store.AskSetup{Pack: "courier", To: setupTo, Base: "eu"}}, "yardmaster")
-	must(err)
-	apiSetupAsks[1] = setup("Set up the courier source for the night crew?", "The night run pages through it.", "courier", store.Grantee{Crew: "yardmaster"})
-	apiSetupAsks[2] = setup("Update the ledger source?", "The build brings the ledger's new base.", "ledger", setupTo...)
-	apiSetupAsks[3] = setup("Update the parcel source?", "The build gives the parcel's put call a token of its own.", "parcel", setupTo...)
-	// Setups declined, a first setup and the two updates: the queue's
-	// decided rows hold a setup too, of each kind of card.
-	for _, d := range []struct{ question, why, pack string }{
-		{"Set up the courier source for the elders too?", "They read the same pages.", "courier"},
-		{"Update the ledger source for the elders too?", "They read the same pages.", "ledger"},
-		{"Update the parcel source for the elders too?", "They read the same pages.", "parcel"},
-	} {
-		declined := setup(d.question, d.why, d.pack, store.Grantee{Group: "elders"}, store.Grantee{Crew: "yardmaster"})
-		must(st.AddAnswer(ctx, crm.ID, store.Answer{Ask: declined, Decline: true, Words: "the builders' card covers it"}, "jo"))
-	}
 
 	// The flows view's worked beads: one on a stage, one off the line and
 	// one with no line, each claimed with its agent, so every bead row's
@@ -3046,13 +2844,6 @@ calls:
 	apiHold(t, st, "U111", "And the fence too?")
 	letIn, letInAsk := apiMappingCard(t, st, "U111")
 	must(st.AnswerAsk(ctx, letIn, letInAsk, apiPick(t, st, letIn, store.MappingLetIn), "", "jo", false))
-	// A connector the edge can mint for, asked once the yard is connected to
-	// its edge, so that its card offers the choice of sign-in: one open, which
-	// the doc's last ApproveSetup approves, and one declined, for the queue's
-	// decided rows. Last again, for the seqs above.
-	apiSetupAsks[4] = setup("Set up the hosted source?", "The yardmaster reads its pages.", "hosted", store.Grantee{Crew: "yardmaster"})
-	declinedHosted := setup("Set up the hosted source for the elders too?", "They read the same pages.", "hosted", store.Grantee{Group: "elders"}, store.Grantee{Crew: "yardmaster"})
-	must(st.AddAnswer(ctx, crm.ID, store.Answer{Ask: declinedHosted, Decline: true, Words: "the builders' card covers it"}, "jo"))
 	return st, d.Token
 }
 
@@ -3437,14 +3228,6 @@ var apiPairAsk uint64
 // DevicePairCloseSelf, so that call has a pairing of jo's to end.
 var apiCloseAsk uint64
 
-// apiSetupAsks are the five setup asks ApproveSetup approves in the doc, by
-// seq, as the fixture last made them: a first setup whose account is typed,
-// a first setup whose account is a candidate's, an update that keeps the
-// account that stands, an update that types the name it is missing, and a
-// first setup of a connector the edge can mint for, asked once the yard is
-// connected to its edge so that its card offers the choice of sign-in.
-var apiSetupAsks [5]uint64
-
 // apiSecretAsks are the seven secret asks GiveSecret answers in the doc, by
 // seq, as the fixture last made them: two for a source's credential, one
 // for a user's own address in a source, one for a waiting login's input,
@@ -3477,31 +3260,6 @@ func apiSource(name, env, update string) string {
 	return "name: " + name + "\nbase: https://" + name + ".example.com/api\n" +
 		"credential: { " + credential + ", header: \"Authorization: Bearer {credential}\" }\n" +
 		"calls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n" + put
-}
-
-// apiSetupSource is the minted source of the setup ask example: courier's
-// account is its mint input, shared with the existing courier source.
-func apiSetupSource(name string) string {
-	return "name: " + name + "\nbase: https://" + name + ".example.com/api\n" +
-		"bases:\n  us: https://" + name + ".example.com/api\n  eu: https://eu." + name + ".example.com/api\n" +
-		"base_template: https://{host}/api\n" +
-		"path_template: https://courier.example.com/ex/{site}/api\n" +
-		"credential:\n  env: COURIER_TOKEN\n  header: \"Authorization: Bearer {credential}\"\n" +
-		"  mint: [COURIER_ACCOUNT]\n  mint_command: [courier-mint]\n" +
-		"calls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n" +
-		"  put: { kind: update, request: { method: POST, path: /it } }\n"
-}
-
-// apiHostedSource is a source of the setup ask example the edge can mint for:
-// its account is the mint input that is no secret, and it names the scopes the
-// hosted mint must see granted.
-func apiHostedSource(name string) string {
-	return "name: " + name + "\nbase: https://" + name + ".example.com/api\n" +
-		"credential:\n  env: HOSTED_TOKEN\n  header: \"Authorization: Bearer {credential}\"\n" +
-		"  mint:\n    - name: HOSTED_ACCOUNT\n      secret: false\n  mint_command: [hosted-mint]\n" +
-		"  mint_scopes: [https://hosted.example.com/auth/read]\n" +
-		"calls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n" +
-		"  put: { kind: update, request: { method: POST, path: /it } }\n"
 }
 
 // overNetwork is an HTTP client for the yard of st as jo's device has one:
@@ -3720,8 +3478,6 @@ func runAPI(t *testing.T, network bool) *apiRun {
 					seq = apiPairAsk
 				}
 				body = fmt.Sprintf(body, seq)
-			} else if c.method == "ApproveSetup" {
-				body = fmt.Sprintf(body, apiSetupAsks[i])
 			} else if c.method == "TakeBackAsk" {
 				body = fmt.Sprintf(body, apiTakeBack)
 			} else if c.method == "MoveBead" {
@@ -4005,7 +3761,7 @@ func TestTLSSectionNamesHeldCalls(t *testing.T) {
 // TCP. The two halves differ where the door matters: the socket's own
 // four calls are no method at all to a device, and are checked on the
 // socket half alone. Every approval is made on both, the doc's run ask,
-// a trust card, and its courier setups, code cards, among them: a device
+// a trust card and code cards among them: a device
 // approves a strong card as the socket does.
 func TestAPIContract(t *testing.T) {
 	t.Run("socket", func(t *testing.T) { checkContract(t, runAPI(t, false), false) })

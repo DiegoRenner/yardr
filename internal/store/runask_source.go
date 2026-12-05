@@ -312,7 +312,7 @@ func sourceDoes(d *source.Declaration, carried AskSource) []string {
 // so the change is said once and not again on its own line. Where
 // settleAccount the credential is no part of what stays owed after: the
 // card settles the account itself, as a setup card does. base is the
-// region base a setup ask chose, "" for the declaration's own: the card
+// region base a setup chose, "" for the declaration's own: the card
 // shows the base the setup will call.
 func sourceDoesChanged(d *source.Declaration, carried AskSource, diffs map[string]AskFileDiff, settleAccount bool, base string) []string {
 	files, commands := len(carried.Files), len(d.Commands())

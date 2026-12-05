@@ -17,22 +17,24 @@ google connectors' shared setup, said once in `yardr docs google`.
    start from a machine with no gws, and show how to check and add
    the `docs,slides` services while keeping the other applied connectors'
    scopes.
-2. **The setup card.** One card carries the connector's whole setup: the
-   connector, the account and the grants. Have a crew member ask for it,
-   and approve it, in footplate or in `yardr chat` (`ctrl+o`); a
-   person sets up the connectors they want, one card each:
+2. **The setup card.** One run card carries the connector's whole setup:
+   the connector, the account and a preset's grants. Have a crew member
+   ask for it, and approve it, in footplate or in `yardr chat`
+   (`ctrl+o`); a person sets up the connectors they want, one card each:
    ```sh
-   yardr bead ask <bead> - --setup google-docs --crew yardmaster --recommend 1 <<'ASK'
+   yardr bead ask <bead> - <<'ASK'
    Q: Set up Docs and Slides for the yardmaster?
    C: The yardmaster reads docs and decks to work beads.
-   W: reading is the job; appending can follow
+   R: connector setup google-docs --crew yardmaster --preset read --account new
    ASK
    ```
-   The card shows both declarations whole with their mint, the
-   account to type or take (step 3), and one option per preset
-   (step 5).
-   By hand it is the operator's to type, step by step, starting
-   with the connector:
+   The card shows the connector's declarations whole with their mint,
+   where the account comes from (step 3) and what the preset grants
+   (step 5). Another preset is asked on another card: decline this one
+   with why, and the crew member asks again.
+   By hand it is the operator's to type, as one command
+   (`yardr connector setup google-docs --crew yardmaster --preset read
+   --account new`) or step by step, starting with the connector:
    ```sh
    yardr connector apply google-docs
    # applied connector google-docs to the yard: 2 created, 0 changed, 0 unchanged
@@ -40,16 +42,19 @@ google connectors' shared setup, said once in `yardr docs google`.
    # source google-slides is declared: 2 calls under https://slides.googleapis.com (yardr source show google-slides)
    ```
 3. **The account.** The yard's Google account for `google-docs`
-   and `google-slides` is answered on the setup card, as described
-   in `yardr docs google` (step 3): typed unseen on the first connector,
-   then picked, one typed value serving both sources.
+   and `google-slides` is
+   given once, on the first Google connector set up: `--account new`,
+   then its secret card (`yardr bead ask <bead> - --secret google-docs`). Each
+   later connector takes it from the source that holds it,
+   `--account <source>`, one value serving both sources, as described in `yardr docs google`
+   (step 3).
 4. **The mint.** Nothing to type: the connector brings `google-mint`
    beside its declaration, and applying it (step 2) copies it for
    `google-docs` and `google-slides`, its sha256 on the card. What it needs and refuses,
    and how a mint of the operator's own replaces it, are in
    `yardr docs google`.
 5. **The grants.** A connector of kind source asks none at import, so what
-   a crew member may call is picked on the setup card as one preset.
+   a crew member may call is named on the setup card as one preset (`--preset`).
    The connector's presets, as `yardr connector show google-docs` prints them
    numbered, grant both sources together:
    1. `read`: every read call of `google-docs` and `google-slides`,

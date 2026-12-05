@@ -95,8 +95,22 @@ const askRunList = `  peer add <name> <invite>
       copy, and a --replace that cannot be carried out is refused;
       any other URL, an imported directory, a directory outside every
       checkout, any other flag and a plan that asks stay in a
-      terminal; --setup installs a connector, embedded or
-      applied from a directory in a terminal
+      terminal; connector setup installs a connector with its account
+      and a preset's grants
+  connector setup <connector> --crew <name>|--group <name> --preset <preset> [--sign-in <choice>] [--source-base <base>] --account <source>|new|keep
+      a connector yardr embeds, or one applied from a directory in a
+      terminal and left as it was, set up whole: applied, its sources
+      set to --source-base where they declare bases, its account taken
+      from a source the yard has (--account <source>, an account of the
+      connector's kind in a file of the yard's own), kept (keep), or
+      left to a secret card after (new, refused where any part of an
+      account stands), the sign-in set where it offers one, and the
+      preset's calls granted to each crew member and group named; the
+      card shows each source, the account's file and the grants, is
+      weighty, and a kept or taken account is tried with the
+      connector's check call first; the server carries it out, held
+      again to the card before it writes; a connector called at an
+      address the operator gives stays in a terminal
   pack install <name>
       the programs the connector's declarations name under needs that this
       machine lacks, installed when approved: the card shows each

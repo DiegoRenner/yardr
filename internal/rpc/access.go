@@ -202,11 +202,14 @@ var Access = map[string]Class{
 	"LoginCode":            Operator,
 	"ShowLoginCode":        Admin,
 	"ApproveAsk":           Admin,
-	"ApproveSetup":         Admin,
 	// A dry run of a crew set card shows what the card would: the prompt
 	// a member runs now, whole, which Line keeps to the operator. It is
 	// the command's own class, no reader's.
 	"PlanRun": Admin,
+	// What a connector setup would carry out names the file an account is
+	// taken from; yardr connector setup reads it as the operator, who
+	// alone may carry it out.
+	"ConnectorSetupOf": Admin,
 
 	// Depots, groups, routes, flows: how the yard routes its work.
 	"PutDepot":       Admin,

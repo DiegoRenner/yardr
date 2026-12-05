@@ -755,12 +755,25 @@ func (a *app) edgeSetupGoogle(c *cobra.Command, address string, termsRead bool, 
 // setting are the server's too when it carries out a setup that chose the
 // edge's sign-in (edgelink.ProbeGoogle, edgelink.Client.SetMint).
 func (a *app) setupGoogleSource(ctx context.Context, st store.API, cfg *config.Config, addr string, src store.Source, d *source.Declaration) (googleSetupSource, error) {
-	if err := edgelink.ProbeGoogle(ctx, st, cfg.PeerKey(), a.edgeHTTP, cfg.Home, addr, src, d); err != nil {
+	if err := a.probeHosted(ctx, st, cfg, addr, src, d); err != nil {
 		return googleSetupSource{Source: src.Name, Action: "kept", Reason: err.Error()}, nil
 	}
-	command, err := (&edgelink.Client{URL: addr}).SetMint(ctx, st, src.Name, a.who())
+	command, err := a.setHosted(ctx, st, addr, src.Name)
 	if err != nil {
 		return googleSetupSource{}, err
 	}
 	return googleSetupSource{Source: src.Name, Action: "set", Mint: command}, nil
+}
+
+// probeHosted probes the source through the edge at addr once, signed with
+// the yard's key, and sets nothing: what setup-google and yardr connector
+// setup --sign-in yardr try before any hosted mint is set.
+func (a *app) probeHosted(ctx context.Context, st store.API, cfg *config.Config, addr string, src store.Source, d *source.Declaration) error {
+	return edgelink.ProbeGoogle(ctx, st, cfg.PeerKey(), a.edgeHTTP, cfg.Home, addr, src, d)
+}
+
+// setHosted sets the hosted mint of the source name through the edge at
+// addr, as the operator, and answers the mint_command line it set.
+func (a *app) setHosted(ctx context.Context, st store.API, addr, name string) (string, error) {
+	return (&edgelink.Client{URL: addr}).SetMint(ctx, st, name, a.who())
 }

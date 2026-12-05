@@ -398,9 +398,6 @@ func answerSentence(cat Catalogue, actor, bead, asker string, askSeq uint64, ask
 		words = ": " + w
 	}
 	switch {
-	case ans.Ran != nil && ask.Setup != nil:
-		return oneLine(fmt.Sprintf("%s approved ask %d on %s: setup of connector %s, preset %s to %s; gave %s", actor, askSeq, bead,
-			ask.Setup.Pack, label(ans.Option), ask.Setup.Grantees(), strings.Join(ans.Given, " and ")))
 	case ans.Ran != nil && ask.Run != nil && ask.Run.Seen[seenAgent] != "":
 		// An agent's hosted call card: the yard ran nothing, and the
 		// call's values stay on the card.

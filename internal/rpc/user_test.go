@@ -210,7 +210,7 @@ func TestUserServesTheCallsAndNoOther(t *testing.T) {
 	if len(served) != len(Calls) || len(served) != wantCalls {
 		t.Errorf("%d calls are served and Calls has %d, want %d of each: %v", len(served), len(Calls), wantCalls, served)
 	}
-	wantOperators := []string{"ApproveAsk", "ApproveSetup", "CopyRepoFlows", "GiveSecret", "Groups", "HookPayload", "IdentityHeldPayloads", "Line", "LoginCode", "PutGroupSettings", "PutPrompt", "PutRoute", "PutStageFile", "ReadyStages", "Routes", "SessionScreen", "SourceGrants", "Teammates", "TelemetrySet", "TelemetryShow", "UninviteTeammate", "Limits", "ProviderStatus", "ProviderStep", "Providers"}
+	wantOperators := []string{"ApproveAsk", "CopyRepoFlows", "GiveSecret", "Groups", "HookPayload", "IdentityHeldPayloads", "Line", "LoginCode", "PutGroupSettings", "PutPrompt", "PutRoute", "PutStageFile", "ReadyStages", "Routes", "SessionScreen", "SourceGrants", "Teammates", "TelemetrySet", "TelemetryShow", "UninviteTeammate", "Limits", "ProviderStatus", "ProviderStep", "Providers"}
 	if !slices.Equal(operators, wantOperators) || len(OperatorCalls) != wantOperatorCalls {
 		t.Errorf("a device of the operator is served %v, want %v, and OperatorCalls has %d, want %d", operators, wantOperators, len(OperatorCalls), wantOperatorCalls)
 	}

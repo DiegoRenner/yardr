@@ -365,6 +365,16 @@ var runList = []runCommand{{
 	runRun:      runPackApply,
 	fetch:       fetchPackURL,
 }, {
+	words:       []string{"pack", "setup"},
+	use:         ConnectorSetupUse,
+	description: "Set up a connector: apply it, take its account, grant a preset's calls",
+	parse:       parseConnectorSetup,
+	checkRun:    checkConnectorSetup,
+	cardRun:     (*wtx).connectorSetupCard,
+	stale:       (*wtx).connectorSetupStale,
+	weigh:       connectorSetupWeight,
+	runRun:      runConnectorSetup,
+}, {
 	words:       []string{"hook", "add"},
 	use:         hookAddUse,
 	description: "Create a webhook endpoint POST /hooks/<name>",

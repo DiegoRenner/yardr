@@ -1221,9 +1221,9 @@ have is not drawn.
 | sign-in code | on a code card (`shows_code`), under the question: the code the yard holds in memory for it, large and selectable, read as the viewer at each load and never in the page's JSON; once the yard holds none, `This code is gone: the login it was for has ended.` in its place. The page is answered never to be stored (`Cache-Control: no-store`), as every page is |
 | about | away from the bead's page: the bead's id as a link, its title, `in <stage>` and its first `topic:` label where it has one. On its page the page is that line |
 | held messages | `Held messages · N`, each payload as text in a file block |
-| says, context | `<asker> says:` on a run or setup card, then the context lines |
+| says, context | `<asker> says:` on a run card, then the context lines |
 | options | numbered rows, each with its consequence, the recommendation under its own row as `recommended: <why>`. Where the view acts and a pick would not be refused, the rows are the pick buttons (the recommended one titled `Answer: n · <label>`); otherwise they are rows to read |
-| blocks | a secret's, run's, setup's and mapping's lines of text and its command: the same sentences as on its bead's page |
+| blocks | a secret's, run's and mapping's lines of text and its command: the same sentences as on its bead's page |
 | about the beads | `About:` the beads the ask concerns, each with its stage |
 | answer row | a run card's value fields and `Approve` (or `Approve in <yard>`), the words field with `Send` (`Answer` where there are no options), a secret's fields and `Give in <yard>`, `Ask about this` to `/talk?with=<asker>`, `Later` and `Decline` |
 | setup approval | a second form: the preset radios, the host and site fields, the account fields, the candidate field and `Approve` |
@@ -1245,7 +1245,7 @@ Enter by pressing the form's first submit button, so each form of the card opens
 button of its own. It is out of sight and out of the tab order, and its class is
 `wv-enter`. It does what the button beside the words field does, `Send` where the card has
 options and `Answer` where it has none, and in a secret card's fields it gives. On a run
-card and a setup card it is disabled, so Enter submits nothing and approving takes the
+card it is disabled, so Enter submits nothing and approving takes the
 `Approve` button.
 
 ## The line
@@ -1916,12 +1916,9 @@ On a view that acts, the page answers the bead's open asks to its user,
 oldest first: the question, who asked, the context, the
 options numbered with what each does, the recommendation, and for a secret
 what it asks for, for a run the command with what it changes and the way
-back, for a setup the connector with the yard's sentences, the account and the
-presets. A weighty card shows its weight first, one line a class. A run
-card that is routine approves below it, with fields where the card asks
-for values in the clear; a setup card approves with its preset pick and
-the account typed beside it, the candidate taken instead, or a bare pick
-where the card keeps the account that stands. A weighty run or setup
+back, a connector's setup among them. A weighty card shows its weight
+first, one line a class. A run card that is routine approves below it,
+with fields where the card asks for values in the clear. A weighty run
 card approves below under a fresh sign-in where the window holds the
 gate, as the paragraphs after this say; where it holds none it shows no
 approval and names footplate and the terminal command instead, where the
@@ -1930,10 +1927,10 @@ window, and a mapping ask shows its options as a list with no pick
 where the window holds no gate for an operator's pick, each
 naming where the card is given or picked. Each answers under
 itself, with its options as buttons where the card offers any, with Later
-and Decline; a run or setup card still names the terminal command beside
+and Decline; a run card still names the terminal command beside
 its approval. Every card but a secret's has a words field beside them, in
 which a decline gives its reason: the yard refuses a decline without one.
-A run or setup card takes no words as an answer, so its field serves a
+A run card takes no words as an answer, so its field serves a
 decline alone and the card has no button to answer with words. A giving, a
 writing pick or an approval posted straight at the handler is still the
 yard's to refuse, in its own words, with nothing written. Where the bead
@@ -1944,7 +1941,7 @@ has moved on is given a new one); the form around it is not kept, since its
 revision must come fresh at every read. Each write carries the
 revision the page was drawn from ([Acting as a user](#acting-as-a-user)).
 
-On a hosted yard, every weighty run or setup card — any class in its
+On a hosted yard, every weighty run card — any class in its
 weight, trust or code among them — approves on the page under a fresh
 sign-in ([Behind an auth
 gateway](#behind-an-auth-gateway)): approving starts the gateway
@@ -1952,9 +1949,7 @@ re-authentication unless the session's last authentication was already a
 weighty-card re-authentication by this user inside the gateway's
 window, and the return approves the card it was raised for and no other.
 One fresh sign-in witnesses every weighty card approved inside the
-window. A setup card's typed account waits in the yard's memory for
-that return alone, for at most fifteen minutes, as a secret ask's values
-do. For an operator every such card approves that way. A member
+window. For an operator every such card approves that way. A member
 approves only their own cards that way — their own first-device
 pairing, and the card for their own address in a source, which approves
 as their own pairing does — and any other weighty card on a member's
@@ -1996,8 +1991,8 @@ sign-in is what the page takes. A self-hosted yard's page also draws no
 pick: there the card names footplate and the terminal command, and
 either door still picks it.
 
-The card is the same wherever it stands, and a weighty run or setup
-card approves the same way from the overview's card
+The card is the same wherever it stands, and a weighty run card
+approves the same way from the overview's card
 as on its bead's page, for an operator, and for a
 member only on their own pairing or their own address card, as above.
 The button reads `Approve in <yard>`, beside the fields
@@ -2008,14 +2003,14 @@ own. The person lands on the bead's page afterwards, as after any answer
 given from the overview: it shows the card answered and what the approval did,
 or the yard's reason when it refused. Where the view holds no gateway, or the
 yard is not hosted, a weighty card shows no button anywhere and names
-footplate and the terminal command, as any weighty card does. A routine run or setup card
+footplate and the terminal command, as any weighty card does. A routine run card
 approves on its bead's page alone. A mapping card is picked in the web
 only in a hosted window, by an operator under a fresh sign-in, on its
 bead's page and from the overview's card as a
-weighty run or setup card is approved there; everywhere else it shows
+weighty run card is approved there; everywhere else it shows
 its options as a list, and is picked in footplate or at a terminal.
-A credential card taken alone as a run or
-setup card approves under the fresh sign-in above; as a secret ask it
+A credential card taken alone as a run
+card approves under the fresh sign-in above; as a secret ask it
 gives only as a secret ask does, on its bead's page in a hosted
 window, under the fresh sign-in above.
 

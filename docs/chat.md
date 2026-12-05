@@ -448,7 +448,7 @@ stdin, and you approve or decline it. The command is one of a fixed list:
 | `source add <file>` | a source the file declares, new or replacing the one of its name: the ask carries the declaration and each command file it names. A new source's card shows the whole declaration; a commands-free add runs at approval, one naming commands is carried out by the server after it. A replacement's card shows each changed key whole, old and new, each command file's diff, and who a standing grant of read now reaches; the source keeps its env_file, mint_command, region base, call limits and ignored senders, and every grant stands | only the operator: a new source with `yardr source rm <name>`; a replacement by asking the old declaration again as a card |
 | `source move <from> <to>` | what the yard keeps under one source folded into another it declares, for a source that moved: its hooks, identities, crew grants of threads, subscriptions and followed threads, each counted on the card, and held to those counts. Where both hold the same thing it is kept once; a clash of identities refuses it. Weighed `trust` where hooks move and `as-user` where a user's identity does. There is no such command at a terminal (a line or connector apply folds the records of its own sources): the card is the way in | nobody: what was folded stays folded |
 | `source check <source> --user <user>` | one real test message to the user through the source, sent when the user or the operator approves; the card carries the message whole | nobody: a sent message cannot be unsent |
-| `line apply <name>` / `connector apply <name>` | a line or connector yardr embeds: a connector (`kind: source`) with no flag, or a line of a depot kind, re-applied to its one depot or, where several hold it or it is installed first, to a depot the ask names (`--depot <depot>`, with the mappings that answer its plan), where its plan asks nothing; `--replace <file>` takes the binary's version of a differing script, role copy or frame under `<home>/packs/<name>/`, showing both texts whole ([lines.md](lines.md#comparing-a-line-with-its-original)). A connector named with `--depot` goes to the [setup ask](#setting-up-a-connectors-sources) instead. The card is written from the server's own binary, shows each declared source whole and, for a depot line, each object and changed file's diff, and is carried out by the server after approval | only the operator: for a source, with `yardr source rm <name>`; a depot import has no one command back, and `yardr line check <name> --depot <depot> --diff` or `yardr connector check <name> --diff` shows where it stands |
+| `line apply <name>` / `connector apply <name>` | a line or connector yardr embeds: a connector (`kind: source`) with no flag, or a line of a depot kind, re-applied to its one depot or, where several hold it or it is installed first, to a depot the ask names (`--depot <depot>`, with the mappings that answer its plan), where its plan asks nothing; `--replace <file>` takes the binary's version of a differing script, role copy or frame under `<home>/packs/<name>/`, showing both texts whole ([lines.md](lines.md#comparing-a-line-with-its-original)). A connector named with `--depot` goes to the [connector setup card](#setting-up-a-connectors-sources) instead. The card is written from the server's own binary, shows each declared source whole and, for a depot line, each object and changed file's diff, and is carried out by the server after approval | only the operator: for a source, with `yardr source rm <name>`; a depot import has no one command back, and `yardr line check <name> --depot <depot> --diff` or `yardr connector check <name> --diff` shows where it stands |
 | `hook add <name> --source <declared source> [--unknown unknown\|allow\|ignore]` | a new webhook endpoint `POST /hooks/<name>` for the declared source, verified with its signing secret given on the hook's own secret card into the file the yard owns for it; the card names that file, which the hook then names, and, for a source that hears by identity, the `--unknown` word it stores for an unmapped sender (unknown without the flag). Where the yard registers the hook itself it makes the secret, and the approval gives the register call's asked values in the clear | only the operator, with `yardr hook rm <name>` |
 | `hook rm <name>` | a hook removed: `POST /hooks/<name>` takes no more deliveries from its source, what it accepted stays, the issue moves it still had to make are dropped and counted, and its secret file stays where it is (no card removes a file). The card names what was set on the hook (what it says, makes, maps and acts as). Strong (`trust`), so the hosted web approves it only under a fresh sign-in; it is the way back from a `hook add` the yardmaster ran for you | only the operator, with `hook add` where the hook stood in the shape that card makes (its signing secret given again on the hook's own card); no card brings back a hook set to do more |
 | `subscribe <user> yardr [--done] [--where <key>=<value>]` | a user is told of the yard's own events in their inbox | that user or the operator, with `yardr unsubscribe` |
@@ -514,9 +514,8 @@ A source's destination has a card of its own (`source set <source>
 base=<name>`, `host=<host>`, `site=<site>`, or any with nothing after it for
 the declaration's own base again): the card shows the address now and the
 one proposed whole, and what happens to a standing credential. A base
-alone at setup is still named there (`yardr bead ask <id> - --setup
-<connector> --crew <name> --source-base <name>`, above), and a host or a site at
-setup is typed by the operator on that card. `env_file` and `mint_command`
+at setup is named on the connector setup card (`--source-base <name>`,
+below); a host or a site is typed by the operator in a terminal. `env_file` and `mint_command`
 stay typed: no card shows that file or that program.
 `hook_public_url` is the exception among the addresses: it binds nothing,
 only says where the yard is reached from outside, so a crew member may
@@ -627,140 +626,45 @@ for any ask.
 
 #### Setting up a connector's sources
 
-Setting up a connector's sources is apply, account and grants, and one card
-carries the three as one decision: `yardr bead ask <id> - --setup <connector>
---crew <name>` (or `--group <group>`, repeatable, at least one), with
-the question, its context and why on stdin (`Q:`, `C:` and `W:` lines).
-`--recommend` counts the card's preset options as `yardr connector show`
-prints them, with the `W:` line saying why, as on any option ask.
-`--source-base <name>` calls the connector's region base `<name>`, for a connector
-with a source declaration that names bases; the card shows the base it will call.
-Where a source in the connector declares a `base_template`
-([integrations.md](integrations.md#a-declared-source)) the card asks cloud or
-self-hosted above the account: its host line says where the calls go now and
-how to send them to a server of your own. The operator types that host with
-the approval, as `--host <host>` beside `<n> --secret` or `<n> --account
-<source>` at a terminal, and in the host field above the account on the
-bead's page; the asker has no flag for it, since a host decides where the
-credential goes. The yard holds it to what a base is, tries the typed
-account's check call against it, sets the source to it before it writes the
-account, and the key is given for that host, once. On an update card, whose
-account stands already, the account that stands was given for the host in use:
-a host given with a bare pick that keeps it holds it back until it is typed
-again (`yardr source key <source>`), which the carried-out card says, and a
-card with only part of the account standing takes every name typed with a
-host, so that no name that stands is paired with it unseen. A host left out
-leaves the host in use as it is. Where a source in the connector declares a
-`path_template` the card asks for the site above the account beside it: its
-site line says where the calls go now and how to scope them to a site of your
-own, typed with the approval as `--site <site>`, in the site field on the
-bead's page, and held, tried and set before the account is written the same
-way, so the key is given for that host and site together.
-The card shows each of the connector's declarations whole with its mint, the account
-to type unseen or the listed candidates to take, and one option per
-preset, each rendered by the yard from the declarations with the
-grantee, and You decide last, which grants the recommended preset. An
-operator who wants no grants declines the card and applies by
-terminal.
+Setting up a connector's sources is apply, account and grants, and one run
+card carries the three as one decision: the row `connector setup <connector>
+--crew <name>|--group <name> --preset <preset> [--sign-in <choice>]
+[--source-base <base>] --account <source>|new|keep`, asked as any run ask is
+(`R:` on stdin, or `--run`). It names who the grants are for (`--crew` and
+`--group`, repeatable, at least one), the preset whose calls are granted (as
+`yardr connector show` prints them), and where the account comes from:
 
-The connector is one yardr embeds, or one the operator applied from a
-directory in a terminal (`yardr connector apply <directory>`) and has left as
-it was. The yard's record of that apply names the directory, the git
-commit it was at, and that it was clean; the card is of the directory's
-files as they read now, labelled with the directory and the commit
-where an embedded connector's says the build that embeds it, and it shows
-them whole as it does an embedded connector's. It is refused, naming the
-terminal command, for a connector never applied, one applied from a URL or
-from a directory in no git repository or with uncommitted changes, and
-one whose directory is at another commit or has uncommitted changes
-now; the operator applies it again first, which brings the record to the
-commit the directory is at even where the connector itself changed nothing. A
-card asked before that is of the commit it was asked at, and is refused when
-approved or carried out: ask it again. The yard holds the directory
-to that commit again when the card is approved and when it is carried
-out, and a depot line stays a terminal apply.
-Where yardr embeds a connector of the name, that connector is the card's, whatever
-a directory says.
+- `--account <source>`: a source the yard has whose file holds an account of
+  the connector's kind (the same credential and mint), in a file of the
+  yard's own and no person's. Each source of the connector that names the
+  credential is pointed at that file. A key of a source's own is never taken
+  from another source.
+- `--account keep`: the account the connector's source holds already.
+- `--account new`: no account is set. A secret card for the source gives it
+  after (`yardr bead ask <id> - --secret <source>`); until it lands, calls
+  fail with no credential. It is refused where the yard already holds any
+  part of an account for a source of the connector: keep it, or remove the
+  source first.
 
-```
-ask 3101 · open · to mckean · asked by yardmaster · 1m ago
-  WEIGHTY · credential: gives a credential or an address to the yard: the account GOOGLE_ACCOUNT of connector google-mail
-  WEIGHTY · outside: lets the yard change something outside it: the preset drafts lets crew yardmaster call draft of google-mail (an update)
-  WEIGHTY · code: brings a program the yard will run: the command file google-mint of google-mail (new)
-  Set up Gmail for the yardmaster?
-  yardmaster says: The yardmaster reads mail to work beads; drafts only, the person sends.
-  when you approve, the yard applies the connector, takes the account, and grants the preset you pick, and nothing else:
-      yardr connector apply google-mail, the account GOOGLE_ACCOUNT, and the preset's grants to crew yardmaster
-  the yard says: connector google-mail (embedded in yardr 06740fc8c90b), into the yard: it adds one source and copies 1 command file (1 command), and changes nothing else. It makes no hook and sets no credential's file.
-  the yard says: source google-mail: [... the declaration as the apply card renders it, with the mint and its digest ...]
-  [... each call as the apply card renders it ...]
-  the yard says: the account GOOGLE_ACCOUNT: type it unseen. It is written to /home/mckean/.yardr/sources/google-mail.env, named in the answer, never the value.
-  the yard says: grants to crew yardmaster — pick one:
-    1. read: may make every read call of the source google-mail (https://gmail.googleapis.com): today that is search, message and thread, and it covers any read call the operator later gives the source. (recommended: reading is the job)
-    2. drafts: may make every read call of the source google-mail (https://gmail.googleapis.com): today that is search, message and thread, and it covers any read call the operator later gives the source. may make the call draft (POST /gmail/v1/users/me/drafts) of the source google-mail (https://gmail.googleapis.com), which changes something there.
-    3. You decide: the recommended preset, read, is granted
-  the operator can take it back: yardr source rm google-mail; yardr source revoke google-mail <what> --crew yardmaster
-  answer with: yardr bead answer yardr-k3vd 3101 <n> --secret
-```
+`--source-base <name>` calls the connector's region base `<name>`, for a
+connector with a source declaration that names bases. `--sign-in` takes one
+of the sign-ins the connector offers, where the yard is connected to an edge
+that can mint for it, and none where it offers none. A connector whose source
+is called at an address the operator gives (a `base_template` or a
+`path_template`) is set up step by step instead. The card shows each of the
+connector's declarations whole, where the account comes from, and what the
+preset grants, and it is weighty: it takes an account. A kept account, or one
+taken from a source, is tried with the connector's check call before the ask
+is filed and again before it is approved.
 
-The answer picks a preset and settles the account together: `yardr bead
-answer <id> <ask> <n> --secret`, the account typed unseen as any
-secret, or `<n> --account <source>` taking a listed candidate's. Where
-the yard already holds a matching account the card lists each candidate
-by source name with the address its file holds, to take it or type
-another:
-
-```
-the account GOOGLE_ACCOUNT: already given for google-drive (GOOGLE_ACCOUNT=ops@example.com, in /home/mckean/.yardr/sources/google-drive.env). Take it with --account google-drive, or type another unseen (written to /home/mckean/.yardr/sources/google-mail.env, named in the answer, never the value).
-```
-
-There is no silent reuse, not even with a single match: the answer
-names a candidate or types another. Where the source names a check
-call, the typed account is tried with it before anything is stored, as
-`yardr source check` tries it after: a refused check refuses the answer
-with the check's words and stores nothing, and the card stays open to
-be answered again. A taken candidate, an account whose source names no
-check, and an account that is a mint's inputs are stored without one:
-the first is already stored, the second has nothing to try with, and
-the third's token is minted only once the connector is in the yard. The yard
-then applies the connector, takes the account, and grants the preset picked,
-as the operator.
-Until the server finishes it the ask reads as being carried out, then
-as ran or failed:
-
-```
-$ yardr bead answer yardr-k3vd 3101 1 --secret
-  WEIGHTY · credential: gives a credential or an address to the yard: the account GOOGLE_ACCOUNT of connector google-mail
-  WEIGHTY · code: brings a program the yard will run: the command file google-mint of google-mail (new)
-ask 3101 is weighty (credential, code): type 3101 to approve it, anything else stops: 3101
-ask 3101, asked by yardmaster: setup of connector google-mail, preset read to crew yardmaster
-mckean gave GOOGLE_ACCOUNT
-mckean approved it: approved, to be carried out
-```
-
-Taking reads `mckean took google-drive` where typing reads `mckean
-gave GOOGLE_ACCOUNT`.
-
-Approving is the operator's as a run approval is: in a terminal on the
-yard's machine, or from a device of yours, never from an agent's pane
-(the pane check there is a line against mistakes, not a wall, as with a
-run approval) and never over a link. A setup runs once for one ask. When the connector's
-bytes or presets, a source, the account's owed-ness, a candidate or a
-grantee changed between the asking and the approval, nothing runs and
-the yard says what changed; the ask is declined and asked again. A new
-build alone is no such change. A connector past 40 lines, one carrying sources
-under different credentials, and one with no presets stay on the
-existing per-step flow: a connector apply card, an account card per source,
-and a grant card per source and kind. A pick with `--secret` or
-`--account` is allowed on a setup ask only, as a bare pick that keeps
-a drift card's standing account is; words alone approve nothing, and
-`--later` puts it aside as for any ask.
-
-A connector updated is the same card again, showing the difference: each
-source's declaration and file diffs as the replacement row shows them,
-the account given with its file and kept with a bare pick, missing
-names typed where the update newly needs them, and each preset marked
-held and new against what the grantee holds.
+Approving is the operator's as any run approval is (`yardr bead answer <id>
+<ask> --approve`). The server then carries the setup out: it holds the card
+once more to what the approval saw, so a connector, an account file or a
+grantee changed since stops it with nothing applied, and then applies the
+connector, sets the base, takes the account, sets the sign-in and grants the
+preset, each verified back. To get another preset, decline the card with why,
+and it is asked again. `yardr connector setup` in a terminal does the same,
+as the operator, with the same flags.
 
 #### Answering a question
 

@@ -211,7 +211,7 @@ type approvingAsk struct {
 }
 
 // heldSeen is what an ask holds of what it saw, whichever card carries it:
-// a run card's, a depot-push card's or a setup card's Seen, and nil for an
+// a run card's or a depot-push card's Seen, and nil for an
 // ask that holds none (a question in words), which no family tell can stale.
 func heldSeen(a Ask) map[string]string {
 	switch {
@@ -219,8 +219,6 @@ func heldSeen(a Ask) map[string]string {
 		return a.Run.Seen
 	case a.DepotPush != nil:
 		return a.DepotPush.Seen
-	case a.Setup != nil:
-		return a.Setup.Seen
 	}
 	return nil
 }

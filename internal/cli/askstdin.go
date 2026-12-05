@@ -145,7 +145,7 @@ func askLabel(line string) (label byte, value string, ok bool) {
 // and RunE the same slice). With -, every text goes on stdin: a text flag
 // beside it is refused, and so is --new's -b -, which would read the stdin
 // the ask is on a second time. The flags that name no prose (--to, --secret,
-// --setup, --crew and the rest) go beside it as ever, and the secret ones take
+// --about and the rest) go beside it as ever, and the secret ones take
 // a name, never stdin, so that nothing of a secret is in the shell's history.
 // --take-back reads its own reason (takeBackAsk).
 func askFromStdin(c *cobra.Command, args []string) error {

@@ -226,7 +226,7 @@ hook:
 // the hook, then approves the hook that names it. The value stands in
 // that file alone: in no note, event or answer, and nowhere in the
 // store file.
-func TestHookAskSetup(t *testing.T) {
+func TestHookSecretThenHookAsk(t *testing.T) {
 	t.Parallel()
 	y := hookYard(t)
 	secretSeq := y.ask(t, hookSecretAsk("linear", "linear"), "yardmaster")

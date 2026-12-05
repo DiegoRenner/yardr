@@ -143,19 +143,6 @@
   {{- end}}
   <p class="wv-ask__text">Back: <code>{{.Back}}</code>{{with .BackBy}} ({{.}} can take it back){{else}} (anyone can take it back){{end}}. Approve it with <code>yardr bead answer {{$.Bead}} {{$.Ask}} --approve</code>.</p>
   {{- end}}
-  {{- with .Setup}}
-  <p class="wv-ask__text">When you approve, the yard applies connector {{.Pack}} as {{$.User}}, and nothing else:</p>
-  {{- range .Does}}
-  <p class="wv-ask__text">{{.}}</p>
-  {{- end}}
-  {{- /* As a run card's: a weighty setup whose approval does not stand
-         has no gate here, and a weighty one approves below, under a fresh
-         sign-in, where the window holds the gate. */}}
-  {{- if and $.Weight (not $.Approve)}}
-  <p class="wv-ask__text">This card is weighty and this window has no gate. Approve it in footplate, or in a terminal on the yard's machine:</p>
-  {{- end}}
-  <p class="wv-ask__text">Back: <code>{{.Back}}</code>{{with .BackBy}} ({{.}} can take it back){{else}} (anyone can take it back){{end}}. Approve it with <code>yardr bead answer {{$.Bead}} {{$.Ask}} &lt;n&gt; --secret</code>.</p>
-  {{- end}}
   {{- /* A weighty mapping card's picks write a user's identity, which
          the yard refuses without its person's word that the weight was
          seen: where this window holds no gate for an operator's pick
@@ -176,7 +163,7 @@
          viewing user may write to the asker. A weighty card offers no
          control the yard would refuse for want of its person's word: no
          pick on a mapping card, no giving on a secret one, no approval on
-         a run or setup card where this window has no gate, or on a
+         a run card where this window has no gate, or on a
          member's card that is not their own. An approval button, wherever
          it stands, posts to the bead's handler as the bead page's does:
          the sign-in round trip lands on the bead. */}}
@@ -188,9 +175,9 @@
     {{- end}}{{end}}
     {{- if .Words}}
     <input class="wv-field" type="text" id="{{.WordsID}}" hx-preserve="true" name="words" placeholder="Words with the answer, or why not" aria-label="Words">
-    {{- if .Options}}{{if not .Setup}}
+    {{- if .Options}}
     <button class="wv-btn" type="submit" name="action" value="send">Send</button>
-    {{- end}}{{else if .Answer}}
+    {{- else if .Answer}}
     <button class="wv-btn" type="submit" name="action" value="answer">Answer</button>
     {{- end}}{{end}}
     {{- if .Give}}{{with .Secret}}{{range .Env}}
@@ -205,33 +192,6 @@
     <button class="wv-btn" type="submit" name="action" value="decline" title="Say no to all options. The asker finds another way.">Decline</button>
   </div>
   </form>
-  {{- /* A setup card's approval, a form of its own since its preset pick
-         shares the pick's name: its preset pick with the account typed
-         beside it, the candidate taken instead, or a bare pick where the
-         card keeps the account that stands. As a run card's, it stands
-         only where the card is routine on its bead's page, or weighty
-         under the gate. Enter in one of its fields approves nothing, since
-         its default button is the disabled one. */}}
-  {{- if and .Setup .Approve}}
-  <form class="wv-ask__form" method="post" action="{{.Action}}"{{if .OnBead}} hx-post="{{.Action}}" hx-push-url="false"{{end}}><input type="hidden" name="rev" value="{{.Rev}}">{{template "csrf"}}<input type="hidden" name="ask" value="{{.Ask}}">{{template "enter" ""}}
-    <div class="wv-ask__row">
-      {{- range $i, $o := .Options}}
-      <label class="wv-ask__pick"><input type="radio" name="option" value="{{inc $i}}">{{$o.Label}}</label>
-      {{- end}}
-      {{- with .Setup.Host}}
-      <input class="wv-field" type="text" name="host" placeholder="Host of a server of your own: {{.}}" aria-label="Host" autocomplete="off" spellcheck="false">
-      {{- end}}
-      {{- with .Setup.Site}}
-      <input class="wv-field" type="text" name="site" placeholder="Site of your own: {{.}}" aria-label="Site" autocomplete="off" spellcheck="false">
-      {{- end}}
-      {{- range .Setup.Account}}
-      <input class="wv-field" type="password" name="secret-{{.}}" placeholder="{{.}}" aria-label="{{.}}" autocomplete="off">
-      {{- end}}
-      <input class="wv-field" type="text" name="account" placeholder="Candidate source, or type above" aria-label="Candidate source">
-      <button class="wv-btn" type="submit" name="action" value="approve">{{if strong .Weight}}Approve in {{.Yard}}{{else}}Approve{{end}}</button>
-    </div>
-  </form>
-  {{- end}}
   {{- end}}
 </article>
 {{end}}

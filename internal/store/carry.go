@@ -1,9 +1,9 @@
 // The carrying out of an approved apply (design yardr-bht9 3.5): an
-// approval of a pack apply, of a source add that names commands, of an
-// up, or of a setup ask is recorded first (ApproveAsk and ApproveSetup,
-// with the answer holding CarryPending) and carried out straight after
-// by the yard's server, because applying a pack writes files and makes
-// many store calls and cannot be one write of the store, and neither can
+// approval of a pack apply, of a connector setup, of a source add that
+// names commands, or of an up is recorded first (ApproveAsk, with the
+// answer holding CarryPending) and carried out straight after by the
+// yard's server, because applying a pack writes files and makes many
+// store calls and cannot be one write of the store, and neither can
 // writing a loose file's command files, starting the yard's processes,
 // or a setup's account and grants.
 //
@@ -27,10 +27,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	bolt "go.etcd.io/bbolt"
-	"yardr.dev/yardr/internal/source"
 )
 
 // bCarry holds the carrying records, <bead>\x00<ask seq>: one per
@@ -51,7 +51,7 @@ const (
 	CarryStored = "stored"
 )
 
-// Carry is one approved apply's or setup's carrying record.
+// Carry is one approved apply's carrying record.
 type Carry struct {
 	Bead string `json:"bead"`
 	Ask  uint64 `json:"ask"`
@@ -84,36 +84,10 @@ type Carry struct {
 	// the approval was held to it: where its credential comes from,
 	// which a half-applied source must still stand with (3.4).
 	Sources []CarrySource `json:"sources,omitempty"`
-	// AccountWritten is set in the same store write that writes a setup's
-	// account file, so a resumed setup can distinguish that write from an
-	// older file that already held the same variable names.
-	AccountWritten bool `json:"account_written,omitempty"`
-	// Account is the candidate a setup approval took: the picked source's
-	// name, "" for a typed account. The carrying out points the pack's
-	// sources at its file instead of writing a typed value.
-	Account string `json:"account,omitempty"`
 	// DepotPushSource is the non-secret source identity a depot-push
 	// approval was held to, so carrying cannot switch to a source changed
 	// after the operator approved the card.
 	DepotPushSource string `json:"depot_push_source,omitempty"`
-	// Keep is a setup approval that keeps the standing account: no typed
-	// values, no picked candidate. The carrying out verifies the file
-	// still holds every name and goes on to the grants.
-	Keep bool `json:"keep,omitempty"`
-	// Host is the host a setup approval gave: the carrying out sets each
-	// source the pack carries whose declaration names a template to it,
-	// before the account is written, so that the key is given for the
-	// host the calls go to. "" for none.
-	Host string `json:"host,omitempty"`
-	// Site is the site a setup approval gave: the carrying out sets each
-	// source the pack carries whose declaration names a path template to
-	// it, before the account is written, so that the key is given for the
-	// host and site the calls go to. "" for none.
-	Site string `json:"site,omitempty"`
-	// SignIn is the sign-in a setup approval took of its card's choices: the
-	// carrying out sets the hosted mint where it is yardr, "" where none was
-	// offered, as on a record from before the choice.
-	SignIn string `json:"sign_in,omitempty"`
 	// TeammateEmails are the addresses a teammate invite or removal
 	// reports, held at approval: a removal's stand in the mapping the
 	// carrying out itself removes, so a report still owed after that
@@ -142,7 +116,7 @@ type CarrySource struct {
 func carryKey(bead string, ask uint64) string { return join(bead, seqKey(ask)) }
 
 // needsCarry says whether approving the run ask was records it to be
-// carried out: a pack apply always, an up, which starts the yard's own
+// carried out: a pack apply and a connector setup always, an up, which starts the yard's own
 // processes after the write, a depot add, whose clone is no store write,
 // a source add whose declaration names command files the approval's
 // write cannot write or that replaces a source whose command copies
@@ -152,7 +126,7 @@ func needsCarry(was AskRun) bool {
 	if was.General != nil {
 		return true
 	}
-	if len(was.Argv) >= 2 && was.Argv[0] == "pack" && was.Argv[1] == "apply" {
+	if len(was.Argv) >= 2 && (slices.Equal(was.Argv[:2], []string{"pack", "apply"}) || slices.Equal(was.Argv[:2], []string{"pack", "setup"})) {
 		return true
 	}
 	if len(was.Argv) == 1 && was.Argv[0] == "up" {
@@ -245,11 +219,6 @@ func carryHandledHere(rec *Carry) bool {
 	if len(rec.Argv) < 2 {
 		return false
 	}
-	// A setup's carrying record names the pack alone: the ask on its
-	// bead holds the carded account and the preset the approval picked.
-	if rec.Argv[0] == "setup" {
-		return len(rec.Argv) == 2
-	}
 	if len(rec.Argv) >= 3 && rec.Argv[0] == "user" && (rec.Argv[1] == "invite" || rec.Argv[1] == "uninvite") {
 		return true
 	}
@@ -259,64 +228,8 @@ func carryHandledHere(rec *Carry) bool {
 	if len(rec.Argv) < 3 {
 		return false
 	}
-	return rec.Argv[0] == "pack" && rec.Argv[1] == "apply" ||
+	return rec.Argv[0] == "pack" && (rec.Argv[1] == "apply" || rec.Argv[1] == "setup") ||
 		rec.Argv[0] == "source" && rec.Argv[1] == "add"
-}
-
-// KeySourceForSetup writes a setup's account through the secret path and
-// records, in the same store write, that this carry wrote it. The receipt
-// holds no value; it lets a resumed setup tell its account write from an
-// older file that happened to hold the same names.
-func (s *Store) KeySourceForSetup(ctx context.Context, bead string, ask uint64, boot, name string, values map[string]string, actor string) (*SourceKeyed, error) {
-	var k sourceKey
-	err := s.write(func(w *wtx) error {
-		if _, err := w.claimedSetupCarry(bead, ask, boot); err != nil {
-			return err
-		}
-		if err := w.keySource(ctx, s.home, name, values, actor, &k); err != nil {
-			return err
-		}
-		f, err := ReadEnvFile(k.file)
-		if err != nil {
-			return fmt.Errorf("source %s: account file after writing: %w", name, err)
-		}
-		for n, want := range values {
-			if got := source.Lookup(f.Env, n); got != want {
-				return fmt.Errorf("source %s: %s does not stand in %s after writing", name, n, k.file)
-			}
-		}
-		return w.markCarryAccountWritten(bead, ask, boot)
-	})
-	if err != nil {
-		return nil, k.failed(err)
-	}
-	return k.keyed(s.home), nil
-}
-
-// markCarryAccountWritten marks the claimed setup whose account was just
-// written in this transaction. A different boot cannot leave a receipt for
-// the claim it no longer owns.
-func (w *wtx) markCarryAccountWritten(bead string, ask uint64, boot string) error {
-	rec, err := w.claimedSetupCarry(bead, ask, boot)
-	if err != nil {
-		return err
-	}
-	rec.AccountWritten = true
-	return put(w.Tx, bCarry, carryKey(bead, ask), rec)
-}
-
-// claimedSetupCarry reads the setup carrying record and holds it to the
-// boot that owns its current claim.
-func (w *wtx) claimedSetupCarry(bead string, ask uint64, boot string) (*Carry, error) {
-	var rec Carry
-	ok, err := get(w.Tx, bCarry, carryKey(bead, ask), &rec)
-	if err != nil {
-		return nil, err
-	}
-	if !ok || rec.State != CarryClaimed || rec.Boot != boot || len(rec.Argv) != 2 || rec.Argv[0] != "setup" {
-		return nil, fmt.Errorf("setup ask %d on %s is not claimed by this server", ask, bead)
-	}
-	return &rec, nil
 }
 
 // ClaimCarry claims the oldest supported carrying record that waits at at,

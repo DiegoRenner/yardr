@@ -3,10 +3,13 @@ package server
 import (
 	"context"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"yardr.dev/yardr/internal/source"
 	"yardr.dev/yardr/internal/standin"
 	"yardr.dev/yardr/internal/store"
 )
@@ -27,36 +30,90 @@ func signInYard(t *testing.T) (*store.Store, string, *standin.Edge, *carrier, *h
 	return st, bead, edge, c, srv
 }
 
-// askedSetupCard is the card of the setup ask seq as the yard stored it.
-func askedSetupCard(t *testing.T, st *store.Store, bead string, seq uint64) *store.AskSetup {
+// askedSetupCard is the card of the connector setup run ask seq as the yard
+// stored it.
+func askedSetupCard(t *testing.T, st *store.Store, bead string, seq uint64) *store.AskRun {
 	t.Helper()
 	notes, err := st.Notes(context.Background(), bead)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, r := range store.ResolveAsks(notes, time.Now()) {
-		if r.Note.Seq == seq && r.Ask.Setup != nil {
-			return r.Ask.Setup
+		if r.Note.Seq == seq && r.Ask.Run != nil {
+			return r.Ask.Run
 		}
 	}
-	t.Fatalf("no setup ask %d on %s", seq, bead)
+	t.Fatalf("no run ask %d on %s", seq, bead)
 	return nil
 }
 
-// signInAsk asks the setup of pack for the yardmaster and approves it with the
-// preset pick 1 and the typed account, taking the sign-in signIn ("" names none).
-func signInAsk(t *testing.T, st *store.Store, bead, pack, signIn string) (uint64, *store.AskSetupApproved) {
+// signInAsk files the setup of pack for the yardmaster as a run card, its
+// first preset granted and its account taken from a source the yard holds
+// with it (plantAccountOf), with the sign-in signIn ("" names none), and
+// approves it as the operator.
+func signInAsk(t *testing.T, st *store.Store, bead, pack, signIn string) uint64 {
+	t.Helper()
+	return signInAskAccount(t, st, bead, pack, signIn, plantAccountOf(t, st, pack, "ops@example.com"))
+}
+
+// signInAskAccount is signInAsk with the account named: a source's, or keep.
+func signInAskAccount(t *testing.T, st *store.Store, bead, pack, signIn, from string) uint64 {
 	t.Helper()
 	ctx := context.Background()
-	seq, err := st.AddAsk(ctx, bead, setupAskOf(pack, store.Grantee{Crew: "yardmaster"}), "yardmaster")
+	reading, err := st.ReadPack(ctx, pack, "", store.Mappings{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	done, err := st.ApproveSetup(ctx, bead, seq, 1, setupMailValues(), "", "mckean", true, "", "", signIn)
+	command := "pack setup " + pack + " --crew yardmaster --preset " + reading.Presets[0].Name + " --account " + from
+	if signIn != "" {
+		command += " --sign-in " + signIn
+	}
+	seq, err := st.AddAsk(ctx, bead, store.Ask{Question: "Set up " + pack + " for the yardmaster?", To: "mckean",
+		Context: []string{"the yardmaster reads it to work beads"}, Run: &store.AskRun{Argv: strings.Fields(command)}}, "yardmaster")
 	if err != nil {
 		t.Fatal(err)
 	}
-	return seq, done
+	if _, err := st.ApproveAsk(ctx, bead, seq, "mckean", true, nil); err != nil {
+		t.Fatal(err)
+	}
+	return seq
+}
+
+// plantAccountOf puts a source of the account of pack's first source that
+// names a credential in the yard, as an earlier setup would have left one:
+// its declaration under another name, its command files copied beside it, and
+// account in its file. It answers the source's name, for --account.
+func plantAccountOf(t *testing.T, st *store.Store, pack, account string) string {
+	t.Helper()
+	ctx := context.Background()
+	reading, err := st.ReadPack(ctx, pack, "", store.Mappings{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	carried := reading.Sources[0]
+	name := carried.Name + "-old"
+	text := strings.Replace(carried.Text, "\nname: "+carried.Name+"\n", "\nname: "+name+"\n", 1)
+	if _, err := st.PutSource(ctx, name+".yaml", text, "mckean"); err != nil {
+		t.Fatal(err)
+	}
+	home := st.HomeDir()
+	for _, f := range carried.Files {
+		path := filepath.Join(home, "sources", name, filepath.FromSlash(f.Program))
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(f.Text), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d, err := source.Parse(name, []byte(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(source.EnvFile(home, name), []byte(d.Credential.Mint[0]+"="+account+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return name
 }
 
 // A card for a connector the edge can mint for, on a yard connected to an edge,
@@ -71,32 +128,23 @@ func TestCarrySetupSignInYardr(t *testing.T) {
 	st, bead, edge, c, srv := signInYard(t)
 
 	// The mail connector declares no scope for the edge: no choice.
-	mailSeq, err := st.AddAsk(ctx, bead, setupAskOf("google-mail", store.Grantee{Crew: "yardmaster"}), "yardmaster")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if card := askedSetupCard(t, st, bead, mailSeq); len(card.SignIn) != 0 || strings.Contains(strings.Join(card.Does, "\n"), "--sign-in") {
-		t.Fatalf("the mail card offers %q, want no choice of sign-in", card.SignIn)
-	}
-
-	seq, done := signInAsk(t, st, bead, "google-calendar", "")
-	card := askedSetupCard(t, st, bead, seq)
-	if strings.Join(card.SignIn, ",") != "yardr,gws" {
-		t.Fatalf("the card offers %q, want yardr first and gws second", card.SignIn)
-	}
-	words := strings.Join(card.Does, "\n")
-	if !strings.Contains(words, "Connect google-calendar at "+srv.URL+"/connectors/google,") || strings.Contains(words, "/connectors/google/") {
-		t.Fatalf("the card's words are\n%s\nwant the connector and the edge's page for it, no connect link", words)
-	}
-	if done.SignIn != "yardr" {
-		t.Fatalf("the approval took %q, want the default, yardr", done.SignIn)
+	mailSeq := signInAsk(t, st, bead, "google-mail", "")
+	if words := strings.Join(askedSetupCard(t, st, bead, mailSeq).Does, "\n"); strings.Contains(words, "the sign-in is") {
+		t.Fatalf("the mail card says\n%s\nwant no choice of sign-in", words)
 	}
 	if did, err := c.carryNext(ctx); err != nil || !did {
 		t.Fatalf("carryNext = %v, %v", did, err)
 	}
-	rec := carryState(t, st, bead, seq)
-	if rec.State != store.CarryDone || rec.SignIn != "yardr" {
-		t.Fatalf("the record = %+v, want done with the sign-in yardr", rec)
+
+	seq := signInAsk(t, st, bead, "google-calendar", "")
+	if words := strings.Join(askedSetupCard(t, st, bead, seq).Does, "\n"); !strings.Contains(words, "the sign-in is yardr, of yardr or gws.") {
+		t.Fatalf("the card's words are\n%s\nwant the default, yardr, of yardr first and gws second", words)
+	}
+	if did, err := c.carryNext(ctx); err != nil || !did {
+		t.Fatalf("carryNext = %v, %v", did, err)
+	}
+	if rec := carryState(t, st, bead, seq); rec.State != store.CarryDone {
+		t.Fatalf("the record = %+v, want done", rec)
 	}
 	src, err := st.GetSource(ctx, "google-calendar")
 	if err != nil {
@@ -120,7 +168,7 @@ func TestCarrySetupSignInYardr(t *testing.T) {
 
 	// Docs and Slides are one connector of two sources: each is probed, and each
 	// takes the hosted mint.
-	docsSeq, _ := signInAsk(t, st, bead, "google-docs", "yardr")
+	docsSeq := signInAsk(t, st, bead, "google-docs", "yardr")
 	if did, err := c.carryNext(ctx); err != nil || !did {
 		t.Fatalf("carryNext = %v, %v", did, err)
 	}
@@ -149,7 +197,7 @@ func TestCarrySetupSignInRefusals(t *testing.T) {
 	edge.Behave(func(b *standin.EdgeBehaviour) {
 		b.MintRefuse, b.MintReason = 404, "Google is not connected for this account: connect it at "+srv.URL+"/connectors/google, or set the source's mint_command back to a local mint"
 	})
-	seq, _ := signInAsk(t, st, bead, "google-calendar", "yardr")
+	seq := signInAsk(t, st, bead, "google-calendar", "yardr")
 	if did, err := c.carryNext(ctx); err != nil || !did {
 		t.Fatalf("carryNext = %v, %v", did, err)
 	}
@@ -179,7 +227,7 @@ func TestCarrySetupSignInRefusals(t *testing.T) {
 	edge2.Behave(func(b *standin.EdgeBehaviour) {
 		b.MintGranted = []string{"openid", "email", "https://www.googleapis.com/auth/documents"}
 	})
-	seq2, _ := signInAsk(t, st2, bead2, "google-docs", "")
+	seq2 := signInAsk(t, st2, bead2, "google-docs", "")
 	if did, err := c2.carryNext(ctx); err != nil || !did {
 		t.Fatalf("carryNext = %v, %v", did, err)
 	}
@@ -199,15 +247,12 @@ func TestCarrySetupSignInRefusals(t *testing.T) {
 func TestCarrySetupSignInGWS(t *testing.T) {
 	ctx := context.Background()
 	st, bead, edge, c, _ := signInYard(t)
-	seq, done := signInAsk(t, st, bead, "google-calendar", "gws")
-	if done.SignIn != "gws" {
-		t.Fatalf("the approval took %q, want gws", done.SignIn)
-	}
+	seq := signInAsk(t, st, bead, "google-calendar", "gws")
 	if did, err := c.carryNext(ctx); err != nil || !did {
 		t.Fatalf("carryNext = %v, %v", did, err)
 	}
-	if rec := carryState(t, st, bead, seq); rec.State != store.CarryDone || rec.SignIn != "gws" {
-		t.Fatalf("the record = %+v, want done with the sign-in gws", rec)
+	if rec := carryState(t, st, bead, seq); rec.State != store.CarryDone {
+		t.Fatalf("the record = %+v, want done", rec)
 	}
 	if src, err := st.GetSource(ctx, "google-calendar"); err != nil || src.MintCommand != "" || strings.Contains(strings.Join(src.Mint, " "), "mint-google") {
 		t.Fatalf("the source = %+v, %v, want the connector's own mint", src, err)
@@ -223,7 +268,7 @@ func TestCarrySetupSignInGWS(t *testing.T) {
 	// Choosing gws after a prior hosted setup restores the connector's own
 	// mint, even though applying its pack again preserves the hosted override.
 	st2, bead2, edge2, c2, _ := signInYard(t)
-	yardrSeq, _ := signInAsk(t, st2, bead2, "google-calendar", "yardr")
+	yardrSeq := signInAsk(t, st2, bead2, "google-calendar", "yardr")
 	if did, err := c2.carryNext(ctx); err != nil || !did {
 		t.Fatalf("yardr carryNext = %v, %v", did, err)
 	}
@@ -237,11 +282,13 @@ func TestCarrySetupSignInGWS(t *testing.T) {
 	if rec := carryState(t, st2, bead2, yardrSeq); rec.State != store.CarryDone {
 		t.Fatalf("yardr record = %+v, want done", rec)
 	}
-	gwsSeq, _ := signInAsk(t, st2, bead2, "google-calendar", "gws")
+	// The account the first setup pointed the source at is kept: a hosted
+	// mint set on it is no longer the mint another source shares.
+	gwsSeq := signInAskAccount(t, st2, bead2, "google-calendar", "gws", store.AccountKeep)
 	if did, err := c2.carryNext(ctx); err != nil || !did {
 		t.Fatalf("gws carryNext after yardr = %v, %v", did, err)
 	}
-	if rec := carryState(t, st2, bead2, gwsSeq); rec.State != store.CarryDone || rec.SignIn != "gws" {
+	if rec := carryState(t, st2, bead2, gwsSeq); rec.State != store.CarryDone {
 		t.Fatalf("gws record after yardr = %+v, want done", rec)
 	}
 	local, err := st2.GetSource(ctx, "google-calendar")

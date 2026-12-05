@@ -6,10 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"yardr.dev/yardr/internal/pack"
-	"yardr.dev/yardr/internal/source"
 	"yardr.dev/yardr/internal/store"
 )
 
@@ -127,21 +125,10 @@ func onlyPackRecord(t *testing.T, st *store.Store) store.PackImport {
 	return recs[0]
 }
 
-// setupOf is the setup card an ask stores.
-func setupOf(t *testing.T, st *store.Store, bead string, seq uint64) *store.AskSetup {
-	t.Helper()
-	notes, err := st.Notes(context.Background(), bead)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, r := range store.ResolveAsks(notes, time.Now()) {
-		if r.Note.Seq == seq && r.Ask.Setup != nil {
-			return r.Ask.Setup
-		}
-	}
-	t.Fatalf("no setup ask %d on %s", seq, bead)
-	return nil
-}
+// dirmailSetup is the connector setup of dirmail for the yardmaster, its
+// account to be given after: the source the directory's apply left in the
+// yard holds none.
+const dirmailSetup = "pack setup dirmail --crew yardmaster --preset read --account new"
 
 // A pack the operator applied from a directory and left as it was gets the
 // one setup card as an embedded pack does: the card carries the directory's
@@ -156,19 +143,19 @@ func TestSetupCardOfAnAppliedDirectoryIsCarriedOut(t *testing.T) {
 	commit := dirGit(t, dir, "rev-parse", "HEAD")
 
 	to := store.Grantee{Crew: "yardmaster"}
-	seq, err := st.AddAsk(ctx, bead, setupAskOf("dirmail", to), "yardmaster")
+	seq, err := st.AddAsk(ctx, bead, setupRunOf(dirmailSetup), "yardmaster")
 	if err != nil {
 		t.Fatal(err)
 	}
-	setup := setupOf(t, st, bead, seq)
-	if setup.Label != dir+" at "+commit[:12] || setup.Kind != "source" || len(setup.Carried) != 1 {
-		t.Fatalf("the card is of %q (kind %q), carrying %d sources", setup.Label, setup.Kind, len(setup.Carried))
+	setup := askedSetupCard(t, st, bead, seq)
+	if setup.Pack.Label != dir+" at "+commit[:12] || setup.Pack.Kind != "source" || len(setup.Carried) != 1 {
+		t.Fatalf("the card is of %q (kind %q), carrying %d sources", setup.Pack.Label, setup.Pack.Kind, len(setup.Carried))
 	}
 	carried := setup.Carried[0]
 	if carried.Text != dirPackDecl || len(carried.Files) != 1 || carried.Files[0].Program != "dirmail-mint" || carried.Files[0].Text != dirPackMint {
 		t.Fatalf("the card carries %+v", carried)
 	}
-	if _, err := st.ApproveSetup(ctx, bead, seq, 1, map[string]string{"DIRMAIL_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "", ""); err != nil {
+	if _, err := st.ApproveAsk(ctx, bead, seq, "mckean", true, nil); err != nil {
 		t.Fatal(err)
 	}
 	drain(t, st, home, "boot-one")
@@ -183,10 +170,6 @@ func TestSetupCardOfAnAppliedDirectoryIsCarriedOut(t *testing.T) {
 	copied, err := os.ReadFile(filepath.Join(home, "sources", "dirmail", "dirmail-mint"))
 	if err != nil || string(copied) != dirPackMint {
 		t.Fatalf("the copy of the mint = %q, %v", copied, err)
-	}
-	env, err := store.ReadEnvFile(filepath.Join(home, "sources", "dirmail.env"))
-	if err != nil || source.Lookup(env.Env, "DIRMAIL_ACCOUNT") != "ops@example.com" {
-		t.Fatalf("the account file = %+v, %v", env, err)
 	}
 	grantHeld(t, st, "dirmail", to, "read")
 	// The carrying out applied the pack again, so the record names the
@@ -270,7 +253,7 @@ func TestSetupCardOfAnAppliedDirectoryRefusals(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			st, home, bead := appliedYard(t)
 			tc.setup(t, st, home)
-			_, err := st.AddAsk(ctx, bead, setupAskOf("dirmail", store.Grantee{Crew: "yardmaster"}), "yardmaster")
+			_, err := st.AddAsk(ctx, bead, setupRunOf(dirmailSetup), "yardmaster")
 			wantCmd := "yardr connector apply"
 			if tc.name == "applied from a URL" || tc.name == "recorded as no directory" {
 				wantCmd = "yardr line apply"
@@ -297,8 +280,8 @@ func TestSetupCardOfAnAppliedDirectoryRefusesAPackOfAnotherKind(t *testing.T) {
 	if _, err := st.RecordPack(ctx, store.PackImport{Pack: "dirmail", Source: dir}, true, "mckean"); err != nil {
 		t.Fatal(err)
 	}
-	_, err := st.AddAsk(ctx, bead, setupAskOf("dirmail", store.Grantee{Crew: "yardmaster"}), "yardmaster")
-	if err == nil || !strings.Contains(err.Error(), "--setup sets up a connector, and line dirmail is kind git") {
+	_, err := st.AddAsk(ctx, bead, setupRunOf(dirmailSetup), "yardmaster")
+	if err == nil || !strings.Contains(err.Error(), "connector setup sets up a connector, and line dirmail is kind git") {
 		t.Fatalf("the ask = %v", err)
 	}
 }
@@ -312,11 +295,11 @@ func TestSetupCardPrefersTheEmbeddedPack(t *testing.T) {
 	if _, err := st.RecordPack(ctx, store.PackImport{Pack: "google-mail", Source: t.TempDir()}, true, "mckean"); err != nil {
 		t.Fatal(err)
 	}
-	seq, err := st.AddAsk(ctx, bead, setupAskOf("google-mail", store.Grantee{Crew: "yardmaster"}), "yardmaster")
+	seq, err := st.AddAsk(ctx, bead, setupRunOf("pack setup google-mail --crew yardmaster --preset read --account new"), "yardmaster")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if label := setupOf(t, st, bead, seq).Label; !strings.HasPrefix(label, "embedded in yardr ") {
+	if label := askedSetupCard(t, st, bead, seq).Pack.Label; !strings.HasPrefix(label, "embedded in yardr ") {
 		t.Fatalf("the card is of %q, not the embedded pack", label)
 	}
 }
@@ -333,12 +316,12 @@ func TestSetupOfAnAppliedDirectoryIsHeldToItsCommit(t *testing.T) {
 		st, home, bead := appliedYard(t)
 		dir := dirPackRepo(t)
 		applyDir(t, st, home, dir)
-		seq, err := st.AddAsk(ctx, bead, setupAskOf("dirmail", to), "yardmaster")
+		seq, err := st.AddAsk(ctx, bead, setupRunOf(dirmailSetup), "yardmaster")
 		if err != nil {
 			t.Fatal(err)
 		}
 		dirGit(t, dir, "commit", "-q", "--allow-empty", "-m", "later")
-		_, err = st.ApproveSetup(ctx, bead, seq, 1, map[string]string{"DIRMAIL_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "", "")
+		_, err = st.ApproveAsk(ctx, bead, seq, "mckean", true, nil)
 		if err == nil || !strings.Contains(err.Error(), "is at the commit") {
 			t.Fatalf("the approval = %v", err)
 		}
@@ -355,7 +338,7 @@ func TestSetupOfAnAppliedDirectoryIsHeldToItsCommit(t *testing.T) {
 		first := onlyPackRecord(t, st)
 		dirGit(t, dir, "commit", "-q", "--allow-empty", "-m", "later")
 		commit := dirGit(t, dir, "rev-parse", "HEAD")
-		if _, err := st.AddAsk(ctx, bead, setupAskOf("dirmail", to), "yardmaster"); err == nil || !strings.Contains(err.Error(), "is at the commit") {
+		if _, err := st.AddAsk(ctx, bead, setupRunOf(dirmailSetup), "yardmaster"); err == nil || !strings.Contains(err.Error(), "is at the commit") {
 			t.Fatalf("the ask before the apply = %v", err)
 		}
 		applyDir(t, st, home, dir)
@@ -363,8 +346,8 @@ func TestSetupOfAnAppliedDirectoryIsHeldToItsCommit(t *testing.T) {
 			t.Fatalf("the record after an apply that changed nothing = %+v, want the commit %s under the first apply's time and actor %+v", rec, commit, first)
 		}
 
-		seq := askSetupApprove(t, st, bead, "dirmail", 1, map[string]string{"DIRMAIL_ACCOUNT": "ops@example.com"}, to)
-		if label := setupOf(t, st, bead, seq).Label; label != dir+" at "+commit[:12] {
+		seq := askSetupApprove(t, st, bead, dirmailSetup)
+		if label := askedSetupCard(t, st, bead, seq).Pack.Label; label != dir+" at "+commit[:12] {
 			t.Fatalf("the card is of %q", label)
 		}
 		drain(t, st, home, "boot-one")
@@ -379,21 +362,20 @@ func TestSetupOfAnAppliedDirectoryIsHeldToItsCommit(t *testing.T) {
 	// then, and is not approved at the commit it names now, nor carried out
 	// there once approved, though the pack is the same file for file.
 	t.Run("a card of the commit before the apply again", func(t *testing.T) {
-		values := map[string]string{"DIRMAIL_ACCOUNT": "ops@example.com"}
 		st, home, bead := appliedYard(t)
 		dir := dirPackRepo(t)
 		applyDir(t, st, home, dir)
 		was := dirGit(t, dir, "rev-parse", "HEAD")[:12]
-		unapproved, err := st.AddAsk(ctx, bead, setupAskOf("dirmail", to), "yardmaster")
+		unapproved, err := st.AddAsk(ctx, bead, setupRunOf(dirmailSetup), "yardmaster")
 		if err != nil {
 			t.Fatal(err)
 		}
-		approved := askSetupApprove(t, st, bead, "dirmail", 1, values, to)
+		approved := askSetupApprove(t, st, bead, dirmailSetup)
 		dirGit(t, dir, "commit", "-q", "--allow-empty", "-m", "later")
 		now := dirGit(t, dir, "rev-parse", "HEAD")[:12]
 		applyDir(t, st, home, dir)
 
-		_, err = st.ApproveSetup(ctx, bead, unapproved, 1, values, "", "mckean", true, "", "", "")
+		_, err = st.ApproveAsk(ctx, bead, unapproved, "mckean", true, nil)
 		if err == nil || !strings.Contains(err.Error(), "whose connector differs") {
 			t.Fatalf("the approval = %v", err)
 		}
@@ -411,9 +393,6 @@ func TestSetupOfAnAppliedDirectoryIsHeldToItsCommit(t *testing.T) {
 				t.Errorf("%s says %q, want the commits %s and %s and that it is asked again, not the builds", c.at, c.words, was, now)
 			}
 		}
-		if _, err := os.Stat(filepath.Join(home, "sources", "dirmail.env")); !os.IsNotExist(err) {
-			t.Fatalf("a refused carrying out wrote the account: %v", err)
-		}
 		if grants, err := st.SourceGrants(ctx, "dirmail"); err != nil || len(grants) != 0 {
 			t.Fatalf("a refused carrying out granted: %+v, %v", grants, err)
 		}
@@ -423,7 +402,7 @@ func TestSetupOfAnAppliedDirectoryIsHeldToItsCommit(t *testing.T) {
 		st, home, bead := appliedYard(t)
 		dir := dirPackRepo(t)
 		applyDir(t, st, home, dir)
-		seq := askSetupApprove(t, st, bead, "dirmail", 1, map[string]string{"DIRMAIL_ACCOUNT": "ops@example.com"}, to)
+		seq := askSetupApprove(t, st, bead, dirmailSetup)
 		before, err := st.GetSource(ctx, "dirmail")
 		if err != nil {
 			t.Fatal(err)
@@ -437,9 +416,6 @@ func TestSetupOfAnAppliedDirectoryIsHeldToItsCommit(t *testing.T) {
 		rec := carryState(t, st, bead, seq)
 		if rec.State != store.CarryFailed || !strings.Contains(rec.Result, "has uncommitted changes now") || !strings.Contains(rec.Result, "yardr connector apply") {
 			t.Fatalf("the record = %+v", rec)
-		}
-		if _, err := os.Stat(filepath.Join(home, "sources", "dirmail.env")); !os.IsNotExist(err) {
-			t.Fatalf("a refused carrying out wrote the account: %v", err)
 		}
 		if grants, err := st.SourceGrants(ctx, "dirmail"); err != nil || len(grants) != 0 {
 			t.Fatalf("a refused carrying out granted: %+v, %v", grants, err)
@@ -476,7 +452,7 @@ func TestSetupCardOfAnAppliedDirectoryHoldsTheRecordToTheOperator(t *testing.T) 
 			!strings.Contains(err.Error(), "may record the import of dirmail") {
 			t.Fatalf("the record = %v, want the operator's refusal", err)
 		}
-		_, err := st.AddAsk(ctx, bead, setupAskOf("dirmail", store.Grantee{Crew: "yardmaster"}), "yardmaster")
+		_, err := st.AddAsk(ctx, bead, setupRunOf(dirmailSetup), "yardmaster")
 		if err == nil || !strings.Contains(err.Error(), "has no record of applying one from a directory") || !strings.Contains(err.Error(), "yardr connector apply") {
 			t.Fatalf("the ask = %v", err)
 		}
@@ -495,14 +471,14 @@ func TestSetupCardOfAnAppliedDirectoryHoldsTheRecordToTheOperator(t *testing.T) 
 		}
 		dir := dirPackRepo(t)
 		recordAt(t, st, dir, "ada")
-		ask := setupAskOf("dirmail", store.Grantee{Crew: "yardmaster"})
+		ask := setupRunOf(dirmailSetup)
 		ask.To = "ada"
 		seq, err := st.AddAsk(ctx, bead, ask, "yardmaster")
 		if err != nil {
 			t.Fatal(err)
 		}
 		commit := dirGit(t, dir, "rev-parse", "HEAD")
-		if label := setupOf(t, st, bead, seq).Label; label != dir+" at "+commit[:12] {
+		if label := askedSetupCard(t, st, bead, seq).Pack.Label; label != dir+" at "+commit[:12] {
 			t.Fatalf("the card is of %q", label)
 		}
 	})

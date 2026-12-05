@@ -48,7 +48,7 @@ func TestPackFamilyVerbsAndFlags(t *testing.T) {
 	}
 
 	lineVerbs := []string{"apply", "check", "export", "install", "list", "needs", "show"}
-	connVerbs := []string{"apply", "check", "install", "list", "show"}
+	connVerbs := []string{"apply", "check", "install", "list", "setup", "show"}
 	if got := subNames(find("line")); !slices.Equal(got, lineVerbs) {
 		t.Errorf("yardr line subcommands = %v, want %v", got, lineVerbs)
 	}
@@ -63,6 +63,11 @@ func TestPackFamilyVerbsAndFlags(t *testing.T) {
 		{"connector", connVerbs},
 	} {
 		for _, v := range family.verbs {
+			if v == "setup" {
+				// The connector family's alone: yardr pack, which stands
+				// for both families, has no setup to match.
+				continue
+			}
 			want := flagNames(find("pack", v))
 			got := flagNames(find(family.name, v))
 			if !slices.Equal(got, want) {

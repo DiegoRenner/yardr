@@ -116,7 +116,7 @@ func (w *wtx) userRoleCard(argv []string, asking bool) (AskRun, error) {
 		then = fmt.Sprintf(" Their %s speak with it from then on.", countNoun(devices, "device"))
 	}
 	if role == RoleOperator {
-		does = fmt.Sprintf("makes the user %s an operator (now: %s). An operator approves run asks, setup asks and secrets through a door (a device, the web view) and administers the yard at the shell: whoever speaks as %s does so from then on.%s", name, roleWords(u.RoleOf()), name, then)
+		does = fmt.Sprintf("makes the user %s an operator (now: %s). An operator approves run asks and secrets through a door (a device, the web view) and administers the yard at the shell: whoever speaks as %s does so from then on.%s", name, roleWords(u.RoleOf()), name, then)
 	} else {
 		if u.IsOperator() {
 			if err := keepsOperator(w.Tx, u, "made a member"); err != nil {
@@ -124,7 +124,7 @@ func (w *wtx) userRoleCard(argv []string, asking bool) (AskRun, error) {
 			}
 		}
 		remain := slices.DeleteFunc(slices.Clone(ops), func(op string) bool { return op == name })
-		does = fmt.Sprintf("makes the user %s a member (now: %s). A member is a party of the yard and no more: they approve no run ask, setup ask or secret and administer nothing from then on.%s", name, roleWords(u.RoleOf()), then)
+		does = fmt.Sprintf("makes the user %s a member (now: %s). A member is a party of the yard and no more: they approve no run ask or secret and administer nothing from then on.%s", name, roleWords(u.RoleOf()), then)
 		if len(remain) > 0 {
 			does += fmt.Sprintf(" The operators that remain are %s.", strings.Join(remain, ", "))
 		}

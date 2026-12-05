@@ -159,7 +159,7 @@ func (s *Server) beadMove(w http.ResponseWriter, r *http.Request, b *store.Bead,
 }
 
 // beadAnswer answers the form's ask through AnswerAsk, DeferAsk,
-// DeclineAsk or GiveSecret, approves its run or setup card, or picks
+// DeclineAsk or GiveSecret, approves its run card, or picks
 // its mapping card under a fresh sign-in (beadAnswerMapping), as the
 // request's user. The ask must be open to them: one answered already, or
 // asked of another, is refused.
@@ -180,15 +180,13 @@ func (s *Server) beadAnswer(w http.ResponseWriter, r *http.Request, b *store.Bea
 		s.beadAgain(w, r, b.ID, fmt.Sprintf("ask %d on bead %s is answered already, or asked of another; read it again", seq, b.ID))
 		return
 	}
-	// An approval carries its preset pick as an option too: it is read by
-	// the approval, not as a pick.
 	if r.PostFormValue("action") == "approve" {
 		s.beadApprove(w, r, b, asks[i])
 		return
 	}
 	if r.PostFormValue("action") == "send" {
 		ask := asks[i]
-		if len(ask.Options) == 0 || ask.Secret != nil || ask.Run != nil || ask.Setup != nil {
+		if len(ask.Options) == 0 || ask.Secret != nil || ask.Run != nil {
 			s.beadAgain(w, r, b.ID, fmt.Sprintf("ask %d does not take words as a note", seq))
 			return
 		}

@@ -118,17 +118,3 @@ func setupDoesForStale(does []string, label, build string) []string {
 	}
 	return out
 }
-
-// setupAccountDoes is the setup card's account step: the account line,
-// then the sentence of the card's own sign-in choice where it offers
-// one, then the pack's sign-in steps where its credential declares them,
-// then the programs the pack needs that this machine lacks. A
-// credential without them gives the account line alone, so the card
-// reads exactly as it did.
-func setupAccountDoes(decls map[string]*source.Declaration, carried []AskSource, account []string, file string, given bool, missing []string, candidates []AskCandidate, pack string, signIn []string) []string {
-	lines := append([]string{setupAccountLine(account, file, given, missing, candidates)}, signIn...)
-	if login := packLogin(decls, carried); login != nil {
-		lines = append(lines, loginStepLines(login.Run, login.Paste)...)
-	}
-	return append(lines, missingNeedLines(decls, carried, pack)...)
-}

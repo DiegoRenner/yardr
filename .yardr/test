@@ -2126,9 +2126,9 @@ internal/dispatch/dispatch.go 1479 the daemon routing pass and its runners
 internal/dispatch/harnesslogin.go 1021 harness login leading and onboarding marks
 internal/pack/export.go 1012 pack export and its object shapes
 internal/pack/pack.go 1669 pack reading, checking and its shapes
-internal/rpc/user.go 1053 the user server and callers (pairing is userpair.go, envelopes usere2e.go)
+internal/rpc/user.go 1046 the user server and callers (pairing is userpair.go, envelopes usere2e.go)
 internal/standin/standin.go 1264 the fake Linear, GitHub and edge APIs
-internal/store/asks.go 1672 ask and answer parsing and storage
+internal/store/asks.go 1545 ask and answer parsing and storage
 internal/store/beads.go 2557 bead CRUD, queries and dispatch reads
 internal/store/crew.go 1455 crew records and their events
 internal/store/flows.go 1341 flow parsing and storage
@@ -2141,7 +2141,6 @@ internal/store/peersend.go 1261 sending beads to peers and settling them
 internal/store/policy.go 1164 the permission gates and their rules
 internal/store/routing.go 2764 groups, routes and their config merges
 internal/store/runask_list.go 1187 ask cards, labels and preset reading
-internal/store/runask_setup.go 1484 the setup ask, its card, and the carrying record
 internal/store/sourcecalls.go 1236 source grants and callables
 internal/store/subscriptions.go 1145 identities, subscriptions and where-clauses
 internal/store/users.go 1197 user records and operator words

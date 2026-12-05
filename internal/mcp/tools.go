@@ -569,10 +569,6 @@ func (s *Service) Answer(ctx context.Context, in AnswerInput, weighed bool) (*Re
 		return nil, fmt.Errorf("that question asks for a secret, and secrets are never given here, so nothing was sent and question %d is still open. "+
 			"%s What you type there is not shown, and no copy of it passes through here", in.Question, secretGivenAt(view.ID, in.Question))
 	}
-	if ask.Setup != nil {
-		return nil, fmt.Errorf("that question sets up %s, and its approval types its account unseen, which never happens here, so nothing was sent and question %d is still open. "+
-			"Approve it in the yard's window in your browser, or in a terminal on the machine the yard runs on: yardr bead answer %s %d <choice> --secret", ask.Setup.Pack, in.Question, view.ID, in.Question)
-	}
 	if ask.Run != nil || ask.DepotPush != nil {
 		if !in.Approve {
 			return nil, fmt.Errorf("question %d proposes a command, and is answered by approving it, putting it aside, or declining it: no pick and no words alone", in.Question)

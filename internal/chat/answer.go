@@ -23,9 +23,8 @@ import (
 // What is typed in the line for mail stays mail, a bare number included: a
 // mail can be "1", and an answer is a deliberate act, so nothing in the line
 // is ever read as one. Putting an ask aside and declining it are flags of the
-// command and no card's answers, so they stay there; a secret has SecretKey;
-// and a setup ask takes its account with the pick, which is typed in a
-// terminal.
+// command and no card's answers, so they stay there; and a secret has
+// SecretKey.
 
 // AnswerStore is what answering an ask takes of the yard. It is not part of
 // Store, as SecretStore is not: ApproveAsk is the operator's alone to make
@@ -151,13 +150,13 @@ func stands(r store.ResolvedAsk) bool {
 }
 
 // offered says the field answers the ask. It leaves out what another key or
-// the terminal answers: a secret (SecretKey), a setup (its pick takes the
-// account typed with it), a depot-push approval, and a run ask whose card
-// asks for values in the clear, which the field has no place for.
+// the terminal answers: a secret (SecretKey), a depot-push approval, and a
+// run ask whose card asks for values in the clear, which the field has no
+// place for.
 func offered(r store.ResolvedAsk) bool {
 	a := r.Ask
 	switch {
-	case !stands(r), a.Secret != nil, a.Setup != nil, a.DepotPush != nil:
+	case !stands(r), a.Secret != nil, a.DepotPush != nil:
 		return false
 	case a.Run != nil:
 		return len(a.Run.Ask) == 0

@@ -135,25 +135,6 @@ var listenerOnly = map[string]bool{
 // subscription, which that user approves on the socket, is not served to a
 // device of theirs.
 //
-// ApproveSetup approves a setup ask with the preset pick and the account
-// together, and the yard then applies the pack, takes the account, and
-// grants the preset picked, as the operator (design yardr-7d4e, section
-// 3.6). Like GiveSecret it carries a secret a person typed, on its way to
-// the file a source's credential is read from, or the candidate taken
-// instead, or on an update nothing: the account that stands is kept. Like
-// ApproveAsk it is the operator's device's and no other's. Down the link from
-// the edge the account typed is a secret as GiveSecret's is: a hosted yard
-// takes it, and any other refuses it, but takes the other two
-// (UserServer.call). The argument host is the host of a server of the
-// operator's own that the card asked for (the card's host_template names the
-// address it fills), and site is the site the card asked for beside it (its
-// site_template): each typed by them on the card, never an asker's, held to
-// what a base is, and carried out before the account is written so that the
-// key is given for the host (and site) the calls go to. A client from before
-// either leaves it out, and the calls go to the pack's own address. sign_in
-// is the choice of sign-in the card offered (its sign_in), yardr where none
-// is named and left out on a card that offered none.
-//
 // Each of the three, and AnswerAsk for a pick on a mapping ask, takes the
 // argument weighed: the client's word that its person saw the weight of a
 // weighty card before approving it (design yardr-ekmx 3.3). The yard
@@ -292,7 +273,6 @@ var OperatorCalls = map[string][]string{
 	"GiveSecret":           {"bead", "ask", "values", "actor", "weighed"},
 	"LoginCode":            {"bead", "ask", "actor"},
 	"ApproveAsk":           {"bead", "ask", "actor", "weighed", "values"},
-	"ApproveSetup":         {"bead", "ask", "option", "values", "account", "actor", "weighed", "host", "site", "sign_in"},
 	"SourceGrants":         {"source"},
 	"SessionScreen":        {"session"},
 	"Line":                 {"depot"},

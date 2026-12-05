@@ -1238,8 +1238,8 @@ func printSetup(w io.Writer, noun, packName, file, text string) {
 }
 
 // printPresets prints a pack's presets numbered in file order, each with
-// the words it grants of each source as the file has them. The numbers
-// are what a setup ask counts when it offers the presets.
+// the words it grants of each source as the file has them, by the names a
+// connector setup's --preset takes.
 func printPresets(w io.Writer, p *pack.Pack) {
 	fmt.Fprintf(w, "presets of %s %s (the %s's suggested grants, granted by the operator):\n", p.Noun(), p.Name, p.Noun())
 	for i, pr := range p.Presets {

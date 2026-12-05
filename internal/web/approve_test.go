@@ -289,15 +289,12 @@ func (y *approveYard) putCRM(grant bool) {
 	}
 }
 
-// askSetup asks for setupmail's setup for the yardmaster, as the yard's
-// first install of it: a credential, an outside and a code.
-func (y *approveYard) askSetup(beadID string) uint64 {
+// askSetup asks for setupmail's setup for the yardmaster as a connector
+// setup run card, as the yard's first install of it with the preset named,
+// its account to be given after.
+func (y *approveYard) askSetup(beadID, preset string) uint64 {
 	y.t.Helper()
-	seq, err := y.st.AddAsk(context.Background(), beadID, store.Ask{Question: "Set up setupmail for the yardmaster?", To: "jo",
-		Context: []string{"the yardmaster reads mail to work beads"},
-		Setup:   &store.AskSetup{Pack: "setupmail", To: []store.Grantee{{Crew: "yardmaster"}}}}, "yardmaster")
-	must(y.t, err)
-	return seq
+	return y.askRun(beadID, "jo", "pack", "setup", "setupmail", "--crew", "yardmaster", "--preset", preset, "--account", "new")
 }
 
 // A routine run card approves on the bead page as it always was: the
@@ -1194,33 +1191,6 @@ func TestWebStrongCardStaysTerminalOffHosted(t *testing.T) {
 		!strings.Contains(r.body, "at a terminal on the yard&#39;s machine") {
 		t.Fatalf("POST off a hosted yard: %d: %s", r.status, r.body)
 	}
-	// A setup's command at the terminal carries the host typed on the form,
-	// where it is one word of what a host is made of, and drops what is not
-	// rather than print it into a command.
-	servesSetupmailOf(y.own, strings.Replace(approveSetupDecl, "base: https://setupmail.example.com/v1\n",
-		"base: https://setupmail.example.com/v1\nbase_template: https://{host}/v1\n", 1))
-	setupBead := y.bead("set up mail on a server of our own")
-	setupSeq := y.askSetup(setupBead.ID)
-	for host, want := range map[string]string{
-		"192.168.1.20:8443": "&lt;n&gt; --secret --host 192.168.1.20:8443",
-		"crm.example.net":   "&lt;n&gt; --secret --host crm.example.net",
-		"x; echo hi":        "&lt;n&gt; --secret",
-		"":                  "&lt;n&gt; --secret",
-	} {
-		form := y.approveForm(setupBead.ID, setupSeq)
-		form.Set("option", "1")
-		form.Set("secret-SETUP_ACCOUNT", "ops@example.com")
-		form.Set("host", host)
-		r := y.post("/beads/"+setupBead.ID, fresh, form)
-		said := "yardr bead answer " + setupBead.ID + " " + strconv.FormatUint(setupSeq, 10) + " " + want
-		if r.status != 200 || !strings.Contains(r.body, said) {
-			t.Errorf("POST a setup with the host %q off a hosted yard: %d, want the command %q in:\n%s", host, r.status, said, r.body)
-		}
-		if !strings.Contains(want, "--host") && strings.Contains(r.body, said+" --host") {
-			t.Errorf("the command carries the host %q, which is not one word of what a host is made of:\n%s", host, r.body)
-		}
-	}
-
 	f, _ := talkFixture(t, "jo")
 	ctx := context.Background()
 	must(t, f.st.SetSetting(ctx, store.OperatorSetting, "jo", "jo"))
@@ -1313,7 +1283,7 @@ func TestWebCardApprovalPerClassOfWeight(t *testing.T) {
 		{name: "credential, outside and code", classes: []string{store.WeightCredential, store.WeightOutside, store.WeightCode}, weighty: true, complete: true,
 			ask: func(y *approveYard, bead string) (uint64, url.Values) {
 				servesSetupmail(y.own)
-				return y.askSetup(bead), url.Values{"option": {"2"}, "secret-SETUP_ACCOUNT": {"ops@example.com"}}
+				return y.askSetup(bead, "drafts"), nil
 			}},
 		{name: "credential", classes: []string{store.WeightCredential}, give: true, complete: true,
 			ask: func(y *approveYard, bead string) (uint64, url.Values) {
@@ -1324,7 +1294,7 @@ func TestWebCardApprovalPerClassOfWeight(t *testing.T) {
 		{name: "credential on a setup", classes: []string{store.WeightCredential}, weighty: true, complete: true,
 			ask: func(y *approveYard, bead string) (uint64, url.Values) {
 				servesLightSetupmail(y.own)
-				return y.askSetup(bead), url.Values{"option": {"1"}, "secret-SETUP_TOKEN": {"setup-token"}}
+				return y.askSetup(bead, "read"), nil
 			}},
 		{name: "outside", classes: []string{store.WeightOutside}, weighty: true, complete: true,
 			ask: func(y *approveYard, bead string) (uint64, url.Values) {
@@ -1710,193 +1680,6 @@ func servesLightSetupmail(own *store.Store) {
 	})
 }
 
-// A strong setup approves on the bead page as a run card does: the card
-// reads with the pack and the yard's sentences, the approval starts the
-// gateway re-authentication, and the return carries the setup out under
-// the fresh sign-in. Home and the line carry the same form: the presets,
-// the account typed unseen and the candidate, posting to the bead's
-// handler with no script, and no pick or note beside it.
-func TestWebApprovesAStrongSetupCard(t *testing.T) {
-	t.Parallel()
-	y := newApproveYard(t, true)
-	servesSetupmail(y.own)
-	b := y.bead("set up mail")
-	seq := y.askSetup(b.ID)
-
-	tok := y.token("jo@example.net")
-	page := jwtGet(t, y.ts, "/beads/"+b.ID, web.DefaultJWTHeader, tok)
-	if page.status != 200 {
-		t.Fatalf("GET the bead: %d: %s", page.status, page.body)
-	}
-	if !strings.Contains(page.body, "setupmail") || !strings.Contains(page.body, `name="account"`) {
-		t.Fatalf("the setup card shows no approval: %s", page.body)
-	}
-	for _, want := range []string{
-		`<p class="wv-ask__says">yardmaster says:</p>`,
-		`<p class="wv-ask__text">When you approve, the yard applies connector setupmail as jo, and nothing else:</p>`,
-		approveButton + `</div></form>`,
-		// On its bead's page the form answers in place.
-		`<form class="wv-ask__form" method="post" action="/beads/` + b.ID + `" hx-post="/beads/` + b.ID + `" hx-push-url="false">`,
-	} {
-		if !strings.Contains(squash(page.body), want) {
-			t.Errorf("the setup card lacks %q:\n%s", want, page.body)
-		}
-	}
-	for _, s := range approveSurfaces[1:] {
-		body := squash(y.surfaceBody(s.path(b.ID), tok))
-		for _, want := range []string{
-			`<form class="wv-ask__form" method="post" action="/beads/` + b.ID + `"><input type="hidden" name="rev"`,
-			`<input type="radio" name="option" value="1">read</label>`,
-			`<input type="radio" name="option" value="2">drafts</label>`,
-			`<input class="wv-field" type="password" name="secret-SETUP_ACCOUNT" placeholder="SETUP_ACCOUNT" aria-label="SETUP_ACCOUNT" autocomplete="off">`,
-			`<input class="wv-field" type="text" name="account" placeholder="Candidate source, or type above" aria-label="Candidate source">`,
-			approveButton + `</div></form>`,
-		} {
-			if !strings.Contains(body, want) {
-				t.Errorf("%s: the setup card lacks %q:\n%s", s.name, want, body)
-			}
-		}
-		if strings.Contains(body, `name="host"`) {
-			t.Errorf("%s: the card of a pack with no template asks a host:\n%s", s.name, body)
-		}
-		// A preset is picked in the approval, never answered by a button,
-		// and a setup takes no words as a note.
-		for _, foreign := range []string{`<button type="submit" name="option"`, `value="send"`, `hx-post=`} {
-			if strings.Contains(body, foreign) {
-				t.Errorf("%s: the setup card carries %q:\n%s", s.name, foreign, body)
-			}
-		}
-	}
-	missing := y.bead("set up mail without account")
-	missingSeq := y.askSetup(missing.ID)
-	missingForm := y.approveForm(missing.ID, missingSeq)
-	missingForm.Set("option", "2")
-	r := y.post("/beads/"+missing.ID, y.token("jo@example.net"), missingForm)
-	if r.status != http.StatusSeeOther {
-		t.Fatalf("POST setup without account: %d: %s", r.status, r.body)
-	}
-	missingLoc, err := url.Parse(r.header.Get("Location"))
-	if err != nil || missingLoc.Path != "/edge/reauth" {
-		t.Fatalf("setup without account goes to %q, want the gateway re-authentication", r.header.Get("Location"))
-	}
-	missingFresh := y.token("jo@example.net", authAt(time.Now().Add(5*time.Second)))
-	r = y.getNoFollow(missingLoc.Query().Get("return_to"), missingFresh)
-	if r.status != http.StatusOK || !strings.Contains(r.body, "SETUP_ACCOUNT was not given") {
-		t.Fatalf("the setup return without account: %d: %s", r.status, r.body)
-	}
-	if got := y.askedState(missing.ID, missingSeq, "jo"); got != "open" {
-		t.Fatalf("the setup ask is %s after the refusal, want it open", got)
-	}
-	if _, err := y.st.GetSource(context.Background(), "setupmail"); !errors.Is(err, store.ErrNotFound) {
-		t.Fatalf("the refused setup wrote the source: %v", err)
-	}
-	form := y.approveForm(b.ID, seq)
-	form.Set("option", "2")
-	form.Set("secret-SETUP_ACCOUNT", "ops@example.com")
-	r = y.post("/beads/"+b.ID, tok, form)
-	if r.status != http.StatusSeeOther {
-		t.Fatalf("POST the approval: %d: %s", r.status, r.body)
-	}
-	loc, err := url.Parse(r.header.Get("Location"))
-	if err != nil || loc.Path != "/edge/reauth" {
-		t.Fatalf("the setup approval goes to %q, want the gateway re-authentication", r.header.Get("Location"))
-	}
-	fresh := y.token("jo@example.net", authAt(time.Now().Add(5*time.Second)))
-	r = y.getNoFollow(loc.Query().Get("return_to"), fresh)
-	if r.status != http.StatusSeeOther || r.header.Get("Location") != "/beads/"+b.ID {
-		t.Fatalf("GET the return: %d %q: %s", r.status, r.header.Get("Location"), r.body)
-	}
-	if got := y.askedState(b.ID, seq, "jo"); got != "answered" {
-		t.Fatalf("the ask is %s after the return, want it answered", got)
-	}
-	if w := y.witness(); w != store.WitnessFreshSignIn {
-		t.Fatalf("the setup approval is witnessed %q, want a fresh sign-in", w)
-	}
-	t.Run("host", testWebSetupCardAsksAHostAndCarriesItThroughTheSignIn)
-	t.Run("site", testWebSetupCardAsksASiteAndCarriesItThroughTheSignIn)
-}
-
-// A setup whose source declares a template asks the host above the account on
-// its form, on the bead's page and from Home and the line alike, and the host
-// posted with the approval goes through the fresh sign-in with the rest of it
-// and reaches the carrying record.
-func testWebSetupCardAsksAHostAndCarriesItThroughTheSignIn(t *testing.T) {
-	y := newApproveYard(t, true)
-	servesSetupmailOf(y.own, strings.Replace(approveSetupDecl, "base: https://setupmail.example.com/v1\n",
-		"base: https://setupmail.example.com/v1\nbase_template: https://{host}/v1\n", 1))
-	b := y.bead("set up mail on a server of our own")
-	seq := y.askSetup(b.ID)
-	tok := y.token("jo@example.net")
-	const hostField = `<input class="wv-field" type="text" name="host" placeholder="Host of a server of your own: https://{host}/v1" aria-label="Host" autocomplete="off" spellcheck="false">`
-	for _, s := range approveSurfaces {
-		body := y.surfaceBody(s.path(b.ID), tok)
-		at, account := strings.Index(body, hostField), strings.Index(body, `<input class="wv-field" type="password" name="secret-SETUP_ACCOUNT"`)
-		if at < 0 || account < 0 || at > account {
-			t.Errorf("%s: the host field stands at %d and the account's at %d, want the host's above the account's:\n%s", s.name, at, account, body)
-		}
-	}
-	form := y.approveForm(b.ID, seq)
-	form.Set("option", "1")
-	form.Set("secret-SETUP_ACCOUNT", "ops@example.com")
-	form.Set("host", " 192.168.1.20:8443 ")
-	r := y.post("/beads/"+b.ID, tok, form)
-	loc, err := url.Parse(r.header.Get("Location"))
-	if r.status != http.StatusSeeOther || err != nil || loc.Path != "/edge/reauth" {
-		t.Fatalf("POST the approval: %d %q: %s", r.status, r.header.Get("Location"), r.body)
-	}
-	fresh := y.token("jo@example.net", authAt(time.Now().Add(5*time.Second)))
-	r = y.getNoFollow(loc.Query().Get("return_to"), fresh)
-	if r.status != http.StatusSeeOther || r.header.Get("Location") != "/beads/"+b.ID {
-		t.Fatalf("GET the return: %d %q: %s", r.status, r.header.Get("Location"), r.body)
-	}
-	if got := y.askedState(b.ID, seq, "jo"); got != "answered" {
-		t.Fatalf("the ask is %s after the return, want it answered", got)
-	}
-	if rec, err := y.own.CarryOf(context.Background(), b.ID, seq); err != nil || rec.Host != "192.168.1.20:8443" {
-		t.Fatalf("the carrying record = %+v, %v", rec, err)
-	}
-}
-
-// A setup whose source declares a path template asks the site above the
-// account on its form, as it asks a host, and the site posted with the
-// approval goes through the fresh sign-in and reaches the carrying record.
-func testWebSetupCardAsksASiteAndCarriesItThroughTheSignIn(t *testing.T) {
-	y := newApproveYard(t, true)
-	servesSetupmailOf(y.own, strings.Replace(approveSetupDecl, "base: https://setupmail.example.com/v1\n",
-		"base: https://setupmail.example.com/ex/example/v1\npath_template: https://setupmail.example.com/ex/{site}/v1\n", 1))
-	b := y.bead("set up mail for a site of our own")
-	seq := y.askSetup(b.ID)
-	tok := y.token("jo@example.net")
-	const siteField = `<input class="wv-field" type="text" name="site" placeholder="Site of your own: https://setupmail.example.com/ex/{site}/v1" aria-label="Site" autocomplete="off" spellcheck="false">`
-	for _, s := range approveSurfaces {
-		body := y.surfaceBody(s.path(b.ID), tok)
-		at, account := strings.Index(body, siteField), strings.Index(body, `<input class="wv-field" type="password" name="secret-SETUP_ACCOUNT"`)
-		if at < 0 || account < 0 || at > account {
-			t.Errorf("%s: the site field stands at %d and the account's at %d, want the site's above the account's:\n%s", s.name, at, account, body)
-		}
-	}
-	form := y.approveForm(b.ID, seq)
-	form.Set("option", "1")
-	form.Set("secret-SETUP_ACCOUNT", "ops@example.com")
-	form.Set("site", " cloud-1 ")
-	r := y.post("/beads/"+b.ID, tok, form)
-	loc, err := url.Parse(r.header.Get("Location"))
-	if r.status != http.StatusSeeOther || err != nil || loc.Path != "/edge/reauth" {
-		t.Fatalf("POST the approval: %d %q: %s", r.status, r.header.Get("Location"), r.body)
-	}
-	fresh := y.token("jo@example.net", authAt(time.Now().Add(5*time.Second)))
-	r = y.getNoFollow(loc.Query().Get("return_to"), fresh)
-	if r.status != http.StatusSeeOther || r.header.Get("Location") != "/beads/"+b.ID {
-		t.Fatalf("GET the return: %d %q: %s", r.status, r.header.Get("Location"), r.body)
-	}
-	if got := y.askedState(b.ID, seq, "jo"); got != "answered" {
-		t.Fatalf("the ask is %s after the return, want it answered", got)
-	}
-	if rec, err := y.own.CarryOf(context.Background(), b.ID, seq); err != nil || rec.Site != "cloud-1" {
-		t.Fatalf("the carrying record = %+v, %v", rec, err)
-	}
-}
-
 // answerForm is the card's answer form in body, from its tag to its end:
 // what a person has in front of them to answer with.
 func answerForm(t *testing.T, body string) string {
@@ -1926,7 +1709,7 @@ func TestWebDeclinesARunOrSetupCard(t *testing.T) {
 		}},
 		{"setup", func(y *approveYard, bead string) uint64 {
 			servesSetupmail(y.own)
-			return y.askSetup(bead)
+			return y.askSetup(bead, "drafts")
 		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -1967,35 +1750,5 @@ func TestWebDeclinesARunOrSetupCard(t *testing.T) {
 				t.Fatalf("the ask: %+v, want it declined with the words", v.Asks)
 			}
 		})
-	}
-}
-
-// A setup card's typed account waits at the gateway no longer than a secret
-// ask's values do: every setup card is weighty, so each one approved in the
-// hosted web holds what was typed in this view's memory until the sign-in
-// returns, and a return past the short bound finds it gone and approves
-// nothing.
-func TestWebSetupChallengeHoldsItsAccountNoLongerThanASecret(t *testing.T) {
-	t.Parallel()
-	y := newApproveYard(t, true)
-	servesSetupmail(y.own)
-	b := y.bead("set up mail")
-	seq := y.askSetup(b.ID)
-	form := y.approveForm(b.ID, seq)
-	form.Set("option", "1")
-	form.Set("secret-SETUP_ACCOUNT", "ops@example.com")
-	r := y.post("/beads/"+b.ID, y.token("jo@example.net"), form)
-	loc, err := url.Parse(r.header.Get("Location"))
-	if r.status != http.StatusSeeOther || err != nil || loc.Path != "/edge/reauth" {
-		t.Fatalf("POST the approval: %d %q: %s", r.status, r.header.Get("Location"), r.body)
-	}
-	y.srv.AgeFreshPending(16 * time.Minute)
-	fresh := y.token("jo@example.net", authAt(time.Now().Add(5*time.Second)))
-	r = y.getNoFollow(loc.Query().Get("return_to"), fresh)
-	if r.status != http.StatusOK || !strings.Contains(r.body, "used already, expired, or never started") {
-		t.Fatalf("GET the return past the short bound: %d %q: %s", r.status, r.header.Get("Location"), r.body)
-	}
-	if got := y.askedState(b.ID, seq, "jo"); got != "open" {
-		t.Fatalf("the ask is %s after a return past the short bound, want it open", got)
 	}
 }

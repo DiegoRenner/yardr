@@ -1,7 +1,7 @@
 package web
 
 // A weighty card's approval in the hosted web (design yardr-2nb1 5.1): the
-// bead page approves run and setup cards, weight first with the yard's
+// bead page approves run cards, weight first with the yard's
 // sentences, and a weighty card — any class in its stored weight — is
 // approved only under a fresh sign-in. Approving one starts the gateway
 // re-authentication unless the session's last authentication was a
@@ -25,7 +25,6 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
-	"strings"
 	"time"
 
 	"yardr.dev/yardr/internal/store"
@@ -37,17 +36,16 @@ import (
 const freshPendingTTL = time.Hour
 
 // secretPendingTTL bounds a challenge that carries typed secret values, a
-// secret ask's or a setup card's account: the gateway's fresh window, far shorter than an approval's hour, since
+// secret ask's: the gateway's fresh window, far shorter than an approval's hour, since
 // the values wait in this view's memory alone until the sign-in returns.
 // Past it the challenge and its values are dropped, on the next save,
 // lookup or spend, whether or not another challenge ever comes.
 const secretPendingTTL = 15 * time.Minute
 
 // challengeTTL is how long ch may wait at the gateway: the short bound
-// for one holding typed secret values (a secret ask's, a setup's
-// account), any other's hour.
+// for one holding typed secret values (a secret ask's), any other's hour.
 func challengeTTL(ch freshChallenge) time.Duration {
-	if ch.secret || ch.typed {
+	if ch.secret {
 		return secretPendingTTL
 	}
 	return freshPendingTTL
@@ -55,27 +53,18 @@ func challengeTTL(ch freshChallenge) time.Duration {
 
 // freshChallenge is a sign-in waiting at the gateway: the card it was
 // raised for and who raised it, when, and what it carries back (a weighty
-// card's approval: a setup's preset pick, account, host and site, a run's
-// values; or, where secret is set, a secret ask's typed values, given on
+// card's approval: a run's values; or, where secret is set, a secret ask's typed values, given on
 // the return instead of approved; or, where mapping is set, a mapping
 // card's pick, its option and words with the revision its form was drawn
 // from, picked on the return instead of either).
 type freshChallenge struct {
-	bead    string
-	ask     uint64
-	user    string
-	at      time.Time
-	option  int
-	values  map[string]string
-	account string
-	host    string
-	site    string
-	secret  bool
-	// typed is whether values are a setup card's typed account secrets:
-	// every setup card is weighty (its account is a credential), so each
-	// one approved in the hosted web waits here with what was typed, and
-	// waits no longer than a secret ask's values do.
-	typed bool
+	bead   string
+	ask    uint64
+	user   string
+	at     time.Time
+	option int
+	values map[string]string
+	secret bool
 	// mapping is whether the challenge carries a mapping card's pick:
 	// option its number, words the pick's words (someone new's name),
 	// rev the bead revision its form was drawn from. It holds no typed
@@ -149,18 +138,18 @@ func freshRedirect(w http.ResponseWriter, r *http.Request, returnTo string) {
 	http.Redirect(w, r, reauth, http.StatusSeeOther)
 }
 
-// beadApprove approves the run or setup card ask, as the request's user. A
+// beadApprove approves the run card ask, as the request's user. A
 // routine card is approved as it always was, asking for no witness; a
 // weighty card goes through its sign-in (approveStrong).
 func (s *Server) beadApprove(w http.ResponseWriter, r *http.Request, b *store.Bead, ask store.BeadAsk) {
 	ctx := r.Context()
 	user := s.acting(ctx)
-	option, values, account, host, site, ok := s.approveParams(w, r, b, ask)
+	values, ok := s.approveParams(w, r, b, ask)
 	if !ok {
 		return
 	}
 	if !store.Weighty(ask.Weight) {
-		done, err := s.approveNow(ctx, b.ID, ask, option, values, account, host, site, user, store.FreshWitness{}, false)
+		done, err := s.approveNow(ctx, b.ID, ask, values, user, store.FreshWitness{}, false)
 		if err != nil {
 			s.beadAgain(w, r, b.ID, err.Error())
 			return
@@ -172,7 +161,7 @@ func (s *Server) beadApprove(w http.ResponseWriter, r *http.Request, b *store.Be
 		http.Redirect(w, r, "/beads/"+url.PathEscape(b.ID), http.StatusSeeOther)
 		return
 	}
-	s.approveStrong(w, r, b, ask, option, values, account, host, site)
+	s.approveStrong(w, r, b, ask, values)
 }
 
 // pairingOwn reports whether ask is a device pair card asked of user
@@ -215,65 +204,21 @@ func (s *Server) freshFor(ctx context.Context, ask store.BeadAsk, user string, s
 	return jwtIdentityOf(ctx).freshAt(time.Now(), s.jwt.privilegedSessionMaxAge, since)
 }
 
-// approveAgain is what goes after "yardr bead answer <bead> <ask>" to
-// approve ask where a gate stands: a run's approval, a setup's preset
-// pick with its account, and the host typed beside it where it is one word of
-// the characters a host is made of. Anything else the form held is left out of
-// a command a person will copy: the card says how a host is given, and the
-// command refuses what is no host.
-func approveAgain(ask store.BeadAsk, host, site string) string {
-	switch {
-	case ask.Setup == nil:
-		return "--approve"
-	case host != "" && strings.Trim(host, hostWordChars) == "":
-		return "<n> --secret --host " + host
-	case site != "" && strings.Trim(site, hostWordChars) == "":
-		return "<n> --secret --site " + site
-	}
-	return "<n> --secret"
-}
-
-// hostWordChars are the characters of a host a terminal command may carry as
-// one word with no quoting: the letters, digits and punctuation of a name, an
-// IPv4 address or a port.
-const hostWordChars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-_:"
-
-// approveParams reads the approval the form posts for ask: a setup's
-// preset pick with the account typed beside it or the candidate taken
-// instead, and the host of a server of the operator's own where the card
-// asked one, a run's values where the card asks for any. An ask that is
-// neither is refused with the page redrawn.
-func (s *Server) approveParams(w http.ResponseWriter, r *http.Request, b *store.Bead, ask store.BeadAsk) (option int, values map[string]string, account, host, site string, ok bool) {
-	switch {
-	case ask.Setup != nil:
-		n, err := strconv.Atoi(r.PostFormValue("option"))
-		if err != nil || n < 1 || n > len(ask.Options) {
-			s.beadAgain(w, r, b.ID, fmt.Sprintf("ask %d sets up %s: pick one of its %d presets", ask.Ask, ask.Setup.Pack, len(ask.Options)))
-			return 0, nil, "", "", "", false
-		}
-		option = n
-		for _, name := range ask.Setup.Account {
-			if v := r.PostFormValue("secret-" + name); v != "" {
-				if values == nil {
-					values = map[string]string{}
-				}
-				values[name] = v
-			}
-		}
-		account = r.PostFormValue("account")
-		return option, values, account, strings.TrimSpace(r.PostFormValue("host")), strings.TrimSpace(r.PostFormValue("site")), true
-	case ask.Run != nil:
-		for _, name := range ask.Run.Ask {
-			if values == nil {
-				values = map[string]string{}
-			}
-			values[name] = r.PostFormValue("value-" + name)
-		}
-		return 0, values, "", "", "", true
-	default:
+// approveParams reads the approval the form posts for ask: a run's values
+// where the card asks for any. An ask that proposes no command is refused
+// with the page redrawn.
+func (s *Server) approveParams(w http.ResponseWriter, r *http.Request, b *store.Bead, ask store.BeadAsk) (values map[string]string, ok bool) {
+	if ask.Run == nil {
 		s.beadAgain(w, r, b.ID, fmt.Sprintf("ask %d is answered, not approved: pick an option, answer with words, put it aside with Later, or decline it", ask.Ask))
-		return 0, nil, "", "", "", false
+		return nil, false
 	}
+	for _, name := range ask.Run.Ask {
+		if values == nil {
+			values = map[string]string{}
+		}
+		values[name] = r.PostFormValue("value-" + name)
+	}
+	return values, true
 }
 
 // approveStrong approves a weighty card under a fresh sign-in. Anywhere but
@@ -288,11 +233,11 @@ func (s *Server) approveParams(w http.ResponseWriter, r *http.Request, b *store.
 // pairing or user key is refused here, after the gateless refusals and
 // before any sign-in round trip: an operator's sign-in is what the page
 // takes for a weighty card that is not the clicker's own.
-func (s *Server) approveStrong(w http.ResponseWriter, r *http.Request, b *store.Bead, ask store.BeadAsk, option int, values map[string]string, account, host, site string) {
+func (s *Server) approveStrong(w http.ResponseWriter, r *http.Request, b *store.Bead, ask store.BeadAsk, values map[string]string) {
 	ctx := r.Context()
 	user := s.acting(ctx)
-	terminal := fmt.Sprintf("ask %d is %s: a weighty card is not approved in this window. Approve it in footplate, or at a terminal on the yard's machine: yardr bead answer %s %d %s",
-		ask.Ask, store.WeightyWords(ask.Weight), b.ID, ask.Ask, approveAgain(ask, host, site))
+	terminal := fmt.Sprintf("ask %d is %s: a weighty card is not approved in this window. Approve it in footplate, or at a terminal on the yard's machine: yardr bead answer %s %d --approve",
+		ask.Ask, store.WeightyWords(ask.Weight), b.ID, ask.Ask)
 	if s.jwt == nil {
 		s.beadAgain(w, r, b.ID, terminal)
 		return
@@ -307,13 +252,13 @@ func (s *Server) approveStrong(w http.ResponseWriter, r *http.Request, b *store.
 		return
 	}
 	if !s.isOperator(ctx) && !ownCard(ask, user) {
-		s.beadAgain(w, r, b.ID, fmt.Sprintf("ask %d is %s: an operator's sign-in is what this page takes for a weighty card that is not your own. Approve it in footplate, or at a terminal on the yard's machine: yardr bead answer %s %d %s",
-			ask.Ask, store.WeightyWords(ask.Weight), b.ID, ask.Ask, approveAgain(ask, host, site)))
+		s.beadAgain(w, r, b.ID, fmt.Sprintf("ask %d is %s: an operator's sign-in is what this page takes for a weighty card that is not your own. Approve it in footplate, or at a terminal on the yard's machine: yardr bead answer %s %d --approve",
+			ask.Ask, store.WeightyWords(ask.Weight), b.ID, ask.Ask))
 		return
 	}
 	if auth, since, ok := s.strongAuth(ctx, user); ok && s.freshFor(ctx, ask, user, since) {
 		fw := store.FreshWitness{User: user, AuthTime: auth}
-		done, err := s.approveNow(ctx, b.ID, ask, option, values, account, host, site, user, fw, true)
+		done, err := s.approveNow(ctx, b.ID, ask, values, user, fw, true)
 		if err != nil {
 			s.beadAgain(w, r, b.ID, err.Error())
 			return
@@ -326,8 +271,7 @@ func (s *Server) approveStrong(w http.ResponseWriter, r *http.Request, b *store.
 		return
 	}
 	state := freshState()
-	s.putFresh(state, freshChallenge{bead: b.ID, ask: ask.Ask, user: user, at: time.Now(),
-		option: option, values: values, account: account, host: host, site: site, typed: ask.Setup != nil && len(values) > 0})
+	s.putFresh(state, freshChallenge{bead: b.ID, ask: ask.Ask, user: user, at: time.Now(), values: values})
 	to := "/beads/" + url.PathEscape(b.ID) + "/fresh/" + strconv.FormatUint(ask.Ask, 10) + "/" + state
 	// htmx follows a 303 as an XHR, and the sign-in page it reaches has no
 	// #bead for the form's hx-select to take: the bead's contents are
@@ -416,7 +360,7 @@ func (s *Server) handleFresh(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	fw := store.FreshWitness{User: user, AuthTime: auth}
-	done, err := s.approveNow(ctx, id, *ask, ch.option, ch.values, ch.account, ch.host, ch.site, user, fw, true)
+	done, err := s.approveNow(ctx, id, *ask, ch.values, user, fw, true)
 	if err != nil {
 		s.beadAgain(w, r, id, err.Error())
 		return
@@ -527,21 +471,15 @@ func (s *Server) consumeFresh(state string, challenge freshChallenge, user strin
 	return true
 }
 
-// approveNow approves the run or setup card ask with the store, saying the
-// person's word where the card is weighty, and carrying the fresh witness
-// where the sign-in is fresh. The store judges the card again in the
-// write. A run approval's return is the approving call's alone: where it
-// carries a pairing, the caller answers with it in that response instead
-// of the redirect to the bead (pairingApproved). A setup approval's is
-// nil, as every other run approval's is beside its error.
-func (s *Server) approveNow(ctx context.Context, id string, ask store.BeadAsk, option int, values map[string]string, account, host, site, user string, fw store.FreshWitness, fresh bool) (*store.AskApproved, error) {
+// approveNow approves the run card ask with the store, saying the person's
+// word where the card is weighty, and carrying the fresh witness where the
+// sign-in is fresh. The store judges the card again in the write. The
+// approval's return is the approving call's alone: where it carries a
+// pairing, the caller answers with it in that response instead of the
+// redirect to the bead (pairingApproved).
+func (s *Server) approveNow(ctx context.Context, id string, ask store.BeadAsk, values map[string]string, user string, fw store.FreshWitness, fresh bool) (*store.AskApproved, error) {
 	if fresh {
 		ctx = store.WithFreshWitness(ctx, fw.User, fw.AuthTime)
 	}
-	weighed := len(ask.Weight) > 0
-	if ask.Run != nil {
-		return s.st.ApproveAsk(ctx, id, ask.Ask, user, weighed, values)
-	}
-	_, err := s.st.ApproveSetup(ctx, id, ask.Ask, option, values, account, user, weighed, host, site, "")
-	return nil, err
+	return s.st.ApproveAsk(ctx, id, ask.Ask, user, len(ask.Weight) > 0, values)
 }

@@ -131,7 +131,7 @@ func handQuestion(notes []Note) *ResolvedAsk {
 		return nil
 	}
 	a := found.Ask
-	if a.Secret != nil || a.Run != nil || a.Setup != nil || a.DepotPush != nil || a.Identity != nil {
+	if a.Secret != nil || a.Run != nil || a.DepotPush != nil || a.Identity != nil {
 		return nil
 	}
 	return found

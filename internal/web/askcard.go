@@ -44,7 +44,7 @@ type AskCard struct {
 	Asker string
 	Talk  string
 	// Context are the ask's context lines; Says names their speaker above
-	// them on a run or setup card (<asker> says:).
+	// them on a run card (<asker> says:).
 	Context []string
 	Says    bool
 	// Options are the ask's options in order; Recommend the recommended
@@ -53,17 +53,16 @@ type AskCard struct {
 	Options   []store.AskOption
 	Recommend int
 	Why       string
-	// Secret, Run and Setup are the yard's blocks, each nil on any other
-	// ask; Mapping is whether the ask maps an identity.
+	// Secret and Run are the yard's blocks, each nil on any other ask;
+	// Mapping is whether the ask maps an identity.
 	Secret  *cardSecret
 	Run     *cardRun
-	Setup   *cardSetup
 	Mapping bool
 	// About are the other beads the ask is about; Held the held messages
 	// the addressed person may read. Both stand on the bead's page alone.
 	About []store.AboutBead
 	Held  []string
-	// User is who the run and setup sentences name: the ask's To, who an
+	// User is who the run sentences name: the ask's To, who an
 	// approval would be called as.
 	User string
 	// Form is whether the answer form stands: the view acts. Rev is the
@@ -73,7 +72,7 @@ type AskCard struct {
 	// pick then rides the fresh sign-in (beadAnswer); everywhere else the
 	// card keeps its footplate line. Words the words field, Answer the
 	// words-alone button. The words field stands on every card but a
-	// secret's, a run or setup card's included: the yard refuses a decline
+	// secret's, a run card's included: the yard refuses a decline
 	// without its reason, so the reason needs a field wherever Decline
 	// stands, though those cards take no words as an answer and offer no
 	// Answer.
@@ -83,7 +82,7 @@ type AskCard struct {
 	Picks  bool
 	Words  bool
 	Answer bool
-	// Approve is whether a run or setup card's approval controls stand: its
+	// Approve is whether a run card's approval controls stand: its
 	// button, with the fields the card asks for (approvable).
 	Approve bool
 	// ShowsCode is a code card's (store.Ask.ShowsCode): LoginCode is the
@@ -139,7 +138,7 @@ func (c AskCard) OptionRows() []optionRow {
 // disabled so that Enter submits nothing.
 func (c AskCard) Enter() string {
 	switch {
-	case c.Words && len(c.Options) > 0 && c.Setup == nil:
+	case c.Words && len(c.Options) > 0:
 		return "send"
 	case c.Words && len(c.Options) == 0 && c.Answer:
 		return "answer"
@@ -185,23 +184,6 @@ type cardRun struct {
 	Ask      []string
 }
 
-// cardSetup is the setup a setup ask proposes: the pack, the yard's
-// sentences, the take-back with who may run it, and the names its approval
-// takes unseen beside the preset pick.
-type cardSetup struct {
-	Pack    string
-	Does    []string
-	Back    string
-	BackBy  string
-	Account []string
-	// Host is the address a host of the operator's own fills, with {host}
-	// where it goes, where the card asks one above the account; "" where it
-	// asks none. Site is the address a site fills, with {site} as one path
-	// segment, beside it.
-	Host string
-	Site string
-}
-
 // cardSite is where a card stands: the yard for its sentences,
 // whether the window holds the gate a weighty card is approved under, whether
 // the view acts as an operator, who alone may open the files behind a
@@ -228,7 +210,7 @@ func (s *Server) holdsGate(ctx context.Context) bool {
 	return err == nil && settings[store.HostedSetting] == "true"
 }
 
-// approvable is whether a run or setup card's approval controls stand
+// approvable is whether a run card's approval controls stand
 // (design yardr-b7kz 3.2 point 7). A routine card approves on its bead's
 // page, as ever. A weighty card — any class in its weight — approves
 // wherever it stands once the window holds the gate, for an operator, and
@@ -305,12 +287,12 @@ func (p BeadPage) Card(a store.BeadAsk) AskCard {
 		Context: a.Context, Options: a.Options, Recommend: a.Recommend, Why: a.Why,
 		Mapping: a.Identity != nil, About: a.About, Held: p.HeldPayloads[a.Ask], User: a.To,
 		Form: true, Rev: p.Bead.Revision, Action: p.Self(),
-		Picks: a.Setup == nil && (len(a.Weight) == 0 || a.Identity == nil || (p.site.Gate && p.site.Operator)),
+		Picks: len(a.Weight) == 0 || a.Identity == nil || (p.site.Gate && p.site.Operator),
 		Words: a.Secret == nil,
 	}
 	out.Answer = out.Words && len(a.Options) == 0 && a.Run == nil
-	out.Says = a.Run != nil || a.Setup != nil
-	out.Approve = (a.Run != nil || a.Setup != nil) && approvable(a.Weight, true, p.site.Gate, p.site.Operator, ownCard(a, p.As))
+	out.Says = a.Run != nil
+	out.Approve = a.Run != nil && approvable(a.Weight, true, p.site.Gate, p.site.Operator, ownCard(a, p.As))
 	out.Give = a.Secret != nil && p.site.Gate && p.site.Operator
 	if a.Secret != nil {
 		out.Secret = &cardSecret{Line: a.Secret.Line, Env: a.Secret.Env, Login: a.Secret.LoginLines(), Reach: a.Secret.Reach}
@@ -330,9 +312,6 @@ func (p BeadPage) Card(a store.BeadAsk) AskCard {
 			out.Run.Pages, out.Run.FullText = packFileLinks(p.Bead.ID, a)
 		}
 	}
-	if a.Setup != nil {
-		out.Setup = &cardSetup{Pack: a.Setup.Pack, Does: a.Setup.Does, Back: a.Setup.Back, BackBy: a.Setup.BackBy, Account: a.Setup.Account, Host: a.Setup.HostTemplate, Site: a.Setup.SiteTemplate}
-	}
 	return out
 }
 
@@ -350,21 +329,18 @@ func (w Waiting) Card(r Reason) AskCard {
 		Context: r.Context, Options: r.Options, Recommend: r.Recommend, Why: r.RecommendWhy,
 		Mapping: r.Identity != nil, User: r.To,
 		Form: w.As != "", Rev: w.Revision, Action: "/beads/" + url.PathEscape(w.Bead),
-		Picks: r.SetupPack == "" && (len(r.Weight) == 0 || r.Identity == nil || (w.site.Gate && w.site.Operator)),
+		Picks: len(r.Weight) == 0 || r.Identity == nil || (w.site.Gate && w.site.Operator),
 		Words: r.SecretLine == "",
 	}
 	out.ShowsCode, out.LoginCode = r.ShowsCode, r.LoginCode
 	out.Answer = out.Words && len(r.Options) == 0 && r.RunCommand == ""
-	out.Says = r.RunCommand != "" || r.SetupPack != ""
-	out.Approve = (r.RunCommand != "" || r.SetupPack != "") && approvable(r.Weight, false, w.site.Gate, w.site.Operator, r.Own && r.To == w.As)
+	out.Says = r.RunCommand != ""
+	out.Approve = r.RunCommand != "" && approvable(r.Weight, false, w.site.Gate, w.site.Operator, r.Own && r.To == w.As)
 	if r.SecretLine != "" {
 		out.Secret = &cardSecret{Line: r.SecretLine, Login: r.SecretLogin, Reach: r.SecretReach}
 	}
 	if r.RunCommand != "" {
 		out.Run = &cardRun{Command: r.RunCommand, Does: r.RunDoes, Back: r.RunBack, BackBy: r.RunBackBy, Ask: r.RunAsk}
-	}
-	if r.SetupPack != "" {
-		out.Setup = &cardSetup{Pack: r.SetupPack, Does: r.SetupDoes, Back: r.SetupBack, BackBy: r.SetupBackBy, Account: r.SetupAccount, Host: r.SetupHost, Site: r.SetupSite}
 	}
 	return out
 }

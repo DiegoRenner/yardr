@@ -35,12 +35,11 @@ const linkRemoteAddr = "edge:0"
 // A hosted yard's router is the one peer besides this machine a secret is
 // taken from: the address the setting names, saying the request came to it
 // over https (fromRouter). An approval is not taken from it: from the
-// router's peer ApproveAsk and ApproveSetup are refused as from anywhere
-// else, whatever the setting names.
+// router's peer ApproveAsk is refused as from anywhere else, whatever the
+// setting names.
 //
-// An approval holds no secret of its own, but for the account a setup's
-// approval may type (ApproveSetup's values), which is a giving's. It is held
-// to the same rule for what it does: a token read off a network in the clear
+// An approval holds no secret of its own. It is held to the same rule for
+// what it does: a token read off a network in the clear
 // would otherwise have the operator's commands run from wherever it was read.
 //
 // The refusal comes after the request has crossed, so it says that too.
@@ -120,15 +119,12 @@ func inTheClear(r *http.Request, name, router string, crosses, member bool) stri
 	}
 	what, flag := "a secret", "--secret"
 	crossed := " What was sent may have crossed a network in the clear: if it was a real key, make a new one at the service."
-	if name == "ApproveAsk" || name == "ApproveSetup" {
+	if name == "ApproveAsk" {
 		what, flag = "an approval", "--approve"
-		if name == "ApproveSetup" {
-			flag = "<n> --secret"
-		}
 		crossed = " The device's token was sent with it and may have crossed a network in the clear: if it did, remove the device and add it again (yardr user device rm)."
 	}
 	if r.RemoteAddr == linkRemoteAddr {
-		if name == "ApproveAsk" || (name == "ApproveSetup" || name == "GiveSecret") && crosses {
+		if name == "ApproveAsk" || name == "GiveSecret" && crosses {
 			// A device of the operator reaches here (operatorCall), and a
 			// member's only for their own pairing approval (ownPairApproval)
 			// and, as call says crosses, the code of their own sign-in from

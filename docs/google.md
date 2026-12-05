@@ -36,8 +36,8 @@ person's (step 3).
 Everything a crew member asks for — a user added, a connector's whole
 setup, a grant plain or `as` — is a card, answered in
 footplate or in `yardr chat` (`ctrl+o`). Setting a connector up is one
-card per connector: the apply, the account and the grants together
-(`bead ask --setup`), the address typed once, then picked. The
+run card per connector: the apply, the account and the grants together
+(`connector setup`), the address given once, then taken. The
 sign-in itself (step 1) happens on the yard's machine with gws, or
 at the edge's Google connection on a hosted yard. The operator tries
 what they set up in the yard's terminal (steps 6 and 7). The mint (step 4)
@@ -73,8 +73,8 @@ to be called as (step 3).
 Sign in with `gws auth login` on the yard's machine, or connect Google
 at the edge on a hosted yard. On a hosted yard, open the edge's Google
 connection page (`https://<edge>/connectors/google`) and sign in there;
-the hosted mint reads that connection. The connector's setup card offers
-that sign-in where the yard is hosted.
+the hosted mint reads that connection. The connector's setup card takes
+that sign-in (`--sign-in yardr`) where the yard is connected to an edge.
 
 The five connectors are optional: a yard without Google needs none of
 this. The local steps below start from a yard machine with no gws.
@@ -161,60 +161,55 @@ person whose file names another holder's address is refused the same
 way, a file edited by hand included. Give each holder an address of
 their own.
 
-The yard's own first: one card per connector, each naming
-`GOOGLE_ACCOUNT`, the address step 1 showed. A crew member asks,
-and the operator answers where the field shows dots. The first
-connector's card is typed unseen, into that connector's first source's own
-file (`~/.yardr/sources/google-mail.env`), which the yard chooses
-and records, so no `env_file` is set by anyone. Every connector after
-lists the first by name with its address, to take it or type
-another: the address is typed once, then picked. Run only the cards
-for the connectors the yard uses:
+The yard's own first: one card per connector. The first connector's card
+leaves the account to a secret card after it (`--account new`): a crew
+member asks for `GOOGLE_ACCOUNT`, the address step 1 showed, and the
+operator gives it where the field shows dots, into that connector's first
+source's own file (`~/.yardr/sources/google-mail.env`), which the yard
+chooses and records, so no `env_file` is set by anyone. Every connector
+after takes it from the source that holds it (`--account google-mail`), and
+its sources are pointed at that file, which `yardr source show` says: the
+address is given once, then taken. Run only the cards for the connectors
+the yard uses:
 
 ```sh
-yardr bead ask <bead> - --setup google-mail --crew <name> --recommend 1 <<'ASK'
+yardr bead ask <bead> - <<'ASK'
 Q: Set up Gmail for the crew?
-C: The address step 1 showed: the address alone, no token.
-W: reading is the job; drafts can follow
+C: The address step 1 showed is given on the secret card that follows.
+R: connector setup google-mail --crew <name> --preset read --account new
 ASK
-yardr bead ask <bead> - --setup google-drive --crew <name> --recommend 1 <<'ASK'
+yardr bead ask <bead> - --secret google-mail <<'ASK'
+Q: The yard's Google address
+C: The address step 1 showed: the address alone, no token.
+ASK
+yardr bead ask <bead> - <<'ASK'
 Q: Set up Drive for the crew?
-C: The address step 1 showed: the address alone, no token.
-W: reading is the job; making and sharing can follow
+C: It takes the address google-mail holds.
+R: connector setup google-drive --crew <name> --preset read --account google-mail
 ASK
-yardr bead ask <bead> - --setup google-docs --crew <name> --recommend 1 <<'ASK'
+yardr bead ask <bead> - <<'ASK'
 Q: Set up Docs and Slides for the crew?
-C: The address step 1 showed: the address alone, no token.
-W: reading is the job; appending can follow
+C: It takes the address google-mail holds.
+R: connector setup google-docs --crew <name> --preset read --account google-mail
 ASK
-yardr bead ask <bead> - --setup google-calendar --crew <name> --recommend 1 <<'ASK'
+yardr bead ask <bead> - <<'ASK'
 Q: Set up Calendar for the crew?
-C: The address step 1 showed: the address alone, no token.
-W: reading is the job; creating can follow
+C: It takes the address google-mail holds.
+R: connector setup google-calendar --crew <name> --preset read --account google-mail
 ASK
-yardr bead ask <bead> - --setup google-sheets --crew <name> --recommend 1 <<'ASK'
+yardr bead ask <bead> - <<'ASK'
 Q: Set up Sheets for the crew?
-C: The address step 1 showed: the address alone, no token.
-W: reading is the job; appending can follow
+C: It takes the address google-mail holds.
+R: connector setup google-sheets --crew <name> --preset read --account google-mail
 ASK
 ```
 
-Each names the grantee and recommends a preset with why, as any
-setup ask does; the numbers count the connector's presets as `yardr connector
-show` prints them, which each connector's own step 5 says.
-
-The second card reads `the account GOOGLE_ACCOUNT: already given
-for google-mail (GOOGLE_ACCOUNT=…, in
-~/.yardr/sources/google-mail.env). Take it with --account
-google-mail, or type another unseen`, answered `yardr bead answer
-<bead> <ask> <n> --account google-mail` or `<n> --secret`. Taking
-it points the new connector's sources at the listed file, which
-`yardr source show` says; typing another writes to the new connector's
-own file. There is no silent reuse, not even with a single match:
-the answer names a candidate or types another. For google-docs,
-whose two sources share the one account, the first card's typed
-value is written once to `~/.yardr/sources/google-docs.env` and
-both sources point at it, the file named on the card.
+Each names the grantee and the preset, as `yardr connector show` prints
+them, which each connector's own step 5 says; another preset is asked on
+another card. A card that takes the account names the source and its file,
+and is refused where that file holds no address, or where it is a person's
+own file. For google-docs, whose two sources share the one account, both
+sources point at the one file.
 
 Each card asks for `GOOGLE_ACCOUNT` and never for `GOOGLE_TOKEN`,
 which is minted per call, never given.
@@ -320,14 +315,11 @@ kept in memory alone.
 
 Which program runs with a person's login stays the operator's:
 
-- a connector that later brings another `google-mint` uses one drift card:
-  a setup ask on the applied connector (`yardr bead ask <bead> - --setup <connector>
-  --crew <name> --recommend 1`, with `Q: Take the new <connector>?`, `C: Review
-  the new mint while keeping the existing account.` and `W: reading is the
-  job; keep new calls narrow` on stdin) shows
-  the copy's old and new sha256 with the diff beside the account as
-  it stands and each preset held and new, and nothing is copied until
-  the operator approves it (or types `yardr connector apply` and says yes)
+- a connector that later brings another `google-mint` is set up again on
+  one card that keeps the account (`R: connector setup <connector> --crew
+  <name> --preset read --account keep`), which shows the copy's old and new
+  sha256 with the diff, and nothing is copied until the operator approves it
+  (or types `yardr connector apply` and says yes)
   ([chat.md](chat.md#setting-up-a-connectors-sources)).
 - A mint the operator sets by hand wins over the connector's, and
   applying the connector again keeps it:

@@ -251,15 +251,13 @@ func TestCoreComparesNoSourceName(t *testing.T) {
 // would go to one address with the key given for another. The declaration's
 // WithBase is called by what makes the choice alone: internal/source, which
 // defines it, Resolved, and the places a setup card chooses a base or a host
-// that no source holds yet: the sentences of its card, what its presets
-// grant, and the check of the account typed with it.
+// that no source holds yet: the sentences of its card and the check of the
+// account it takes or keeps.
 func TestCallsAreMadeAgainstWhatTheSourceResolves(t *testing.T) {
 	t.Parallel()
 	allowed := map[string]int{
-		"internal/store/sourcehost.go":           1,
-		"internal/store/runask_setup.go":         1,
-		"internal/store/runask_setup_address.go": 1,
-		"internal/store/runask_setup_approve.go": 1,
+		"internal/store/sourcehost.go":       1,
+		"internal/store/runask_connsetup.go": 1,
 	}
 	files, err := loadRepoGoFiles()
 	if err != nil {

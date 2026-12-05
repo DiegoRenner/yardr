@@ -96,18 +96,20 @@ func TestCarryResumeAndFail(t *testing.T) {
 	}
 }
 
-// An approved setup leaves a carrying record one boot claims: another
-// boot does not take it, and the handed account values are taken once,
-// for the account's write.
-func TestCarrySetupRecordClaimAndSecretOnce(t *testing.T) {
+// An approved connector setup leaves a carrying record one boot claims:
+// another boot does not take it.
+func TestCarrySetupRecordClaim(t *testing.T) {
 	t.Parallel()
 	y, _ := runYard(t)
-	y.setSetupPack(setupMailPack())
-	seq := y.ask(t, setupAsk(), "yardmaster")
+	y.setAcmePack(newAcmePack())
+	plantAcmeOld(t, y, "ops@example.com")
+	seq := y.ask(t, setupRunAsk("pack setup acme --crew yardmaster --preset read --account acmeold"), "yardmaster")
 	if rec, err := y.CarryOf(y.ctx, y.bead, seq); err != nil || rec != nil {
 		t.Fatalf("an unapproved setup's record = %+v, %v", rec, err)
 	}
-	y.approveSetup(t, seq, 1, map[string]string{"SETUP_ACCOUNT": "ops@example.com"}, "mckean")
+	if _, err := y.ApproveAsk(y.ctx, y.bead, seq, "mckean", true, nil); err != nil {
+		t.Fatal(err)
+	}
 	rec, err := y.CarryOf(y.ctx, y.bead, seq)
 	if err != nil || rec == nil || rec.State != CarryApproved || rec.Actor != "mckean" {
 		t.Fatalf("the approved setup's record = %+v, %v", rec, err)
@@ -121,13 +123,6 @@ func TestCarrySetupRecordClaimAndSecretOnce(t *testing.T) {
 	}
 	if again, err := y.ClaimCarry(y.ctx, "boot-two", y.now); err != nil || again != nil {
 		t.Fatalf("a second boot's claim = %+v, %v: one claiming write wins", again, err)
-	}
-	values, ok := y.TakeSetupSecret(y.bead, seq)
-	if !ok || values["SETUP_ACCOUNT"] != "ops@example.com" {
-		t.Fatalf("the taken values = %+v, %v", values, ok)
-	}
-	if again, ok := y.TakeSetupSecret(y.bead, seq); ok || again != nil {
-		t.Fatalf("a second take = %+v, %v: values are taken once", again, ok)
 	}
 }
 

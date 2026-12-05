@@ -335,8 +335,6 @@ func (w *wtx) weighAsk(a Ask) ([]AskWeight, error) {
 			return nil, err
 		}
 		return w.weighRun(c, *a.Run)
-	case a.Setup != nil:
-		return w.setupWeight(*a.Setup)
 	case a.Identity != nil:
 		return mappingWeight(*a.Identity), nil
 	case a.Pair != "":
@@ -475,66 +473,6 @@ func anUpdate(calls []string) string {
 		return "an update"
 	}
 	return "updates"
-}
-
-// setupWeight is a setup ask's weight: it takes the account, so it gives
-// a credential; outside where a preset grants an update call, whichever
-// preset the pick takes; and what its carried sources bring.
-func (w *wtx) setupWeight(s AskSetup) ([]AskWeight, error) {
-	out := []AskWeight{weighs(WeightCredential, fmt.Sprintf("the account %s of connector %s", strings.Join(s.Account, " and "), s.Pack))}
-	decls := map[string]*source.Declaration{}
-	for _, c := range s.Carried {
-		d, err := source.Parse("connector source "+c.Name, []byte(c.Text))
-		if err != nil {
-			return nil, err
-		}
-		decls[c.Name] = d
-	}
-	var outside, programs []string
-	for _, p := range s.Presets {
-		for _, g := range p.Grants {
-			d := decls[g.Source]
-			if d == nil {
-				continue
-			}
-			if ups := updatesOf(d, g.Calls); len(ups) > 0 {
-				outside = append(outside, fmt.Sprintf("the preset %s lets %s call %s of %s (%s)", p.Name, granteesWord(s.To), andList(ups), g.Source, anUpdate(ups)))
-			}
-			if ups := programsOf(d, g.Calls); len(ups) > 0 {
-				programs = append(programs, fmt.Sprintf("the preset %s lets %s send a file to %s through %s with no card, a program it will run", p.Name, granteesWord(s.To), g.Source, andList(ups)))
-			}
-		}
-	}
-	if len(outside) > 0 {
-		out = append(out, weighs(WeightOutside, strings.Join(outside, "; ")))
-	}
-	if len(programs) > 0 {
-		out = append(out, weighs(WeightCode, strings.Join(programs, "; ")))
-	}
-	carried, err := w.carriedWeight(s.Carried)
-	if err != nil {
-		return nil, err
-	}
-	// A setup brings the pack's command files as part of the whole setup,
-	// even where their bytes match the copies that stand already. Source
-	// add and pack apply weigh only files that are new or changed.
-	hasFiles := false
-	for _, c := range s.Carried {
-		if len(c.Files) > 0 {
-			hasFiles = true
-			break
-		}
-	}
-	if hasFiles && !slices.ContainsFunc(carried, func(w AskWeight) bool { return w.Class == WeightCode }) {
-		var files []string
-		for _, c := range s.Carried {
-			for _, f := range c.Files {
-				files = append(files, fmt.Sprintf("%s of %s", f.Program, c.Name))
-			}
-		}
-		carried = append(carried, weighs(WeightCode, "the command file "+andList(files)))
-	}
-	return append(out, carried...), nil
 }
 
 // peerAllowWeight weighs a peer allow: trust where it adds a kind the link

@@ -25,7 +25,7 @@ const noTerminalPrefix = "This is a hosted yard. Its people have no terminal and
 
 const noTerminalCardTypes = "- to approve a yardr command that `yardr bead ask --help` names under `--run`: a run ask (`settings set <key> <value>` is one such command);\n" +
 	"- to give a credential, a harness login's code or a webhook's signing secret: a secret ask (`--secret`, `--secret-login`, `--secret-hook`);\n" +
-	"- to set up a connector's source: a setup ask (`--setup <name>`).\n\n"
+	"- to set up a connector's source: a setup ask, the run ask `connector setup <connector> --crew <name> --preset <preset> --account <source>|new|keep`.\n\n"
 
 // noTerminalHead keeps the original card rule for yards where delegation is
 // off.

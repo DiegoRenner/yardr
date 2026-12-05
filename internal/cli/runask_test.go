@@ -856,6 +856,7 @@ func TestRunListIsTheCLIs(t *testing.T) {
 			"source check pushover --user ada",
 		},
 		store.PackApplyUse:          {"pack apply telegram"},
+		store.ConnectorSetupUse:     {"pack setup phone --crew yardmaster --preset read --account new"},
 		"yardr pack install <name>": {"pack install telegram"},
 		"yardr hook add <name> --source <declared source> [--unknown unknown|allow|ignore] [--as <crew member>] [--map <type>:<stage>=<state>]": {"hook add linear --source linear"},
 		"yardr subscribe <user> yardr [--done] [--where <key>=<value>]":                                                                         {"subscribe jo yardr --where label=ui --done --where label=web"},
@@ -1025,6 +1026,27 @@ func TestRunListIsTheCLIs(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
+			}
+			if use == store.ConnectorSetupUse {
+				ctx := context.Background()
+				// A setup is carried out by the server after its approval,
+				// as a pack apply is: the row is held to its card and its
+				// recorded approval.
+				approved.own.SetPackReader(func(ctx context.Context, name string, depot string, mappings store.Mappings, yard store.API) (*store.PackReading, error) {
+					return &store.PackReading{Name: name, Kind: "source", Label: "embedded in yardr test",
+						Sources: []store.AskSource{{Name: "phone", Text: "name: phone\nbase: https://phone.example.com/v1\ncredential: { env: PHONE_TOKEN, header: \"Authorization: Bearer {credential}\" }\ncalls:\n  ping: { kind: read, request: { method: GET, path: /me } }\n"}},
+						Presets: []store.AskPreset{{Name: "read", Grants: []store.AskPresetGrant{{Source: "phone", Calls: []string{store.GrantRead}}}}}}, nil
+				})
+				seq, err := approved.st.AddAsk(ctx, ab.ID, store.Ask{Question: "Set it up?", To: "jo", Context: []string{"why"},
+					Run: &store.AskRun{Argv: []string{command}}}, "yardmaster")
+				if err != nil {
+					t.Fatalf("%s: %v", use, err)
+				}
+				done, err := approved.st.ApproveAsk(ctx, ab.ID, seq, "jo", true, nil)
+				if err != nil || done.Result != store.CarryPending || !strings.HasPrefix(done.Command, "yardr connector setup phone ") {
+					t.Fatalf("%s approval = %+v, %v", use, done, err)
+				}
+				continue
 			}
 			if use == store.PackApplyUse {
 				ctx := context.Background()
@@ -2638,7 +2660,7 @@ func TestBeadAskRunPackApply(t *testing.T) {
 	if err := y.st.PutDepot(context.Background(), store.Depot{Name: "web", Path: t.TempDir()}, "jo"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := y.as(t, "yardmaster", "ask", b.ID, "Apply it?", "--context", "why", "--run", "pack apply telegram --depot web"); err == nil || !strings.Contains(err.Error(), "--setup telegram") {
+	if _, err := y.as(t, "yardmaster", "ask", b.ID, "Apply it?", "--context", "why", "--run", "pack apply telegram --depot web"); err == nil || !strings.Contains(err.Error(), "the run ask connector setup telegram") {
 		t.Fatalf("a source pack to a depot: %v", err)
 	}
 	// A directory inside a depot's main checkout is a card, shown by

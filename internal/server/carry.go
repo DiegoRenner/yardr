@@ -167,9 +167,10 @@ func runCarryWatcher(ctx context.Context, st *store.Store, home, boot string, lo
 	}
 }
 
-// isSetupCarry says whether the carrying record is an approved setup's.
+// isSetupCarry says whether the carrying record is an approved connector
+// setup's.
 func isSetupCarry(rec *store.Carry) bool {
-	return len(rec.Argv) >= 2 && rec.Argv[0] == "setup"
+	return len(rec.Argv) >= 2 && rec.Argv[0] == "pack" && rec.Argv[1] == "setup"
 }
 
 // carryNext claims the next waiting apply or setup and carries it out,
@@ -187,12 +188,15 @@ func (c *carrier) carryNext(ctx context.Context) (bool, error) {
 		return c.carryGeneralClaimed(ctx, rec)
 	}
 	if isSetupCarry(rec) {
-		setup, picked, err := c.askSetup(ctx, rec)
+		// The approved run ask, as its note holds it: the connector's
+		// reading and what the card was held to, as the approval saw
+		// them, as for a pack apply.
+		run, err := c.askRun(ctx, rec)
 		if err != nil {
 			return true, err
 		}
-		return c.carryClaimed(ctx, rec, "an approved setup", "setup "+setup.Pack, func() (string, string) {
-			return c.carrySetup(ctx, rec, setup, picked)
+		return c.carryClaimed(ctx, rec, "an approved setup", run.Command(), func() (string, string) {
+			return c.carrySetup(ctx, rec, run)
 		})
 	}
 	if isDepotPushCarry(rec.Argv) {

@@ -29,23 +29,25 @@ write proposed and approved on its own card (step 5).
    setup, from the token itself (step 4): a scope it lacks shows
    there, beside this list. Copy the
    token once: Cloudflare shows it once.
-2. **The setup card.** One card carries the connector's whole setup: the
-   connector, the token and the grants. Have a crew member ask for it,
-   and approve it, in footplate or in `yardr chat` (`ctrl+o`); a
-   person sets up the connectors they want, one card each:
+2. **The setup card.** One run card carries the connector's whole setup:
+   the connector, the token's place and a preset's grants. Have a crew
+   member ask for it, and approve it, in footplate or in `yardr chat`
+   (`ctrl+o`); a person sets up the connectors they want, one card each:
    ```sh
-   yardr bead ask <bead> - --setup cloudflare --crew yardmaster --recommend 1 <<'ASK'
+   yardr bead ask <bead> - <<'ASK'
    Q: Set up Cloudflare for the yardmaster?
    C: The yardmaster reads the account, its zones, Workers scripts and Email Routing as wrangler reads them.
-   W: reading is the job
+   R: connector setup cloudflare --crew yardmaster --preset read --account new
    ASK
    ```
-   The card shows the declaration whole, the token to type unseen,
-   and one option per preset. Approving it applies the connector, keeps
-   the token as the source's secret in
-   `~/.yardr/sources/cloudflare.env` (mode 0600, named in the
-   answer, never the value), and grants the preset picked. The
-   token is in no call's arguments, then or later.
+   The card shows the declaration whole and what the preset grants.
+   Approving it applies the connector and grants the preset; the token
+   is given after, on a secret card (`yardr bead ask <bead> - --secret
+   cloudflare`), which keeps it as the source's secret in
+   `~/.yardr/sources/cloudflare.env` (mode 0600, named in the answer,
+   never the value). Until it is given, the calls fail with no
+   credential. The token is in no call's arguments, then or later, and
+   it is never taken from another source.
    By hand it is the operator's to type, starting with the connector:
    ```sh
    yardr connector apply cloudflare
@@ -54,8 +56,8 @@ write proposed and approved on its own card (step 5).
    yardr source key cloudflare           # CLOUDFLARE_API_TOKEN, typed unseen
    ```
 3. **The grants.** A connector of kind source asks none at import, so
-   what a crew member may call is picked on the setup card as one
-   preset. The connector's preset, as `yardr connector show cloudflare`
+   what a crew member may call is named on the setup card as one
+   preset (`--preset`). The connector's preset, as `yardr connector show cloudflare`
    prints it numbered:
    1. `read`: every read call — the token verified and read with
       its scopes, accounts and zones listed, Workers scripts,

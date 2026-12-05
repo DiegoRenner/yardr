@@ -330,7 +330,7 @@ yardr user set bea role=operator
 yardr user list     # each user's role
 ```
 
-An operator approves through a door: run asks, setup asks, secrets, and
+An operator approves through a door: run asks, secrets, and
 reading the grants. An operator administers the yard at the shell:
 users, devices, depots, sources and their grants, settings. Only an
 operator sets a role, and the yard refuses to make a member of its last
@@ -339,8 +339,8 @@ ask with no addressee goes to, and whose login and inbox the yard uses
 where it needs one person's ([users.md](users.md#the-record)).
 
 Administration happens at the box's shell; nothing that administers the
-yard is on the listener. From a device an operator approves run asks,
-gives secrets and approves setup cards, and nothing more of the
+yard is on the listener. From a device an operator approves run asks
+and gives secrets, and nothing more of the
 yard's keeping ([users.md](users.md#devices)).
 
 ### An ask is answered only by whom it was put to

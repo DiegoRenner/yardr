@@ -33,7 +33,7 @@
 # names; nothing refuses a token before it is stored, since the
 # setup card has no place to run such a check yet.
 #
-# The token is the source's secret: the setup card asks for it unseen
+# The token is the source's secret: the secret card asks for it unseen
 # and the yard keeps it in the source's env file alone, handed to each
 # call under CLOUDFLARE_API_TOKEN and sent as the header below. It
 # stands in no call's parameters, so no call, card or log names it.

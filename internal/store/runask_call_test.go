@@ -389,28 +389,3 @@ func TestSourceGrantOfUploadIsStrong(t *testing.T) {
 		t.Fatalf("the grant of the rule weighs %v, want no code", classes)
 	}
 }
-
-// A setup whose preset grants the upload weighs code, whichever preset
-// the pick takes, as it weighs outside for an update.
-func TestSetupGrantingUploadWeighsCode(t *testing.T) {
-	t.Parallel()
-	var hits []callHit
-	y := callYard(t, &hits)
-	src, err := y.GetSource(y.ctx, "cfmail")
-	if err != nil {
-		t.Fatal(err)
-	}
-	setup := AskSetup{Pack: "cfmail", Account: []string{"CF_TOKEN"}, To: []Grantee{{Crew: "yardmaster"}},
-		Carried: []AskSource{{Name: "cfmail", Text: src.Text}},
-		Presets: []AskPreset{{Name: "deploy", Grants: []AskPresetGrant{{Source: "cfmail", Calls: []string{"worker_upload"}}}}}}
-	var weight []AskWeight
-	if err := y.writeVia(y.ctx, func(w *wtx) (err error) {
-		weight, err = w.setupWeight(setup)
-		return err
-	}); err != nil {
-		t.Fatal(err)
-	}
-	if classes := weightClasses(weight); !slices.Contains(classes, WeightCode) {
-		t.Fatalf("the setup weighs %v, want code", classes)
-	}
-}
