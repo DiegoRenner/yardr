@@ -486,7 +486,7 @@ func (h *Herdr) crewEnv(ctx context.Context, r store.CrewMember, dir string) ([]
 // (CLAUDE_CODE_DISABLE_AUTO_MEMORY=0). Called after runner.WithEnvFile merges
 // the file in, at every pane a harness session starts in.
 func withMemoryOff(kind string, env []string) []string {
-	off, _ := agents.MemoryOff(kind)
+	off, _, _ := agents.MemoryOff(kind)
 	if len(off) == 0 {
 		return env
 	}

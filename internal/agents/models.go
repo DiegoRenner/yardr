@@ -5,320 +5,129 @@
 package agents
 
 import (
-	"bufio"
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"strconv"
 	"strings"
+	"time"
+
+	"yardr.dev/yardr/internal/store"
 )
 
-func run(ctx context.Context, name string, args ...string) (string, error) {
-	out, err := exec.CommandContext(ctx, name, args...).Output()
-	return string(out), err
-}
-
-// Copilot routes through its own fusion model and also accepts auto. It
-// names no model list command in 1.0.117, so yardr offers those routing ids.
-func copilotModels(context.Context) ([]string, error) {
-	return []string{"auto", "fusion"}, nil
-}
-
-// agy lists its models one id-and-name tab row per line, after a status
-// line, as 1.5.14 prints them (read live, 21 Nov 2026).
-func agyModels(ctx context.Context) ([]string, error) {
-	out, err := run(ctx, "agy", "models")
-	if err != nil && out == "" {
-		return nil, err
+// Models lists the installed agent's models as its file's models word says,
+// bounded in time. A kind whose file names no way lists none, with no
+// error. Whatever the way, one rule for errors holds for every kind: a
+// command that fails and prints nothing returns its error, and one that
+// prints something has that read as if it had succeeded (a tool that lists
+// its models and then complains of a login still lists them); a single
+// file that cannot be read returns its error, a glob skips a file it cannot
+// read and returns an error when it matches none; and nothing picked from
+// what was read is an empty list, not an error.
+func Models(h store.Harness, ctx context.Context) ([]string, error) {
+	m := h.Models
+	if m == nil {
+		return nil, nil
 	}
-	return ParseAgyModels(out), nil
-}
-
-// ParseAgyModels reads the id of each of `agy models`' tab rows: the
-// first field of every line that has one, past its "Fetching available
-// models..." line.
-func ParseAgyModels(out string) []string {
-	var models []string
-	for _, line := range strings.Split(out, "\n") {
-		id, _, ok := strings.Cut(strings.TrimSpace(line), "\t")
-		if !ok || id == "" || strings.Contains(id, " ") {
-			continue
-		}
-		models = append(models, id)
+	if len(m.List) > 0 {
+		return uniq(m.List), nil
 	}
-	return uniq(models)
-}
-
-// claude names its model aliases in the --model help: e.g. 'fable', 'opus'.
-func claudeModels(ctx context.Context) ([]string, error) {
-	out, err := run(ctx, "claude", "--help")
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	text, err := modelText(ctx, m)
 	if err != nil {
 		return nil, err
 	}
-	return ParseClaudeHelp(out), nil
+	return pickModels(m, text)
 }
 
-var quoted = regexp.MustCompile(`'([a-z0-9][a-z0-9.\-]*)'`)
-
-func ParseClaudeHelp(help string) []string {
-	var block strings.Builder
-	in := false
-	for _, line := range strings.Split(help, "\n") {
-		t := strings.TrimSpace(line)
-		switch {
-		case strings.HasPrefix(t, "--model"):
-			in = true
-		case in && strings.HasPrefix(t, "-"):
-			in = false
+// modelText is what m's command prints or its files hold.
+func modelText(ctx context.Context, m *store.ModelList) (string, error) {
+	if len(m.Run) > 0 {
+		out, err := exec.CommandContext(ctx, m.Run[0], m.Run[1:]...).Output()
+		if err != nil && len(out) == 0 {
+			return "", err
 		}
-		if in {
-			block.WriteString(line + "\n")
-		}
+		return string(out), nil
 	}
-	return uniq(matches(quoted, block.String()))
-}
-
-// codex has no list command; offer the model its config uses.
-func codexModels(ctx context.Context) ([]string, error) {
-	home, _ := os.UserHomeDir()
-	return tomlValues(filepath.Join(home, ".codex", "config.toml"), regexp.MustCompile(`^model\s*=\s*"([^"]+)"`))
-}
-
-func grokModels(ctx context.Context) ([]string, error) {
-	out, err := run(ctx, "grok", "models")
-	if err != nil && out == "" {
-		return nil, err
+	path := homePath(m.File)
+	if !strings.ContainsAny(path, `*?[\`) {
+		body, err := os.ReadFile(path)
+		return string(body), err
 	}
-	return ParseGrokModels(out), nil
-}
-
-// ParseGrokModels reads "Available models:" followed by "  * id (default)"
-// or "  id" lines.
-func ParseGrokModels(out string) []string {
-	var models []string
-	in := false
-	for _, line := range strings.Split(out, "\n") {
-		t := strings.TrimSpace(line)
-		if strings.HasPrefix(t, "Available models") {
-			in = true
-			continue
-		}
-		if !in || t == "" {
-			continue
-		}
-		t = strings.TrimPrefix(t, "* ")
-		if i := strings.Index(t, " ("); i > 0 {
-			t = t[:i]
-		}
-		if f := strings.Fields(t); len(f) == 1 {
-			models = append(models, f[0])
-		}
+	files, err := filepath.Glob(path)
+	if err != nil || len(files) == 0 {
+		return "", fmt.Errorf("no file matches %s", m.File)
 	}
-	return uniq(models)
-}
-
-func kimiModels(ctx context.Context) ([]string, error) {
-	home, _ := os.UserHomeDir()
-	return tomlValues(filepath.Join(home, ".kimi-code", "config.toml"), regexp.MustCompile(`^\[models\."([^"]+)"\]`))
-}
-
-// kiro serves its models as JSON: `chat --list-models --format json` (the
-// CLI commands reference, https://kiro.dev/docs/reference/cli-commands/).
-func kiroModels(ctx context.Context) ([]string, error) {
-	out, err := run(ctx, "kiro-cli", "chat", "--list-models", "--format", "json")
-	if err != nil {
-		return nil, err
-	}
-	return ParseKiroModels([]byte(out)), nil
-}
-
-// ParseKiroModels reads the model_ids of `kiro-cli chat --list-models
-// --format json`: an object with a models array, each with a model_id, and
-// a default_model, as 2.15.2 printed it (kirodotdev/kirocrew#1355; the
-// same shape in two more tools that read it). Anything else names none.
-func ParseKiroModels(body []byte) []string {
-	var list struct {
-		Models []struct {
-			Model string `json:"model_id"`
-		} `json:"models"`
-	}
-	if json.Unmarshal(body, &list) != nil {
-		return nil
-	}
-	var out []string
-	for _, m := range list.Models {
-		if m.Model != "" {
-			out = append(out, m.Model)
-		}
-	}
-	return uniq(out)
-}
-
-// museModels reads the installed agent's model catalog: one JSON file per
-// provider and profile under .local/share/muse/model-catalog, each with
-// rows of models. Only rows the catalog marks visible are listed: the
-// hidden ones are the same models' contributor variants and an image
-// model, not the list a coding model is picked from.
-func museModels(ctx context.Context) ([]string, error) {
-	home, _ := os.UserHomeDir()
-	dir := filepath.Join(home, ".local", "share", "muse", "model-catalog")
-	files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
-	var out []string
+	var b strings.Builder
 	for _, f := range files {
-		body, err := os.ReadFile(f)
+		if body, err := os.ReadFile(f); err == nil {
+			b.Write(body)
+			b.WriteByte('\n')
+		}
+	}
+	return b.String(), nil
+}
+
+// homePath is path with a leading ~ read as the user's home.
+func homePath(path string) string {
+	if rest, ok := strings.CutPrefix(path, "~"); ok && (rest == "" || rest[0] == '/') {
+		home, _ := os.UserHomeDir()
+		return home + rest
+	}
+	return path
+}
+
+// pickModels is each match of m.Pick in the lines of text that m.From and
+// m.To bound, its capture groups joined with "/", duplicates dropped. The
+// block begins at the first line From matches, that line included, since a
+// help text names the models on the line of the flag itself; To is tried
+// from the line after it, and the line it matches is left out.
+func pickModels(m *store.ModelList, text string) ([]string, error) {
+	pick, err := regexp.Compile(m.Pick)
+	if err != nil {
+		return nil, err
+	}
+	lines := strings.Split(text, "\n")
+	if m.From != "" {
+		from, err := regexp.Compile(m.From)
 		if err != nil {
-			continue
+			return nil, err
 		}
-		out = append(out, ParseMuseCatalog(body)...)
-	}
-	if len(out) == 0 {
-		return nil, fmt.Errorf("no visible models in %s", dir)
-	}
-	return uniq(out), nil
-}
-
-// ParseMuseCatalog reads the model_ids of the rows a model catalog file
-// marks visible. A file that is not the catalog names none.
-func ParseMuseCatalog(body []byte) []string {
-	var catalog struct {
-		Rows []struct {
-			Model      string `json:"model_id"`
-			Visibility string `json:"visibility"`
-		} `json:"rows"`
-	}
-	if json.Unmarshal(body, &catalog) != nil {
-		return nil
-	}
-	var out []string
-	for _, r := range catalog.Rows {
-		if r.Visibility == "visible" && r.Model != "" {
-			out = append(out, r.Model)
+		start := len(lines)
+		for i, l := range lines {
+			if from.MatchString(l) {
+				start = i
+				break
+			}
 		}
+		lines = lines[start:]
 	}
-	return uniq(out)
-}
-
-func opencodeModels(ctx context.Context) ([]string, error) {
-	out, err := run(ctx, "opencode", "models")
-	if err != nil {
-		return nil, err
-	}
-	return ParseOpencodeModels(out), nil
-}
-
-// ParseOpencodeModels reads one provider/model id per line.
-func ParseOpencodeModels(out string) []string {
-	var models []string
-	for _, line := range strings.Split(out, "\n") {
-		t := strings.TrimSpace(line)
-		if t != "" && !strings.ContainsAny(t, " \t") && strings.Contains(t, "/") {
-			models = append(models, t)
+	if m.To != "" && len(lines) > 1 {
+		to, err := regexp.Compile(m.To)
+		if err != nil {
+			return nil, err
 		}
-	}
-	return uniq(models)
-}
-
-func piModels(ctx context.Context) ([]string, error) {
-	out, err := run(ctx, "pi", "--list-models")
-	if err != nil {
-		return nil, err
-	}
-	return ParsePiModels(out), nil
-}
-
-// ParsePiModels reads pi's table (provider, model, ...) as provider/model,
-// the form pi's --model accepts.
-func ParsePiModels(out string) []string {
-	var models []string
-	for _, line := range strings.Split(out, "\n") {
-		f := strings.Fields(line)
-		if len(f) < 2 || f[0] == "provider" {
-			continue
-		}
-		models = append(models, f[0]+"/"+f[1])
-	}
-	return uniq(models)
-}
-
-// KimiHook is one [[hooks]] table of Kimi's config: the event it runs on
-// and the command it runs.
-type KimiHook struct {
-	Event, Command string
-}
-
-// A hooks table of Kimi's config, and the two keys doctor reads, as herdr's
-// integration and moshi-hook write them:
-//
-//	[[hooks]]
-//	event = "Stop"
-//	command = "bash '/Users/jo/.kimi-code/hooks/herdr-agent-state.sh' idle"
-var (
-	kimiHooksTable  = regexp.MustCompile(`^\[\[\s*hooks\s*\]\]\s*(?:#.*)?$`)
-	kimiHookEvent   = regexp.MustCompile(`^event\s*=\s*("(?:[^"\\]|\\.)*"|'[^']*')\s*(?:#.*)?$`)
-	kimiHookCommand = regexp.MustCompile(`^command\s*=\s*("(?:[^"\\]|\\.)*"|'[^']*')\s*(?:#.*)?$`)
-)
-
-// ParseKimiHooks reads the [[hooks]] tables of Kimi's config: the event and
-// the command of each, in order. Anything else a table holds (matcher,
-// timeout) is not read.
-func ParseKimiHooks(config string) []KimiHook {
-	var out []KimiHook
-	in := false
-	for _, line := range strings.Split(config, "\n") {
-		line = strings.TrimSpace(line)
-		switch {
-		case kimiHooksTable.MatchString(line):
-			out = append(out, KimiHook{})
-			in = true
-		case strings.HasPrefix(line, "["):
-			in = false
-		case in:
-			if m := kimiHookEvent.FindStringSubmatch(line); m != nil {
-				out[len(out)-1].Event = tomlString(m[1])
-			} else if m := kimiHookCommand.FindStringSubmatch(line); m != nil {
-				out[len(out)-1].Command = tomlString(m[1])
+		for i := 1; i < len(lines); i++ {
+			if to.MatchString(lines[i]) {
+				lines = lines[:i]
+				break
 			}
 		}
 	}
-	return out
-}
-
-// tomlString is the value of a TOML basic or literal string.
-func tomlString(s string) string {
-	if strings.HasPrefix(s, `"`) {
-		if u, err := strconv.Unquote(s); err == nil {
-			return u
+	var out []string
+	for _, match := range pick.FindAllStringSubmatch(strings.Join(lines, "\n"), -1) {
+		model := match[0]
+		if len(match) > 1 {
+			model = strings.Join(match[1:], "/")
+		}
+		if model != "" {
+			out = append(out, model)
 		}
 	}
-	return s[1 : len(s)-1]
-}
-
-func tomlValues(path string, re *regexp.Regexp) ([]string, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	var out []string
-	sc := bufio.NewScanner(f)
-	for sc.Scan() {
-		if m := re.FindStringSubmatch(strings.TrimSpace(sc.Text())); m != nil {
-			out = append(out, m[1])
-		}
-	}
-	return uniq(out), sc.Err()
-}
-
-func matches(re *regexp.Regexp, s string) []string {
-	var out []string
-	for _, m := range re.FindAllStringSubmatch(s, -1) {
-		out = append(out, m[1])
-	}
-	return out
+	return uniq(out), nil
 }
 
 func uniq(in []string) []string {

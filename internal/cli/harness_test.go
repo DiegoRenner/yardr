@@ -225,6 +225,8 @@ func TestHarnessListAndShow(t *testing.T) {
 		"login": "Login screen", "login_recipe": "Login led by a program", "logout": "Logout, run by a Providers remove card", "login_env": "API key it runs with",
 		"api_key": "Use-this-API-key dialog", "onboarding": "First-start screens", "background": "Background work",
 		"hints": "What it adds to a hint", "forget": "Forgetting a session the yard started",
+		"models": "Models listed from the installed tool", "seed": "Seeded in its home", "memory_off": "Its own memory, switched off",
+		"memory_dir": "Its own memory of a project", "brief_args": "Brief flags",
 	}
 	for _, h := range agents.Harnesses {
 		var keys map[string]json.RawMessage

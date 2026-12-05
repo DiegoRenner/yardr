@@ -65,7 +65,7 @@ const skippedWhy = "the server is not running"
 
 // storeChecks are the checks that read the store, as Skipped names them:
 // the lines of the yard's part, the setup steps, and the optional parts.
-var storeChecks = []string{"yardmaster", "crew", "held", "cycles", "mail", "names", "config", "codex", "steps", "hooks", "sources", "peers", "packs", "limits"}
+var storeChecks = []string{"yardmaster", "crew", "held", "cycles", "mail", "names", "config", "steps", "hooks", "sources", "peers", "packs", "limits"}
 
 // yardState is the second part: what of the yard runs.
 type yardState struct {
@@ -106,15 +106,6 @@ type yardState struct {
 	// config keys and settings nothing reads, values their readers take as
 	// not set (configNotes). Stored before the store checked them.
 	Config []string `json:"config,omitempty"`
-	// CodexTrust are the depots a group of kind codex works whose root
-	// Codex's own config does not trust, each with the lines that trust it
-	// (codexTrustNotes).
-	CodexTrust []string `json:"codex_trust,omitempty"`
-	// KimiHooks are what Kimi's config lacks for herdr, when the yard runs
-	// on kimi: no StopFailure hook that tells herdr the agent is idle, or
-	// the herdr hooks standing twice, each with what sets it right
-	// (kimiHookNotes).
-	KimiHooks []string `json:"kimi_hooks,omitempty"`
 	// StalePacks are the imports of embedded packs whose copied files
 	// differ from what the running binary would copy, each with the
 	// commands that bring them up to date (stalePackNotes). A notice,
@@ -382,10 +373,6 @@ func (a *app) examine(ctx context.Context, cfg *config.Config, try, set bool, er
 	if rep.State.Config, err = configNotes(ctx, st, crew, groups, yardrAt(cfg.Home)); err != nil {
 		return nil, err
 	}
-	if rep.State.CodexTrust, err = codexTrustNotes(ctx, st, groups); err != nil {
-		return nil, err
-	}
-	rep.State.KimiHooks = kimiHookNotes(uses)
 	if rep.State.StalePacks, err = stalePackNotes(ctx, st, cfg); err != nil {
 		return nil, err
 	}
@@ -498,28 +485,26 @@ func userHome() string {
 	return home
 }
 
-// strayMemoryNotes names, one line per crew member of kind claude, the
-// markdown files its harness's own memory holds for its working dir.
-// Only names are counted, every one of them; nothing is read, moved or
-// deleted. home is the operator's, and yardHome the default a crew member
-// without a dir runs in.
+// strayMemoryNotes names, one line per crew member whose kind's harness
+// keeps a memory of its own (its file's memory_dir), the markdown files that
+// memory holds for its working dir. Only names are counted, every one of
+// them; nothing is read, moved or deleted. home is the operator's, and
+// yardHome the default a crew member without a dir runs in.
 func strayMemoryNotes(home, def, yardHome string, crew []store.CrewMember) []string {
 	if home == "" {
 		return nil
 	}
 	var out []string
 	for _, r := range crew {
-		if loginKindOf(def, r) != "claude" {
+		kind := loginKindOf(def, r)
+		if _, ok := agents.MemoryDir(kind, home, ""); !ok {
 			continue
 		}
 		dir := cmp.Or(r.Dir, yardHome)
 		if real, err := filepath.EvalSymlinks(dir); err == nil {
 			dir = real
 		}
-		mem, ok := agents.MemoryDir("claude", home, claudeProjectDir(dir))
-		if !ok {
-			continue
-		}
+		mem, _ := agents.MemoryDir(kind, home, projectDir(dir))
 		entries, err := os.ReadDir(mem)
 		if err != nil {
 			continue
@@ -542,12 +527,12 @@ func strayMemoryNotes(home, def, yardHome string, crew []store.CrewMember) []str
 	return out
 }
 
-// claudeProjectDir is the repository path Claude Code uses to share its
-// auto memory between worktrees and subdirectories. Its git common
-// directory is <repository>/.git for a normal clone and for linked
+// projectDir is the project a harness keeps its memory of dir by: the
+// repository, shared between its worktrees and subdirectories. Its git
+// common directory is <repository>/.git for a normal clone and for linked
 // worktrees, so the parent is the shared project path. Outside git, dir
 // itself is the project path.
-func claudeProjectDir(dir string) string {
+func projectDir(dir string) string {
 	common, err := exec.Command("git", "-C", dir, "rev-parse", "--git-common-dir").Output()
 	if err != nil {
 		return dir
@@ -941,12 +926,6 @@ func (s *yardState) lines(home string) []docLine {
 	}
 	for _, n := range s.Config {
 		out = append(out, docLine{tagNote, "config", n})
-	}
-	for _, n := range s.CodexTrust {
-		out = append(out, docLine{tagNote, "codex", n})
-	}
-	for _, n := range s.KimiHooks {
-		out = append(out, docLine{tagNote, "kimi", n})
 	}
 	for _, n := range s.StalePacks {
 		out = append(out, docLine{tagNote, "line or connector", n})

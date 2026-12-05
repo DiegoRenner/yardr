@@ -307,3 +307,17 @@ dialogs:
     pattern: '^Approaching rate limits'
   - dialog: rate_limit_switch
     pattern: '^Switch to gpt-6-luna for lower credit usage\?'
+
+# Codex has no list command: the model its config uses is offered.
+models:
+  file: ~/.codex/config.toml
+  pick: '(?m)^[ \t]*model[ \t]*=[ \t]*"([^"]+)"'
+
+# Codex keeps its own memory in ~/.codex/memories, behind the memories
+# feature (stable, off unless enabled); `codex --help` (0.160.1) documents
+# --disable memories for it, and names no environment switch. It collects
+# --enable and --disable apart and applies disables last, so a group that
+# enables memories in its own args starts without the disable.
+memory_off:
+  args: [--disable, memories]
+  unless: [--enable, memories]

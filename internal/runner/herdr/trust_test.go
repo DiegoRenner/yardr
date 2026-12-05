@@ -1099,9 +1099,14 @@ func TestOnboardingEntries(t *testing.T) {
 // hasTrustDialogAccepted false, so every start draws the dialog again
 // (probed live, yardr-88nb). yardr seeds the true itself before such a
 // start; a true written beforehand is honoured and kept.
-func TestSeedClaudeHomeTrust(t *testing.T) {
+func TestSeedHomeTrust(t *testing.T) {
 	t.Parallel()
 	const dir = "/Users/ada"
+	claude, _ := agents.Lookup("claude")
+	trusted := slices.Clone(claude.Seed.Trusted)
+	for i, key := range trusted {
+		trusted[i] = strings.ReplaceAll(key, "{dir}", dir)
+	}
 	write := func(t *testing.T, body string) string {
 		t.Helper()
 		path := filepath.Join(t.TempDir(), ".claude.json")
@@ -1148,9 +1153,9 @@ func TestSeedClaudeHomeTrust(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			path := write(t, c.body)
-			seeded, err := seedClaudeHomeTrust(path, dir)
+			seeded, err := seedHome(path, trusted)
 			if seeded != c.wantSeeded || (err != nil) != c.wantErr {
-				t.Fatalf("seedClaudeHomeTrust() = %v, %v, want %v, err %v", seeded, err, c.wantSeeded, c.wantErr)
+				t.Fatalf("seedHome() = %v, %v, want %v, err %v", seeded, err, c.wantSeeded, c.wantErr)
 			}
 			body, ferr := os.ReadFile(path)
 			if ferr != nil {
@@ -1194,8 +1199,8 @@ func TestSeedClaudeHomeTrust(t *testing.T) {
 	t.Run("a missing store is left alone", func(t *testing.T) {
 		t.Parallel()
 		path := filepath.Join(t.TempDir(), ".claude.json")
-		if seeded, err := seedClaudeHomeTrust(path, dir); seeded || err != nil {
-			t.Fatalf("seedClaudeHomeTrust() = %v, %v, want false, nil", seeded, err)
+		if seeded, err := seedHome(path, trusted); seeded || err != nil {
+			t.Fatalf("seedHome() = %v, %v, want false, nil", seeded, err)
 		}
 		if _, err := os.Stat(path); !os.IsNotExist(err) {
 			t.Fatalf("store created: %v", err)
@@ -1208,8 +1213,8 @@ func TestSeedClaudeHomeTrust(t *testing.T) {
 		if err := os.Chmod(path, 0o640); err != nil {
 			t.Fatal(err)
 		}
-		if seeded, err := seedClaudeHomeTrust(path, dir); !seeded || err != nil {
-			t.Fatalf("seedClaudeHomeTrust() = %v, %v, want true, nil", seeded, err)
+		if seeded, err := seedHome(path, trusted); !seeded || err != nil {
+			t.Fatalf("seedHome() = %v, %v, want true, nil", seeded, err)
 		}
 		if info, err := os.Stat(path); err != nil || info.Mode().Perm() != 0o640 {
 			t.Fatalf("mode = %v, %v, want 0640", info.Mode(), err)
@@ -1316,6 +1321,18 @@ func TestMaybeSeedHomeTrust(t *testing.T) {
 			t.Fatalf("the wrong store rewritten:\n%s", after)
 		}
 	})
+	t.Run("a store that cannot be read warns and is left as it was", func(t *testing.T) {
+		var logs bytes.Buffer
+		body := `{"projects": []}`
+		path := write(home, body)
+		(&Herdr{Log: slog.New(slog.NewTextHandler(&logs, nil))}).maybeSeedHomeTrust(claude, home, nil) // must not fail the start
+		if after, _ := os.ReadFile(path); string(after) != body {
+			t.Fatalf("the store rewritten:\n%s", after)
+		}
+		if out := logs.String(); !strings.Contains(out, "level=WARN") || !strings.Contains(out, "seed folder trust") || !strings.Contains(out, "projects is not an object") {
+			t.Fatalf("no warning of the seed that failed:\n%s", out)
+		}
+	})
 	t.Run("a missing store is fine", func(t *testing.T) {
 		if err := os.Remove(filepath.Join(home, ".claude.json")); err != nil && !os.IsNotExist(err) {
 			t.Fatal(err)
@@ -1331,9 +1348,10 @@ func TestMaybeSeedHomeTrust(t *testing.T) {
 // hasCompletedOnboarding unwritten, so yardr writes the true itself and only
 // the true: every other key is kept, a store already true is left untouched
 // byte for byte, and one that is missing is the harness's to write. The read
-// and the atomic write are the trust seed's (TestSeedClaudeHomeTrust).
-func TestSeedClaudeOnboarding(t *testing.T) {
+// and the atomic write are the trust seed's (TestSeedHomeTrust).
+func TestSeedHomeOnboarding(t *testing.T) {
 	t.Parallel()
+	claude, _ := agents.Lookup("claude")
 	write := func(t *testing.T, body string) string {
 		t.Helper()
 		path := filepath.Join(t.TempDir(), ".claude.json")
@@ -1356,9 +1374,9 @@ func TestSeedClaudeOnboarding(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			path := write(t, c.body)
-			seeded, err := seedClaudeOnboarding(path)
+			seeded, err := seedHome(path, claude.Seed.Onboarded)
 			if seeded != c.wantSeeded || (err != nil) != c.wantErr {
-				t.Fatalf("seedClaudeOnboarding() = %v, %v, want %v, err %v", seeded, err, c.wantSeeded, c.wantErr)
+				t.Fatalf("seedHome() = %v, %v, want %v, err %v", seeded, err, c.wantSeeded, c.wantErr)
 			}
 			body, ferr := os.ReadFile(path)
 			if ferr != nil {
@@ -1388,8 +1406,8 @@ func TestSeedClaudeOnboarding(t *testing.T) {
 	t.Run("a missing store is left alone", func(t *testing.T) {
 		t.Parallel()
 		path := filepath.Join(t.TempDir(), ".claude.json")
-		if seeded, err := seedClaudeOnboarding(path); seeded || err != nil {
-			t.Fatalf("seedClaudeOnboarding() = %v, %v, want false, nil", seeded, err)
+		if seeded, err := seedHome(path, claude.Seed.Onboarded); seeded || err != nil {
+			t.Fatalf("seedHome() = %v, %v, want false, nil", seeded, err)
 		}
 		if _, err := os.Stat(path); !os.IsNotExist(err) {
 			t.Fatalf("store created: %v", err)

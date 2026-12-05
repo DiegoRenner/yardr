@@ -2084,7 +2084,7 @@ func TestDoctorStrayMemory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := claudeProjectDir(subdir); got != realRepo {
+	if got := projectDir(subdir); got != realRepo {
 		t.Errorf("claude project for worktree subdirectory = %q, want %q", got, realRepo)
 	}
 	repoMem := mem(realRepo, "MEMORY.md")

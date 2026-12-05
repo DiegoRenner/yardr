@@ -805,11 +805,11 @@ func agentArgs(cfg map[string]any, override, home, workdir, tmpdir string) []str
 		}
 	}
 	// The switch that turns the kind's own memory off (agents.MemoryOff),
-	// before its other defaults. Codex applies --disable after --enable
-	// regardless of their order, so an explicit group --enable must omit
-	// the default --disable instead.
-	if _, mo := agents.MemoryOff(kindName); len(mo) > 0 && !codexEnablesMemories(kindName, args) {
-		first = append(mo, first...)
+	// before its other defaults. A harness may apply its switch after the
+	// group's own enabling argument whatever their order (Codex does), so
+	// a group that names that argument (unless) starts without the switch.
+	if _, mo, unless := agents.MemoryOff(kindName); len(mo) > 0 && !argsHold(args, unless) {
+		first = append(slices.Clone(mo), first...)
 	}
 	args = append(first, args...)
 	// Each path with its symlinks resolved, which is the one a sandbox is
@@ -867,21 +867,19 @@ func agentArgs(cfg map[string]any, override, home, workdir, tmpdir string) []str
 	return withEffort(append(out, modelFlag, model), cfg, kind)
 }
 
-// codexEnablesMemories reports whether the group's arguments explicitly
-// turn Codex memories on. Codex collects --enable and --disable separately
-// and applies disables last, so its default disable must be omitted when an
-// operator enables memories in these arguments.
-func codexEnablesMemories(kind string, args []string) bool {
-	if kind != "codex" {
+// argsHold reports whether args, a group's arguments before any "--", hold
+// want in a row, or its two words joined with "=" (--enable=memories).
+func argsHold(args, want []string) bool {
+	if len(want) == 0 {
 		return false
 	}
-	for i, arg := range args {
+	for i := range args {
 		switch {
-		case arg == "--":
+		case args[i] == "--":
 			return false
-		case arg == "--enable=memories":
+		case len(want) == 2 && args[i] == want[0]+"="+want[1]:
 			return true
-		case arg == "--enable" && i+1 < len(args) && args[i+1] == "memories":
+		case len(args)-i >= len(want) && slices.Equal(args[i:i+len(want)], want):
 			return true
 		}
 	}

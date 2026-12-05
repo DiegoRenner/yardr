@@ -113,3 +113,12 @@ dialogs:
 # of a prompt not taken.
 hints:
   reset: Kimi asks what to do with a session that sat idle, and keeps the prompt until it is answered
+
+# Kimi has no list command: the models its config names are offered.
+models:
+  file: ~/.kimi-code/config.toml
+  pick: '(?m)^[ \t]*\[models\."([^"]+)"\]'
+
+# A session's brief lives outside the tracked tree; Kimi takes the same flag
+# as Claude Code to read there.
+brief_args: [--add-dir, "{dir}"]

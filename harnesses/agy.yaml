@@ -164,3 +164,9 @@ flags:
       args: [--dangerously-skip-permissions]
       description: auto-approves all tool permission requests without prompting
       strong: true
+
+# agy lists its models one id-and-name tab row per line, after a status
+# line, as 1.5.14 prints them (read live, 21 Nov 2026).
+models:
+  run: [agy, models]
+  pick: '(?m)^[ \t]*(\S+)\t'

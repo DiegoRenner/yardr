@@ -163,31 +163,32 @@ func (h *Herdr) answerStartup(ctx context.Context, pane string, trust, key *stor
 	return ""
 }
 
-// maybeSeedHomeTrust records dir as trusted in the Claude trust store before
-// a session starts in it, when dir is the home the session's harness will
-// see: the session's HOME entry when its environment sets one, else this
-// process's home, which is the harness's on a local yard (the pane inherits
-// it; yardr sets YARDR_HOME, not HOME). Any other directory is left for the
-// harness to record on the accept, as is a session whose config redirects
-// its store (CLAUDE_CONFIG_DIR moves .claude.json too, and which directory
-// is seed-only there was not probed). A store that is missing is left for
-// the harness to write, and one already true is left untouched, so in the
-// steady state this only reads. It never fails the start: at worst the
-// dialog draws and is answered as before.
+// maybeSeedHomeTrust records dir as trusted in the home store its kind's
+// file names (seed.trusted) before a session starts in it, when dir is the
+// home the session's harness will see: the session's HOME entry when its
+// environment sets one, else this process's home, which is the harness's on
+// a local yard (the pane inherits it; yardr sets YARDR_HOME, not HOME). Any
+// other directory is left for the harness to record on the accept, as is a
+// session whose environment moves the harness's home (the model source's
+// home_env: Claude Code's CLAUDE_CONFIG_DIR moves .claude.json too, and which
+// directory is seed-only there was not probed). A store that is missing is
+// left for the harness to write, and one already true is left untouched, so
+// in the steady state this only reads. It never fails the start: at worst
+// the dialog draws and is answered as before.
 func (h *Herdr) maybeSeedHomeTrust(cfg map[string]any, dir string, sessionEnv []string) {
-	if agents.Kind(cfg) != "claude" || trustEntry(cfg) == nil {
+	kind, _ := agents.Lookup(agents.Kind(cfg))
+	if kind.Seed == nil || len(kind.Seed.Trusted) == 0 || trustEntry(cfg) == nil {
 		return
 	}
+	moved := homeEnv(kind)
 	home := ""
 	for _, e := range sessionEnv {
 		k, v, _ := strings.Cut(e, "=")
-		switch k {
-		case "HOME":
+		switch {
+		case k == "HOME":
 			home = v
-		case "CLAUDE_CONFIG_DIR":
-			if v != "" {
-				return
-			}
+		case k == moved && v != "":
+			return
 		}
 	}
 	if home == "" {
@@ -196,7 +197,11 @@ func (h *Herdr) maybeSeedHomeTrust(cfg map[string]any, dir string, sessionEnv []
 	if home == "" || realPath(dir) != realPath(home) {
 		return
 	}
-	seeded, err := seedClaudeHomeTrust(filepath.Join(home, ".claude.json"), realPath(dir))
+	path := make([]string, len(kind.Seed.Trusted))
+	for i, key := range kind.Seed.Trusted {
+		path[i] = strings.ReplaceAll(key, "{dir}", realPath(dir))
+	}
+	seeded, err := seedHome(filepath.Join(home, kind.Seed.File), path)
 	switch {
 	case err != nil:
 		if h.Log != nil {
@@ -207,32 +212,45 @@ func (h *Herdr) maybeSeedHomeTrust(cfg map[string]any, dir string, sessionEnv []
 	}
 }
 
+// homeEnv is the variable that moves kind's home when set (its model
+// source's home_env), "" when its file names none.
+func homeEnv(kind store.Harness) string {
+	if kind.Model == nil {
+		return ""
+	}
+	return kind.Model.HomeEnv
+}
+
 var _ dispatch.OnboardingMarker = (*Herdr)(nil)
 
 // MarkOnboarded marks the onboarding of kind's harness done in the home its
-// sessions start in (dispatch.OnboardingMarker): the dispatcher asks for it
-// when a login the yard led has been made, before the sessions at the login
-// screen start again. The login command the yard leads writes no
-// hasCompletedOnboarding on its browser path (read in Claude Code 2.1.310),
-// so a session started on the new login would draw the harness's first-start
-// flow again, which can include its login menu, and the crew start would wait
-// on a person at it.
+// sessions start in (dispatch.OnboardingMarker), at the key its file names
+// (seed.onboarded): the dispatcher asks for it when a login the yard led has
+// been made, before the sessions at the login screen start again. A login
+// command may write no such mark on the path the yard leads (Claude Code's
+// browser path, read in 2.1.310), so a session started on the new login
+// would draw the harness's first-start flow again, which can include its
+// login menu, and the crew start would wait on a person at it.
 //
 // The home is this process's: the leader of the login ran in it, as a child
-// of the daemon, and the panes inherit it. As for folder trust, a config
-// that redirects the store (CLAUDE_CONFIG_DIR moves .claude.json too) is
-// left alone, as is a store that is missing, which the harness writes
-// itself, and one already true is left untouched. It never fails the
-// restart that follows: at worst the screens draw and are answered as before.
+// of the daemon, and the panes inherit it. As for folder trust, a home moved
+// by the kind's home_env is left alone, as is a store that is missing, which
+// the harness writes itself, and one already true is left untouched. It
+// never fails the restart that follows: at worst the screens draw and are
+// answered as before.
 func (h *Herdr) MarkOnboarded(_ context.Context, kind string) {
-	if kind != "claude" || os.Getenv("CLAUDE_CONFIG_DIR") != "" {
+	harness, _ := agents.Lookup(kind)
+	if harness.Seed == nil || len(harness.Seed.Onboarded) == 0 {
+		return
+	}
+	if moved := homeEnv(harness); moved != "" && os.Getenv(moved) != "" {
 		return
 	}
 	home, _ := os.UserHomeDir()
 	if home == "" {
 		return
 	}
-	marked, err := seedClaudeOnboarding(filepath.Join(home, ".claude.json"))
+	marked, err := seedHome(filepath.Join(home, harness.Seed.File), harness.Seed.Onboarded)
 	switch {
 	case err != nil:
 		if h.Log != nil {
@@ -243,63 +261,43 @@ func (h *Herdr) MarkOnboarded(_ context.Context, kind string) {
 	}
 }
 
-// seedClaudeHomeTrust sets projects.dir.hasTrustDialogAccepted in the Claude
-// trust store at storePath, creating the projects map or dir's entry when
-// missing, and reports whether it wrote. Every other key is kept as it was.
-// A store that is missing, or one already true, is left alone, byte for
-// byte: the write happens once, on the first seeded start, so the race with
-// a Claude session rewriting the file at the same moment is a one-time
-// event, and a side whose update is lost re-reads it on the next accept or
-// start. The write itself is atomic, a rename over the store.
-func seedClaudeHomeTrust(storePath, dir string) (bool, error) {
-	return editClaudeStore(storePath, func(store map[string]any) (bool, error) {
-		projects, ok := store["projects"].(map[string]any)
-		if store["projects"] != nil && !ok {
-			return false, fmt.Errorf("read %s: projects is not an object", storePath)
+// seedHome sets the key at path true in the home store at storePath,
+// creating each object on the way that is missing, and reports whether it
+// wrote. Every other key is kept as it was. A value on the way that is not
+// an object refuses the seed, and nothing is written. A store that is
+// missing, or one already true, is left alone, byte for byte: the write
+// happens once, on the first seeded start, so the race with a session of
+// the harness rewriting the file at the same moment is a one-time event,
+// and a side whose update is lost re-reads it on the next accept or start.
+// The write itself is atomic, a rename over the store.
+func seedHome(storePath string, path []string) (bool, error) {
+	return editHomeStore(storePath, func(obj map[string]any) (bool, error) {
+		last := len(path) - 1
+		for i, key := range path[:last] {
+			next, ok := obj[key].(map[string]any)
+			if obj[key] != nil && !ok {
+				return false, fmt.Errorf("read %s: %s is not an object", storePath, strings.Join(path[:i+1], "."))
+			}
+			if next == nil {
+				next = map[string]any{}
+				obj[key] = next
+			}
+			obj = next
 		}
-		if projects == nil {
-			projects = map[string]any{}
-			store["projects"] = projects
-		}
-		entry, ok := projects[dir].(map[string]any)
-		if projects[dir] != nil && !ok {
-			return false, fmt.Errorf("read %s: the entry for %s is not an object", storePath, dir)
-		}
-		if entry == nil {
-			entry = map[string]any{}
-			projects[dir] = entry
-		}
-		if entry["hasTrustDialogAccepted"] == true {
+		if obj[path[last]] == true {
 			return false, nil
 		}
-		entry["hasTrustDialogAccepted"] = true
+		obj[path[last]] = true
 		return true, nil
 	})
 }
 
-// seedClaudeOnboarding sets hasCompletedOnboarding in the Claude store at
-// storePath and reports whether it wrote, as seedClaudeHomeTrust does for a
-// folder: every other key is kept, and a store that is missing, or one
-// already true, is left alone, byte for byte. The bare true is all the
-// harness itself writes where it logs in with no screen to draw (the
-// refresh-token form of `claude auth login`, read in Claude Code 2.1.310),
-// so it is all that is written here.
-func seedClaudeOnboarding(storePath string) (bool, error) {
-	return editClaudeStore(storePath, func(store map[string]any) (bool, error) {
-		if store["hasCompletedOnboarding"] == true {
-			return false, nil
-		}
-		store["hasCompletedOnboarding"] = true
-		return true, nil
-	})
-}
-
-// editClaudeStore reads the Claude store at storePath, lets edit change it,
+// editHomeStore reads the JSON home store at storePath, lets edit change it,
 // and writes it back when edit says it changed something: it reports
 // whether it wrote. A store that is missing is left alone, and an error of
 // edit's leaves the file as it was. Numbers the edit does not touch keep
 // their exact digits, and the file keeps its mode.
-func editClaudeStore(storePath string, edit func(store map[string]any) (changed bool, err error)) (bool, error) {
+func editHomeStore(storePath string, edit func(store map[string]any) (changed bool, err error)) (bool, error) {
 	body, err := os.ReadFile(storePath)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -333,7 +331,7 @@ func editClaudeStore(storePath string, edit func(store map[string]any) (changed 
 	if err != nil {
 		return false, fmt.Errorf("write %s: %w", storePath, err)
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(storePath), ".claude.json.yardr.*")
+	tmp, err := os.CreateTemp(filepath.Dir(storePath), "."+filepath.Base(storePath)+".yardr.*")
 	if err != nil {
 		return false, fmt.Errorf("write %s: %w", storePath, err)
 	}

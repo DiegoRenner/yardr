@@ -2090,6 +2090,11 @@ built into the binary and read once when yardr starts:
 | `onboarding` | the screens the harness draws on a start before its input is up (onboarding in a fresh home, and the offers it makes behind it), which yardr answers in turn as it answers folder trust: a list of `dialog`, `answers`, `cursor`, as `trust` has them, and no `env`; an entry with no cursor is answered with Enter alone. Each entry is answered once, under its own mark. Claude Code names three: its theme picker, its security notes and its [offer of the fullscreen renderer](#claude-code), answered "Not now"; a kind with none is left for a person | the herdr runner, at start and on later passes |
 | `background` | the lines it draws around its input while a command its agent started in the background still runs, each a `pattern`: a session whose pane shows one at its `idle` limit is not told of as idle ([above](#a-command-runs-in-the-background); Claude Code has two, Muse one) | the daemon |
 | `hints` | what the kind adds to a hint of yardr's, a sentence each. `reset`: what the harness may ask before it takes the prompt given at a usage limit's reset, for the event that says the prompt [was not taken](#a-window-that-resets-within-six-hours-is-waited-for) ([Kimi](#kimi) has one; no other kind has any) | the daemon |
+| `models` | how the installed harness's models are listed, for the group form: exactly one of `run` (a command whose output lists them), `file` (a file, or a glob of files, `~` being the home) and `list` (a fixed list); for `run` and `file`, `pick`, a pattern each of whose matches is a model, its groups joined with `/`, and optional `from` and `to`, patterns of the line the read begins at (that line included) and the later line it stops before. A command that fails and prints nothing, a single file that cannot be read and a glob that matches none fail the list; a command that fails with output is read, a glob skips a file it cannot read, and nothing picked is no models. Every kind with a file names one; a kind with none lists none | the group form, the Providers call |
+| `seed` | the JSON file in a session's home (`file`) that the harness keeps its first-start state in, and the key paths yardr sets true there, each a list of keys: `trusted`, with `{dir}` for the folder, before a session starts in the home itself, where an accept of the folder-trust dialog never sticks, and `onboarded`, once a login the yard led is made. A missing file is never created, a key already true leaves the file as it was, a value on the path that is not an object refuses the seed, and a seed that fails is warned of and the start goes on. Nothing is seeded where the session's environment sets the `model` source's `home_env`. Claude Code names one | the herdr runner |
+| `memory_off` | how a session the yard starts has the harness's own memory switched off, so the yard's memory is the only one it has: `env` (entries a group's `env_file` overrides), `args` (put before the group's own) and `unless` (words that, in the group's `args`, or as two joined by `=`, leave `args` out). Claude Code and Codex name one | the herdr runner |
+| `memory_dir` | where the harness keeps its own memory of a project, under the home, `{project}` being the repository root with every character outside letters, digits and `-` as `-`; doctor counts the markdown files there (Claude Code names one) | `yardr doctor` |
+| `brief_args` | the arguments that let a session read its brief, which lives outside the tracked tree, `{dir}` being its directory. Claude Code and Kimi name one | the herdr runner |
 
 ```sh
 yardr harness list           # the kinds with a file, its version, what each says
@@ -2109,7 +2114,7 @@ Teaching yardr a kind, or a quirk of one, is an edit to its file and a test
 with the line or pane it was seen in; the tables of this page that show
 `errors` and `marks` are made from the files (`TestGroupsDocTables` in
 `internal/agents` fails when they differ). How a kind lists its models is
-code (`internal/agents/models.go`), since each asks its own tool.
+its file's `models`, read live from the installed tool each time.
 
 ### Claude Code
 

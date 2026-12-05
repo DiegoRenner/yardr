@@ -26,3 +26,10 @@ flags:
       args: [--always-approve]
       description: auto-approves all tool executions
       strong: true
+
+# grok prints "Available models:" and then one "  * id (default)" or "  id"
+# line for each.
+models:
+  run: [grok, models]
+  from: 'Available models'
+  pick: '(?m)^[ \t]*(?:\* )?([^\s(]+)(?: \(.*)?[ \t]*$'

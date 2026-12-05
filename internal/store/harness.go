@@ -108,8 +108,9 @@ type Harness struct {
 	// work its agent started in the background still runs (a shell): the
 	// agent waits for it and the harness wakes it, so it is idle to herdr
 	// and not to yardr's idle limit.
-	Background []BackgroundLine `yaml:"background" json:"background,omitempty"`
-	Hints      Hints            `yaml:"hints" json:"hints,omitzero"`
+	Background   []BackgroundLine `yaml:"background" json:"background,omitempty"`
+	Hints        Hints            `yaml:"hints" json:"hints,omitzero"`
+	HarnessWords `yaml:",inline"`
 }
 
 // Marks are the marks the pane of a harness is read by. Input begins the

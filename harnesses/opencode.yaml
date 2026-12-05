@@ -22,3 +22,8 @@ flags:
       args: [--auto]
       description: auto-approves anything not explicitly denied
       strong: true
+
+# opencode lists one provider/model id per line.
+models:
+  run: [opencode, models]
+  pick: '(?m)^[ \t]*(\S*/\S*)[ \t]*$'

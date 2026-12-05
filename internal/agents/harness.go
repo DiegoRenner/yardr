@@ -22,21 +22,6 @@ import (
 // DefaultKind is what the herdr runner starts when a config names no kind.
 const DefaultKind = "claude"
 
-// modelLists say how each kind lists the models of the installed agent,
-// which is code, not something a file can say (see models.go).
-var modelLists = map[string]func(ctx context.Context) ([]string, error){
-	"agy":      agyModels,
-	"claude":   claudeModels,
-	"codex":    codexModels,
-	"copilot":  copilotModels,
-	"grok":     grokModels,
-	"kimi":     kimiModels,
-	"kiro":     kiroModels,
-	"muse":     museModels,
-	"opencode": opencodeModels,
-	"pi":       piModels,
-}
-
 // Harnesses are the kinds yardr has a file for, in display order (see
 // order). They are read once, when the program starts: the files are part
 // of the binary, so one that cannot be read is a fault of the build, which
@@ -211,9 +196,11 @@ func signInStep(h store.Harness, ask store.Ask) string {
 	return ""
 }
 
-// HasModelLister reports whether kind has an installed-agent model lister.
+// HasModelLister reports whether kind's file says how its installed
+// agent's models are listed.
 func HasModelLister(kind string) bool {
-	return modelLists[kind] != nil
+	h, _ := Lookup(kind)
+	return h.Models != nil
 }
 
 // Kind returns the kind a herdr config names, or the runner's default when
@@ -298,6 +285,9 @@ func load(fsys fs.FS, builtIn bool) ([]store.Harness, error) {
 		if err := h.Check(); err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
 		}
+		if err := checkWords(h); err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
+		}
 		// What the store cannot hold a file to, having no kinds of its own: the
 		// kind is one herdr starts, and a program fetched for it is named as
 		// herdr runs it.
@@ -330,18 +320,6 @@ func load(fsys fs.FS, builtIn bool) ([]store.Harness, error) {
 		return out[i].Kind < out[j].Kind
 	})
 	return out, nil
-}
-
-// Models lists the installed agent's models, bounded in time. A kind
-// without a source, or a failing tool, yields an empty list and the error.
-func Models(h store.Harness, ctx context.Context) ([]string, error) {
-	models := modelLists[h.Kind]
-	if models == nil {
-		return nil, nil
-	}
-	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	defer cancel()
-	return models(ctx)
 }
 
 // UnattendedArgs are kind's unattended flags (Flags.Unattended); nil when
@@ -400,45 +378,30 @@ func TrustEnv(kind string, enabled bool) []string {
 }
 
 // MemoryOff are the environment entries and harness arguments that switch
-// kind's own memory off in a session the yard starts, so the yard's memory
-// is the only one the session has. A kind with no switch reads (nil, nil).
-// The runner puts the entries after the session's env file wins, and omits
-// Codex's disabling argument when the session's own args enable memories,
-// so the operator turns the harness's own memory back on per session
-// (CLAUDE_CODE_DISABLE_AUTO_MEMORY=0, --enable memories).
-//
-// Claude Code's switch is the environment (code.claude.com/docs/en/env-vars,
-// 2.1.310): CLAUDE_CODE_DISABLE_AUTO_MEMORY=1, "When disabled, Claude does
-// not create or load auto memory files"; 0 forces it on. With it set the
-// system prompt carries no memory section either (asked live, yardr-2eka).
-// Its --bare and --safe-mode also disable auto memory but skip much else.
-// Codex keeps its own in ~/.codex/memories, behind the memories feature
-// (stable, off unless enabled); `codex --help` (0.160.1) documents
-// --disable memories for it, and names no environment switch (only
-// CODEX_HOME; CODEX_DISABLE_PROJECT_DOC is project docs, not memory). No
-// other kind is researched: whether it keeps a memory of its own, and what
-// switches it off, is unknown here.
-func MemoryOff(kind string) (env, args []string) {
-	switch kind {
-	case "claude":
-		return []string{"CLAUDE_CODE_DISABLE_AUTO_MEMORY=1"}, nil
-	case "codex":
-		return nil, []string{"--disable", "memories"}
-	default:
-		return nil, nil
+// kind's own memory off in a session the yard starts (its file's
+// memory_off), so the yard's memory is the only one the session has, and
+// the arguments of a group's own that keep it on (unless). A kind whose
+// file names no switch reads nil for each. The runner puts the entries
+// after the session's env file wins, and omits the arguments when the
+// session's own args hold unless, so the operator turns the harness's own
+// memory back on per session.
+func MemoryOff(kind string) (env, args, unless []string) {
+	h, _ := Lookup(kind)
+	if h.MemoryOff == nil {
+		return nil, nil, nil
 	}
+	return h.MemoryOff.Env, h.MemoryOff.Args, h.MemoryOff.Unless
 }
 
 // MemoryDir is where kind's harness keeps its own memory for project under
-// the user's home; false when no such place is known. Only names are ever
-// read from it (see doctor); its contents are the harness's. Claude Code's
-// project is the git repository root, shared across its worktrees and
-// subdirectories; outside git it is the project root. Every character
-// outside letters, digits and "-" reads as "-", as its project directories
-// show (yardr-2eka). Codex's memories are global to ~/.codex, not per
-// project, and off unless enabled, so no directory names them.
+// the user's home (its file's memory_dir); false when its file names no
+// such place. Only names are ever read from it (see doctor); its contents
+// are the harness's. In the path, {project} is project with every
+// character outside letters, digits and "-" read as "-", as a harness that
+// keeps such directories names them (yardr-2eka).
 func MemoryDir(kind, home, project string) (string, bool) {
-	if kind != "claude" {
+	h, _ := Lookup(kind)
+	if h.MemoryDir == "" {
 		return "", false
 	}
 	var b strings.Builder
@@ -449,7 +412,7 @@ func MemoryDir(kind, home, project string) (string, bool) {
 			b.WriteRune('-')
 		}
 	}
-	return filepath.Join(home, ".claude", "projects", b.String(), "memory"), true
+	return filepath.Join(home, strings.ReplaceAll(h.MemoryDir, "{project}", b.String())), true
 }
 
 // UnattendedHelp lists the unattended flags per kind, one line each, for

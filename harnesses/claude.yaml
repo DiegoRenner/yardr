@@ -369,3 +369,39 @@ dialogs:
 background:
   - pattern: ' · \d+ shells? still running$'
   - pattern: '(^| · )\d+ shells?( · |$)'
+
+# Claude Code names its model aliases in the --model help, quoted ('fable',
+# 'opus'), on the flag's line and the lines under it, up to the next flag.
+models:
+  run: [claude, --help]
+  from: '^\s*--model\s'
+  to: '^\s*-'
+  pick: '''([a-z0-9][a-z0-9.\-]*)'''
+
+# Claude Code keeps its first-start state in .claude.json in its home. The
+# accept of the folder-trust dialog never sticks for the home itself, so a
+# crew member that starts in its home has the folder marked trusted first;
+# the login the yard leads writes no hasCompletedOnboarding on its browser
+# path (read in Claude Code 2.1.310), so it is set once that login is made
+# (internal/runner/herdr/trust.go). The trusted path is the store's own
+# shape: projects, then the folder, then the key.
+seed:
+  file: .claude.json
+  trusted: [projects, "{dir}", hasTrustDialogAccepted]
+  onboarded: [hasCompletedOnboarding]
+
+# Claude Code's switch for its own memory is the environment
+# (code.claude.com/docs/en/env-vars, 2.1.310): with
+# CLAUDE_CODE_DISABLE_AUTO_MEMORY=1 it does not create or load auto memory
+# files, and the system prompt carries no memory section either (asked live,
+# yardr-2eka); 0 forces it on, which a group's env file may set. It keeps
+# that memory per project, the git repository root shared across its
+# worktrees, under .claude/projects in the home, the root's every character
+# outside letters, digits and "-" as "-".
+memory_off:
+  env: [CLAUDE_CODE_DISABLE_AUTO_MEMORY=1]
+memory_dir: .claude/projects/{project}/memory
+
+# A session's brief lives outside the tracked tree, where Claude Code asks
+# about a read on a fresh yard; this lets it read there.
+brief_args: [--add-dir, "{dir}"]

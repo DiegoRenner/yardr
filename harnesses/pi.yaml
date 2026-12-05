@@ -53,3 +53,11 @@ context:
   type: assistant
   usage: message.usage
   tokens: [input, cacheRead, cacheWrite]
+
+# pi lists its models as a table under a header (provider, model, context,
+# ...), each row read as provider/model, the form pi's --model accepts; a
+# row's context is a size, which the header's is not.
+models:
+  run: [pi, --list-models]
+  from: '^provider\s'
+  pick: '(?m)^(\S+)[ \t]+(\S+)[ \t]+\d'

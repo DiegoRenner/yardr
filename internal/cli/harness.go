@@ -450,4 +450,5 @@ func printHarness(w io.Writer, h store.Harness, has bool) {
 		fmt.Fprintln(w, "\nWhat it adds to a hint of yardr's")
 		fmt.Fprintf(w, "  reset (a prompt at a usage limit's reset that it has not taken): %s\n", h.Hints.Reset)
 	}
+	printHarnessWords(w, h)
 }

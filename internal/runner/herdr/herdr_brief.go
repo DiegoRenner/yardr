@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 
+	"yardr.dev/yardr/internal/agents"
 	"yardr.dev/yardr/internal/depotfile"
 	"yardr.dev/yardr/internal/dispatch"
 )
@@ -18,17 +20,13 @@ func BriefDir(ctx context.Context, worktree string) (string, error) {
 	return depotfile.GitPath(ctx, worktree, "yardr")
 }
 
-// briefDirArgs are the flags that let kind read the session's brief: it
-// lives in dir, outside the tracked tree, where Claude Code asks about a
-// read on a fresh yard. Kimi takes the same flag for the same reason; a
-// kind that runs unattended (codex) is told nothing.
+// briefDirArgs are the arguments that let kind read the session's brief
+// (its file's brief_args): it lives in dir, outside the tracked tree, where
+// a harness may ask about a read on a fresh yard. A kind whose file names
+// none (one that runs unattended) is told nothing.
 func briefDirArgs(kind, dir string) []string {
-	switch kind {
-	case "claude", "kimi":
-	default:
-		return nil
-	}
-	if dir == "" {
+	h, _ := agents.Lookup(kind)
+	if len(h.BriefArgs) == 0 || dir == "" {
 		return nil
 	}
 	// Resolved, the path a permission check is asked about whatever path
@@ -36,7 +34,11 @@ func briefDirArgs(kind, dir string) []string {
 	if real, err := filepath.EvalSymlinks(dir); err == nil {
 		dir = real
 	}
-	return []string{"--add-dir", dir}
+	out := make([]string, len(h.BriefArgs))
+	for i, a := range h.BriefArgs {
+		out[i] = strings.ReplaceAll(a, "{dir}", dir)
+	}
+	return out
 }
 
 // DirBriefDir is where briefs for a bead of the dir depot at path go:

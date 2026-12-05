@@ -78,3 +78,10 @@ offers:
     label: Auto
   - model: claude-sonnet-4.5
     label: Sonnet 4.5
+
+# kiro serves its models as JSON: `chat --list-models --format json` (the
+# CLI commands reference, https://kiro.dev/docs/reference/cli-commands/), an
+# object with a models array, each with a model_id, as 2.15.2 printed it.
+models:
+  run: [kiro-cli, chat, --list-models, --format, json]
+  pick: '"model_id"\s*:\s*"([^"]+)"'

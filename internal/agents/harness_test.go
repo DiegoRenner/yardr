@@ -25,8 +25,8 @@ func TestHarnessFiles(t *testing.T) {
 		if h.Version != store.FileVersion || h.Label == "" {
 			t.Errorf("%s: version %d, label %q", h.Kind, h.Version, h.Label)
 		}
-		if modelLists[h.Kind] == nil {
-			t.Errorf("%s has a file and no way to list its models (modelLists)", h.Kind)
+		if h.Models == nil {
+			t.Errorf("%s has a file and no way to list its models (models)", h.Kind)
 		}
 		wantModel := "--model"
 		if h.Kind == "opencode" {
@@ -80,11 +80,6 @@ func TestHarnessFiles(t *testing.T) {
 	for _, h := range Harnesses {
 		if h.Provider != wantProvider[h.Kind] {
 			t.Errorf("%s: provider %q, want %q", h.Kind, h.Provider, wantProvider[h.Kind])
-		}
-	}
-	for kind := range modelLists {
-		if _, ok := Lookup(kind); !ok {
-			t.Errorf("%s lists its models and has no file", kind)
 		}
 	}
 	// Who each kind's program says it is, where its output was run and can be
@@ -250,21 +245,22 @@ func TestTrustEnv(t *testing.T) {
 }
 
 // The switch that turns a harness's own memory off in a session the yard
-// starts: claude's is the environment, codex's an argument, and no other
-// kind names one (yardr-2eka).
+// starts, as the files say it: claude's is the environment, codex's an
+// argument that its own enabling argument keeps out, and no other kind names
+// one (yardr-2eka).
 func TestMemoryOff(t *testing.T) {
 	t.Parallel()
-	env, args := MemoryOff("claude")
-	if !slices.Equal(env, []string{"CLAUDE_CODE_DISABLE_AUTO_MEMORY=1"}) || args != nil {
-		t.Errorf("claude: env %v args %v", env, args)
+	env, args, unless := MemoryOff("claude")
+	if !slices.Equal(env, []string{"CLAUDE_CODE_DISABLE_AUTO_MEMORY=1"}) || args != nil || unless != nil {
+		t.Errorf("claude: env %v args %v unless %v", env, args, unless)
 	}
-	env, args = MemoryOff("codex")
-	if env != nil || !slices.Equal(args, []string{"--disable", "memories"}) {
-		t.Errorf("codex: env %v args %v", env, args)
+	env, args, unless = MemoryOff("codex")
+	if env != nil || !slices.Equal(args, []string{"--disable", "memories"}) || !slices.Equal(unless, []string{"--enable", "memories"}) {
+		t.Errorf("codex: env %v args %v unless %v", env, args, unless)
 	}
 	for _, kind := range []string{"kimi", "muse", "cursor", ""} {
-		if env, args := MemoryOff(kind); env != nil || args != nil {
-			t.Errorf("%s: env %v args %v, want none", kind, env, args)
+		if env, args, unless := MemoryOff(kind); env != nil || args != nil || unless != nil {
+			t.Errorf("%s: env %v args %v unless %v, want none", kind, env, args, unless)
 		}
 	}
 }
@@ -770,6 +766,19 @@ func TestLoadRefuses(t *testing.T) {
 		"trust, no cursor":                    {"claude.yaml", "version: 1\nlabel: x\ntrust: {dialog: 'Are you sure?', answers: ['Yes']}\n", "names its text, its accepting answers and its cursor"},
 		"trust env, no KEY=VALUE":             {"claude.yaml", "version: 1\nlabel: x\ntrust: {dialog: 'Trust?', answers: ['Yes'], cursor: '>', env: ['JUSTAKEY']}\n", "trust.env: entry 1: want KEY=VALUE"},
 		"trust env, bad key":                  {"claude.yaml", "version: 1\nlabel: x\ntrust: {dialog: 'Trust?', answers: ['Yes'], cursor: '>', env: ['1BAD=x']}\n", "trust.env: entry 1: want KEY=VALUE"},
+		"models, two ways":                    {"claude.yaml", "version: 1\nlabel: x\nmodels: {run: [x], list: [a], pick: x}\n", "exactly one of run, file and list"},
+		"models, no way":                      {"claude.yaml", "version: 1\nlabel: x\nmodels: {pick: x}\n", "exactly one of run, file and list"},
+		"models, list with pick":              {"claude.yaml", "version: 1\nlabel: x\nmodels: {list: [a], pick: x}\n", "no from, to or pick"},
+		"models, run with no pick":            {"claude.yaml", "version: 1\nlabel: x\nmodels: {run: [x]}\n", "pick is needed"},
+		"models, pick unread":                 {"claude.yaml", "version: 1\nlabel: x\nmodels: {file: x, pick: '(x'}\n", "models: pick"},
+		"seed, outside the home":              {"claude.yaml", "version: 1\nlabel: x\nseed: {file: ../x.json, onboarded: [a]}\n", "not a path under the home"},
+		"seed, no key":                        {"claude.yaml", "version: 1\nlabel: x\nseed: {file: x.json}\n", "names no key"},
+		"seed, empty key":                     {"claude.yaml", "version: 1\nlabel: x\nseed: {file: x.json, trusted: [a, '']}\n", "an empty key"},
+		"memory_off, nothing":                 {"claude.yaml", "version: 1\nlabel: x\nmemory_off: {}\n", "neither env nor args"},
+		"memory_off, unless alone":            {"claude.yaml", "version: 1\nlabel: x\nmemory_off: {env: [A=1], unless: [--x]}\n", "unless without args"},
+		"memory_off, env no KEY=VALUE":        {"claude.yaml", "version: 1\nlabel: x\nmemory_off: {env: [A]}\n", "memory_off.env: entry 1"},
+		"memory_dir, no project":              {"claude.yaml", "version: 1\nlabel: x\nmemory_dir: .x/memory\n", "memory_dir"},
+		"brief_args, no dir":                  {"claude.yaml", "version: 1\nlabel: x\nbrief_args: [--add-dir]\n", "brief_args: no {dir}"},
 		"any session's":                       {"claude.yaml", "version: 1\nlabel: x\nmodel: {home: .x, glob: 'a/*.jsonl', field: model}\n", "has no {session}"},
 		"model, no field":                     {"claude.yaml", "version: 1\nlabel: x\nmodel: {home: .x, glob: '{session}.jsonl'}\n", "home and field are needed"},
 		"session, no home":                    {"claude.yaml", "version: 1\nlabel: x\nsession: {glob: '{session}.jsonl'}\n", "home is needed"},

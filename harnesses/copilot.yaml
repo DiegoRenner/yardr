@@ -107,3 +107,8 @@ errors:
   # on 30 Nov 2026.
   - reason: not_logged_in
     pattern: '^No authentication information found\.$'
+
+# Copilot routes through its own fusion model and also accepts auto. It
+# names no model list command in 1.0.117, so yardr offers those routing ids.
+models:
+  list: [auto, fusion]
