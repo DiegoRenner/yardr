@@ -150,12 +150,13 @@ type draft struct {
 }
 
 // hold is what the one nudge_held event of a wait has to say, on the pass
-// that is to say it (see inputHeld): the text has been in the input for
-// waited, the input is a dialog of the harness, known by its word, with
-// line its first, or the pane shows the harness's login screen, with login
-// its line. The zero hold says nothing.
+// that is to say it (see inputHeld): waited and text give the draft's age
+// and collapsed words, dialog names a harness dialog with line its first
+// line, or login gives the line of the harness's login screen. The zero
+// hold says nothing.
 type hold struct {
 	waited       time.Duration
+	text         string
 	dialog, line string
 	login        string
 }
@@ -236,7 +237,7 @@ func (d *Dispatcher) inputHeld(ctx context.Context, r Runner, key string, handle
 	}
 	if !w.said && now.Sub(w.since) >= d.DraftWait {
 		w.said = true
-		return true, hold{waited: now.Sub(w.since)}
+		return true, hold{waited: now.Sub(w.since), text: strings.Join(strings.Fields(text), " ")}
 	}
 	return true, hold{}
 }

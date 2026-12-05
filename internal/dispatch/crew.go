@@ -911,7 +911,11 @@ func (d *Dispatcher) nudge(ctx context.Context, runner Runner, s *memberSession,
 			d.markCrewLogin(ctx, s, line)
 		}
 		if why.tells() {
-			d.nudgeHeld(ctx, s.member.Journal, s.who(map[string]any{}), s.st.Handle, "a nudge", why)
+			who := s.who(map[string]any{})
+			if told := d.crewDraftTell(ctx, runner, s, why); told != "" {
+				who["told"] = told
+			}
+			d.nudgeHeld(ctx, s.member.Journal, who, s.st.Handle, "a nudge", why)
 		}
 		return false, nil
 	}

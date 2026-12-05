@@ -91,70 +91,139 @@ func TestNudgeIsTypedWhenTheInputCannotBeTold(t *testing.T) {
 // DraftWait, once per wait, and the nudge is typed when the text is gone.
 func TestTextLeftInTheInputIsSaidOnceAndNeverTypedAfter(t *testing.T) {
 	t.Parallel()
-	s, f, d := crewSetup(t, store.CrewMember{})
-	ctx := context.Background()
-	now := time.Now()
-	dispatch.SetClock(d, func() time.Time { return now })
-	must(t, d.Reconcile(ctx))
-	r, err := s.GetCrew(ctx, "yardmaster")
-	must(t, err)
+	for _, tc := range []struct {
+		name, operator, sender, input, snippet string
+	}{
+		{"person mail", "ada", "chris", "some creative..", "some creative.."},
+		{"unicode draft", "ada", "chris", " \n" + strings.Repeat("é", 30) + "\t" + strings.Repeat("界", 35), strings.Repeat("é", 30) + " " + strings.Repeat("界", 29) + "…"},
+		{"61 characters", "ada", "chris", strings.Repeat("x", 61), strings.Repeat("x", 60) + "…"},
+		{"crew mail", "ada", "scout", "some creative..", ""},
+		{"no operator", "", "chris", "some creative..", "some creative.."},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, f, d := crewSetup(t, store.CrewMember{})
+			ctx := context.Background()
+			_, err := s.PutCrew(ctx, store.CrewMember{Name: "scout", Runner: "fake"}, "me")
+			must(t, err)
+			_, err = s.AddUser(ctx, "chris", "me")
+			must(t, err)
+			if tc.operator != "" {
+				_, err = s.AddUser(ctx, tc.operator, "me")
+				must(t, err)
+				must(t, s.SetSetting(ctx, store.OperatorSetting, tc.operator, "me"))
+			}
+			notifier := &notifyRunner{crewRunner: f}
+			d.Runners["fake"] = notifier
+			checkTells := func(want int, snippet string) {
+				t.Helper()
+				mailCount, notificationCount := 0, 0
+				if tc.sender == "chris" {
+					notificationCount = want
+					if tc.operator != "" {
+						mailCount = want
+					}
+				}
+				mails := mailsTo(t, s, "ada")
+				notifications := notifier.shown()
+				if len(mails) != mailCount || len(notifications) != notificationCount {
+					t.Fatalf("tells: mail %d, notifications %d; want %d and %d", len(mails), len(notifications), mailCount, notificationCount)
+				}
+				if want == 0 {
+					return
+				}
+				_, ev := kindCount(t, s, journalOf(t, s), "nudge_held")
+				if notificationCount == 0 {
+					if ev.Data["told"] != nil {
+						t.Fatalf("crew mail caused a tell: %v", ev.Data)
+					}
+					return
+				}
+				line, _ := ev.Data["told"].(string)
+				for _, part := range []string{"yardmaster's session has had text in its input for ", "while chris's mail waits unread", "send or clear the text in pane p-1: " + fmt.Sprintf("%q", snippet)} {
+					if !strings.Contains(line, part) {
+						t.Errorf("tell %q does not contain %q", line, part)
+					}
+				}
+				if strings.ContainsAny(line, "\r\n") {
+					t.Errorf("tell is not one line: %q", line)
+				}
+				if got := notifications[len(notifications)-1]; got != "yardr: yardmaster held by its input\n"+line {
+					t.Errorf("notification = %q, want title and event's told line %q", got, line)
+				}
+				if mailCount > 0 && mails[len(mails)-1].Data["text"] != line {
+					t.Errorf("mail = %v, want event's told line %q", mails[len(mails)-1].Data, line)
+				}
+			}
+			now := time.Now()
+			dispatch.SetClock(d, func() time.Time { return now })
+			must(t, d.Reconcile(ctx))
+			r, err := s.GetCrew(ctx, "yardmaster")
+			must(t, err)
+			r.Handle["pane"] = "p-1"
+			must(t, s.SetCrewHandle(ctx, "yardmaster", r.Handle))
 
-	f.input = "some creative.."
-	must(t, s.Mail(ctx, "yardmaster", "deploy freeze", "chris"))
-	must(t, d.Reconcile(ctx))
-	now = now.Add(9 * time.Minute)
-	must(t, d.Reconcile(ctx))
-	if n, _ := kindCount(t, s, r.Journal, "nudge_held"); n != 0 {
-		t.Fatalf("nudge_held logged %d times before the text was there for 10 minutes", n)
-	}
-	for range 3 {
-		now = now.Add(time.Minute)
-		must(t, d.Reconcile(ctx))
-	}
-	n, ev := kindCount(t, s, r.Journal, "nudge_held")
-	if n != 1 || ev.Data["crew"] != "yardmaster" || ev.Data["reason"] == nil {
-		t.Fatalf("nudge_held logged %d times, want once, naming the crew member: %+v", n, ev)
-	}
-	if len(f.nudges) != 0 || f.submits != 0 || f.input != "some creative.." {
-		t.Fatalf("the draft was touched: nudges %v, Enter %d, input %q", f.nudges, f.submits, f.input)
-	}
+			f.input = tc.input
+			must(t, s.Mail(ctx, "yardmaster", "deploy freeze", tc.sender))
+			must(t, d.Reconcile(ctx))
+			now = now.Add(9 * time.Minute)
+			must(t, d.Reconcile(ctx))
+			if n, _ := kindCount(t, s, r.Journal, "nudge_held"); n != 0 {
+				t.Fatalf("nudge_held logged %d times before the text was there for 10 minutes", n)
+			}
+			checkTells(0, "")
+			for range 3 {
+				now = now.Add(time.Minute)
+				must(t, d.Reconcile(ctx))
+			}
+			n, ev := kindCount(t, s, r.Journal, "nudge_held")
+			if n != 1 || ev.Data["crew"] != "yardmaster" || ev.Data["reason"] == nil {
+				t.Fatalf("nudge_held logged %d times, want once, naming the crew member: %+v", n, ev)
+			}
+			if len(f.nudges) != 0 || f.submits != 0 || f.input != tc.input {
+				t.Fatalf("the draft was touched: nudges %v, Enter %d, input %q", f.nudges, f.submits, f.input)
+			}
 
-	f.input = ""
-	must(t, d.Reconcile(ctx))
-	if len(f.nudges) != 1 {
-		t.Fatalf("nudges after the draft went = %q", f.nudges)
-	}
-	// A new wait says so again, counted from its own start.
-	f.input = "another thought"
-	must(t, s.Mail(ctx, "yardmaster", "second", "chris"))
-	must(t, d.Reconcile(ctx))
-	if n, _ := kindCount(t, s, r.Journal, "nudge_held"); n != 1 {
-		t.Fatalf("a new draft was said at once: nudge_held logged %d times", n)
-	}
-	now = now.Add(11 * time.Minute)
-	must(t, d.Reconcile(ctx))
-	if n, _ := kindCount(t, s, r.Journal, "nudge_held"); n != 2 {
-		t.Fatalf("nudge_held logged %d times after a second wait, want 2", n)
-	}
+			checkTells(1, tc.snippet)
+			f.input = ""
+			must(t, d.Reconcile(ctx))
+			if len(f.nudges) != 1 {
+				t.Fatalf("nudges after the draft went = %q", f.nudges)
+			}
+			// A new wait says so again, counted from its own start.
+			f.input = "another thought"
+			must(t, s.Mail(ctx, "yardmaster", "second", tc.sender))
+			must(t, d.Reconcile(ctx))
+			if n, _ := kindCount(t, s, r.Journal, "nudge_held"); n != 1 {
+				t.Fatalf("a new draft was said at once: nudge_held logged %d times", n)
+			}
+			now = now.Add(11 * time.Minute)
+			must(t, d.Reconcile(ctx))
+			if n, _ := kindCount(t, s, r.Journal, "nudge_held"); n != 2 {
+				t.Fatalf("nudge_held logged %d times after a second wait, want 2", n)
+			}
 
-	// What it was nudged about and left unread is nudged again after five
-	// minutes (yardr-rx51), and that is a nudge like any other: not typed
-	// after text in the input however long it is due, typed once it is gone.
-	f.input = ""
-	must(t, d.Reconcile(ctx))
-	if len(f.nudges) != 2 {
-		t.Fatalf("nudges after the second draft went = %q, want the second mail's", f.nudges)
-	}
-	f.input = "a late thought"
-	now = now.Add(6 * time.Minute)
-	must(t, d.Reconcile(ctx))
-	if len(f.nudges) != 2 || f.submits != 0 || f.input != "a late thought" {
-		t.Fatalf("with the third draft in the input: nudges %q, Enter %d, input %q; want nothing typed and the draft left", f.nudges, f.submits, f.input)
-	}
-	f.input = ""
-	must(t, d.Reconcile(ctx))
-	if len(f.nudges) != 3 {
-		t.Fatalf("nudges after the third draft went = %q, want the nudge said again", f.nudges)
+			checkTells(2, "another thought")
+
+			// What it was nudged about and left unread is nudged again after five
+			// minutes (yardr-rx51), and that is a nudge like any other: not typed
+			// after text in the input however long it is due, typed once it is gone.
+			f.input = ""
+			must(t, d.Reconcile(ctx))
+			if len(f.nudges) != 2 {
+				t.Fatalf("nudges after the second draft went = %q, want the second mail's", f.nudges)
+			}
+			f.input = "a late thought"
+			now = now.Add(6 * time.Minute)
+			must(t, d.Reconcile(ctx))
+			if len(f.nudges) != 2 || f.submits != 0 || f.input != "a late thought" {
+				t.Fatalf("with the third draft in the input: nudges %q, Enter %d, input %q; want nothing typed and the draft left", f.nudges, f.submits, f.input)
+			}
+			f.input = ""
+			must(t, d.Reconcile(ctx))
+			if len(f.nudges) != 3 {
+				t.Fatalf("nudges after the third draft went = %q, want the nudge said again", f.nudges)
+			}
+		})
 	}
 }
 
