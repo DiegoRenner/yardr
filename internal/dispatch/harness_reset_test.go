@@ -273,6 +273,91 @@ func TestAgySessionAtItsQuotaWaitsForTheResetInItsLine(t *testing.T) {
 	}
 }
 
+// The reset a rate_limited line names as a clock time is the next time
+// that clock shows, in the zone the line names or the yard's own; a line
+// whose clock time has no am or pm, or that names a date, gives none.
+func TestLineResetReadsTheClockTimeItsLineNames(t *testing.T) {
+	t.Parallel()
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	must(t, err)
+	local := time.FixedZone("yard", -5*3600)
+	at := func(loc *time.Location, d, h, m int) time.Time { return time.Date(2026, 12, d, h, m, 0, 0, loc) }
+	for _, tc := range []struct {
+		name, line string
+		now, want  time.Time
+	}{
+		{"zone named", "  ⎿  You've hit your limit · resets 3pm (Europe/Berlin)", at(berlin, 6, 12, 0), at(berlin, 6, 15, 0)},
+		{"zone named, now elsewhere", "You've hit your limit · resets 3pm (Europe/Berlin)", at(local, 6, 6, 0), at(berlin, 6, 15, 0)},
+		{"minutes, no zone", "You've hit your limit · resets 7:30pm", at(local, 6, 12, 0), at(local, 6, 19, 30)},
+		{"continuing automatically", "Usage limit reached · continuing automatically at 7pm", at(local, 6, 12, 0), at(local, 6, 19, 0)},
+		{"passed today", "You've hit your limit · resets 9am", at(local, 6, 10, 0), at(local, 7, 9, 0)},
+		{"midnight", "You've hit your limit · resets 12am", at(local, 6, 22, 0), at(local, 7, 0, 0)},
+		{"noon", "You've hit your limit · resets 12pm", at(local, 6, 10, 0), at(local, 6, 12, 0)},
+		{"zone that does not load", "You've hit your limit · resets 3pm (Nowhere/Atlantis)", at(local, 6, 12, 0), at(local, 6, 15, 0)},
+		{"duration", agyQuotaLine, at(local, 6, 12, 0), at(local, 6, 12, 0).Add(2*time.Hour + 15*time.Minute + 47*time.Second)},
+		{"a date", "You've hit your limit · resets Dec 9", at(local, 6, 12, 0), time.Time{}},
+		{"no am or pm", "You've hit your limit · resets 15:00", at(local, 6, 12, 0), time.Time{}},
+		{"no hour of the clock", "You've hit your limit · resets 13pm", at(local, 6, 12, 0), time.Time{}},
+		{"no reset", "You've hit your limit", at(local, 6, 12, 0), time.Time{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w, ok := dispatch.LineReset(tc.line, tc.now)
+			if tc.want.IsZero() {
+				if ok {
+					t.Fatalf("LineReset(%q) = %v, want no reset", tc.line, w.ResetsAt)
+				}
+				return
+			}
+			if !ok || w.Label != "Individual" || !w.ResetsAt.Equal(tc.want) {
+				t.Fatalf("LineReset(%q) = %v %v, want the Individual window resetting at %v", tc.line, w, ok, tc.want)
+			}
+		})
+	}
+}
+
+// A Claude session stops on its usage limit on a yard with no limits
+// source for Claude: its line names the reset as a clock time in a zone,
+// and it is read from there. The stop is told with the reset and the
+// wake, and at the wake the agent is prompted.
+func TestClaudeSessionAtItsLimitWaitsForTheResetInItsLine(t *testing.T) {
+	t.Parallel()
+	s, r, d, b, _, now := holdYard(t, "claude")
+	ctx := context.Background()
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	must(t, err)
+	// Three hours on in Berlin, whatever zone the test runs in, so the
+	// reset is inside the hours yardr waits for.
+	there := now.In(berlin)
+	resets := time.Date(there.Year(), there.Month(), there.Day(), there.Hour()+3, 0, 0, 0, berlin)
+	line := "  ⎿  You've hit your limit · resets " + resets.Format("3pm") + " (Europe/Berlin)"
+	r.showBead(t, s, b, "idle", line)
+	must(t, d.Reconcile(ctx))
+
+	evs := eventKinds(t, s, b.ID, "session_harness_error")
+	if len(evs) != 1 {
+		t.Fatalf("session_harness_error events = %d, want 1 at the stop", len(evs))
+	}
+	wakes := resets.Add(time.Minute)
+	data := evs[0].Data
+	if data["reason"] != dispatch.ReasonRateLimited || data["kind"] != "claude" || data["window"] != "Individual" ||
+		data["resets_at"] != resets.UTC().Format(time.RFC3339) || data["wakes_at"] != wakes.UTC().Format(time.RFC3339) {
+		t.Fatalf("data = %v, want rate_limited for claude with the line's reset and its wake", data)
+	}
+
+	*now = now.Add(40 * time.Minute)
+	must(t, d.Reconcile(ctx))
+	if len(r.nudges) != 0 {
+		t.Fatalf("typed %q in the wait, want nothing", r.nudges)
+	}
+
+	*now = wakes.Add(time.Second)
+	must(t, d.Reconcile(ctx))
+	const claudeResetLine = "yardr: the usage limit your harness stopped on (claude, Individual window) has reset. Go on where you stopped."
+	if len(r.nudges) != 1 || r.nudges[0] != claudeResetLine {
+		t.Fatalf("typed %q at the wake, want the reset line, once", r.nudges)
+	}
+}
+
 // A quota line that names no reset, one whose reset no duration can be
 // read from, and one further off than yardr waits for: no wake is
 // planned, and the stop holds its model untimed, as a stop whose source

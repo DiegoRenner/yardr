@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -279,33 +281,58 @@ func (d *Dispatcher) harnessLooks(s *store.Session, idleFor time.Duration) bool 
 	return idleFor <= harnessLook && s.Handle[HarnessErrorKey] == nil
 }
 
-// lineReset reads the reset a rate_limited line itself names, where it
-// names one as a Go duration ("Resets in 2h15m47s", the trailing stop of
-// the sentence trimmed): a window labelled for the line that carried it,
-// resetting that long after now. A harness whose subscription no source
-// of the yard answers for (agy has none, and none is wanted) can still
-// say when its window opens, in its own words, and a stop that waits for
-// it is prompted as one whose source spoke. The words are the harness's,
-// so no kind is named here: any rate_limited line that carries such a
-// reset rides the same path. Nothing here keys on the line's text being
-// the same twice — agy's countdown ticks on every redraw — since the
-// line matched on this pass is the only one read.
+// lineReset reads the reset a rate_limited line itself names: a window
+// labelled for the line that carried it. A harness whose subscription no
+// source of the yard answers for (agy has none, and none is wanted; a yard
+// may declare none for Claude) can still say when its window opens, in its
+// own words, and a stop that waits for it is prompted as one whose source
+// spoke. Two forms are read: a Go duration ("Resets in 2h15m47s", the
+// trailing stop trimmed), that long after now; and a clock time with am or
+// pm ("resets 7pm (Europe/Berlin)", "continuing automatically at 7:30pm"),
+// the next time that clock shows after now, in the zone the parentheses
+// name, or now's where none is named or it does not load. Any other words
+// (a date, a 24-hour time) give none. No kind is named here: any
+// rate_limited line that carries such a reset rides the same path. Nothing
+// keys on the line's text being the same twice — agy's countdown ticks on
+// every redraw — since the line matched on this pass is the only one read.
 func lineReset(line string, now time.Time) (*limits.Window, bool) {
-	_, after, found := strings.Cut(line, "Resets in ")
-	if !found {
+	var at time.Time
+	if _, after, found := strings.Cut(line, "Resets in "); found {
+		fields := strings.Fields(after)
+		if len(fields) == 0 {
+			return nil, false
+		}
+		dur, err := time.ParseDuration(strings.TrimSuffix(fields[0], "."))
+		if err != nil || dur < 0 {
+			return nil, false
+		}
+		at = now.Add(dur)
+	} else if m := lineClock.FindStringSubmatch(line); m != nil {
+		hour, _ := strconv.Atoi(m[1])
+		minute, _ := strconv.Atoi(m[2]) // 0 where the line names no minutes
+		if hour < 1 || hour > 12 || minute > 59 {
+			return nil, false
+		}
+		if hour %= 12; m[3] == "pm" {
+			hour += 12
+		}
+		loc := now.Location()
+		if l, err := time.LoadLocation(m[4]); m[4] != "" && err == nil {
+			loc = l
+		}
+		y, mo, d := now.In(loc).Date()
+		if at = time.Date(y, mo, d, hour, minute, 0, 0, loc); !at.After(now) {
+			at = time.Date(y, mo, d+1, hour, minute, 0, 0, loc)
+		}
+	} else {
 		return nil, false
 	}
-	fields := strings.Fields(after)
-	if len(fields) == 0 {
-		return nil, false
-	}
-	dur, err := time.ParseDuration(strings.TrimSuffix(fields[0], "."))
-	if err != nil || dur < 0 {
-		return nil, false
-	}
-	at := now.Add(dur)
 	return &limits.Window{Label: "Individual", ResetsAt: &at}, true
 }
+
+// lineClock is a reset a line names as a clock time: hour, minutes, am or
+// pm, and the zone in parentheses after it.
+var lineClock = regexp.MustCompile(`(?:resets|automatically at) (\d{1,2})(?::(\d{2}))?\s*(am|pm)(?: \(([A-Za-z_]+/[A-Za-z_/]+)\))?`)
 
 // resetWakeFor is resetWake for a stop whose source named w, with the
 // reset the matched line names where the source named none: w's own

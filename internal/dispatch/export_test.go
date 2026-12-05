@@ -334,3 +334,6 @@ var QuietOverBudget = quietOverBudget
 // compares the next one with: "" once a pass met none. A test reads it right
 // after a pass that faulted, as the next pass the same day clears it.
 func ReleaseCheckTold(d *Dispatcher) string { return d.releaseCheckTold }
+
+// LineReset is the reset a rate_limited line itself names, read at now.
+func LineReset(line string, now time.Time) (*limits.Window, bool) { return lineReset(line, now) }
