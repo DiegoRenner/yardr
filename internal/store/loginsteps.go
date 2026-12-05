@@ -2,7 +2,6 @@ package store
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 
 	"yardr.dev/yardr/internal/source"
@@ -132,40 +131,4 @@ func setupAccountDoes(decls map[string]*source.Declaration, carried []AskSource,
 		lines = append(lines, loginStepLines(login.Run, login.Paste)...)
 	}
 	return append(lines, missingNeedLines(decls, carried, pack)...)
-}
-
-// googleLogin is the one sign-in the yard's Google sources declare for
-// a Google paste, where exactly one distinct one stands: a Google ask
-// names an account and no source, so its card can speak a pack's steps
-// only where no two Google packs word them differently. Only sources
-// whose credential mints GOOGLE_ACCOUNT count, so another pack's login
-// steps never leak onto or hide a Google paste card. Where none or
-// several stand, the ask keeps the words it has today.
-func (w *wtx) googleLogin() *source.CredentialLogin {
-	var found *source.CredentialLogin
-	ambiguous := false
-	same := func(a, b *source.CredentialLogin) bool {
-		return a.Paste == b.Paste && slices.Equal(a.Run, b.Run)
-	}
-	_ = each(w.Tx, bSources, "", func(_ []byte, src *Source) error {
-		if ambiguous {
-			return nil
-		}
-		d, err := src.Declaration()
-		if err != nil || d.Credential == nil || d.Credential.Login == nil ||
-			!slices.Contains(d.Credential.Mint, "GOOGLE_ACCOUNT") {
-			return nil
-		}
-		switch {
-		case found == nil:
-			found = d.Credential.Login
-		case !same(found, d.Credential.Login):
-			ambiguous = true
-		}
-		return nil
-	})
-	if ambiguous {
-		return nil
-	}
-	return found
 }

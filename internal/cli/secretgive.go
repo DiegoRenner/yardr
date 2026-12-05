@@ -16,9 +16,7 @@ import (
 // anything else, and gives them to the yard. What
 // it prints is who gave which names and where the credential is set, never
 // a value. A login input is read the same way, with no source to read it
-// against, and handed to the waiting login. A Google sign-in is read the
-// same way again, with no source to read it against, and written to the
-// account's credentials file.
+// against, and handed to the waiting login.
 func (a *app) giveSecret(c *cobra.Command, st store.API, id string, seq uint64) error {
 	secret, err := askedSecret(c.Context(), st, id, seq)
 	if err != nil {
@@ -30,20 +28,6 @@ func (a *app) giveSecret(c *cobra.Command, st store.API, id string, seq uint64) 
 	weighed, err := a.gate(c, st, id, seq, "give", "--secret")
 	if err != nil {
 		return err
-	}
-	if secret.Google != "" {
-		values, err := readGoogleKeys(secret, c.InOrStdin(), typedUnseen(c.InOrStdin(), c.ErrOrStderr()))
-		if err != nil {
-			return err
-		}
-		keyed, err := st.GiveSecret(c.Context(), id, seq, values, a.who(), weighed)
-		if err != nil {
-			return secretErr(err)
-		}
-		return a.out(c.OutOrStdout(), keyed, func(w io.Writer) {
-			fmt.Fprintf(w, "%s gave %s · it is set in %s\n", a.who(), strings.Join(keyed.Given, " and "), keyed.File)
-			printReach(w, secret)
-		})
 	}
 	if secret.Hook != "" {
 		values, err := readHookKeys(secret, c.InOrStdin(), typedUnseen(c.InOrStdin(), c.ErrOrStderr()))

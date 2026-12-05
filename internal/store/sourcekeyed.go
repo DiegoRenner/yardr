@@ -19,10 +19,6 @@ type SourceKeyed struct {
 	// Hook is the hook whose signing secret was given; set instead of a
 	// credential's state, with File the hook's secret file.
 	Hook string `json:"hook,omitempty"`
-	// Google is the Google account whose sign-in was given, with File
-	// its credentials file and As the user whose own account it is
-	// ("" for the yard's own); set instead of a credential's state.
-	Google string `json:"google,omitempty"`
 	// Login is the waiting login the value was handed to; set instead of a
 	// file, and "" for a source's credential or a user's address.
 	Login string `json:"login,omitempty"`
@@ -63,15 +59,6 @@ type SourceKeyed struct {
 // hold a value.
 func (k *sourceKey) keyed(home string) *SourceKeyed {
 	out := &SourceKeyed{Source: k.src, Given: k.names, File: k.file, Hook: k.hook}
-	if k.google != "" {
-		out.Google, out.As = k.google, k.googleUser
-		out.State = fmt.Sprintf("the sign-in for the Google account %s is set in %s", k.google, k.file)
-		out.Next = "google-mint reads it on the next Google call"
-		if k.googleUser != "" {
-			out.Next = fmt.Sprintf("google-mint reads it on the next Google call made --as %s", k.googleUser)
-		}
-		return out
-	}
 	if k.hook != "" {
 		out.State = fmt.Sprintf("the signing secret for the hook %s is set in %s", k.hook, k.file)
 		return out
@@ -145,13 +132,8 @@ type sourceKey struct {
 	login   string
 	// hook is the hook whose signing secret was given, "" for a
 	// credential: File is then the hook's secret file.
-	hook string
-	// google is the Google account whose sign-in was given, and
-	// googleUser the user whose own account it is ("" for the yard's
-	// own): File is then the account's credentials file.
-	google     string
-	googleUser string
-	names      []string
-	file       string
-	renamed    bool
+	hook    string
+	names   []string
+	file    string
+	renamed bool
 }

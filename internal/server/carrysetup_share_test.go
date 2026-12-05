@@ -99,13 +99,10 @@ func TestCarrySetupPickPointsEnvFile(t *testing.T) {
 	}
 }
 
-// The embedded google-mail pack's own setup card leads with its
-// sign-in at the account step: the login and export for Gmail, and
-// what to paste into which card, as its declaration words them. Where
-// gws is missing it also names yardr connector install google-mail, and
-// installing gws afterwards leaves the open setup card approvable;
-// where gws stands (on PATH or via GWS_BIN) it stays silent.
-func TestCarrySetupGoogleMailShowsItsSignIn(t *testing.T) {
+// Where gws is missing, the embedded google-mail pack's setup card
+// names yardr connector install google-mail. Installing gws afterwards
+// leaves the open card approvable; where gws stands it stays silent.
+func TestCarrySetupGoogleMailShowsItsMissingNeeds(t *testing.T) {
 	ctx := context.Background()
 	st, _, bead := carryYard(t)
 	to := store.Grantee{Crew: "yardmaster"}
@@ -131,18 +128,14 @@ func TestCarrySetupGoogleMailShowsItsSignIn(t *testing.T) {
 	}
 	joined := strings.Join(setup.Does, "\n")
 	for _, want := range []string{
-		"the connector's sign-in, shown only and never run by the yard: run gws auth login -s gmail; then gws auth export --unmasked",
-		"paste the whole output of gws auth export --unmasked into the Google sign-in card for this account",
 		"the connector needs gws, which is not on this machine: yardr connector install google-mail installs it",
 	} {
 		if !strings.Contains(joined, want) {
 			t.Errorf("google-mail's setup card lacks %q:\n%s", want, joined)
 		}
 	}
-	accountAt := setupLineIndex(setup.Does, "the account GOOGLE_ACCOUNT")
-	signAt := setupLineIndex(setup.Does, "the connector's sign-in")
-	if accountAt < 0 || signAt != accountAt+1 {
-		t.Errorf("the sign-in stands at %d, the account at %d, want it right after the account:\n%s", signAt, accountAt, joined)
+	if strings.Contains(joined, "the connector's sign-in") {
+		t.Errorf("google-mail's setup card offers a paste sign-in:\n%s", joined)
 	}
 	// Standing gws via GWS_BIN silences a fresh setup card.
 	gwsBin := filepath.Join(t.TempDir(), "gws")
@@ -185,15 +178,6 @@ func TestCarrySetupGoogleMailShowsItsSignIn(t *testing.T) {
 	if _, err := st.ApproveSetup(ctx, bead, seq, 1, map[string]string{"GOOGLE_ACCOUNT": "ops@example.com"}, "", "mckean", true, "", "", ""); err != nil {
 		t.Fatalf("approving the setup card after installing gws: %v", err)
 	}
-}
-
-func setupLineIndex(lines []string, prefix string) int {
-	for i, line := range lines {
-		if strings.HasPrefix(line, prefix) {
-			return i
-		}
-	}
-	return -1
 }
 
 // The first setup of google-docs writes one typed value to its first

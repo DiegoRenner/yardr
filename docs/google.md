@@ -38,10 +38,10 @@ setup, a grant plain or `as` — is a card, answered in
 footplate or in `yardr chat` (`ctrl+o`). Setting a connector up is one
 card per connector: the apply, the account and the grants together
 (`bead ask --setup`), the address typed once, then picked. The
-sign-in itself (step 1) happens on the machine that signs in, whose
-browser it opens, and reaches the yard pasted through a card; what
-stays in the yard's terminal is the operator trying what they set
-up (steps 6 and 7). The mint (step 4) comes with the connector.
+sign-in itself (step 1) happens on the yard's machine with gws, or
+at the edge's Google connection on a hosted yard. The operator tries
+what they set up in the yard's terminal (steps 6 and 7). The mint (step 4)
+comes with the connector.
 
 ## Step 0. The person is a user
 
@@ -70,10 +70,15 @@ to be called as (step 3).
 
 ## Step 1. The gws login
 
+Sign in with `gws auth login` on the yard's machine, or connect Google
+at the edge on a hosted yard. On a hosted yard, open the edge's Google
+connection page (`https://<edge>/connectors/google`) and sign in there;
+the hosted mint reads that connection. The connector's setup card offers
+that sign-in where the yard is hosted.
+
 The five connectors are optional: a yard without Google needs none of
-this. What follows starts from a machine with no gws: the machine
-that signs in, which is your own unless the yard runs on it too.
-The yard's machine needs gws on PATH as well, for the mint.
+this. The local steps below start from a yard machine with no gws.
+Run them as the user whose home the yard's server runs under.
 
 Install gws first, from its install page
 ([github.com/googleworkspace/cli](https://github.com/googleworkspace/cli)):
@@ -110,19 +115,12 @@ Drive, Docs, Slides, Calendar and Sheets APIs the five connectors call, configur
 the OAuth consent screen and client, and writes the client to
 `~/.config/gws/client_secret.json`.
 
-A second person signs in on their own machine the same way, in its
-default config; no second setup is run for them.
-
 The sign-in opens a browser on the machine that runs it and waits
-there, so a hosted yard cannot lead it: the person signs in on a
-machine of their own, exports the sign-in there, and pastes the
-export into a card. The yard's calls mint from what the card gives.
-On the machine that signs in:
+there. On the yard's machine:
 
 ```sh
 gws auth login -s gmail,drive,docs,slides,calendar,sheets
 gws auth status
-gws auth export --unmasked
 ```
 
 `gws auth status`'s `user` is the account's address, which step 3
@@ -137,55 +135,20 @@ calls come back 403. When a connector is added, log in again with every
 service the yard wants, so nothing set up is lost. A yard with one
 connector logs in with that connector's services alone (the table above);
 adding a connector later means logging in again with the services
-added, and giving the new export as below. Google's token narrows
-by this grant, not by call, so the login's scopes are the yard's
+added. Google's token narrows by this grant, not by call, so the login's scopes are the yard's
 whole Google access.
 
-Give the sign-in to the yard by card: one card for the yard's own
-account, answered by the operator, and one for a person's own,
-answered by that person alone — the export holds their refresh
-token, so nobody else pastes it, the operator included. Whoever
-sets Google up asks; a crew member may ask for either, as it asks
-for hook secrets:
+For a second account, keep its own gws login on the yard's machine in
+`~/.config/gws-accounts/<account>`, with `<account>` the account's address:
 
 ```sh
-yardr bead ask <bead> - --secret-google <the account gws auth status showed> <<'ASK'
-The yard's Google sign-in
-Sign in with gws auth login on your machine, then paste gws auth export --unmasked.
-ASK
-yardr bead ask <bead> - --secret-google <ada's account> --as ada <<'ASK'
-Your Google sign-in
-Sign in with gws auth login on your machine, then paste gws auth export --unmasked.
-ASK
+GOOGLE_WORKSPACE_CLI_CONFIG_DIR="$HOME/.config/gws-accounts/<account>" gws auth login -s gmail,drive,docs,slides,calendar,sheets
 ```
 
-Which door gives which: the yard's own account is the operator's
-to give — on a hosted yard, from the card's page in the hosted web
-(where the field shows dots, typing first and signing in fresh
-after), from a paired device, or in a terminal (`yardr bead answer
-<bead> <ask> --secret`). A person's own account is that person's
-alone to give, and the web page gives it for nobody: ada gives hers
-from a paired device or in a terminal with the same command, never
-on the web page and never through the operator. Down the edge link
-her device carries it only where it was paired with the QR: a
-device sealed in place does not carry it there, since the export
-is a refresh token that is written to disk and lasts, where her
-sign-in code is used once and kept in memory. Either way, paste
-the whole output of `gws auth export --unmasked` where the field
-shows dots. The yard checks it is that export and writes it, mode
-0600, to the account's credentials file: the yard's own at
-`~/.config/gws/credentials.json`, a person's at
-`~/.config/gws-accounts/<account>/credentials.json`, each in the
-home of the user the yard's server runs as. Anything else is
-refused, naming the export to paste. So is a sign-in for an
-address another holder already has as its `GOOGLE_ACCOUNT` (step 3):
-that address's file is theirs, and only they give it. The export is
-in no note, event or answer the yard keeps.
-
-On a yard you run yourself, a login typed in its terminal works
-exactly as before instead: log in there as above, with no card.
-The mint reads the pasted credentials file where one stands for
-the account, and the login where none does (step 4).
+The mint tries the default login first, then that account's directory.
+On a local yard where the person has no shell, the operator runs the login
+for an account the yard holds. On a hosted yard, the person uses the edge's
+Google connection.
 
 ## Step 3. The account
 
@@ -348,15 +311,8 @@ It needs `gws` and `curl` on PATH (`GWS_BIN` names another gws).
 There is no per-user mint: one command mints every account,
 choosing the login by the account it is given — the default login
 where it is for that account, else that account's own login in
-`~/.config/gws-accounts/<account>`. Where a sign-in was given by
-card (step 1), the account's credentials file stands in those same
-places: the gws the mint starts for that account is given it
-through `GOOGLE_WORKSPACE_CLI_CREDENTIALS_FILE` for `gws auth
-status`, and where status confirms the account the mint reads the
-file itself for the exchange — `gws auth export --unmasked` never
-reads that file, so a login of another account beside it is never
-minted. Where none stands, the login is read exactly as before. It refuses an account
-with neither, naming the login command that makes it, and a login
+`~/.config/gws-accounts/<account>`. It refuses an account
+with neither login, naming the login command that makes it, and a login
 for another account; it never prints the refresh token or client
 secret, nor writes them anywhere. No new copy of a secret is
 stored: the token is handed to each call under `GOOGLE_TOKEN` and

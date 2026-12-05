@@ -442,12 +442,20 @@ func TestSecretAskRefusals(t *testing.T) {
 		}
 		return a
 	}
+	var legacy AskSecret
+	if err := json.Unmarshal([]byte(`{"google":"ada@example.com","scopes":["gmail"],"env":["GOOGLE_CREDENTIALS"]}`), &legacy); err != nil {
+		t.Fatal(err)
+	}
+	if legacy.Source != "" || legacy.Names() != "GOOGLE_CREDENTIALS" {
+		t.Fatalf("legacy fields changed the secret destination: %+v", legacy)
+	}
 	for _, c := range []struct {
 		name string
 		ask  Ask
 		want string
 	}{
 		{"no such source", with("nowhere", nil), "source nowhere: not found"},
+		{"retired destination", with("", func(a *Ask) { a.Secret = &legacy }), "names the source"},
 		{"no source named", with(" ", nil), "names the source"},
 		{"no credential", with("open", nil), "its declaration names no credential"},
 		{"a name it does not have", with("crm", func(a *Ask) { a.Secret.Env = []string{"GITHUB_PASSWORD"} }), "GITHUB_PASSWORD is no variable of its credential"},
@@ -694,6 +702,35 @@ func TestGiveSecretRefusals(t *testing.T) {
 	}
 	if n := len(answerNotes(t, y)); n != 0 {
 		t.Fatalf("refused givings left %d answer notes", n)
+	}
+
+	// Older asks keep their unknown destination fields on disk. Decoding
+	// them gives no source, so giving must leave the ask open and write nothing.
+	for _, as := range []string{"", "ada"} {
+		old := y.ask(t, secretAsk("crm"), "yardmaster")
+		n := mustNote(t, y, old)
+		n.Text = `{"question":"The sign-in","to":"mckean","context":["sign in"],"secret":{"google":"ada@example.com","scopes":["gmail"],"env":["GOOGLE_CREDENTIALS"],"as":"` + as + `"}}`
+		if err := y.write(func(w *wtx) error {
+			row, err := w.loadBead(y.bead)
+			if err != nil {
+				return err
+			}
+			return put(w.Tx, bNotes, join(row.UUID, seqKey(old)), n)
+		}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := y.GiveSecret(y.ctx, y.bead, old, map[string]string{"GOOGLE_CREDENTIALS": "retired-value"}, "mckean", true); err == nil {
+			t.Fatal("gave a secret to a retired destination")
+		}
+		if answers := answerNotes(t, y); len(answers) != 0 {
+			t.Fatalf("a retired destination left answer notes: %+v", answers)
+		}
+		if r := y.resolved(t); r[len(r)-1].State != AskOpen {
+			t.Fatal("a refused legacy giving closed the ask")
+		}
+	}
+	if _, err := os.Stat(filepath.Join(y.home, "sources")); !os.IsNotExist(err) {
+		t.Fatalf("a legacy giving wrote credential files: %v", err)
 	}
 
 	// Put aside, it still takes the secret; declined, it does not.

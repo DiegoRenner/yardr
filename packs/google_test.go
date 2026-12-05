@@ -187,18 +187,8 @@ func TestGoogleDeclarations(t *testing.T) {
 		if got := pack.HostedMintPack(packs.FS, d.Name); got != wantPack {
 			t.Errorf("%s: the pack to apply again for %s = %q, want %q", file, d.Name, got, wantPack)
 		}
-		loginRun := map[string][]string{
-			"google-mail.yaml":     {"gws auth login -s gmail", "gws auth export --unmasked"},
-			"google-drive.yaml":    {"gws auth login -s drive", "gws auth export --unmasked"},
-			"google-docs.yaml":     {"gws auth login -s docs,slides", "gws auth export --unmasked"},
-			"google-slides.yaml":   {"gws auth login -s docs,slides", "gws auth export --unmasked"},
-			"google-calendar.yaml": {"gws auth login -s calendar", "gws auth export --unmasked"},
-			"google-sheets.yaml":   {"gws auth login -s sheets", "gws auth export --unmasked"},
-		}
-		if d.Credential == nil || d.Credential.Login == nil || !reflect.DeepEqual(d.Credential.Login.Run, loginRun[file]) ||
-			!strings.Contains(d.Credential.Login.Paste, "gws auth export --unmasked") ||
-			!strings.Contains(d.Credential.Login.Paste, "Google sign-in card") {
-			t.Errorf("%s: login = %+v, want the pack's login and export for its services", file, d.Credential.Login)
+		if d.Credential.Login != nil {
+			t.Errorf("%s: login = %+v, want no paste sign-in", file, d.Credential.Login)
 		}
 		if d.Idempotency != "" {
 			t.Errorf("%s: idempotency %q: no call below takes a key", file, d.Idempotency)

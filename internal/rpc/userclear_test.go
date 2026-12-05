@@ -134,7 +134,7 @@ func TestRefusalsGiveTheFixAfterOrInLowerCase(t *testing.T) {
 			{"behind a proxy that says plain", "127.0.0.1:40000", "http"},
 		} {
 			t.Run(call.name+"/"+c.name, func(t *testing.T) {
-				got := inTheClear(clearRequest(c.remote, c.proto), call.name, "", false, false, false)
+				got := inTheClear(clearRequest(c.remote, c.proto), call.name, "", false, false)
 				if want := ", or " + call.fix; !strings.Contains(got, want) {
 					t.Errorf("the refusal is %q, want it to say %q", got, want)
 				}
@@ -156,7 +156,7 @@ func TestRefusalsGiveTheFixAfterOrInLowerCase(t *testing.T) {
 		{"Limits", "read them on the yard's machine (`yardr limits`)."},
 	} {
 		t.Run(call.name+"/down the link behind a proxy that says plain", func(t *testing.T) {
-			got := inTheClear(clearRequest(linkRemoteAddr, "http"), call.name, "", false, false, false)
+			got := inTheClear(clearRequest(linkRemoteAddr, "http"), call.name, "", false, false)
 			if want := ", or " + call.fix; !strings.Contains(got, want) {
 				t.Errorf("the refusal is %q, want it to say %q", got, want)
 			}
@@ -168,7 +168,7 @@ func TestRefusalsGiveTheFixAfterOrInLowerCase(t *testing.T) {
 		{"TelemetrySet", "Change it on the yard's machine (`yardr telemetry on` or `yardr telemetry off`)."},
 	} {
 		t.Run(call.name+"/down the link", func(t *testing.T) {
-			got := inTheClear(clearRequest(linkRemoteAddr, ""), call.name, "", false, false, false)
+			got := inTheClear(clearRequest(linkRemoteAddr, ""), call.name, "", false, false)
 			if want := "from the edge. " + call.sentence; !strings.Contains(got, want) {
 				t.Errorf("the refusal is %q, want it to say %q", got, want)
 			}
@@ -190,7 +190,7 @@ func TestProvidersCallsAreServedDownTheLinkInTheirOwnWords(t *testing.T) {
 		{"ProviderStep", "a provider step", `"done":"group grok-workers: limit 0 `},
 	} {
 		t.Run(call.name, func(t *testing.T) {
-			if got := inTheClear(clearRequest(linkRemoteAddr, ""), call.name, "", false, false, false); got != "" {
+			if got := inTheClear(clearRequest(linkRemoteAddr, ""), call.name, "", false, false); got != "" {
 				t.Errorf("down the link the call is refused %q", got)
 			}
 			for _, c := range []struct{ name, remote, proto string }{
@@ -198,7 +198,7 @@ func TestProvidersCallsAreServedDownTheLinkInTheirOwnWords(t *testing.T) {
 				{"behind a proxy that says plain", "127.0.0.1:40000", "http"},
 				{"down the link behind a proxy that says plain", linkRemoteAddr, "http"},
 			} {
-				got := inTheClear(clearRequest(c.remote, c.proto), call.name, "", false, false, false)
+				got := inTheClear(clearRequest(c.remote, c.proto), call.name, "", false, false)
 				if !strings.HasPrefix(got, call.what+" is taken over https only") {
 					t.Errorf("%s the refusal is %q, want it to begin by naming %s", c.name, got, call.what)
 				}
@@ -263,7 +263,7 @@ func TestOperatorInTheClearChangesNoOtherCall(t *testing.T) {
 				continue
 			}
 			for i, request := range requests {
-				want := inTheClear(request(), name, setting.router, false, false, false)
+				want := inTheClear(request(), name, setting.router, false, false)
 				if got := u.operatorInTheClear(request(), name); got != want {
 					t.Errorf("%s, request %d, router %q, hosted %q: operatorInTheClear says %q, inTheClear %q", name, i, setting.router, setting.hosted, got, want)
 				}
