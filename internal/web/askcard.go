@@ -82,6 +82,9 @@ type AskCard struct {
 	Picks  bool
 	Words  bool
 	Answer bool
+	// ReadOnly is whether the card says how to answer it elsewhere: away
+	// from its bead's page, in a view that acts as no one, which draws no form.
+	ReadOnly bool
 	// Approve is whether a run card's approval controls stand: its
 	// button, with the fields the card asks for (approvable).
 	Approve bool
@@ -328,7 +331,7 @@ func (w Waiting) Card(r Reason) AskCard {
 		Asker: r.Asker, Talk: w.site.talkTo(w.As, r.Asker),
 		Context: r.Context, Options: r.Options, Recommend: r.Recommend, Why: r.RecommendWhy,
 		Mapping: r.Identity != nil, User: r.To,
-		Form: w.As != "", Rev: w.Revision, Action: "/beads/" + url.PathEscape(w.Bead),
+		Form: w.As != "", ReadOnly: w.As == "", Rev: w.Revision, Action: "/beads/" + url.PathEscape(w.Bead),
 		Picks: len(r.Weight) == 0 || r.Identity == nil || (w.site.Gate && w.site.Operator),
 		Words: r.SecretLine == "",
 	}

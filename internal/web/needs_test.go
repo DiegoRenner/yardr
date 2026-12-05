@@ -189,8 +189,11 @@ func TestSubline(t *testing.T) {
 			{Text: "20 arriving"}, {Text: "1 late", Href: "/line"}}},
 		{"late only when something is", web.Home{Yard: "kestrel", Depots: depots}, "All clear.", []web.SublinePart{
 			{Text: "4 moving", Href: "/sessions"}, {Text: "34 open", Href: "/flows"}, {Text: "20 arriving"}}},
-		{"nothing moving, nothing arriving", web.Home{Yard: "kestrel", Depots: []web.HomeDepot{{Open: 2}}, ClosedCount: 1}, "All clear.", []web.SublinePart{
-			{Text: "2 open", Href: "/flows"}, {Text: "1 closed today", Href: "/beads?all=1"}}},
+		// One depot: the open count leads to its one flow, else to the depot.
+		{"nothing moving, nothing arriving", web.Home{Yard: "kestrel", Depots: []web.HomeDepot{{Name: "webapp", Open: 2, Flows: []web.HomeFlow{{Name: "default"}}}}, ClosedCount: 1}, "All clear.", []web.SublinePart{
+			{Text: "2 open", Href: "/depots/webapp/default"}, {Text: "1 closed today", Href: "/beads?all=1"}}},
+		{"one depot of two flows", web.Home{Yard: "kestrel", Depots: []web.HomeDepot{{Name: "webapp", Open: 2, Flows: []web.HomeFlow{{Name: "default"}, {Name: "docs"}}}}}, "All clear.", []web.SublinePart{
+			{Text: "2 open", Href: "/depots/webapp"}}},
 	} {
 		got := c.home.Subline()
 		if got.First != c.first || !reflect.DeepEqual(got.Rest, c.rest) {

@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -379,12 +380,22 @@ func (h Home) Subline() Subline {
 	default:
 		out.First = first[0] + "."
 	}
+	// With one depot the open count leads to where its beads are, its flow
+	// or its depot page, past a list of every depot's flows that holds one.
+	openRef := "/flows"
+	if len(h.Depots) == 1 {
+		d := h.Depots[0]
+		openRef = "/depots/" + url.PathEscape(d.Name)
+		if len(d.Flows) == 1 {
+			openRef += "/" + url.PathEscape(d.Flows[0].Name)
+		}
+	}
 	for _, p := range []struct {
 		n          int
 		words, ref string
 	}{
 		{h.YardWorking(), "moving", "/sessions"},
-		{h.YardOpen(), "open", "/flows"},
+		{h.YardOpen(), "open", openRef},
 		{h.ClosedCount, "closed today", "/beads?all=1"},
 		{h.YardArriving(), "arriving", ""},
 		{h.Late, "late", "/line"},

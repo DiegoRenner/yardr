@@ -69,6 +69,11 @@ YARDR_WEB_AS=jo yardr web start    # the environment overrides the setting
 yardr web start --as jo            # --as still wins
 ```
 
+Setup (`yardr init`, or the first run's forms) sets `web_as` to the
+operator when none is set, so a new yard's view acts from its first
+start. A view that still reads only says so on each ask card, with the
+commands to answer it.
+
 The sandbox origin, where a note's pages run ([One bead](#one-bead)),
 listens on `--pages-addr` when it is given, else on
 `YARDR_WEB_PAGES_ADDR` when set in the command's environment, else on

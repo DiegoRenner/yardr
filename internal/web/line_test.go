@@ -296,7 +296,7 @@ func TestWaitsManual(t *testing.T) {
 			t.Errorf("%s's row says %q", b.ID, got)
 		}
 	}
-	if sub := squash(stageOf(t, f.get("/line").body)); !strings.Contains(sub, `<a href="/flows">3 open</a>`) {
+	if sub := squash(stageOf(t, f.get("/line").body)); !strings.Contains(sub, `<a href="/depots/line">3 open</a>`) {
 		t.Errorf("/line's subline lacks the 3 open beads: %s", sub)
 	}
 	if head := regionOf(t, f.get("/flows").body, `<header class="wv-list__head" id="list-head">`, `</header>`); !strings.Contains(head, "decide 2") {
@@ -696,7 +696,7 @@ func TestManualClaimsOnly(t *testing.T) {
 		t.Errorf("/line lists %+v, want the five parked beads, once each, the last claimed first", rows)
 	}
 	text := squash(stageOf(t, f.get("/line").body))
-	if !strings.Contains(text, `<a href="/flows">5 open</a>`) {
+	if !strings.Contains(text, `<a href="/depots/line">5 open</a>`) {
 		t.Errorf("/line's subline lacks the 5 open beads: %s", text)
 	}
 	// The subline prints no zero: no work in progress is shown by the
@@ -803,7 +803,7 @@ func TestManualClaimsMixed(t *testing.T) {
 		t.Errorf("/line lists %+v, want the held bead first and the two parked after it", rows)
 	}
 	text := squash(stageOf(t, f.get("/line").body))
-	for _, part := range []string{`<a href="/sessions">2 moving</a>`, `<a href="/flows">5 open</a>`, "2 to decide, 1 held, both in the list."} {
+	for _, part := range []string{`<a href="/sessions">2 moving</a>`, `<a href="/depots/line">5 open</a>`, "2 to decide, 1 held, both in the list."} {
 		if !strings.Contains(text, part) {
 			t.Errorf("/line lacks %q", part)
 		}

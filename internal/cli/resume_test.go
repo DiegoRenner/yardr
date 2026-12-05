@@ -121,12 +121,12 @@ func TestInitFinishesAfterAFailedRun(t *testing.T) {
 			found: []string{"the role prompt roles/yardmaster.md in", "the setting operator Jo"},
 			added: []string{"the operator and yardmaster settings", "the crew member boss"}},
 		{name: "after the settings", on: "crew", again: []string{"init", "--harness", "codex"}, operator: "Jo",
-			found: []string{"the settings operator Jo and yardmaster boss"},
+			found: []string{"the settings operator Jo, yardmaster boss and web_as Jo"},
 			added: []string{"the crew member boss", "the default_kind setting"}},
 		// The yardmaster is there, so the home counts as a yard, and
 		// default_kind is not: the harness is the yardmaster's.
 		{name: "after the yardmaster", on: "setting default_kind", again: []string{"init"}, setUp: true, operator: "Jo",
-			found: []string{"the settings operator Jo and yardmaster boss", "the crew member boss"},
+			found: []string{"the settings operator Jo, yardmaster boss and web_as Jo", "the crew member boss"},
 			added: []string{"the default_kind setting, which marks the yard set up"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -239,7 +239,7 @@ func TestOnboardingAfterAFailedRun(t *testing.T) {
 	}
 	wholeYard(t, st, home, "claude", "Jo", "boss")
 	for _, s := range []string{"An earlier setup of this home did not reach its end. It left the role prompt roles/yardmaster.md",
-		"the settings operator Jo and yardmaster boss", "finished: part of it was there", "  added      the crew member boss",
+		"the settings operator Jo, yardmaster boss and web_as Jo", "finished: part of it was there", "  added      the crew member boss",
 		"boss is running, in herdr"} {
 		if !strings.Contains(out, s) {
 			t.Errorf("output lacks %q:\n%s", s, out)

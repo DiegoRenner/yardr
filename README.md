@@ -15,6 +15,12 @@ closes it, and the next route takes over. A **depot** is where a bead is
 worked: a git repository, or a plain directory. Roles are not built in:
 "builder" or "reviewer" is just a group plus a prompt file.
 
+## How you use it
+
+Once the yard runs, you talk to the yardmaster: in a terminal (`yardr chat`), in the web view
+(`yardr web start`, then `yardr web open`), or in [footplate](https://github.com/yardr-dev/footplate),
+the desktop app, which also answers the yard's questions and shows the line. What waits for you shows in each.
+
 ## Principles
 
 A design or a change to yardr is judged by three things.
@@ -36,10 +42,8 @@ curl -fsSL https://yardr.dev/install.sh | sh   # the latest release, checked, in
 
 From a checkout, with Go: `./install.sh --from-source`.
 
-yardr needs git, herdr and an agent harness (claude, codex, …) on PATH;
-`yardr doctor` says which are missing. [docs/install.md](docs/install.md) has the rest:
-what the script checks and the same steps by hand, macOS and a downloaded binary,
-herdr's server, a server without a desktop, upgrading.
+yardr needs git, herdr and an agent harness (claude, codex, …) on PATH; `yardr doctor`
+says which are missing, and [docs/install.md](docs/install.md) has the rest.
 
 ## Core concepts
 
@@ -78,7 +82,6 @@ herdr's server, a server without a desktop, upgrading.
 
 ```sh
 yardr                                   # the onboarding: answer the form; it starts the yard and the yardmaster
-                                        # then talk to the yardmaster (yardr chat) or go on with forms (yardr setup)
 
 # what either sets up, by hand, for a repository in ~/projects/webapp:
 yardr depot add webapp ~/projects/webapp --base main
@@ -94,8 +97,9 @@ yardr bead show "$id"                   # the bead, its notes and where it stand
 yardr doctor                            # at any time: what the yard has and what it lacks
 ```
 
-[docs/setup.md](docs/setup.md) has the setup as forms and as a script, and
-[docs/line.md](docs/line.md) how a bead moves and how one is worked.
+[docs/setup.md](docs/setup.md) has the setup as forms and as a script,
+[docs/line.md](docs/line.md) how a bead moves and how one is worked, and
+[docs/README.md](docs/README.md) every page and the code's layout.
 
 ## Commands
 
@@ -107,10 +111,6 @@ Every command takes `--json`, and `yardr <command> --help` says the rest; the re
 | people and crew | `crew`, `user`, `mail`, `inbox`, `chat`, `react`, `timer`, `review`, `prime`, `remember`, `recall` | the always-on agents and the people of the yard: mail between them, what waits on you, what an agent reads when it starts, what the yard remembers |
 | outside | `hook`, `source`, `call`, `reply`, `thread`, `link`, `subscribe`, `unsubscribe`, `limits`, `peer`, `edge` | services outside the yard and other yards: what comes in, what goes out, the issues beads belong to, who is told what |
 | the yard | `init`, `setup`, `doctor`, `status`, `up`, `down`, `server`, `daemon`, `store`, `settings`, `events`, `watch`, `web`, `bdp`, `otel`, `harness`, `version` | creating a yard and setting it up, what it has and what runs, its processes, its store and settings, its events, and the views of it |
-
-## Where the rest is
-
-[docs/README.md](docs/README.md) lists every page and the code's layout.
 
 ## Acknowledgements
 

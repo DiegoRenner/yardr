@@ -283,6 +283,9 @@ func TestHomeNeedsAskDetail(t *testing.T) {
 		// yardr-17bj keeps: it stands as a plain row, recommended by
 		// nobody.
 		optionRow(3, "You decide", "leave it to yardmaster", false),
+		// It says how to answer, since it offers no way to here.
+		`<p class="wv-ask__text">This view reads only. To answer here: <code>yardr settings set web_as &lt;you&gt;</code>, then <code>yardr web stop &amp;&amp; yardr web start</code>. Or in a terminal: <code>yardr bead answer ` +
+			b.ID + ` ` + strconv.FormatUint(seq, 10) + ` &lt;n&gt;</code>.</p>`,
 	} {
 		if !strings.Contains(card, want) {
 			t.Errorf("the home ask lacks %q:\n%s", want, card)
@@ -304,6 +307,9 @@ func TestHomeNeedsAskDetail(t *testing.T) {
 	}
 	if !strings.Contains(acting, `<form class="wv-ask__form" method="post" action="/beads/`) {
 		t.Errorf("the acting card posts to no bead:\n%s", acting)
+	}
+	if strings.Contains(acting, "This view reads only") {
+		t.Errorf("the acting card says the view reads only:\n%s", acting)
 	}
 }
 

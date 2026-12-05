@@ -95,6 +95,11 @@
     {{- end}}
   </ol>
   {{- end}}
+  {{- /* A view that acts as no one draws no form, and says how to answer,
+         so a first page with a question does not leave its reader stuck. */}}
+  {{- if .ReadOnly}}
+  <p class="wv-ask__text">This view reads only. To answer here: <code>yardr settings set web_as &lt;you&gt;</code>, then <code>yardr web stop &amp;&amp; yardr web start</code>. Or in a terminal: <code>yardr bead answer {{.Bead}} {{.Ask}} &lt;n&gt;</code>.</p>
+  {{- end}}
   {{- with .Secret}}
   <p class="wv-ask__text">{{.Line}}</p>
   {{- range .Login}}

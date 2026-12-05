@@ -507,7 +507,7 @@ func TestHomeOverviewEmpty(t *testing.T) {
 	text := squash(stageOf(t, f.get("/").body))
 	for _, want := range []string{
 		`<h1 class="wv-answer wv-answer--clear">Nothing needs you.</h1>`,
-		`>All clear. The rest of depot runs: <a href="/flows">1 open</a>, 1 arriving.</p>`,
+		`>All clear. The rest of depot runs: <a href="/depots/solo">1 open</a>, 1 arriving.</p>`,
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the page lacks %q", want)

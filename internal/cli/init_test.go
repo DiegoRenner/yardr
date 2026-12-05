@@ -123,7 +123,8 @@ func TestInitHarnessClaude(t *testing.T) {
 		t.Fatalf("settings = %v", got)
 	}
 	// The yardmaster takes it from here; the commands are in init --help.
-	for _, s := range []string{"harness    claude", "naming Jo", "roles      " + filepath.Dir(prompt) + " (the yard's own)", "frozen as written", hereAt(home, "yardr daemon"), "\n  " + hereAt(home, "yardr chat") + "\n  " + hereAt(home, "yardr setup") + "\n"} {
+	for _, s := range []string{"harness    claude", "naming Jo", "roles      " + filepath.Dir(prompt) + " (the yard's own)", "frozen as written", hereAt(home, "yardr daemon"), "\n  " + hereAt(home, "yardr chat") + "\n  " + hereAt(home, "yardr setup") + "\n",
+		hereAt(home, "yardr web open"), "footplate, the desktop app (" + hereAt(home, "yardr docs setup") + " links it)"} {
 		if !strings.Contains(out, s) {
 			t.Errorf("summary lacks %q:\n%s", s, out)
 		}
@@ -351,7 +352,8 @@ func TestInitPermissionsPreset(t *testing.T) {
 
 // Init again on a set-up yard keeps default_kind, operator and yardmaster
 // unless the flags say otherwise, and says so; --harness is required only to
-// create a yard. The hearer, which no flag names, is kept as stored.
+// create a yard. The hearer and web_as, which no flag names, are kept as
+// stored: a new yard's web_as is its operator, so its web view can answer.
 func TestInitAgainKeepsSettings(t *testing.T) {
 	t.Parallel()
 	st := storetest.New(t)
@@ -364,7 +366,7 @@ func TestInitAgainKeepsSettings(t *testing.T) {
 	if _, err := run(t, a.rootCmd(), "init", "--harness", "codex", "--operator", "Jo", "--yardmaster", "boss"); err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]string{"default_kind": "codex", "operator": "Jo", "yardmaster": "boss", "hearer": "boss"}
+	want := map[string]string{"default_kind": "codex", "operator": "Jo", "yardmaster": "boss", "hearer": "boss", "web_as": "Jo"}
 	settings := func(step string) {
 		t.Helper()
 		got, _ := st.Settings(ctx)
@@ -431,6 +433,15 @@ func TestInitAgainKeepsSettings(t *testing.T) {
 	}
 	want["yardmaster"] = "alice"
 	settings("--yardmaster")
+	// A web_as the operator set is theirs: init again leaves it.
+	if err := st.SetSetting(ctx, store.WebAsSetting, "kim", "Kim"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = run(t, a.rootCmd(), "init", "--actor", "Kim"); err != nil {
+		t.Fatal(err)
+	}
+	want["web_as"] = "kim"
+	settings("web_as kim")
 	// A bad harness is refused on a set-up yard as on a fresh one.
 	if _, err := run(t, a.rootCmd(), "init", "--harness", "nope"); err == nil {
 		t.Error("init --harness nope accepted")

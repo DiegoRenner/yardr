@@ -219,11 +219,15 @@ func TestWebServeAsTakesFlagEnvAndSetting(t *testing.T) {
 			t.Fatal("web serve did not stop")
 		}
 	}
+	// Setup made the operator the view's user; unset, the view acts as no one.
+	servesAs(nil, "Jo")
+	if err := st.SetSetting(ctx, store.WebAsSetting, "", "Jo"); err != nil {
+		t.Fatal(err)
+	}
 	servesAs(nil, "")
 	if err := st.SetSetting(ctx, store.WebAsSetting, "Jo", "Jo"); err != nil {
 		t.Fatal(err)
 	}
-	servesAs(nil, "Jo")
 	t.Setenv("YARDR_WEB_AS", "ann")
 	servesAs(nil, "ann")
 	servesAs([]string{"--as", "Jo"}, "Jo")
@@ -464,7 +468,9 @@ func TestWebServeJWTModeServes(t *testing.T) {
 		_, _ = w.Write(doc)
 	}))
 	t.Cleanup(jwks.Close)
+	// JWT mode takes no acting user, so the web_as setup wrote is unset.
 	for k, v := range map[string]string{
+		store.WebAsSetting:          "",
 		store.WebJWTHeaderSetting:   "X-Edge-JWT",
 		store.WebJWTIssuerSetting:   "https://team.example.net",
 		store.WebJWTAudienceSetting: "aud-tag",
@@ -612,7 +618,9 @@ func TestStatusAndDoctorSayJWTFrom(t *testing.T) {
 	// YARDR_WEB_AS is blank in the process already (TestMain).
 	home, st, a := statusYard(t, "abcdef123456")
 	ctx := context.Background()
+	// JWT mode takes no acting user, so the web_as setup wrote is unset.
 	for k, v := range map[string]string{
+		store.WebAsSetting:          "",
 		store.WebJWTIssuerSetting:   "https://team.example.net",
 		store.WebJWTAudienceSetting: "aud-tag",
 		store.WebJWTJWKSSetting:     jwtTestJWKS(t),
@@ -685,7 +693,9 @@ func webServeLocalRead(t *testing.T) {
 	// YARDR_WEB_AS is blank in the process already (TestMain).
 	home, st, a := statusYard(t, "abcdef123456")
 	ctx := context.Background()
+	// JWT mode takes no acting user, so the web_as setup wrote is unset.
 	for k, v := range map[string]string{
+		store.WebAsSetting:          "",
 		store.WebJWTIssuerSetting:   "https://team.example.net",
 		store.WebJWTAudienceSetting: "aud-tag",
 		store.WebJWTJWKSSetting:     jwtTestJWKS(t),

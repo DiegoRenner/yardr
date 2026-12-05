@@ -894,7 +894,7 @@ func (a *app) offerServices(w, warn io.Writer, ctx context.Context, cfg *config.
 	}
 	view := false
 	if err := ask(huh.NewConfirm().Key("web").Title("Start the web view now?").
-		Description(fmt.Sprintf("The yard in a browser, read-only, on this machine only: http://%s/ (docs/web.md).\n"+
+		Description(fmt.Sprintf("The yard in a browser, on this machine only, where you can answer its questions: http://%s/ (docs/web.md).\n"+
 			"Later: %s web start", webLocalAddr, yardr)).Value(&view)); err != nil {
 		return err
 	} else if !view {
