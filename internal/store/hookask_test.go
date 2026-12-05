@@ -1223,6 +1223,12 @@ func TestHookTableNewWithTable(t *testing.T) {
 	seq := y.ask(t, hookTableAsk("hook add atlas --source linear --as yardmaster --map task:new=started",
 		[]string{"action=opened event=issues -> done"},
 		[]string{"action=opened event=issues -> task:new"}), "yardmaster")
+	// The table goes to a client as the lines bead ask reads on stdin, in
+	// the order given, since the first line an event matches counts.
+	table := "S: action=opened event=issues -> done\nM: action=opened event=issues -> task:new"
+	if files := y.asked(t, seq).Ask.proposed().Files; !slices.Equal(files, []RunFile{{Name: "hook table", Text: table}}) {
+		t.Errorf("the card's files = %+v, want the table's lines", files)
+	}
 	does := strings.Join(y.asked(t, seq).Ask.Run.Does, "\n")
 	for _, want := range []string{
 		"it adds the hook atlas: POST /hooks/atlas takes deliveries from the source linear (https://api.linear.app).",

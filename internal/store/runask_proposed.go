@@ -57,6 +57,17 @@ type RunAsked struct {
 	// Ask are the names the approval gives values for in the clear,
 	// one field on the card each; absent on any other command.
 	Ask []string `json:"ask,omitempty"`
+	// Files is every text the ask carries beside argv, whole, for a
+	// client to draw under the command without reading Does; absent on
+	// an ask that carries none.
+	Files []RunFile `json:"files,omitempty"`
+}
+
+// RunFile is one text a run ask carries beside argv: a name a client
+// shows above it and the text whole.
+type RunFile struct {
+	Name string `json:"name"`
+	Text string `json:"text"`
 }
 
 // proposed is the command of the ask a as a client shows it, nil for an
@@ -67,7 +78,41 @@ func (a Ask) proposed() *RunAsked {
 	}
 	return &RunAsked{Argv: a.Run.Argv, General: a.Run.General, Command: a.Run.Command(), Description: a.Run.Description,
 		Does: a.Run.Does, Back: a.Run.Back, BackBy: a.Run.BackBy, Carried: a.Run.Carried, Pack: a.Run.Pack,
-		Ask: a.Run.Ask}
+		Ask: a.Run.Ask, Files: runFiles(*a.Run)}
+}
+
+// runFiles is each text run carries beside argv, in the order a card
+// draws them: each source's declaration then its command files, the
+// role, the flow, the test command, the hook table as the S: and M:
+// lines bead ask reads on stdin, and the address.
+func runFiles(run AskRun) []RunFile {
+	var files []RunFile
+	add := func(name, text string) {
+		if text != "" {
+			files = append(files, RunFile{Name: name, Text: text})
+		}
+	}
+	for _, src := range run.Carried {
+		add(src.Name+".yaml", src.Text)
+		for _, f := range src.Files {
+			files = append(files, RunFile{Name: f.Program, Text: f.Text})
+		}
+	}
+	add("role", run.Role)
+	add("flow", run.Flow)
+	add("test", run.Test)
+	if t := run.HookTable; t != nil {
+		var lines []string
+		for _, l := range t.Says {
+			lines = append(lines, "S: "+l)
+		}
+		for _, l := range t.Makes {
+			lines = append(lines, "M: "+l)
+		}
+		add("hook table", strings.Join(lines, "\n"))
+	}
+	add("address", run.Value)
+	return files
 }
 
 // AskPairing is a pairing just opened by the approval of a device pair

@@ -89,7 +89,8 @@ func (u *UserServer) bead(ctx context.Context, id, viewer string) (*userBeadView
 // wrote about it from its own records. Those sentences say what the command
 // changes and what is there now (a setting's stored value, a user's file, a
 // hook's secret file), the command that takes it back, the declarations and
-// command files it carries, the plan of a pack with the paths and the diffs of
+// command files it carries and every other text beside argv (a role, a flow,
+// a test command, a hook table, an address), the plan of a pack with the paths and the diffs of
 // the files it writes and the mappings that shaped it, and what the command printed,
 // which names them too: the operator's configuration, and a path with words around it is still the path.
 // A pack ask keeps the pack's name and the depot it is for. Where the typed
@@ -104,7 +105,7 @@ func withoutRunWords(run *store.RunAsked, ran *store.AskRan) (*store.RunAsked, *
 		return run, ran
 	}
 	bare := *run
-	bare.Does, bare.Back, bare.BackBy, bare.Carried = []string{}, "", "", nil
+	bare.Does, bare.Back, bare.BackBy, bare.Carried, bare.Files = []string{}, "", "", nil, nil
 	held := store.RunHeld(store.AskRun{Argv: run.Argv, General: run.General})
 	if held {
 		bare.Argv, bare.Command, bare.General = []string{}, "", nil

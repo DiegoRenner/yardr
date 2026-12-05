@@ -342,7 +342,7 @@ Mail was queued for one of a linked yard: the conversation with `<data.to>@<data
 
 ```json
 {
-  "seq": 194,
+  "seq": 196,
   "kind": "mail",
   "actor": "jo",
   "data": {
@@ -370,7 +370,7 @@ A user or a crew member acknowledged its mail: either everything through `data.t
 
 ```json
 {
-  "seq": 196,
+  "seq": 198,
   "kind": "mail_read",
   "data": {
     "reader": "jo",
@@ -393,13 +393,13 @@ A crew member acknowledged its inbox through at least one non-mail delivery, suc
 
 ```json
 {
-  "seq": 317,
+  "seq": 319,
   "kind": "inbox_read",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 315
+    "through": 317
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -421,13 +421,13 @@ The yard typed an inbox line into a crew member's pane and advanced its notified
 
 ```json
 {
-  "seq": 316,
+  "seq": 318,
   "kind": "inbox_shown",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 315
+    "through": 317
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -571,7 +571,7 @@ A user acknowledged their notifications, in this client or another.
 
 ```json
 {
-  "seq": 198,
+  "seq": 200,
   "kind": "notifications_read",
   "data": {
     "reader": "jo",
@@ -1012,7 +1012,9 @@ nothing else. What is not the same:
   a hook's secret file), and is `[]`. `run.back` is the command that takes it
   back, and is `""`. `ran.result` is what the command printed, and is `""`.
   `run.back_by`, `run.carried` (the declarations and command files a source
-  brings), `run.pack.plan` (the paths and the diffs of the files a line
+  brings), `run.files` (every text the ask carries beside `argv`: those
+  declarations and command files, a role, a flow, a test command, a hook
+  table, an address), `run.pack.plan` (the paths and the diffs of the files a line
   writes), `run.pack.mappings` (the people, grants and sources that plan
   was shaped by), `run.pack.replace` (the differing files under the line's
   directory the card sets to the line's), and `run.pack.digest`,
@@ -1559,7 +1561,7 @@ POST /call/Head
 {}
 
 {
-  "result": 191
+  "result": 193
 }
 ```
 
@@ -2128,7 +2130,7 @@ POST /call/Conversation
       "as": "jo"
     },
     {
-      "seq": 192,
+      "seq": 194,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2137,7 +2139,7 @@ POST /call/Conversation
       "on": "Line · footplate · default · review"
     },
     {
-      "seq": 193,
+      "seq": 195,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2163,7 +2165,7 @@ POST /call/Conversation
 {
   "result": [
     {
-      "seq": 192,
+      "seq": 194,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2172,7 +2174,7 @@ POST /call/Conversation
       "on": "Line · footplate · default · review"
     },
     {
-      "seq": 193,
+      "seq": 195,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2199,7 +2201,7 @@ POST /call/Conversation
 {
   "result": [
     {
-      "seq": 194,
+      "seq": 196,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "clerk@north",
@@ -2683,9 +2685,15 @@ POST /call/UserAsks
         "run": {
           "argv": ["hook", "add", "bot", "--source", "bot"],
           "command": "yardr hook add bot --source bot",
-          "does": ["it adds the hook bot: POST /hooks/bot takes deliveries from the source bot (https://bot.example.com).", "what it sends in: deliveries are verified by the header X-Test-Secret holding the hook's secret itself (scheme secret); it sends no delivery id; it sends no timestamp; bodies are unique; the command [bot/normalize] turns a verified body into the envelope, handed no credential; its events may carry the fields chat; the yard registers its webhook with setwebhook (POST /setWebhook), filling url with the public URL and secret_token with the hook's secret.", "the yard makes the signing secret for bot and keeps it in /home/jo/.yardr/hooks/bot.secret (mode 0600); the hook names that file, and the value is in no note, event, answer or card. No secret is typed.", "the approval gives project in the clear, which the yard sends to the register call with the URL and the secret.", "it will call POST /setWebhook at https://bot.example.com/api to register https://yard.example/hooks/bot."],
+          "does": ["it adds the hook bot: POST /hooks/bot takes deliveries from the source bot (https://bot.example.com).", "its makes table changes from 0 lines to 1 line (1 insertion, 0 deletions):", "--- was", "+++ is", "@@ -0,0 +1,1 @@", "+event=message -\u003e task:new", "what it sends in: deliveries are verified by the header X-Test-Secret holding the hook's secret itself (scheme secret); it sends no delivery id; it sends no timestamp; bodies are unique; the command [bot/normalize] turns a verified body into the envelope, handed no credential; its events may carry the fields chat; the yard registers its webhook with setwebhook (POST /setWebhook), filling url with the public URL and secret_token with the hook's secret.", "the yard makes the signing secret for bot and keeps it in /home/jo/.yardr/hooks/bot.secret (mode 0600); the hook names that file, and the value is in no note, event, answer or card. No secret is typed.", "the approval gives project in the clear, which the yard sends to the register call with the URL and the secret.", "it will call POST /setWebhook at https://bot.example.com/api to register https://yard.example/hooks/bot."],
           "back": "yardr hook rm bot",
-          "back_by": "only the operator"
+          "back_by": "only the operator",
+          "files": [
+            {
+              "name": "hook table",
+              "text": "M: event=message -\u003e task:new"
+            }
+          ]
         },
         "weight": [
           {
@@ -2793,6 +2801,37 @@ POST /call/UserAsks
       }
     ],
     "decided": [
+      {
+        "bead": "yd-crm",
+        "bead_title": "Read the CRM",
+        "topic": "",
+        "ask": 65,
+        "question": "Use the bot's current table?",
+        "asker": "yardmaster",
+        "since": "2026-10-08T09:30:00Z",
+        "turn": 1,
+        "state": "put aside",
+        "return_at": "2026-10-08T09:30:00Z",
+        "run": {
+          "argv": ["hook", "add", "bot", "--source", "bot"],
+          "command": "yardr hook add bot --source bot",
+          "does": ["it adds the hook bot: POST /hooks/bot takes deliveries from the source bot (https://bot.example.com).", "its makes table changes from 0 lines to 1 line (1 insertion, 0 deletions):", "--- was", "+++ is", "@@ -0,0 +1,1 @@", "+event=message -\u003e task:new", "what it sends in: deliveries are verified by the header X-Test-Secret holding the hook's secret itself (scheme secret); it sends no delivery id; it sends no timestamp; bodies are unique; the command [bot/normalize] turns a verified body into the envelope, handed no credential; its events may carry the fields chat; the yard registers its webhook with setwebhook (POST /setWebhook), filling url with the public URL and secret_token with the hook's secret.", "the yard makes the signing secret for bot and keeps it in /home/jo/.yardr/hooks/bot.secret (mode 0600); the hook names that file, and the value is in no note, event, answer or card. No secret is typed.", "the approval gives project in the clear, which the yard sends to the register call with the URL and the secret.", "it will call POST /setWebhook at https://bot.example.com/api to register https://yard.example/hooks/bot."],
+          "back": "yardr hook rm bot",
+          "back_by": "only the operator",
+          "files": [
+            {
+              "name": "hook table",
+              "text": "M: event=message -\u003e task:new"
+            }
+          ]
+        },
+        "weight": [
+          {
+            "class": "trust",
+            "line": "widens who the yard listens to: POST /hooks/bot takes deliveries from outside the yard for the source bot"
+          }
+        ]
+      },
       {
         "bead": "yd-letin",
         "bead_title": "A message reached talk from U111 in channel C1. Who is this?",
@@ -3227,6 +3266,7 @@ POST /call/UserAsks
 | `open[].depot_push.does` | array of string | what approving changes and what stands now, in the yard's words |
 | `open[].depot_push.back` | string | the filing that takes the change back |
 | `open[].depot_push.back_by` | string, may be absent | who may file `back`, in words that stand before `can take it back`; absent where that is anyone |
+| `open[].run.files` | array, may be absent | each text the ask carries beside `argv`, as `Bead` says it, on an open ask and a decided one alike; absent where it carries none, and on a device that is no operator's |
 | `decided[].bead` | string | the bead the question stands on: a handle, or `bead@peer` for a question another yard asked |
 | `decided[].bead_title` | string | the bead's title |
 | `decided[].topic` | string | the bead's topic: its first `topic:` label, `""` when it has none |
@@ -3261,6 +3301,7 @@ POST /call/UserAsks
 | `decided[].depot_push.does` | array of string | what approving changes and what stands now, in the yard's words |
 | `decided[].depot_push.back` | string | the filing that takes the change back |
 | `decided[].depot_push.back_by` | string, may be absent | who may file `back`, in words that stand before `can take it back`; absent where that is anyone |
+| `decided[].run.files` | array, may be absent | each text the ask carries beside `argv`, as `Bead` says it, on an open ask and a decided one alike; absent where it carries none, and on a device that is no operator's |
 | `open[].shows_code` | bool, may be absent | `true` on a code card, an open ask the yard asked that shows a sign-in code it holds in memory: read the code with [`LoginCode`](#for-the-operator-alone) and show it, large and selectable, under the question, or the refusal in its place. The code is in no field of the ask. Absent on any other ask, and on a row that is no longer open |
 | `decided[].given` | array of string, may be absent | the names a secret ask was given values for, which reads "gave `<names>`"; absent on any other ask |
 | `decided[].ran` | object, may be absent | the command the yard ran when a run ask was approved, which reads "approved, ran: `<command>`"; or the carrying out of a depot-push card, which reads "approved, to be carried out", "approved, ran" or "approved, failed". Absent on any other ask and on an ask that was declined or put aside. A depot-push card and its `ran` are told only to a device of the current operator; other devices are told neither |
@@ -3601,9 +3642,15 @@ POST /call/UserOpenAsks
         "run": {
           "argv": ["hook", "add", "bot", "--source", "bot"],
           "command": "yardr hook add bot --source bot",
-          "does": ["it adds the hook bot: POST /hooks/bot takes deliveries from the source bot (https://bot.example.com).", "what it sends in: deliveries are verified by the header X-Test-Secret holding the hook's secret itself (scheme secret); it sends no delivery id; it sends no timestamp; bodies are unique; the command [bot/normalize] turns a verified body into the envelope, handed no credential; its events may carry the fields chat; the yard registers its webhook with setwebhook (POST /setWebhook), filling url with the public URL and secret_token with the hook's secret.", "the yard makes the signing secret for bot and keeps it in /home/jo/.yardr/hooks/bot.secret (mode 0600); the hook names that file, and the value is in no note, event, answer or card. No secret is typed.", "the approval gives project in the clear, which the yard sends to the register call with the URL and the secret.", "it will call POST /setWebhook at https://bot.example.com/api to register https://yard.example/hooks/bot."],
+          "does": ["it adds the hook bot: POST /hooks/bot takes deliveries from the source bot (https://bot.example.com).", "its makes table changes from 0 lines to 1 line (1 insertion, 0 deletions):", "--- was", "+++ is", "@@ -0,0 +1,1 @@", "+event=message -\u003e task:new", "what it sends in: deliveries are verified by the header X-Test-Secret holding the hook's secret itself (scheme secret); it sends no delivery id; it sends no timestamp; bodies are unique; the command [bot/normalize] turns a verified body into the envelope, handed no credential; its events may carry the fields chat; the yard registers its webhook with setwebhook (POST /setWebhook), filling url with the public URL and secret_token with the hook's secret.", "the yard makes the signing secret for bot and keeps it in /home/jo/.yardr/hooks/bot.secret (mode 0600); the hook names that file, and the value is in no note, event, answer or card. No secret is typed.", "the approval gives project in the clear, which the yard sends to the register call with the URL and the secret.", "it will call POST /setWebhook at https://bot.example.com/api to register https://yard.example/hooks/bot."],
           "back": "yardr hook rm bot",
-          "back_by": "only the operator"
+          "back_by": "only the operator",
+          "files": [
+            {
+              "name": "hook table",
+              "text": "M: event=message -\u003e task:new"
+            }
+          ]
         },
         "weight": [
           {
@@ -3750,6 +3797,7 @@ POST /call/UserOpenAsks
 | `open[].depot_push.does` | array of string | what approving changes and what stands now, in the yard's words |
 | `open[].depot_push.back` | string | the filing that takes the change back |
 | `open[].depot_push.back_by` | string, may be absent | who may file `back`, in words that stand before `can take it back`; absent where that is anyone |
+| `open[].run.files` | array, may be absent | each text the ask carries beside `argv`, as `Bead` says it, on an open ask and a decided one alike; absent where it carries none, and on a device that is no operator's |
 | `open[].shows_code` | bool, may be absent | `true` on a code card, an open ask the yard asked that shows a sign-in code it holds in memory: read the code with [`LoginCode`](#for-the-operator-alone) and show it, large and selectable, under the question, or the refusal in its place. The code is in no field of the ask. Absent on any other ask, and on a row that is no longer open |
 
 Read it again on every `noted` event, as [`UserAsks`](#userasks): a question asked, answered, put aside, declined or taken back arrives as `noted`. A put-aside ask also comes back on its own after 24 hours with no event, open again: read again then, as for [`UserAsks`](#userasks).
@@ -4778,10 +4826,16 @@ POST /call/Bead
         "run": {
           "argv": ["hook", "add", "bot", "--source", "bot"],
           "command": "yardr hook add bot --source bot",
-          "does": ["it adds the hook bot: POST /hooks/bot takes deliveries from the source bot (https://bot.example.com).", "what it sends in: deliveries are verified by the header X-Test-Secret holding the hook's secret itself (scheme secret); it sends no delivery id; it sends no timestamp; bodies are unique; the command [bot/normalize] turns a verified body into the envelope, handed no credential; its events may carry the fields chat; the yard registers its webhook with setwebhook (POST /setWebhook), filling url with the public URL and secret_token with the hook's secret.", "the yard makes the signing secret for bot and keeps it in /home/jo/.yardr/hooks/bot.secret (mode 0600); the hook names that file, and the value is in no note, event, answer or card. No secret is typed.", "the approval gives project in the clear, which the yard sends to the register call with the URL and the secret.", "it will call POST /setWebhook at https://bot.example.com/api to register https://yard.example/hooks/bot."],
+          "does": ["it adds the hook bot: POST /hooks/bot takes deliveries from the source bot (https://bot.example.com).", "its makes table changes from 0 lines to 1 line (1 insertion, 0 deletions):", "--- was", "+++ is", "@@ -0,0 +1,1 @@", "+event=message -\u003e task:new", "what it sends in: deliveries are verified by the header X-Test-Secret holding the hook's secret itself (scheme secret); it sends no delivery id; it sends no timestamp; bodies are unique; the command [bot/normalize] turns a verified body into the envelope, handed no credential; its events may carry the fields chat; the yard registers its webhook with setwebhook (POST /setWebhook), filling url with the public URL and secret_token with the hook's secret.", "the yard makes the signing secret for bot and keeps it in /home/jo/.yardr/hooks/bot.secret (mode 0600); the hook names that file, and the value is in no note, event, answer or card. No secret is typed.", "the approval gives project in the clear, which the yard sends to the register call with the URL and the secret.", "it will call POST /setWebhook at https://bot.example.com/api to register https://yard.example/hooks/bot."],
           "back": "yardr hook rm bot",
           "back_by": "only the operator",
-          "ask": ["project"]
+          "ask": ["project"],
+          "files": [
+            {
+              "name": "hook table",
+              "text": "M: event=message -\u003e task:new"
+            }
+          ]
         },
         "weight": [
           {
@@ -4862,6 +4916,38 @@ POST /call/Bead
           {
             "class": "trust",
             "line": "widens who the yard listens to: a new user, rhea, whose answers and approvals the yard takes"
+          }
+        ]
+      },
+      {
+        "ask": 65,
+        "to": "jo",
+        "asker": "yardmaster",
+        "since": "2026-10-08T09:30:00Z",
+        "question": "Use the bot's current table?",
+        "context": ["The hook table is ready to review."],
+        "options": [],
+        "state": "put aside",
+        "return_at": "2026-10-08T09:30:00Z",
+        "turn": 1,
+        "run": {
+          "argv": ["hook", "add", "bot", "--source", "bot"],
+          "command": "yardr hook add bot --source bot",
+          "does": ["it adds the hook bot: POST /hooks/bot takes deliveries from the source bot (https://bot.example.com).", "its makes table changes from 0 lines to 1 line (1 insertion, 0 deletions):", "--- was", "+++ is", "@@ -0,0 +1,1 @@", "+event=message -\u003e task:new", "what it sends in: deliveries are verified by the header X-Test-Secret holding the hook's secret itself (scheme secret); it sends no delivery id; it sends no timestamp; bodies are unique; the command [bot/normalize] turns a verified body into the envelope, handed no credential; its events may carry the fields chat; the yard registers its webhook with setwebhook (POST /setWebhook), filling url with the public URL and secret_token with the hook's secret.", "the yard makes the signing secret for bot and keeps it in /home/jo/.yardr/hooks/bot.secret (mode 0600); the hook names that file, and the value is in no note, event, answer or card. No secret is typed.", "the approval gives project in the clear, which the yard sends to the register call with the URL and the secret.", "it will call POST /setWebhook at https://bot.example.com/api to register https://yard.example/hooks/bot."],
+          "back": "yardr hook rm bot",
+          "back_by": "only the operator",
+          "ask": ["project"],
+          "files": [
+            {
+              "name": "hook table",
+              "text": "M: event=message -\u003e task:new"
+            }
+          ]
+        },
+        "weight": [
+          {
+            "class": "trust",
+            "line": "widens who the yard listens to: POST /hooks/bot takes deliveries from outside the yard for the source bot"
           }
         ]
       }
@@ -5050,6 +5136,9 @@ POST /call/Bead
 | `asks[].run.back` | string | the command that takes the change back |
 | `asks[].run.back_by` | string, may be absent | who may run `back`, in words that stand before "can take it back": `only the operator` for a source's limits, `<user> or the operator` for a user's subscription and for what they are told of. Absent where that is anyone, which reads "anyone can take it back" |
 | `asks[].run.ask` | array of string, may be absent | the names the approval gives values for in the clear, one field on the card each, in this order: a hook add the yard registers itself asks for its register call's asked parameters, and the approval carries them to the call. Absent on any other run ask |
+| `asks[].run.files` | array, may be absent | each text the ask carries beside `argv`, whole, for a client to draw under `command` without reading `does`, in this order: a source's declaration and then each of its command files, for each source the ask adds; the role; the flow or stage file; the test command; the hook table; the address. Absent where the ask carries none, and on a device that is no operator's ([over the network](#over-the-network)); the socket tells them all |
+| `asks[].run.files[].name` | string | what the text is: `<source>.yaml` for a source's declaration, the program as the declaration names it for a command file, else `role`, `flow`, `test`, `hook table` or `address` |
+| `asks[].run.files[].text` | string | the text whole, as the approval uses it. A hook table is its lines as `bead ask` reads them on stdin, one `S: <line>` for each says line and then one `M: <line>` for each makes line, in the order given |
 | `asks[].ran` | object, may be absent | the command the yard ran when a run ask was approved, which reads "approved, ran: `<command>`" with `result` under it; or the carrying out of a depot-push card, which reads "approved, to be carried out", "approved, ran" or "approved, failed". Absent on any other ask and until it is approved. A depot-push card and its `ran` are absent for devices of nonoperators; the socket tells the whole card |
 | `asks[].ran.argv` | array of string | the command that ran, in words: the one the ask proposed. On a run ask that set a setting, added a source or set up a connector, told to a device of the operator alone ([over the network](#over-the-network)): `[]` on any other device's card, and on every device's of a yard with no operator. A depot-push card and its `ran` are absent for devices of nonoperators. The socket tells the whole card |
 | `asks[].ran.result` | string | what the command printed, made by the yard: a line for each thing it changed, with a line break between them; on a run ask the server carries out (a line or connector apply, a connector setup) or a depot-push ask not yet carried out, `approved, to be carried out`, and afterwards what the carrying out printed. A run ask's result and a depot-push result are told to a device of the operator alone ([over the network](#over-the-network)); any other device is told `""`, and so is every device of a yard with no operator. The socket tells the whole result |
@@ -6579,7 +6668,7 @@ POST /call/MailExchange
         ]
       },
       {
-        "seq": 228,
+        "seq": 230,
         "at": "2026-10-08T09:30:00Z",
         "from": "jo",
         "to": "yardmaster",
@@ -8488,7 +8577,7 @@ POST /call/UninviteTeammate
 {
   "result": {
     "bead": "yd-uninvite",
-    "ask": 86
+    "ask": 88
   }
 }
 ```
@@ -9141,7 +9230,7 @@ Reads the messages a mapping card holds: the bodies of the deliveries of a sende
 
 ```
 POST /call/IdentityHeldPayloads
-{"bead":"yd-held","ask":87,"actor":"jo"}
+{"bead":"yd-held","ask":89,"actor":"jo"}
 
 {
   "result": ["{\"channel\":\"C1\",\"sender\":\"U222\",\"text\":\"Is the shed still free on Monday?\"}"]
@@ -9639,7 +9728,7 @@ POST /call/Limits
       }
     ],
     "unmapped": ["grok", "codex"],
-    "head": 313
+    "head": 315
   }
 }
 ```
@@ -9687,7 +9776,7 @@ POST /call/Limits
     ],
     "sources": [],
     "unmapped": [],
-    "head": 313
+    "head": 315
   }
 }
 ```
@@ -9730,7 +9819,7 @@ POST /call/Limits
       }
     ],
     "unmapped": [],
-    "head": 313
+    "head": 315
   }
 }
 ```

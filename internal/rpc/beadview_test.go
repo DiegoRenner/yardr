@@ -15,16 +15,17 @@ func TestWithoutRunWordsCutsAConnectorSetup(t *testing.T) {
 	run := &store.RunAsked{Argv: argv, Command: "yardr connector setup acme --crew yardmaster --preset read --source-base eu --account acmeold",
 		Description: "Set up a connector: apply it, take its account, grant a preset's calls",
 		Does:        []string{"the account ACME_ACCOUNT: taken from the source acmeold, whose file ~/.yardr/sources/acmeold.env holds it"},
-		Pack:        &store.AskPack{Name: "acme", Kind: "source", Label: "embedded in yardr test"}}
+		Pack:        &store.AskPack{Name: "acme", Kind: "source", Label: "embedded in yardr test"},
+		Files:       []store.RunFile{{Name: "acme.yaml", Text: "base: https://acme.internal.example.com\n"}}}
 	ran := &store.AskRan{Argv: argv, Result: "the account ACME_ACCOUNT is set in ~/.yardr/sources/acmeold.env, the source acmeold's"}
 	bare, told := withoutRunWords(run, ran)
-	if len(bare.Argv) != 0 || bare.Command != "" || len(bare.Does) != 0 || bare.Description == "" {
+	if len(bare.Argv) != 0 || bare.Command != "" || len(bare.Does) != 0 || bare.Files != nil || bare.Description == "" {
 		t.Errorf("the card told = %+v, want its help line alone", bare)
 	}
 	if len(told.Argv) != 0 || told.Result != "" {
 		t.Errorf("what ran, told = %+v, want nothing of it", told)
 	}
-	if len(run.Argv) == 0 || run.Command == "" || ran.Result == "" {
+	if len(run.Argv) == 0 || run.Command == "" || len(run.Files) == 0 || ran.Result == "" {
 		t.Error("the cut changed the card or the result it was handed")
 	}
 

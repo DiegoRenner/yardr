@@ -96,6 +96,9 @@ func TestRunAskCrewAddApproves(t *testing.T) {
 	if !strings.Contains(joined, strings.TrimSuffix(role, "\n")) {
 		t.Errorf("card does not show the role whole:\n%s", joined)
 	}
+	if got, want := r.Ask.proposed().Files, []RunFile{{Name: "role", Text: role}}; !slices.Equal(got, want) {
+		t.Errorf("the card's files = %+v, want the role whole", got)
+	}
 	if want := "Its role, written to the read-only file " + rolePath + " on approval, is:"; !strings.Contains(joined, want) {
 		t.Errorf("card does not say %q:\n%s", want, joined)
 	}

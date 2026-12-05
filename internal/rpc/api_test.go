@@ -215,6 +215,13 @@ func depotPushAsked(prefix string) []field {
 	}
 }
 
+// runFiles is the texts an open run ask carries beside argv, on a row of
+// the queue. A decided ask's run carries them too; the yard of the test
+// decides none that carries any, so the doc promises them on open rows.
+func runFiles(prefix string) []field {
+	return []field{{prefix + "run.files", "array?", "each text the ask carries beside `argv`, as `Bead` says it, on an open ask and a decided one alike; absent where it carries none, and on a device that is no operator's"}}
+}
+
 func queueCard(prefix string) []field {
 	fields := queueRow(prefix)
 	fields = append(fields, secretAsked(prefix)...)
@@ -529,7 +536,7 @@ var apiCalls = []apiCall{
 		says:     "The person's decisions: every open ask addressed to them, on beads the viewer may see in any stage and of any type, the journal of a crew member among them (where the yard asks the operator how to log its harness in), and from the linked yards, oldest first, with what they have dealt with beside it. Only the user reads their queue, and an operator reads any user's. A question another yard asked stands as `bead@peer`, placed by when this yard took it; answered, put aside or declined here it is among the decided by what this yard knows of it, since the answer lands in the other yard. It is not `yardr review`'s queue, which walks beads in manual stages by bead age. A device's viewer is always its user.",
 		args:     []field{{"name", "string", "the user"}, {"actor", "string", "who reads: the user's name, or an operator's; left out, the user"}, {"viewer", "string", "who reads the queue; a device's viewer is its user; left out, the yard itself"}},
 		requests: []string{`{"name":"jo","actor":"jo","viewer":"jo"}`},
-		fields: append(append(queueCard("open[]."), append(queueCard("decided[]."), showsCode("open[]."))...),
+		fields: append(append(append(queueCard("open[]."), runFiles("open[].")...), append(append(queueCard("decided[]."), runFiles("decided[].")...), showsCode("open[]."))...),
 			field{"decided[].given", "array of string?", "the names a secret ask was given values for, which reads \"gave `<names>`\"; absent on any other ask"},
 			field{"decided[].ran", "object?", "the command the yard ran when a run ask was approved, which reads \"approved, ran: `<command>`\"; or the carrying out of a depot-push card, which reads \"approved, to be carried out\", \"approved, ran\" or \"approved, failed\". Absent on any other ask and on an ask that was declined or put aside. A depot-push card and its `ran` are told only to a device of the current operator; other devices are told neither"},
 			field{"decided[].ran.argv", "array of string", "the command that ran, in words: the one the ask proposed. On a run ask that set a setting, added a source or set up a connector, a device of the current operator is told them, whoever the ask was put to. Any other device is told `[]`, even the device of a user the ask was put to while they were the operator, and so is every device of a yard with no operator. A depot-push card and its `ran` are absent for devices of nonoperators. The socket tells the whole result"},
@@ -550,7 +557,7 @@ var apiCalls = []apiCall{
 		says:     "The open questions of [`UserAsks`](#userasks) alone: every open ask addressed to the person, oldest first, shaped as that call shapes it, without the decided history. A client that only needs what waits for the person reads this and downloads no decided bytes; one that shows what they dealt with reads `UserAsks`. Only the user reads their queue, and an operator reads any user's. A device's viewer is always its user. A yard from before this call answers it as a method it does not have (`no such method`), and the client reads `UserAsks` there instead.",
 		args:     []field{{"name", "string", "the user"}, {"actor", "string", "who reads: the user's name, or an operator's; left out, the user"}, {"viewer", "string", "who reads the queue; a device's viewer is its user; left out, the yard itself"}},
 		requests: []string{`{"name":"jo","actor":"jo","viewer":"jo"}`},
-		fields:   append(queueCard("open[]."), showsCode("open[].")),
+		fields:   append(append(queueCard("open[]."), runFiles("open[].")...), showsCode("open[].")),
 		after:    "Read it again on every `noted` event, as [`UserAsks`](#userasks): a question asked, answered, put aside, declined or taken back arrives as `noted`. A put-aside ask also comes back on its own after 24 hours with no event, open again: read again then, as for [`UserAsks`](#userasks).",
 	},
 	{
@@ -687,6 +694,9 @@ var apiCalls = []apiCall{
 			{"asks[].run.back", "string", "the command that takes the change back"},
 			{"asks[].run.back_by", "string?", "who may run `back`, in words that stand before \"can take it back\": `only the operator` for a source's limits, `<user> or the operator` for a user's subscription and for what they are told of. Absent where that is anyone, which reads \"anyone can take it back\""},
 			{"asks[].run.ask", "array of string?", "the names the approval gives values for in the clear, one field on the card each, in this order: a hook add the yard registers itself asks for its register call's asked parameters, and the approval carries them to the call. Absent on any other run ask"},
+			{"asks[].run.files", "array?", "each text the ask carries beside `argv`, whole, for a client to draw under `command` without reading `does`, in this order: a source's declaration and then each of its command files, for each source the ask adds; the role; the flow or stage file; the test command; the hook table; the address. Absent where the ask carries none, and on a device that is no operator's ([over the network](#over-the-network)); the socket tells them all"},
+			{"asks[].run.files[].name", "string", "what the text is: `<source>.yaml` for a source's declaration, the program as the declaration names it for a command file, else `role`, `flow`, `test`, `hook table` or `address`"},
+			{"asks[].run.files[].text", "string", "the text whole, as the approval uses it. A hook table is its lines as `bead ask` reads them on stdin, one `S: <line>` for each says line and then one `M: <line>` for each makes line, in the order given"},
 			{"asks[].ran", "object?", "the command the yard ran when a run ask was approved, which reads \"approved, ran: `<command>`\" with `result` under it; or the carrying out of a depot-push card, which reads \"approved, to be carried out\", \"approved, ran\" or \"approved, failed\". Absent on any other ask and until it is approved. A depot-push card and its `ran` are absent for devices of nonoperators; the socket tells the whole card"},
 			{"asks[].ran.argv", "array of string", "the command that ran, in words: the one the ask proposed. On a run ask that set a setting, added a source or set up a connector, told to a device of the operator alone ([over the network](#over-the-network)): `[]` on any other device's card, and on every device's of a yard with no operator. A depot-push card and its `ran` are absent for devices of nonoperators. The socket tells the whole card"},
 			{"asks[].ran.result", "string", "what the command printed, made by the yard: a line for each thing it changed, with a line break between them; on a run ask the server carries out (a line or connector apply, a connector setup) or a depot-push ask not yet carried out, `approved, to be carried out`, and afterwards what the carrying out printed. A run ask's result and a depot-push result are told to a device of the operator alone ([over the network](#over-the-network)); any other device is told `\"\"`, and so is every device of a yard with no operator. The socket tells the whole result"},
@@ -2655,13 +2665,15 @@ func apiStore(t *testing.T) (*store.Store, string) {
 
 	// A hook add the yard registers itself, asking for the project's id
 	// in the clear, so that a run ask with asked values is among the
-	// doc's. Last again, for the seqs above.
+	// doc's, and carrying a makes line, so that one with run.files is.
+	// Last again, for the seqs above.
 	_, err = st.PutSource(ctx, "bot.yaml", apiHookSource(), "jo")
 	must(err)
 	must(st.SetSetting(ctx, store.HookPublicURLSetting, "https://yard.example/hooks", "jo"))
 	ask(crm.ID, store.Ask{Question: "Hook the bot's messages up?", To: "jo",
 		Context: []string{"The bot's stream needs a hook to land in."},
-		Run:     &store.AskRun{Argv: []string{"hook", "add", "bot", "--source", "bot"}}})
+		Run: &store.AskRun{Argv: []string{"hook", "add", "bot", "--source", "bot"},
+			HookTable: &store.AskHookTable{Makes: []string{"event=message -> task:new"}}}})
 
 	// A bead that landed under the yard depot's flow, so the flows view
 	// has a landing to show. Last again, for the seqs above.
@@ -2844,6 +2856,12 @@ calls:
 	apiHold(t, st, "U111", "And the fence too?")
 	letIn, letInAsk := apiMappingCard(t, st, "U111")
 	must(st.AnswerAsk(ctx, letIn, letInAsk, apiPick(t, st, letIn, store.MappingLetIn), "", "jo", false))
+	// A decided hook ask keeps run.files in UserAsks after it is put aside.
+	decidedRun := ask(crm.ID, store.Ask{Question: "Use the bot's current table?", To: "jo",
+		Context: []string{"The hook table is ready to review."},
+		Run: &store.AskRun{Argv: []string{"hook", "add", "bot", "--source", "bot"},
+			HookTable: &store.AskHookTable{Makes: []string{"event=message -> task:new"}}}})
+	must(st.DeferAsk(ctx, crm.ID, decidedRun, "jo"))
 	return st, d.Token
 }
 

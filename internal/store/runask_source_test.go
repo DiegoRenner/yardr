@@ -156,11 +156,17 @@ func TestSourceAddCardNamesEveryCommand(t *testing.T) {
 		"  ping: { kind: read, request: { method: GET, path: /me } }\n"+
 			"  send:\n    kind: update\n    params: { to: { type: string }, text: { type: string } }\n"+
 			"    request: { method: POST, path: /send, body: { to: \"{to}\", text: \"{text}\" } }\n", 1)
+	decl = strings.Replace(decl, "  ci: [wired/shared, ci]\n", "  ci: [wired/empty, ci]\n", 1)
 	decl += "notify:\n  call: send\n  address: { param: to, env: WIRED_USER }\n  text: text\n  image: [wired/shared]\n"
-	shared := map[string]string{"wired/shared": "#!/bin/sh\n# shared\n"}
+	shared := map[string]string{"wired/shared": "#!/bin/sh\n# shared\n", "wired/empty": ""}
 	ask := sourceAddAsk(carriedOf(t, decl, shared))
 	ask.Run.Argv = []string{"source add wired.yaml"}
 	seq := y.ask(t, ask, "yardmaster")
+	// A client draws the declaration and each command file under the
+	// command from run.files alone, including an empty file.
+	if got, want := y.asked(t, seq).Ask.proposed().Files, []RunFile{{Name: "wired.yaml", Text: decl}, {Name: "wired/shared", Text: shared["wired/shared"]}, {Name: "wired/empty", Text: ""}}; !slices.Equal(got, want) {
+		t.Errorf("the card's files = %+v, want %+v", got, want)
+	}
 	joined := strings.Join(y.asked(t, seq).Ask.Run.Does, "\n")
 	for _, want := range []string{
 		"(limits.command, handed no credential)",
