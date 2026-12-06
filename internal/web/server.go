@@ -206,6 +206,9 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /flows", s.handleFlows)
 	s.mux.HandleFunc("GET /beads", s.handleBeads)
 	s.mux.HandleFunc("GET /beads/{id}", s.handleBead)
+	// One card at its own address, the link a push to its person carries
+	// (bead_asks.go).
+	s.mux.HandleFunc("GET /beads/{id}/asks/{ask}", s.handleAskPage)
 	// One file of the full text behind a summary card (packfiles.go).
 	s.mux.HandleFunc("GET /beads/{id}/asks/{ask}/files/{n}", s.handlePackFile)
 	// The gateway's return after a strong card's sign-in: the one-use

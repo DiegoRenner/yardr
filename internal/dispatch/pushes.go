@@ -135,6 +135,13 @@ func (d *Dispatcher) tell(ctx context.Context, user string, ps []store.Push) {
 		}
 	}
 	msg := pushMessage(due)
+	// One ask to the operator carries its card's address, which the edge
+	// opens to the operator's browser alone (notify.CardLink).
+	if len(due) == 1 && due[0].Ask != nil && due[0].AskKey == "" && u.IsOperator() {
+		if settings, err := d.Store.Settings(ctx); err == nil {
+			msg.Link = notify.CardLink(settings, due[0].Ask.Bead, due[0].Ask.Ask)
+		}
+	}
 	msg.Items = pushItems(due)
 	// The routine beside the phone first, best-effort: its outcome is
 	// recorded on the user (LastWebhook) and never holds the words back,
@@ -373,11 +380,12 @@ func pushReady(oldest, newest time.Time) time.Time {
 // notification's line as the inbox has it, within the bound the store
 // makes it to; for an ask who asks, and the first pushMailStart runes of the
 // question, with nothing of its context, its options or its bead. No link
-// is sent, and so not the URL a hook delivery's line ends with. Several are
-// counted in the title and named in the text, each by its who and what
-// alone; the title says the inbox unless an ask is among them, which is in
-// none. A mail of files alone has no text to start, and says "(with files)"
-// in its place. The source cuts both to what its call takes.
+// is sent but a single ask's card (tell), and not the URL a hook delivery's
+// line ends with. Several are counted in the title and named in the text,
+// each by its who and what alone; the title says the inbox unless an ask is
+// among them, which is in none. A mail of files alone has no text to start,
+// and says "(with files)" in its place. The source cuts both to what its
+// call takes.
 func pushMessage(ps []store.Push) notify.Message {
 	if len(ps) == 1 {
 		title, text := pushLine(ps[0])

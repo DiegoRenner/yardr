@@ -929,7 +929,9 @@ the user's `tell` leaves out, nothing does.
 | an ask for the user | `asks` | `yardmaster asks`; `yardmaster@north asks` for another yard's | the first 200 characters of the question; not its context, its options, its bead or the bead's title |
 | several | those told | `5 new in your yardr inbox`; `5 new in yardr` with an ask among them | each kind once, with how many: `mail from yardmaster (4), web-hk7z advanced` |
 
-No link is sent. The source cuts a title or a text to what its call takes
+A single ask to the operator carries its card's address while the yard is
+connected to an edge; nothing else carries a link ([web.md](web.md), One
+card's address). The source cuts a title or a text to what its call takes
 (a parameter's `max`).
 
 A tell carries one picture at most, and only two kinds of tell carry

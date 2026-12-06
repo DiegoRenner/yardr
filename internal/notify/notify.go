@@ -387,3 +387,18 @@ func checkRoutineURL(raw string, operator bool) error {
 	}
 	return nil
 }
+
+// CardLink is the address of a card in the yard's web view as the edge
+// serves it, <edge>/y/<name>/beads/<bead>/asks/<ask>, from a yard's
+// settings: "" while the yard is connected to no edge, or its setting does
+// not parse, since the edge is the one public address the yard knows for
+// its view. The link names the card and carries no right: who may answer
+// is what the view checks. The edge lets the operator's browser into the
+// view alone, so a caller writes it for a card put to the operator.
+func CardLink(settings map[string]string, bead string, ask uint64) string {
+	e, connected, err := store.EdgeOf(settings)
+	if err != nil || !connected {
+		return ""
+	}
+	return fmt.Sprintf("%s/y/%s/beads/%s/asks/%d", e.URL, e.Name, url.PathEscape(bead), ask)
+}

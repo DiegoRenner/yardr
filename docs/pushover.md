@@ -145,8 +145,10 @@ About 20 seconds later the phone shows `mail from <you>` and the text.
   it, with the bead's title, of an ask
   (`yardmaster asks`) the first 200 characters of the question. Several at
   once are `3 new in your yardr inbox`, or `3 new in yardr` with an ask
-  among them, and each kind with its count. No link is
-  sent. This goes to Pushover's servers and onto a lock screen: do not name
+  among them, and each kind with its count. A single ask to the operator
+  carries its card's address while the yard is connected to an edge; nothing
+  else carries a link ([web.md](web.md), One card's address).
+  This goes to Pushover's servers and onto a lock screen: do not name
   a source for a user whose mail must not.
 - **A picture**: the first image of a mail, or of the newest note on a bead
   that is done, goes along as the message's attachment, one at most

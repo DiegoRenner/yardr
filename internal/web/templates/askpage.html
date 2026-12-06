@@ -1,0 +1,31 @@
+{{- /* One card at its own address, the bead's stage kind: a head that names
+       the bead by its title and links it, then the card alone. The open ask
+       put to the viewer is the ask partial, as the overview draws a card away
+       from its bead's page: its form posts to the bead and loads the bead it
+       lands on. Any other ask of the bead is its words as the bead's notes
+       read them, its answers and who gave them in them, with nothing to
+       press. The words are someone's text, written as text with their lines
+       kept. The page is not live: a card answered elsewhere shows so at the
+       next load. */}}
+{{define "content"}}
+{{- with .Data}}
+<article class="wv-page" data-kind="{{$.Kind}}">
+  <header class="wv-head">
+    <a class="wv-back" href="{{at .Self}}">{{template "chev"}}{{.Title}}</a>
+    <h1 class="wv-title">ask {{.Ask}}</h1>
+    <p class="wv-meta"><a class="wv-id" href="{{at .Self}}">{{.Bead}}</a></p>
+  </header>
+  {{- with .Card}}
+  {{template "ask" .}}
+  {{- else}}
+  <section class="wv-block">
+    <ol class="wv-notes">
+      <li class="wv-note">
+        <p>{{.Words}}</p>
+      </li>
+    </ol>
+  </section>
+  {{- end}}
+</article>
+{{- end}}
+{{end}}

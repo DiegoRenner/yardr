@@ -6,7 +6,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
+	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -1403,6 +1405,81 @@ func TestReadAsksLeavesWhatItCannotReadAsItStands(t *testing.T) {
 		}
 		if a.Words(2) != "" || a.Of(notes[1]) != "not json at all" || a.Head(notes[1]) != "not json at all" {
 			t.Errorf("marks %v: the ask that does not parse reads %q and says %q, %q on a line, want it as it stands", marks, a.Words(2), a.Of(notes[1]), a.Head(notes[1]))
+		}
+	}
+}
+
+// One card stands at its own address. The open ask to the viewer is the ask
+// card with its form, which posts to the bead as the bead's page does, and an
+// answer given there is taken as one given there. Once decided, the same
+// address reads the ask's words with what was picked and by whom, and draws
+// nothing to press; so does an ask put to someone else. Nothing else of the
+// bead stands on the page. An ask the bead does not have, an address that
+// names it in another spelling and a bead that is not there answer 404.
+func TestAskPage(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	f := askFixture(t)
+	acting := f.as(t, "mckean")
+	b := askBead(t, f, "Move the links", "new", "topic:links")
+	seq := askOn(t, f, b.ID, pickAsk())
+	other := pickAsk()
+	other.To = "jo"
+	_, err := f.st.AddUser(ctx, "jo", "mckean")
+	must(t, err)
+	theirs := askOn(t, f, b.ID, other)
+	addr := fmt.Sprintf("/beads/%s/asks/%d", b.ID, seq)
+
+	r := acting.get(addr)
+	if r.status != http.StatusOK {
+		t.Fatalf("GET %s: %d:\n%s", addr, r.status, r.body)
+	}
+	for _, want := range []string{
+		`<h1 class="wv-title">ask ` + strconv.FormatUint(seq, 10) + `</h1>`,
+		`href="/beads/` + b.ID + `"`, "Move the links now?", "The old source goes away Friday.",
+		`<form class="wv-ask__form" method="post" action="/beads/` + b.ID + `">`,
+		pickButton(1, "Move them now", "all links point at the new source tonight", true),
+		`<span>links</span>`,
+	} {
+		if !strings.Contains(r.body, want) {
+			t.Errorf("the open card lacks %q:\n%s", want, r.body)
+		}
+	}
+	for _, not := range []string{`id="notes"`, `hx-post=`, fmt.Sprintf("ask %d · open · to jo", theirs)} {
+		if strings.Contains(r.body, not) {
+			t.Errorf("the open card's page carries %q:\n%s", not, r.body)
+		}
+	}
+	// The card's form, as its page draws it, answers the ask.
+	form := url.Values{"rev": {revOf(t, acting, b.ID)}, "ask": {strconv.FormatUint(seq, 10)}, "option": {"1"}}
+	if r := acting.postForm("/beads/"+b.ID, form, "Origin", acting.ts.URL); r.status != http.StatusSeeOther {
+		t.Fatalf("the card's answer: %d:\n%s", r.status, r.body)
+	}
+
+	// Decided, the address reads the ask as words, for the viewer and for a
+	// view that does not act.
+	for _, v := range []*fixture{acting, f} {
+		r = v.get(addr)
+		for _, want := range []string{fmt.Sprintf("ask %d · answered · to mckean", seq), "mckean picked 1 (Move them now)"} {
+			if !strings.Contains(r.body, want) {
+				t.Errorf("the decided card lacks %q:\n%s", want, r.body)
+			}
+		}
+		if strings.Contains(r.body, "<form") || strings.Contains(r.body, `<button class="wv-opt"`) {
+			t.Errorf("the decided card draws a control:\n%s", r.body)
+		}
+	}
+	r = acting.get(fmt.Sprintf("/beads/%s/asks/%d", b.ID, theirs))
+	if !strings.Contains(r.body, fmt.Sprintf("ask %d · open · to jo", theirs)) || strings.Contains(r.body, "<form") {
+		t.Errorf("another's open card is not read-only words:\n%s", r.body)
+	}
+
+	for _, gone := range []string{
+		fmt.Sprintf("/beads/%s/asks/%d", b.ID, theirs+100), fmt.Sprintf("/beads/%s/asks/0%d", b.ID, seq),
+		fmt.Sprintf("/beads/%s/asks/+%d", b.ID, seq), "/beads/home-nope/asks/1",
+	} {
+		if r := acting.get(gone); r.status != http.StatusNotFound {
+			t.Errorf("GET %s: %d, want 404", gone, r.status)
 		}
 	}
 }

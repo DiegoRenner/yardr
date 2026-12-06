@@ -3,6 +3,7 @@ package notify
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -604,5 +605,35 @@ func TestSendWithTheCredentialOfAnUpdate(t *testing.T) {
 	}
 	if sent, err := Send(ctx, st, "", "ada", Message{Title: "t", Text: "x"}); err != nil || !sent.OK() || srv.got[0]["token"] != "tok-send-77" {
 		t.Fatalf("Send = %+v, %v; the stand-in got %v", sent, err, srv.got)
+	}
+}
+
+// A card's link is the edge's address of the yard's view, under the name the
+// edge knows the yard by, a setting that holds none reading as named as its
+// account; with no edge, or a setting that does not parse, there is none.
+func TestCardLink(t *testing.T) {
+	t.Parallel()
+	_, key, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	edge := store.Edge{URL: "https://edge.example.net", Key: store.Public(key), Handle: "ada", Name: "mac"}
+	unnamed := edge
+	unnamed.Name = ""
+	for _, c := range []struct {
+		name, edge, want string
+	}{
+		{"connected", edge.String(), "https://edge.example.net/y/mac/beads/yardr-k2x9/asks/41"},
+		{"no name", unnamed.String(), "https://edge.example.net/y/ada/beads/yardr-k2x9/asks/41"},
+		{"no edge", "", ""},
+		{"a setting that does not parse", `{"url":"http://edge.example.net"}`, ""},
+	} {
+		settings := map[string]string{}
+		if c.edge != "" {
+			settings[store.EdgeSetting] = c.edge
+		}
+		if got := CardLink(settings, "yardr-k2x9", 41); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
 	}
 }

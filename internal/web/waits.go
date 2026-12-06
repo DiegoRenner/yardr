@@ -421,12 +421,7 @@ func (s *Server) waits(ctx context.Context, y *yard) (waits, parked []Waiting, e
 		if b.Depot != nil {
 			w.Depot = *b.Depot
 		}
-		for _, l := range b.Labels {
-			if topic, ok := strings.CutPrefix(l, "topic:"); ok {
-				w.Topic = topic
-				break
-			}
-		}
+		w.Topic = beadTopic(b.Labels)
 		if !slices.ContainsFunc(why, func(r Reason) bool { return r.Kind != "manual" }) {
 			parked = append(parked, w)
 			continue
@@ -799,4 +794,15 @@ func (s *Server) lateRows(ctx context.Context, y *yard) ([]LateRow, error) {
 	}
 	slices.SortStableFunc(out, func(a, b LateRow) int { return b.Since.Compare(a.Since) })
 	return out, nil
+}
+
+// beadTopic is the first of labels that names a topic, without its prefix,
+// "" for a bead with none: what a card away from its bead's page names it by.
+func beadTopic(labels []string) string {
+	for _, l := range labels {
+		if topic, ok := strings.CutPrefix(l, "topic:"); ok {
+			return topic
+		}
+	}
+	return ""
 }

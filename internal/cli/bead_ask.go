@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -9,6 +11,7 @@ import (
 	"github.com/spf13/pflag"
 
 	"yardr.dev/yardr/internal/agents"
+	"yardr.dev/yardr/internal/notify"
 	"yardr.dev/yardr/internal/store"
 )
 
@@ -638,6 +641,13 @@ what the person asked does, and this is the asker's own.`,
 				return err
 			}
 			out := map[string]any{"bead": b.ID, "ask": seq, "to": who}
+			card, err := cardLink(c.Context(), st, who, b.ID, seq)
+			if err != nil {
+				return err
+			}
+			if card != "" {
+				out["card"] = card
+			}
 			if askNew {
 				out["created"] = true
 			}
@@ -743,6 +753,9 @@ what the person asked does, and this is the asker's own.`,
 					return
 				}
 				printAsk(w, c.ErrOrStderr(), c.Context(), st, b.ID, seq)
+				if card != "" {
+					fmt.Fprintf(w, "card: %s\n", card)
+				}
 				if _, peer, outside := strings.Cut(who, "@"); outside {
 					fmt.Fprintf(w, "ask for %s queued; the daemon delivers it, and yardr peer show %s lists it while it waits\n", who, peer)
 				}
@@ -790,4 +803,26 @@ what the person asked does, and this is the asker's own.`,
 	ask.Flags().StringVarP(&askBead.Stage, "stage", "s", "", "with --new: place the bead in this stage as a task, routed as bead create's is (decide, for a depot's); default a question nothing routes")
 	ask.Flags().StringSliceVarP(&askBead.Labels, "label", "l", nil, "with --new: the bead's labels")
 	return ask
+}
+
+// cardLink is the address of the card ask seq on bead makes, for whoever
+// asked to paste where the person reads: an ask of this yard to an operator,
+// while the yard is connected to an edge, which opens the view to the
+// operator alone (notify.CardLink). "" for any other.
+func cardLink(ctx context.Context, st store.API, who, bead string, seq uint64) (string, error) {
+	if strings.Contains(who, "@") {
+		return "", nil
+	}
+	u, err := st.GetUser(ctx, who)
+	if errors.Is(err, store.ErrNotFound) || (err == nil && !u.IsOperator()) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	settings, err := st.Settings(ctx)
+	if err != nil {
+		return "", err
+	}
+	return notify.CardLink(settings, bead, seq), nil
 }

@@ -51,7 +51,7 @@ func TestBasePathFromEdge(t *testing.T) {
 	// A yard with something on each page: a bead with an ask and a note
 	// with a file, a second it is blocked by, a letter and a session.
 	asked, blocker := y.bead("asked"), y.bead("blocker")
-	y.askRun(asked.ID, "jo", "settings", "set", "max_sessions", "20")
+	card := y.askRun(asked.ID, "jo", "settings", "set", "max_sessions", "20")
 	shot, err := y.st.PutBlob(ctx, shotPNG)
 	must(t, err)
 	page, err := y.st.PutBlob(ctx, pageHTML)
@@ -67,7 +67,7 @@ func TestBasePathFromEdge(t *testing.T) {
 
 	// Every page the view links, from the window's pages on: each link
 	// found is followed as the edge passes it on, its prefix taken off.
-	queue := []string{"/", "/line", "/beads/" + asked.ID, "/flows", "/depots", "/depots/home", "/beads", "/sessions",
+	queue := []string{"/", "/line", "/beads/" + asked.ID, fmt.Sprintf("/beads/%s/asks/%d", asked.ID, card), "/flows", "/depots", "/depots/home", "/beads", "/sessions",
 		"/previews", "/deps", "/crew", "/talk", "/talk?with=yardmaster", "/config", "/groups", "/routes", "/peers",
 		"/limits", "/telemetry", "/nowhere"}
 	seen := map[string]bool{}
@@ -100,6 +100,12 @@ func TestBasePathFromEdge(t *testing.T) {
 		}
 	}
 	t.Logf("crawled %d addresses under %s", len(seen), prefix)
+	// One card's own address, the link a push carries: its form posts under
+	// the base path too.
+	if r := y.getNoFollow(fmt.Sprintf("/beads/%s/asks/%d", asked.ID, card), jo, under...); r.status != http.StatusOK ||
+		!strings.Contains(r.body, `action="`+prefix+`/beads/`+asked.ID+`"`) {
+		t.Errorf("the card's own page under %s: %d:\n%s", prefix, r.status, r.body)
+	}
 	if len(seen) < 25 {
 		t.Errorf("the crawl reached %d pages, want the window's and the bead's: %v", len(seen), seen)
 	}

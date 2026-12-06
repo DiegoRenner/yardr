@@ -786,6 +786,7 @@ origin; the test allows those and only those ([One bead](#one-bead)).
 | `/beads?depot=<depot>&stage=<stage>` | the same, of one depot, in one stage, or both | `Beads` |
 | `/beads?all=1` | the closed beads too, every one (`yardr bead list --all`) | `Beads` |
 | `/beads/<id>` | one bead, the second stage kind: what `yardr prime --bead <id>` knows, for a person, in the order a person acts on it: the head with its route, what blocks it, the asks put to the viewer, the form that sends it on, its words, its notes and, folded, the rest ([One bead](#one-bead)) | `BeadPage` |
+| `/beads/<id>/asks/<ask>` | one card at its own address, the bead's stage kind: a head naming the bead by its title, linked, then the ask numbered `<ask>`. An open ask put to the viewer is the ask card with its form; any other ask of the bead is its words with its answers, read-only. A bead or ask the viewer cannot read is a 404 ([One card's address](#one-cards-address)) | `AskPage` |
 | `/beads/<id>/asks/<ask>/files/<n>` | one file of the full text behind a summary card, counted from 1, as the bead's stage kind in its record form: its name, what the import does with it, its hashes, its text whole, and links to the file before it, the file after it and the card. The operator the ask is put to reads it while the ask is open; anyone else gets a 404 ([One bead](#one-bead)) | `PackFilePage` |
 | `/beads/<id>/fresh/<ask>/<state>` | the return of a fresh sign-in: the gateway sends the browser here after it re-authenticates the user for a weighty card, a secret ask's giving or a mapping ask's pick ([One bead](#one-bead)). It spends the one-use state that the approval, giving or pick minted for this bead, ask and user. It then approves the card, gives the secret or picks the option the sign-in was raised for, and answers 303 to the bead's page. An approval that opens a device pairing is answered here instead, with the pairing's code and QR in that response alone. The return writes nothing and draws the bead's page again with why when its state was used already, expired, never raised or raised for another card or user, when the sign-in is not fresh, or when the card moved on. Only the user the state was raised for can spend it | |
 | `/blobs/<hash>` | a note's blob to anyone, and on a view that acts a mail's file to its sender or recipient: the bytes with their type; anything else is a 404 ([One bead](#one-bead)). An image and a page open inline, a file downloads (`Content-Disposition: attachment`) under the first name the lookup finds. On the sandbox origin a note's page runs under the scripted policy, a file downloads the same way | |
@@ -1275,6 +1276,35 @@ button of its own. It is out of sight and out of the tab order, and its class is
 options and `Answer` where it has none, and in a secret card's fields it gives. On a run
 card it is disabled, so Enter submits nothing and approving takes the
 `Approve` button.
+
+### One card's address
+
+`/beads/<id>/asks/<ask>` shows one card and nothing else of its bead, `<ask>` being
+the ask's number, the one the card's head and `yardr bead answer` name. The head names
+the bead by its title and links its page.
+
+- An open ask put to the viewing user is the ask card as above, drawn as the overview
+  draws a card away from its bead's page: who asks, the question, the context, the
+  options with what each does and the recommendation. Its form posts to the bead as the
+  bead's page does and loads the bead it lands on. Approving, giving and a weighty
+  card's fresh sign-in go as they do there.
+- Any other ask of the bead (decided, put aside, taken back, or put to someone else) is
+  its words as the bead's notes read them, with its answers in them: who decided and
+  what they picked. Nothing on it can be pressed.
+- An ask number the bead does not have, or one written another way (`07`, `+7`), is a
+  404, as an unknown bead is.
+
+The address names a card and carries no right: whoever opens it reads what they could
+read on the bead's page, and answers only an ask put to them.
+
+The yard writes the link only where it knows a public address for its view, which is
+the edge it is connected to (`yardr edge connect`):
+`<edge>/y/<name>/beads/<id>/asks/<ask>`, the name being the one the edge knows the yard
+by. The edge lets the operator's browser into the view and no one else's, so a link is
+written only for an ask to the operator. A single ask's push carries it
+([users.md](users.md)), and `yardr bead ask` prints it as `card: <link>` (`"card"` in
+its JSON), for the asker to paste where the operator reads. With no edge, no link is
+written.
 
 ## The line
 

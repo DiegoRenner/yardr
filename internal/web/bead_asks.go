@@ -3,6 +3,11 @@ package web
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/http"
+	"net/url"
+	"slices"
+	"strconv"
 
 	"yardr.dev/yardr/internal/store"
 )
@@ -50,4 +55,59 @@ func (s *Server) loadBeadPageAsks(ctx context.Context, page *BeadPage, bead, act
 		break
 	}
 	return nil
+}
+
+// AskPage is one card at its own address: the ask put to the viewer, open,
+// drawn as the bead page draws it with its form; or any other ask of the
+// bead, as the words its notes read, its answers and who gave them in them.
+type AskPage struct {
+	Bead  string `json:"bead"`
+	Title string `json:"title"`
+	Ask   uint64 `json:"ask"`
+	// Card is the open ask to the viewer, nil for an ask drawn read-only.
+	Card *AskCard `json:"-"`
+	// Words are the ask's words with its answers, "" where Card is drawn.
+	Words string `json:"words,omitempty"`
+}
+
+// Self is the bead's address, which the page's head links.
+func (p AskPage) Self() string { return "/beads/" + url.PathEscape(p.Bead) }
+
+func (s *Server) handleAskPage(w http.ResponseWriter, r *http.Request) {
+	d, err := s.askPage(r.Context(), r.PathValue("id"), r.PathValue("ask"), r.Host)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.respond(w, r, Page{Template: "askpage", Kind: "bead", Title: fmt.Sprintf("%s · ask %d", d.Title, d.Ask), Data: d})
+}
+
+// askPage reads the bead's page as the viewer reads it, with its read check
+// and its 404 for a bead they may not see, and keeps the one ask: so a card
+// at its own address answers, approves and gives exactly as on its bead's
+// page, and shows nothing the bead's page would not. A link to it names the
+// card and carries no right. The card stands away from its bead's page, with
+// its about line, and its form loads the bead it lands on.
+func (s *Server) askPage(ctx context.Context, id, askWord, hostport string) (*AskPage, error) {
+	p, err := s.beadPage(ctx, id, hostport)
+	if err != nil {
+		return nil, err
+	}
+	gone := fmt.Errorf("bead %s has no ask %s: %w", p.Bead.ID, askWord, store.ErrNotFound)
+	seq, err := strconv.ParseUint(askWord, 10, 64)
+	// One address for a card: 07 and +7 are not 7.
+	if err != nil || strconv.FormatUint(seq, 10) != askWord {
+		return nil, gone
+	}
+	d := &AskPage{Bead: p.Bead.ID, Title: p.Bead.Title, Ask: seq}
+	if i := slices.IndexFunc(p.Asks, func(a store.BeadAsk) bool { return a.Ask == seq }); i >= 0 {
+		c := p.Card(p.Asks[i])
+		c.OnBead, c.Title, c.Stage, c.Topic = false, p.Bead.Title, p.Bead.Stage, beadTopic(p.Bead.Labels)
+		d.Card = &c
+		return d, nil
+	}
+	if d.Words = p.AskNotes.Words(seq); d.Words == "" {
+		return nil, gone
+	}
+	return d, nil
 }

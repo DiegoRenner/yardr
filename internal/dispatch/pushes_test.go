@@ -3,6 +3,7 @@ package dispatch_test
 import (
 	"bytes"
 	"context"
+	"crypto/ed25519"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -35,15 +36,17 @@ calls:
       user:  { type: string, pattern: "^u-[a-z0-9]{6}$" }
       title: { type: string, max: 250 }
       text:  { type: string, max: 1024 }
+      link:  { type: string, max: 512, optional: true }
     request:
       method: POST
       path: /messages.json
-      body: { token: "{credential}", user: "{user}", title: "{title}", message: "{text}" }
+      body: { token: "{credential}", user: "{user}", title: "{title}", message: "{text}", url: "{link}" }
 notify:
   call: message
   address: { param: user, env: PUSH_USER }
   title: title
   text: text
+  link: link
 `
 
 const (
@@ -62,6 +65,7 @@ review terminal
 // the source push that calls it, and the user ada, who is told through it.
 type pushYard struct {
 	api    store.API
+	own    *store.Store
 	d      *dispatch.Dispatcher
 	srv    *httptest.Server
 	status atomic.Int64 // what the stand-in answers
@@ -91,7 +95,8 @@ func newPushYard(t *testing.T) *pushYard {
 	// The store stamps a push with the time it has; the daemon's clock
 	// starts there and is moved by the test.
 	home := t.TempDir()
-	y := &pushYard{api: storetest.NewIn(t, home), now: time.Now(), home: home}
+	api, own := storetest.NewOwnedIn(t, home)
+	y := &pushYard{api: api, own: own, now: time.Now(), home: home}
 	y.status.Store(200)
 	y.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
@@ -147,6 +152,17 @@ func (y *pushYard) pass(t *testing.T, d time.Duration) {
 	t.Helper()
 	y.now = y.now.Add(d)
 	must(t, y.d.Reconcile(context.Background()))
+}
+
+// links are the links the stand-in was sent, "" for a message with none.
+func (y *pushYard) links() []string {
+	y.mu.Lock()
+	defer y.mu.Unlock()
+	out := []string{}
+	for _, b := range y.got {
+		out = append(out, b["url"])
+	}
+	return out
 }
 
 // sent is what the stand-in was sent, as "title | text".
@@ -346,6 +362,64 @@ func TestPushTellsOfAnAsk(t *testing.T) {
 		t.Fatalf("mail and an ask: %q", got)
 	}
 	want(t, "push_failed events", y.failed(t), []string{})
+	t.Run("card link", testPushLinksAnAsksCard)
+}
+
+// A single ask to the operator carries its card's address on the edge while
+// the yard is connected to one. With no edge, to a member, in a burst and for
+// another yard's ask, which has no card in this yard's view, it carries none.
+func testPushLinksAnAsksCard(t *testing.T) {
+	y := newPushYard(t)
+	ctx := context.Background()
+	b, err := y.api.CreateBead(ctx, store.NewBead{Title: "Move the links"}, "yardmaster")
+	must(t, err)
+	ask := func() uint64 {
+		t.Helper()
+		seq, err := y.api.AddAsk(ctx, b.ID, store.Ask{Question: "Move the links now?", To: "ada", Context: []string{"The old source goes away Friday."}}, "yardmaster")
+		must(t, err)
+		return seq
+	}
+	_, key, err := ed25519.GenerateKey(nil)
+	must(t, err)
+	edge := store.Edge{URL: "https://edge.example.net", Key: store.Public(key), Handle: "jo", Name: "mac"}
+	must(t, y.api.SetSetting(ctx, store.EdgeSetting, edge.String(), "jo"))
+
+	ask()
+	y.settle(t)
+	_, err = y.api.SetUser(ctx, "ada", map[string]string{store.UserRole: store.RoleOperator}, "jo")
+	must(t, err)
+	seq := ask()
+	y.settle(t)
+	must(t, y.api.SetSetting(ctx, store.EdgeSetting, "", "jo"))
+	ask()
+	y.settle(t)
+	must(t, y.api.SetSetting(ctx, store.EdgeSetting, edge.String(), "jo"))
+	y.mail(t, "yardmaster", "see the question")
+	ask()
+	y.settle(t)
+
+	// Another yard's ask, taken over a link that takes asks for ada.
+	_, peerKey, err := ed25519.GenerateKey(nil)
+	must(t, err)
+	_, enc, err := store.GenerateEnc()
+	must(t, err)
+	_, err = y.api.AddPeer(ctx, store.Peer{Name: "north", Key: store.Public(peerKey), Enc: enc, URL: "http://north.test", Calls: "the-north"}, "jo")
+	must(t, err)
+	_, err = y.api.AllowPeer(ctx, "north", store.PeerAllow{Receive: []string{"ask"}, Expose: []string{"ada"}}, "jo")
+	must(t, err)
+	body, err := json.Marshal(map[string]any{"v": 1, "to": "ada", "from": "yardmaster", "bead": "yd-links", "title": "Move the links",
+		"stage": "build", "seq": 3, "since": time.Now().UTC(), "ask": store.Ask{Question: "Move them too?", To: "ada@south", Context: []string{"64 links still point at the old source."}}})
+	must(t, err)
+	taken, err := y.own.PeerReceive(ctx, "north", store.Public(peerKey), []store.PeerMessage{{ID: "a1", Kind: store.PeerAsk, Body: body}})
+	must(t, err)
+	if len(taken) != 1 || taken[0].Refused != "" {
+		t.Fatalf("the other yard's ask: %+v", taken)
+	}
+	y.settle(t)
+
+	card := fmt.Sprintf("https://edge.example.net/y/mac/beads/%s/asks/%d", b.ID, seq)
+	want(t, "the links", y.links(), []string{"", card, "", "", ""})
+	want(t, "what was told", y.sent()[4], "yardmaster@north asks | Move them too?")
 }
 
 // Five in a burst are one message, which counts them and names each kind

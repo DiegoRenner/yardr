@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"crypto/ed25519"
 	"encoding/json"
 	"fmt"
 	"slices"
@@ -88,6 +89,38 @@ func TestBeadAsk(t *testing.T) {
 	}
 	if err := json.Unmarshal([]byte(out), &got); err != nil || got.Bead != id || got.Ask == 0 || got.To != "mckean" {
 		t.Fatalf("ask --json = %q (%v)", out, err)
+	}
+	if strings.Contains(out, `"card"`) || strings.Contains(out, "card:") {
+		t.Errorf("an ask with no edge carries a card's link:\n%s", out)
+	}
+
+	// Connected to an edge, an ask to the operator names its card's address
+	// there, and one to anyone else none.
+	_, key, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	edge := store.Edge{URL: "https://edge.example.net", Key: store.Public(key), Handle: "mckean", Name: "mac"}
+	if err := st.SetSetting(context.Background(), store.EdgeSetting, edge.String(), "mckean"); err != nil {
+		t.Fatal(err)
+	}
+	card := "card: https://edge.example.net/y/mac/beads/" + id + "/asks/"
+	out, err = run(t, a.beadCmd(), "ask", id, "Card?", "--context", "why.")
+	if err != nil || !strings.Contains(out, card) {
+		t.Errorf("an ask to the operator names no card (%v):\n%s", err, out)
+	}
+	out, err = run(t, a.beadCmd(), "ask", id, "Card for ada?", "--to", "ada", "--context", "why.")
+	if err != nil || strings.Contains(out, "card:") {
+		t.Errorf("an ask to ada names a card (%v):\n%s", err, out)
+	}
+	out, err = run(t, j.beadCmd(), "ask", id, "Card in JSON?", "--context", "why.")
+	var withCard struct {
+		Ask  uint64
+		Card string
+	}
+	if err != nil || json.Unmarshal([]byte(out), &withCard) != nil ||
+		withCard.Card != fmt.Sprintf("https://edge.example.net/y/mac/beads/%s/asks/%d", id, withCard.Ask) {
+		t.Errorf("ask --json to the operator = %q (%v)", out, err)
 	}
 	t.Run("stdin", testBeadAskStdin)
 	t.Run("moves", func(t *testing.T) {
