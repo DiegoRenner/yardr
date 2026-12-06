@@ -60,6 +60,11 @@ type Server struct {
 	// partials are the templates that are part of a page and no page
 	// themselves; the stream renders one alone.
 	partials *template.Template
+	// master is the set pages and partials were cloned from, which never
+	// runs, so a base path's set can still be cloned from it; prefixed
+	// holds those (prefix.go).
+	master   pageSet
+	prefixed prefixSets
 	assets   map[string]asset
 	// streams counts the open /events streams.
 	streams     atomic.Int64
@@ -124,9 +129,14 @@ func NewServer(st store.API, home string, log *slog.Logger) (*Server, error) {
 	if s.assets, err = loadAssets(); err != nil {
 		return nil, err
 	}
-	if s.pages, err = s.loadPages(); err != nil {
+	if s.master, err = s.loadPages(); err != nil {
 		return nil, err
 	}
+	own, err := s.master.clone("")
+	if err != nil {
+		return nil, err
+	}
+	s.pages, s.partials = own.pages, own.partials
 	s.routes()
 	s.pagesRoutes()
 	s.localReadRoutes()
@@ -138,11 +148,12 @@ func NewServer(st store.API, home string, log *slog.Logger) (*Server, error) {
 var partial = []string{"shell", "entry", "card", "ask", "csrf", "talkhead"}
 
 // loadPages parses every template of templates/ with the shell, one set per
-// page: each page defines "content", so two pages cannot share a set.
-func (s *Server) loadPages() (map[string]*template.Template, error) {
+// page: each page defines "content", so two pages cannot share a set. at
+// is the base path's, which each clone of the set binds (prefix.go).
+func (s *Server) loadPages() (pageSet, error) {
 	// The history template letters note text while the page's JSON keeps it as written.
 	funcs := template.FuncMap{
-		"asset": s.assetURL, "blobNoteURL": blobNoteURL, "blobURL": blobURL, "clock": clock, "clockTime": clockTime,
+		"asset": s.assetURL, "at": func(path string) string { return path }, "blobNoteURL": blobNoteURL, "blobURL": blobURL, "clock": clock, "clockTime": clockTime,
 		"csrf": s.csrfValue, "inc": inc, "markAuthor": markAuthor,
 		"noteLetters": store.NoteLetters, "strong": store.Weighty,
 	}
@@ -150,16 +161,17 @@ func (s *Server) loadPages() (map[string]*template.Template, error) {
 	for _, name := range partial {
 		parts = append(parts, "templates/"+name+".html")
 	}
+	var set pageSet
 	shell, err := template.New("shell.html").Funcs(funcs).ParseFS(templateFS, parts...)
 	if err != nil {
-		return nil, err
+		return set, err
 	}
-	if s.partials, err = shell.Clone(); err != nil {
-		return nil, err
+	if set.partials, err = shell.Clone(); err != nil {
+		return set, err
 	}
 	files, err := fs.Glob(templateFS, "templates/*.html")
 	if err != nil {
-		return nil, err
+		return set, err
 	}
 	pages := map[string]*template.Template{}
 	for _, f := range files {
@@ -169,13 +181,14 @@ func (s *Server) loadPages() (map[string]*template.Template, error) {
 		}
 		t, err := shell.Clone()
 		if err != nil {
-			return nil, err
+			return set, err
 		}
 		if pages[name], err = t.ParseFS(templateFS, f); err != nil {
-			return nil, err
+			return set, err
 		}
 	}
-	return pages, nil
+	set.pages = pages
+	return set, nil
 }
 
 // routes registers every page. Patterns name GET, so the mux refuses every
@@ -281,6 +294,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	// Behind the edge the view's pages stand under a base path the edge
+	// names, which every address the view writes takes (prefix.go).
+	r = s.withPrefix(r)
 	// A view that acts as a user takes its writes from the browser that
 	// holds its cookie, and acts for no other (viewtoken.go).
 	if s.token != nil {
@@ -581,7 +597,12 @@ func (s *Server) respond(w http.ResponseWriter, r *http.Request, p Page) {
 		s.data(w, r, p.Status, p.Data)
 		return
 	}
-	if s.pages[p.Template] == nil {
+	set, err := s.set(r.Context())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if set.pages[p.Template] == nil {
 		s.fail(w, r, fmt.Errorf("no template %q", p.Template))
 		return
 	}
@@ -599,7 +620,7 @@ func (s *Server) respond(w http.ResponseWriter, r *http.Request, p Page) {
 	// Rendered whole before the first byte: a template that fails halfway
 	// must not leave half a page under a 200.
 	var buf bytes.Buffer
-	if err := s.pages[p.Template].ExecuteTemplate(&buf, "shell.html", v); err != nil {
+	if err := set.pages[p.Template].ExecuteTemplate(&buf, "shell.html", v); err != nil {
 		s.fail(w, r, err)
 		return
 	}
@@ -737,7 +758,13 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		s.log.Error("web: "+r.URL.Path, "err", err)
 	}
 	p := Page{Status: status, Template: "error", Title: http.StatusText(status), Data: errorData{Error: err.Error()}}
-	if s.pages[p.Template] == nil || wantsJSON(r.Header.Values("Accept")) {
+	// A base path's set that cannot be built leaves the error page in the
+	// server's own: its links then miss the prefix, but the error is read.
+	set, serr := s.set(r.Context())
+	if serr != nil {
+		set = &pageSet{pages: s.pages, partials: s.partials}
+	}
+	if set.pages[p.Template] == nil || wantsJSON(r.Header.Values("Accept")) {
 		// The error page itself is what is missing or what failed: plain
 		// JSON cannot fail the same way.
 		w.Header().Set("Content-Type", "application/json")
@@ -746,7 +773,7 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		return
 	}
 	var buf bytes.Buffer
-	if terr := s.pages[p.Template].ExecuteTemplate(&buf, "shell.html", s.bare(r, p)); terr != nil {
+	if terr := set.pages[p.Template].ExecuteTemplate(&buf, "shell.html", s.bare(r, p)); terr != nil {
 		http.Error(w, err.Error(), status)
 		return
 	}

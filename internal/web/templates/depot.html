@@ -9,7 +9,7 @@
 {{- with .Data}}
 <article class="wv-page" data-kind="{{$.Kind}}">
   <header class="wv-head">
-    <a class="wv-back" href="/depots">{{template "chev"}}Depots</a>
+    <a class="wv-back" href="{{at "/depots"}}">{{template "chev"}}Depots</a>
     <h1 class="wv-title">{{.Name}}</h1>
     <p class="wv-meta">{{.Subhead}}</p>
     {{- if .Error}}
@@ -17,7 +17,7 @@
     {{- end}}
   </header>
   <p class="wv-counts">
-    <a href="/" hx-select-oob="#rail:outerHTML,#drawer:outerHTML,#list:outerHTML"><strong>{{.Waiting}}</strong> waiting on you</a>
+    <a href="{{at "/"}}" hx-select-oob="#rail:outerHTML,#drawer:outerHTML,#list:outerHTML"><strong>{{.Waiting}}</strong> waiting on you</a>
     <span><strong>{{.Transit}}</strong> in transit</span>
     <span><strong>{{.Backlog}}</strong> backlog · waits on shaping</span>
     <span><strong>{{.Landed}}</strong> landed · last 24h</span>
@@ -54,11 +54,11 @@
   <p class="wv-none">No flow governs this depot.</p>
   {{- end}}
   <section class="wv-group">
-    <h2 class="wv-group__head"><span>Waiting on you</span><span class="wv-group__count">{{.Waiting}} in {{.Name}}</span><a class="wv-group__note" href="/" hx-select-oob="#rail:outerHTML,#drawer:outerHTML,#list:outerHTML">Open Decide</a></h2>
+    <h2 class="wv-group__head"><span>Waiting on you</span><span class="wv-group__count">{{.Waiting}} in {{.Name}}</span><a class="wv-group__note" href="{{at "/"}}" hx-select-oob="#rail:outerHTML,#drawer:outerHTML,#list:outerHTML">Open Decide</a></h2>
     {{- if .Waits}}
     <ol hx-select-oob="#rail:outerHTML,#drawer:outerHTML,#list:outerHTML">
       {{- range .Waits}}
-      <li><a class="wv-srow" href="/beads/{{.Bead}}">
+      <li><a class="wv-srow" href="{{at "/beads/"}}{{.Bead}}">
         <span class="wv-dot wv-dot--wait"></span>
         <span><span class="wv-srow__name">{{.Title}}</span><br><span class="wv-srow__meta"><span class="wv-id">{{.Bead}}</span></span></span>
         <span class="wv-srow__end"><span>{{.Where}}</span></span>

@@ -28,11 +28,11 @@
       {{- else if eq $kind "page"}}
       <p class="wv-faint">page {{slice .Hash 0 8}}: pages open from notes</p>
       {{- else if eq $kind "image"}}
-      <img src="{{blobURL .Hash .Name}}" alt="{{$words}}">
+      <img src="{{at (blobURL .Hash .Name)}}" alt="{{$words}}">
       {{- else if .Name}}
-      <a class="wv-note__file" href="{{blobURL .Hash .Name}}" hx-boost="false">file {{.Name}}</a>
+      <a class="wv-note__file" href="{{at (blobURL .Hash .Name)}}" hx-boost="false">file {{.Name}}</a>
       {{- else}}
-      <a class="wv-note__file" href="{{blobURL .Hash .Name}}" hx-boost="false">file {{slice .Hash 0 8}}</a>
+      <a class="wv-note__file" href="{{at (blobURL .Hash .Name)}}" hx-boost="false">file {{slice .Hash 0 8}}</a>
       {{- end}}
       {{- end}}
       {{- if and .Own .Read}}
@@ -70,7 +70,7 @@
   {{- template "talkhead" .Party}}
   {{- /* An older page read on its own is a snapshot, and says the way back. */}}
   {{- if ne .Before 0}}
-  <a class="wv-older" href="/talk?with={{.With}}">Newest</a>
+  <a class="wv-older" href="{{at "/talk"}}?with={{.With}}">Newest</a>
   {{- end}}
   {{- /* The letters, oldest first, scrolling between the head and the form.
          The pane runs bottom-up, so the newest letter is in view on open with
@@ -94,7 +94,7 @@
     <div id="earlier">
       {{- if and .More .Letters}}
       {{- with index .Letters 0}}
-      <a class="wv-older" href="/talk?with={{$.Conversation.With}}&amp;before={{.Seq}}" hx-get="/talk?with={{$.Conversation.With}}&amp;before={{.Seq}}" hx-trigger="intersect once" hx-select="#earlier > *" hx-target="this" hx-swap="outerHTML" hx-push-url="false" hx-select-oob="unset">Older mail</a>
+      <a class="wv-older" href="{{at "/talk"}}?with={{$.Conversation.With}}&amp;before={{.Seq}}" hx-get="{{at "/talk"}}?with={{$.Conversation.With}}&amp;before={{.Seq}}" hx-trigger="intersect once" hx-select="#earlier > *" hx-target="this" hx-swap="outerHTML" hx-push-url="false" hx-select-oob="unset">Older mail</a>
       {{- end}}
       {{- end}}
       {{- if ne .Before 0}}
@@ -115,7 +115,7 @@
          form where it is (hx-preserve), so what is typed survives what arrives:
          its id names the conversation and the newest letter the user wrote, so
          the form a send brings, and another conversation's, are new ones. */}}
-  <form class="wv-compose" id="{{.Composer}}" hx-preserve="true" method="post" action="/talk?with={{.With}}" hx-post="/talk?with={{.With}}" hx-push-url="false">
+  <form class="wv-compose" id="{{.Composer}}" hx-preserve="true" method="post" action="{{at "/talk"}}?with={{.With}}" hx-post="{{at "/talk"}}?with={{.With}}" hx-push-url="false">
     {{template "csrf"}}
     <label for="text">Mail to {{.With}} as {{.As}}</label>
     <textarea id="text" name="text" rows="2" required maxlength="{{.MaxMail}}" placeholder="Write to {{.With}}…">{{.Draft}}</textarea>

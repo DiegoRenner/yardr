@@ -155,7 +155,7 @@ func (s *Server) beadMove(w http.ResponseWriter, r *http.Request, b *store.Bead,
 		s.beadAgain(w, r, b.ID, err.Error())
 		return
 	}
-	http.Redirect(w, r, "/beads/"+url.PathEscape(moved.ID), http.StatusSeeOther)
+	redirect(w, r, "/beads/"+url.PathEscape(moved.ID))
 }
 
 // beadAnswer answers the form's ask through AnswerAsk, DeferAsk,
@@ -201,7 +201,7 @@ func (s *Server) beadAnswer(w http.ResponseWriter, r *http.Request, b *store.Bea
 			s.beadAgain(w, r, b.ID, err.Error())
 			return
 		}
-		http.Redirect(w, r, "/beads/"+url.PathEscape(b.ID), http.StatusSeeOther)
+		redirect(w, r, "/beads/"+url.PathEscape(b.ID))
 		return
 	}
 	answer := store.Answer{Ask: seq, Words: r.PostFormValue("words")}
@@ -236,7 +236,7 @@ func (s *Server) beadAnswer(w http.ResponseWriter, r *http.Request, b *store.Bea
 		s.beadAgain(w, r, b.ID, err.Error())
 		return
 	}
-	http.Redirect(w, r, "/beads/"+url.PathEscape(b.ID), http.StatusSeeOther)
+	redirect(w, r, "/beads/"+url.PathEscape(b.ID))
 }
 
 // beadAnswerMapping picks the mapping ask ask's option answer names, as
@@ -269,7 +269,7 @@ func (s *Server) beadAnswerMapping(w http.ResponseWriter, r *http.Request, b *st
 			s.beadAgain(w, r, b.ID, err.Error())
 			return
 		}
-		http.Redirect(w, r, "/beads/"+url.PathEscape(b.ID), http.StatusSeeOther)
+		redirect(w, r, "/beads/"+url.PathEscape(b.ID))
 		return
 	}
 	state := freshState()
@@ -321,7 +321,7 @@ func (s *Server) beadGiveSecret(w http.ResponseWriter, r *http.Request, b *store
 			s.beadAgain(w, r, b.ID, err.Error())
 			return
 		}
-		http.Redirect(w, r, "/beads/"+url.PathEscape(b.ID), http.StatusSeeOther)
+		redirect(w, r, "/beads/"+url.PathEscape(b.ID))
 		return
 	}
 	user := s.acting(ctx)
@@ -334,7 +334,7 @@ func (s *Server) beadGiveSecret(w http.ResponseWriter, r *http.Request, b *store
 			s.beadAgain(w, r, b.ID, err.Error())
 			return
 		}
-		http.Redirect(w, r, "/beads/"+url.PathEscape(b.ID), http.StatusSeeOther)
+		redirect(w, r, "/beads/"+url.PathEscape(b.ID))
 		return
 	}
 	state := freshState()

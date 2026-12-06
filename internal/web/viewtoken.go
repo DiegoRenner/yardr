@@ -109,7 +109,7 @@ func (s *Server) admit(w http.ResponseWriter, r *http.Request) (*http.Request, b
 		if given := r.URL.Query().Get("token"); given != "" && sameSecret(given, t.secret) {
 			http.SetCookie(w, &http.Cookie{Name: name, Value: t.cookie, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
 			w.Header().Set("Cache-Control", "no-store")
-			http.Redirect(w, r, withoutToken(r.URL), http.StatusSeeOther)
+			redirect(w, r, withoutToken(r.URL))
 			return nil, false
 		}
 	}

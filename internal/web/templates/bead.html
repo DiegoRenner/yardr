@@ -12,7 +12,7 @@
 {{- $p := .}}
 <article class="wv-page" data-kind="{{$.Kind}}">
   <header class="wv-head">
-    <a class="wv-back" href="/">{{template "chev"}}Decide</a>
+    <a class="wv-back" href="{{at "/"}}">{{template "chev"}}Decide</a>
     <h1 class="wv-title">{{.Bead.Title}}</h1>
     <p class="wv-meta"><span class="wv-id">{{.Bead.ID}}</span><span class="wv-sep">·</span>{{.Bead.Type}}<span class="wv-sep">·</span>P{{.Bead.Priority}}{{with .Bead.Depot}}<span class="wv-sep">·</span>{{.}}{{end}}<span class="wv-sep">·</span>{{with .Flow}}flow {{.Name}}{{else}}no flow{{end}}{{range .States}}<span class="wv-sep">·</span>{{if .Class}}<span class="wv-{{.Class}}">{{.Text}}</span>{{else}}{{.Text}}{{end}}{{end}}</p>
     {{- /* The route: one stop to a stage of the bead's flow, in the flow's
@@ -65,7 +65,7 @@
          The note field is kept by a read of the page again (hx-preserve), and
          not the form around it: the form's revision is the bead's as of the
          read, and a form kept past the next event would post a stale one. */}}
-  <form class="wv-block" method="post" action="{{.Self}}" hx-post="{{.Self}}" hx-push-url="false"><input type="hidden" name="rev" value="{{.Bead.Revision}}">{{template "csrf"}}{{if not .FoldMoves}}{{template "enter" ""}}{{end}}
+  <form class="wv-block" method="post" action="{{at .Self}}" hx-post="{{at .Self}}" hx-push-url="false"><input type="hidden" name="rev" value="{{.Bead.Revision}}">{{template "csrf"}}{{if not .FoldMoves}}{{template "enter" ""}}{{end}}
     <h2 class="wv-sh"><span>Send on as {{.As}}</span></h2>
     <div class="wv-ask__row">
       <input class="wv-field" type="text" id="{{.NoteID}}" hx-preserve="true" name="note" placeholder="Note with the move" aria-label="Note">
@@ -110,7 +110,7 @@
         {{- if index $p.Missing .File.Hash}}
         <p class="wv-faint">page {{slice .File.Hash 0 8}}: the yard no longer has it</p>
         {{- else}}
-        <p><a class="wv-note__file" href="{{blobNoteURL .Note.Seq .N}}" hx-boost="false">page {{slice .File.Hash 0 8}}</a></p>
+        <p><a class="wv-note__file" href="{{at (blobNoteURL .Note.Seq .N)}}" hx-boost="false">page {{slice .File.Hash 0 8}}</a></p>
         {{- end}}
         <header class="wv-note__head"><span{{if $p.Person .Note.Author}} class="wv-person"{{end}}>{{markAuthor .Note.Author $p.Marks}}{{if .Note.Via}} (via {{.Note.Via}}){{end}}</span><time datetime="{{.Note.At.UTC.Format "2006-01-02T15:04:05Z"}}">{{clock .Note.At}}</time></header>
         <p>{{.Note.Text}}</p>
@@ -138,13 +138,13 @@
         {{- if index $p.Missing $f.Hash}}
         <p class="wv-faint">{{$kind}} {{slice $f.Hash 0 8}}: the yard no longer has it</p>
         {{- else if eq $kind "page"}}
-        <p class="wv-note__file"><a href="{{blobNoteURL $seq (inc $i)}}" hx-boost="false">page {{slice $f.Hash 0 8}}</a> <a href="{{$p.RunBase}}{{blobNoteURL $seq (inc $i)}}" hx-boost="false">run</a></p>
+        <p class="wv-note__file"><a href="{{at (blobNoteURL $seq (inc $i))}}" hx-boost="false">page {{slice $f.Hash 0 8}}</a> <a href="{{$p.RunBase}}{{blobNoteURL $seq (inc $i)}}" hx-boost="false">run</a></p>
         {{- else if eq $kind "image"}}
-        <img src="{{blobURL $f.Hash $f.Name}}" alt="{{$words}}">
+        <img src="{{at (blobURL $f.Hash $f.Name)}}" alt="{{$words}}">
         {{- else if $f.Name}}
-        <a class="wv-note__file" href="{{blobURL $f.Hash $f.Name}}" hx-boost="false">file {{$f.Name}}</a>
+        <a class="wv-note__file" href="{{at (blobURL $f.Hash $f.Name)}}" hx-boost="false">file {{$f.Name}}</a>
         {{- else}}
-        <a class="wv-note__file" href="{{blobURL $f.Hash $f.Name}}" hx-boost="false">file {{slice $f.Hash 0 8}}</a>
+        <a class="wv-note__file" href="{{at (blobURL $f.Hash $f.Name)}}" hx-boost="false">file {{slice $f.Hash 0 8}}</a>
         {{- end}}
         {{- end}}
       </li>
@@ -166,8 +166,8 @@
           {{- with .Bead.Depot}}<dt>depot</dt><dd>{{.}}</dd>{{end}}
           <dt>flow</dt><dd>{{with .Flow}}{{.Name}} <span class="wv-dim">({{.Source}})</span>{{else}}<span class="wv-dim">none: it may move to a stage with a matching route</span>{{end}}</dd>
           {{- with .Base}}<dt>base</dt><dd>{{.}}</dd>{{end}}
-          {{- with .Train}}<dt>train</dt><dd><a href="/beads/{{.ID}}">{{.ID}}</a> {{.Title}}</dd>{{end}}
-          {{- range .DiscoveredFrom}}<dt>discovered from</dt><dd><a href="/beads/{{.ID}}">{{.ID}}</a> {{.Title}}</dd>{{end}}
+          {{- with .Train}}<dt>train</dt><dd><a href="{{at "/beads/"}}{{.ID}}">{{.ID}}</a> {{.Title}}</dd>{{end}}
+          {{- range .DiscoveredFrom}}<dt>discovered from</dt><dd><a href="{{at "/beads/"}}{{.ID}}">{{.ID}}</a> {{.Title}}</dd>{{end}}
           {{- with .Bead.Group}}<dt>group</dt><dd>{{.}}</dd>{{end}}
           {{- with .Bead.Session}}<dt>session</dt><dd class="wv-mono">{{.}}</dd>{{end}}
           {{- with .Bead.Labels}}<dt>labels</dt><dd>{{range $i, $l := .}}{{if $i}}, {{end}}{{$l}}{{end}}</dd>{{end}}
@@ -201,7 +201,7 @@
         <h3>edges</h3>
         <ul class="wv-edges">
           {{- range .Deps}}
-          <li><a href="/beads/{{.From}}">{{.From}}</a> <span class="wv-dim">{{.Kind}}</span> <a href="/beads/{{.To}}">{{.To}}</a></li>
+          <li><a href="{{at "/beads/"}}{{.From}}">{{.From}}</a> <span class="wv-dim">{{.Kind}}</span> <a href="{{at "/beads/"}}{{.To}}">{{.To}}</a></li>
           {{- end}}
         </ul>
         {{- end}}

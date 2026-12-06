@@ -15,8 +15,8 @@
   {{- if .Data.Total}}
   <nav class="wv-chips" aria-label="Edges">
     <p><span class="wv-chips__label">edges</span>
-      <a class="wv-pill" href="/deps"{{if not .Data.All}} aria-current="true"{{end}}>open</a>
-      <a class="wv-pill" href="/deps?all=1"{{if .Data.All}} aria-current="true"{{end}}>all</a>
+      <a class="wv-pill" href="{{at "/deps"}}"{{if not .Data.All}} aria-current="true"{{end}}>open</a>
+      <a class="wv-pill" href="{{at "/deps"}}?all=1"{{if .Data.All}} aria-current="true"{{end}}>all</a>
     </p>
   </nav>
   {{- end}}
@@ -31,9 +31,9 @@
                the other end; every other edge points at the blocked bead from
                the one that holds it. */}}
         {{- if eq .Kind "parent"}}
-        <li><a href="/beads/{{.To}}">{{.To}}</a><span class="wv-dim">{{.Kind}}</span><span class="wv-waits__title">{{.ToBead.Title}}</span><span class="wv-dim">{{.ToBead.Stage}}{{if eq .ToBead.Status "closed"}} · closed{{end}}</span></li>
+        <li><a href="{{at "/beads/"}}{{.To}}">{{.To}}</a><span class="wv-dim">{{.Kind}}</span><span class="wv-waits__title">{{.ToBead.Title}}</span><span class="wv-dim">{{.ToBead.Stage}}{{if eq .ToBead.Status "closed"}} · closed{{end}}</span></li>
         {{- else}}
-        <li><a href="/beads/{{.From}}">{{.From}}</a><span class="wv-dim">{{.Kind}}</span>{{with .At}}<span class="wv-dim">at {{.}}</span>{{end}}{{with .Until}}<span class="wv-dim">until {{.}}</span>{{end}}<span class="wv-waits__title">{{.FromBead.Title}}</span><span class="wv-dim">{{.FromBead.Stage}}{{if eq .FromBead.Status "closed"}} · closed{{end}}</span></li>
+        <li><a href="{{at "/beads/"}}{{.From}}">{{.From}}</a><span class="wv-dim">{{.Kind}}</span>{{with .At}}<span class="wv-dim">at {{.}}</span>{{end}}{{with .Until}}<span class="wv-dim">until {{.}}</span>{{end}}<span class="wv-waits__title">{{.FromBead.Title}}</span><span class="wv-dim">{{.FromBead.Stage}}{{if eq .FromBead.Status "closed"}} · closed{{end}}</span></li>
         {{- end}}
         {{- end}}
       </ul>

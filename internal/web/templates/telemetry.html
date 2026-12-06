@@ -31,7 +31,7 @@
       {{- end}}
     </div>
     <span class="wv-state{{if eq .Switch "on"}} wv-state--on{{end}}">{{.Switch}}</span>
-    <form method="post" action="/telemetry" hx-post="/telemetry" hx-push-url="false">{{template "csrf"}}
+    <form method="post" action="{{at "/telemetry"}}" hx-post="{{at "/telemetry"}}" hx-push-url="false">{{template "csrf"}}
       {{- if eq .Switch "on"}}<button class="wv-btn" type="submit" name="action" value="off">Turn off</button>
       {{- else}}<button class="wv-btn" type="submit" name="action" value="on">Turn on</button>{{end}}
     </form>

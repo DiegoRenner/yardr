@@ -17,7 +17,7 @@
            new mode's list starts at its top. */}}
     <h1 class="wv-answer{{if not .Attention}} wv-answer--clear{{end}}">{{.Answer}}</h1>
     {{- $sub := .Subline}}
-    <p class="wv-answer__sub" hx-select-oob="#rail:outerHTML,#drawer:outerHTML,#list:outerHTML">{{$sub.First}}{{with $sub.Rest}} {{$sub.Intro}} {{range $i, $p := .}}{{if $i}}, {{end}}{{if $p.Href}}<a href="{{$p.Href}}">{{$p.Text}}</a>{{else}}{{$p.Text}}{{end}}{{end}}.{{end}}</p>
+    <p class="wv-answer__sub" hx-select-oob="#rail:outerHTML,#drawer:outerHTML,#list:outerHTML">{{$sub.First}}{{with $sub.Rest}} {{$sub.Intro}} {{range $i, $p := .}}{{if $i}}, {{end}}{{if $p.Href}}<a href="{{at $p.Href}}">{{$p.Text}}</a>{{else}}{{$p.Text}}{{end}}{{end}}.{{end}}</p>
   </header>
   {{- /* One card, whole: the oldest ask of the first asked wait of the list.
          The others open on their beads' pages, a tap from their rows. */}}
@@ -34,7 +34,7 @@
          read again whole. The empty sentence stands last and shows only where
          it is first. */}}
   <section class="wv-block" aria-label="What happened">
-    <h2 class="wv-sh"><span>What happened</span>{{if .MoreActivity}}<a class="wv-sh__count" href="/?all=1">All activity</a>{{end}}</h2>
+    <h2 class="wv-sh"><span>What happened</span>{{if .MoreActivity}}<a class="wv-sh__count" href="{{at "/"}}?all=1">All activity</a>{{end}}</h2>
     <ol class="wv-feed" id="feed"{{if .Follow}} sse-swap="message" hx-target="this" hx-swap="afterbegin"{{end}}>
       {{- range .FeedRows}}
       {{- if .Head}}{{template "hour" .Entry}}{{end}}
@@ -45,7 +45,7 @@
       {{- /* The next page: a link, which htmx follows by itself once it
              scrolls into view, putting that page's entries in the link's
              place. */}}
-      <li class="wv-older" hx-get="/?all=1&amp;before={{.Older}}" hx-trigger="intersect once" hx-select="#feed > *" hx-target="this" hx-swap="outerHTML" hx-push-url="false" hx-select-oob="unset"><a href="/?all=1&amp;before={{.Older}}">Older</a></li>
+      <li class="wv-older" hx-get="{{at "/"}}?all=1&amp;before={{.Older}}" hx-trigger="intersect once" hx-select="#feed > *" hx-target="this" hx-swap="outerHTML" hx-push-url="false" hx-select-oob="unset"><a href="{{at "/"}}?all=1&amp;before={{.Older}}">Older</a></li>
       {{- end}}
     </ol>
   </section>

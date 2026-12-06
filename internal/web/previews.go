@@ -218,7 +218,7 @@ func (s *Server) handlePreviewsPost(w http.ResponseWriter, r *http.Request) {
 		s.previewsAgain(w, r, err.Error())
 		return
 	}
-	http.Redirect(w, r, "/previews", http.StatusSeeOther)
+	redirect(w, r, "/previews")
 }
 
 // previewsAgain re-reads the Previews page after a POST that wrote

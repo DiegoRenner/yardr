@@ -299,6 +299,29 @@ leaves every session not fresh; and a claim that cannot be read is served
 like none, since reading it refuses nothing. A strong card's approval is
 what reads it ([One bead](#one-bead)).
 
+#### Under a base path: `X-Forwarded-Prefix`
+
+The edge serves a yard's view under `/y/<name>/` on its own host, and takes
+that prefix off the path before it passes the request on, so the view's
+routes are the ones it always has. What the view writes back must carry the
+prefix again: every link, asset, form action, htmx request, the stream's
+address, the stream's fragments, and every `Location` and `HX-Redirect`. The
+edge names it per request, in `X-Forwarded-Prefix: /y/<name>`, and the view
+writes every address under it. The edge's own re-authentication
+(`/edge/reauth`) stays at the root of its host, and the page it returns to
+is named under the prefix.
+
+The view reads the header in JWT mode alone, which is the mode it runs in
+behind the edge, and only as `/y/` and a name by the edge's rule (lower case
+letters, digits and `-`, up to 63, not starting with `-`). Any other value
+is ignored as if absent, and so is the header outside JWT mode. Without it
+the pages are as they are on the view's own address.
+
+It is a header and not a setting because the same view answers on its own
+address too (`yardr web`, a reader through the local-read listener): a
+setting would put the prefix on those pages, whose paths have none. Cookies
+keep `Path=/`, and the local-read listener's JSON names no prefix.
+
 #### A reader on this machine: `--local-read`
 
 In JWT mode the view's own address asks every request but `/health` for the
@@ -2987,6 +3010,13 @@ window (`rail.go`, `list.go`) by its address.
 
    It is rendered inside the shell with `.Data` (your struct), `.Title` and
    `.Yard`. Every file in `templates/` is picked up; no list to edit.
+   Every address the template writes goes through `at`, a literal path or
+   one the data holds: `href="{{at "/beads/"}}{{.ID}}"`, `href="{{at
+   .Href}}"`, `src="{{at (asset "yard.css")}}"`, with any query after it
+   (`{{at "/talk"}}?with=…`), so it stands under the base path the edge
+   names ([Under a base path](#under-a-base-path-x-forwarded-prefix)). The
+   data keeps the view's own paths, and a handler's redirect is
+   `redirect(w, r, path)`.
 3. **The handler** builds the data once and ends in `respond`, which picks
    JSON or HTML. It never looks at `Accept` itself, and hands an error to
    `fail` (404 for `store.ErrNotFound`, 500 otherwise):

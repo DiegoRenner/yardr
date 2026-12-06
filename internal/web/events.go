@@ -285,14 +285,14 @@ func (s *Server) frame(ctx context.Context, e store.Event, format string) ([]byt
 		}
 	case format == "card":
 		if p, ok := s.place(ctx, e); ok {
-			s.placed(&b, e.Seq, p)
+			s.placed(ctx, &b, e.Seq, p)
 		}
 		fallthrough
 	case format == "seq":
 		return message(&b, e.Seq, "", strconv.AppendUint(nil, e.Seq, 10)), true
 	case format == "home":
 		if rd := s.newReader(nil); inFeed(e) && inHomeFeed(ctx, rd, e) {
-			html, err := s.feedFragment(rd.entry(ctx, e))
+			html, err := s.feedFragment(ctx, rd.entry(ctx, e))
 			if err != nil {
 				s.log.Error("web: /events", "seq", e.Seq, "err", err)
 				break
@@ -300,7 +300,7 @@ func (s *Server) frame(ctx context.Context, e store.Event, format string) ([]byt
 			return message(&b, e.Seq, "", html), true
 		}
 	case inFeed(e):
-		html, err := s.feedFragment(s.newReader(nil).entry(ctx, e))
+		html, err := s.feedFragment(ctx, s.newReader(nil).entry(ctx, e))
 		if err != nil {
 			s.log.Error("web: /events", "seq", e.Seq, "err", err)
 			break
@@ -314,10 +314,14 @@ func (s *Server) frame(ctx context.Context, e store.Event, format string) ([]byt
 // of its hour, for htmx to put on the top of the feed. The page drops the head
 // where the hour above it is the same (yard.js), since a stream carries one
 // event at a time and knows nothing of what the page shows.
-func (s *Server) feedFragment(e Entry) ([]byte, error) {
+func (s *Server) feedFragment(ctx context.Context, e Entry) ([]byte, error) {
+	set, err := s.set(ctx)
+	if err != nil {
+		return nil, err
+	}
 	var html bytes.Buffer
 	for _, name := range []string{"hour", "entry"} {
-		if err := s.partials.ExecuteTemplate(&html, name, e); err != nil {
+		if err := set.partials.ExecuteTemplate(&html, name, e); err != nil {
 			return nil, err
 		}
 	}

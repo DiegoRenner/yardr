@@ -9,7 +9,7 @@
        target and swap again. */ -}}
 {{define "card"}}
 <li{{if .Arrived}} class="arrived"{{end}} id="{{.DOM}}"{{if .Live}} sse-swap="{{.DOM}}" hx-target="this" hx-swap="delete"{{end}}>
-  <a class="wv-srow" href="/beads/{{.ID}}"{{if .Live}} hx-target="#stage" hx-swap="innerHTML scroll:top"{{end}}>
+  <a class="wv-srow" href="{{at "/beads/"}}{{.ID}}"{{if .Live}} hx-target="#stage" hx-swap="innerHTML scroll:top"{{end}}>
     <span class="wv-dot {{if .Held}}wv-dot--fault{{else if .Working}}wv-dot--run{{else}}wv-dot--idle{{end}}"></span>
     <span>
       <span class="wv-srow__name">{{.Title}}</span><br>
@@ -22,7 +22,7 @@
        line under its title says where it stands, and the age of its last change
        closes the row. A late bead says so in a word, and its title is the whole
        line. The bead's page draws its blockers and its linked beads as these. */ -}}
-{{define "srow"}}<a class="wv-srow" href="/beads/{{.ID}}">
+{{define "srow"}}<a class="wv-srow" href="{{at "/beads/"}}{{.ID}}">
   <span class="wv-dot{{if .Held}} wv-dot--fault{{else if .Working}} wv-dot--run{{end}}"></span>
   <span>
     <span class="wv-srow__name">{{.Title}}</span><br>

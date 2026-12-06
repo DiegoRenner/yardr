@@ -36,9 +36,9 @@
                  place; the detail is where the edge's refusal is kept. */}}
           {{- if $d.As}}
           {{- if eq .State "pending"}}
-          <form class="wv-ask__row" method="post" action="/previews" hx-post="/previews" hx-push-url="false">{{template "csrf"}}<input type="hidden" name="app" value="{{.App}}"><button class="wv-btn" type="submit" name="action" value="approve">Approve</button><button class="wv-btn" type="submit" name="action" value="refuse">Refuse</button></form>
+          <form class="wv-ask__row" method="post" action="{{at "/previews"}}" hx-post="{{at "/previews"}}" hx-push-url="false">{{template "csrf"}}<input type="hidden" name="app" value="{{.App}}"><button class="wv-btn" type="submit" name="action" value="approve">Approve</button><button class="wv-btn" type="submit" name="action" value="refuse">Refuse</button></form>
           {{- else if ne .State "refused"}}
-          <form class="wv-ask__row" method="post" action="/previews" hx-post="/previews" hx-push-url="false">{{template "csrf"}}<input type="hidden" name="app" value="{{.App}}">{{with .Host}}<a class="wv-btn" href="https://{{.}}/" hx-boost="false">Open</a>{{else}}<span class="wv-faint">no address from the edge yet{{with .StateDetail}} ({{.}}){{end}}</span>{{end}}<button class="wv-btn" type="submit" name="action" value="stop">Stop</button>{{if ne .Kind "watch"}}<button class="wv-btn" type="submit" name="action" value="restart">Restart</button>{{end}}</form>
+          <form class="wv-ask__row" method="post" action="{{at "/previews"}}" hx-post="{{at "/previews"}}" hx-push-url="false">{{template "csrf"}}<input type="hidden" name="app" value="{{.App}}">{{with .Host}}<a class="wv-btn" href="https://{{.}}/" hx-boost="false">Open</a>{{else}}<span class="wv-faint">no address from the edge yet{{with .StateDetail}} ({{.}}){{end}}</span>{{end}}<button class="wv-btn" type="submit" name="action" value="stop">Stop</button>{{if ne .Kind "watch"}}<button class="wv-btn" type="submit" name="action" value="restart">Restart</button>{{end}}</form>
           {{- end}}
           {{- end}}
         </div>

@@ -512,7 +512,7 @@ func (s *Server) handleTalkPost(w http.ResponseWriter, r *http.Request) {
 		s.talkAgain(w, r, with, text, err.Error())
 		return
 	}
-	http.Redirect(w, r, "/talk?with="+url.QueryEscape(with), http.StatusSeeOther)
+	redirect(w, r, "/talk?with="+url.QueryEscape(with))
 }
 
 // talkAgain re-reads the talk page after a POST that sent nothing, with

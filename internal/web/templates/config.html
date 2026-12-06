@@ -19,7 +19,7 @@
       <thead><tr><th>page</th><th>what it holds</th></tr></thead>
       <tbody>
         {{- range .Links}}
-        <tr><td class="wv-name"><a href="{{.Path}}">{{.Title}}</a></td><td>{{.Blurb}}</td></tr>
+        <tr><td class="wv-name"><a href="{{at .Path}}">{{.Title}}</a></td><td>{{.Blurb}}</td></tr>
         {{- end}}
       </tbody>
     </table>
@@ -35,7 +35,7 @@
         {{- end}}
       </div>
       <span class="wv-state{{if eq . "on"}} wv-state--on{{end}}">{{.}}</span>
-      <form method="post" action="/config/delegation" hx-post="/config/delegation" hx-push-url="false">{{template "csrf"}}
+      <form method="post" action="{{at "/config/delegation"}}" hx-post="{{at "/config/delegation"}}" hx-push-url="false">{{template "csrf"}}
         {{- if eq . "on"}}<button class="wv-btn" type="submit" name="action" value="off">Turn off</button>
         {{- else}}<button class="wv-btn" type="submit" name="action" value="on">Turn on</button>{{end}}
       </form>

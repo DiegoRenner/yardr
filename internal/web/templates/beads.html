@@ -18,17 +18,17 @@
   <nav class="wv-chips" aria-label="Filters">
     {{- if .Depots}}
     <p><span class="wv-chips__label">depot</span>
-      <a class="wv-pill" href="{{.Link "" .Stage}}"{{if not .Depot}} aria-current="true"{{end}}>all <span class="wv-num">{{.AnyDepot}}</span></a>
+      <a class="wv-pill" href="{{at (.Link "" .Stage)}}"{{if not .Depot}} aria-current="true"{{end}}>all <span class="wv-num">{{.AnyDepot}}</span></a>
       {{- range .Depots}}
-      <a class="wv-pill" href="{{$d.Link . $d.Stage}}"{{if eq . $d.Depot}} aria-current="true"{{end}}>{{.}} <span class="wv-num">{{index $d.DepotCounts .}}</span></a>
+      <a class="wv-pill" href="{{at ($d.Link . $d.Stage)}}"{{if eq . $d.Depot}} aria-current="true"{{end}}>{{.}} <span class="wv-num">{{index $d.DepotCounts .}}</span></a>
       {{- end}}
     </p>
     {{- end}}
     {{- if .Stages}}
     <p><span class="wv-chips__label">stage</span>
-      <a class="wv-pill" href="{{.Link .Depot ""}}"{{if not .Stage}} aria-current="true"{{end}}>all <span class="wv-num">{{.AnyStage}}</span></a>
+      <a class="wv-pill" href="{{at (.Link .Depot "")}}"{{if not .Stage}} aria-current="true"{{end}}>all <span class="wv-num">{{.AnyStage}}</span></a>
       {{- range .Stages}}
-      <a class="wv-pill" href="{{$d.Link $d.Depot .}}"{{if eq . $d.Stage}} aria-current="true"{{end}}>{{.}} <span class="wv-num">{{index $d.StageCounts .}}</span></a>
+      <a class="wv-pill" href="{{at ($d.Link $d.Depot .)}}"{{if eq . $d.Stage}} aria-current="true"{{end}}>{{.}} <span class="wv-num">{{index $d.StageCounts .}}</span></a>
       {{- end}}
     </p>
     {{- end}}

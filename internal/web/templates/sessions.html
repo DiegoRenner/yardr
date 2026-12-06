@@ -7,7 +7,7 @@
        for it to break at, so a separator carries the place: <wbr>, which has no
        width. */ -}}
 {{define "sep"}}<span class="wv-sep">·</span><wbr>{{end}}
-{{define "session"}}<a class="wv-srow" href="/beads/{{.Bead}}">
+{{define "session"}}<a class="wv-srow" href="{{at "/beads/"}}{{.Bead}}">
   <span class="wv-dot{{with .Dot}} wv-dot--{{.}}{{end}}"></span>
   <span>
     <span class="wv-srow__name">{{with .Title}}{{.}}{{else}}{{$.Bead}}{{end}}</span><br>

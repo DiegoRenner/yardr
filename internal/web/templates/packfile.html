@@ -8,16 +8,16 @@
        answers 404 at its next link. */ -}}
 {{define "pager"}}
 <nav class="wv-pager" aria-label="Files of the full text">
-  {{- with .Prev}}<a href="{{.}}">Previous</a>{{else}}<span aria-disabled="true">Previous</span>{{end}}
-  <a href="{{.Card}}">Back to the card</a>
-  {{- with .Next}}<a href="{{.}}">Next</a>{{else}}<span aria-disabled="true">Next</span>{{end}}
+  {{- with .Prev}}<a href="{{at .}}">Previous</a>{{else}}<span aria-disabled="true">Previous</span>{{end}}
+  <a href="{{at .Card}}">Back to the card</a>
+  {{- with .Next}}<a href="{{at .}}">Next</a>{{else}}<span aria-disabled="true">Next</span>{{end}}
 </nav>
 {{end}}
 {{define "content"}}
 {{- with .Data}}
 <article class="wv-page" data-kind="{{$.Kind}}">
   <header class="wv-head">
-    <a class="wv-back" href="{{.Card}}">{{template "chev"}}{{.Bead}}</a>
+    <a class="wv-back" href="{{at .Card}}">{{template "chev"}}{{.Bead}}</a>
     <h1 class="wv-title"><code>{{.Name}}</code></h1>
     <p class="wv-meta">ask {{.Ask}} · file {{.N}} of {{.Of}} · {{.What}} · {{.Size}}</p>
   </header>

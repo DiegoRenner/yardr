@@ -428,10 +428,14 @@ func (s *Server) place(ctx context.Context, e store.Event) (p placement, ok bool
 //
 // Neither carries the seq: the caller's message after them does. A client
 // cut off between them then asks for the event again, and gets them all.
-func (s *Server) placed(b *bytes.Buffer, seq uint64, p placement) {
+func (s *Server) placed(ctx context.Context, b *bytes.Buffer, seq uint64, p placement) {
 	var html bytes.Buffer
 	if p.Section != "" {
-		if err := s.partials.ExecuteTemplate(&html, "card", p.Card); err != nil {
+		set, err := s.set(ctx)
+		if err == nil {
+			err = set.partials.ExecuteTemplate(&html, "card", p.Card)
+		}
+		if err != nil {
 			s.log.Error("web: /events", "seq", seq, "err", err)
 			return
 		}
@@ -636,6 +640,9 @@ func inc(i int) int { return i + 1 }
 // when it has one, so a file downloads under it, the bare hash otherwise.
 // The name is escaped for its segment; the handler holds it to the rule
 // again before serving under it.
+//
+// It is the view's own path: a page names it with at, the sandbox origin's
+// links with the origin's address before it.
 func blobURL(hash, name string) string {
 	if name == "" {
 		return "/blobs/" + hash

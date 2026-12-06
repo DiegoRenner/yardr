@@ -15,7 +15,7 @@
 {{- with .Data}}
 <article class="wv-page" data-kind="{{$.Kind}}">
   <header class="wv-head">
-    <a class="wv-back" href="/depots/{{.Depot}}">{{template "chev"}}{{.Depot}}</a>
+    <a class="wv-back" href="{{at "/depots/"}}{{.Depot}}">{{template "chev"}}{{.Depot}}</a>
     <h1 class="wv-title">{{.Flow}}</h1>
     <p class="wv-meta">flow of {{.Depot}}{{with .Tag}}<span class="wv-sep">·</span><span class="wv-id">{{.}}</span>{{end}}<span class="wv-sep">·</span>{{.Open}} open</p>
   </header>
@@ -25,7 +25,7 @@
     {{- $next := .Next}}
     <ol hx-select-oob="#rail:outerHTML,#drawer:outerHTML,#list:outerHTML">
       {{- range .Rows}}
-      <li><a class="wv-srow" href="/beads/{{.Bead}}">
+      <li><a class="wv-srow" href="{{at "/beads/"}}{{.Bead}}">
         <span class="wv-dot {{if .Held}}wv-dot--fault{{else if .Working}}wv-dot--run{{else}}wv-dot--idle{{end}}"></span>
         <span class="wv-srow__name">{{.Title}}</span>
         <span class="wv-srow__end">{{if $next}}<span>→ {{$next}}</span>{{end}}</span>
@@ -33,7 +33,7 @@
       {{- end}}
     </ol>
     {{- if .More}}
-    <a class="wv-more" href="{{.MoreLink}}">Show {{.More}} more</a>
+    <a class="wv-more" href="{{at .MoreLink}}">Show {{.More}} more</a>
     {{- end}}
   </section>
   {{- end}}
@@ -64,7 +64,7 @@
     <p class="wv-none">Nothing landed in the last 24h.</p>
     {{- end}}
     {{- if .More}}
-    <a class="wv-more" href="{{.MoreLink}}">Show {{.More}} more</a>
+    <a class="wv-more" href="{{at .MoreLink}}">Show {{.More}} more</a>
     {{- end}}
   </section>
   {{- end}}
@@ -80,7 +80,7 @@
     <p class="wv-none">Nothing closed.</p>
     {{- end}}
     {{- if .Closed.More}}
-    <a class="wv-more" href="{{.Closed.MoreLink}}">Show {{.Closed.More}} more</a>
+    <a class="wv-more" href="{{at .Closed.MoreLink}}">Show {{.Closed.More}} more</a>
     {{- end}}
   </section>
 </article>

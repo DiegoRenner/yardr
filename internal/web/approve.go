@@ -125,11 +125,13 @@ func (s *Server) lookupFresh(state string) (freshChallenge, bool) {
 }
 
 // freshRedirect sends the browser to the gateway's re-authentication,
-// returning to returnTo: a 303, except for a request htmx made (the bead
-// page's forms), which is answered 200 with HX-Redirect so the browser
-// navigates whole, as approveStrong's step has always been.
+// returning to returnTo, the view's own path: a 303, except for a request
+// htmx made (the bead page's forms), which is answered 200 with
+// HX-Redirect so the browser navigates whole, as approveStrong's step has
+// always been. The re-authentication is the edge's, at the root of its
+// host, so it takes no base path; the page it returns to does.
 func freshRedirect(w http.ResponseWriter, r *http.Request, returnTo string) {
-	reauth := "/edge/reauth?return_to=" + url.QueryEscape(returnTo)
+	reauth := "/edge/reauth?return_to=" + url.QueryEscape(at(r.Context(), returnTo))
 	if r.Header.Get("HX-Request") == "true" {
 		w.Header().Set("HX-Redirect", reauth)
 		w.WriteHeader(http.StatusOK)
@@ -158,7 +160,7 @@ func (s *Server) beadApprove(w http.ResponseWriter, r *http.Request, b *store.Be
 			s.pairingApproved(w, r, b.ID, done.Pairing)
 			return
 		}
-		http.Redirect(w, r, "/beads/"+url.PathEscape(b.ID), http.StatusSeeOther)
+		redirect(w, r, "/beads/"+url.PathEscape(b.ID))
 		return
 	}
 	s.approveStrong(w, r, b, ask, values)
@@ -267,7 +269,7 @@ func (s *Server) approveStrong(w http.ResponseWriter, r *http.Request, b *store.
 			s.pairingApproved(w, r, b.ID, done.Pairing)
 			return
 		}
-		http.Redirect(w, r, "/beads/"+url.PathEscape(b.ID), http.StatusSeeOther)
+		redirect(w, r, "/beads/"+url.PathEscape(b.ID))
 		return
 	}
 	state := freshState()
@@ -369,7 +371,7 @@ func (s *Server) handleFresh(w http.ResponseWriter, r *http.Request) {
 		s.pairingApproved(w, r, id, done.Pairing)
 		return
 	}
-	http.Redirect(w, r, "/beads/"+url.PathEscape(id), http.StatusSeeOther)
+	redirect(w, r, "/beads/"+url.PathEscape(id))
 }
 
 // giveFreshSecret is handleFresh for a secret challenge: it gives the
@@ -405,7 +407,7 @@ func (s *Server) giveFreshSecret(w http.ResponseWriter, r *http.Request, state s
 		s.beadAgain(w, r, id, err.Error())
 		return
 	}
-	http.Redirect(w, r, "/beads/"+url.PathEscape(id), http.StatusSeeOther)
+	redirect(w, r, "/beads/"+url.PathEscape(id))
 }
 
 // pickFreshMapping is handleFresh for a mapping challenge: it picks the
@@ -448,7 +450,7 @@ func (s *Server) pickFreshMapping(w http.ResponseWriter, r *http.Request, state 
 		s.beadAgain(w, r, id, err.Error())
 		return
 	}
-	http.Redirect(w, r, "/beads/"+url.PathEscape(id), http.StatusSeeOther)
+	redirect(w, r, "/beads/"+url.PathEscape(id))
 }
 
 // consumeFresh atomically spends the one-use return state and remembers the

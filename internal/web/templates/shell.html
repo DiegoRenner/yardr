@@ -7,10 +7,10 @@
 {{- /* htmx would add a <style> of its own, which the page's policy refuses. */}}
 <meta name="htmx-config" content='{"includeIndicatorStyles":false,"allowEval":false}'>
 <title>{{.Title}} · {{.Yard}}</title>
-<link rel="stylesheet" href="{{asset "yard.css"}}">
-<script src="{{asset "htmx.min.js"}}" defer></script>
-<script src="{{asset "htmx-ext-sse.min.js"}}" defer></script>
-<script src="{{asset "yard.js"}}" defer></script>
+<link rel="stylesheet" href="{{at (asset "yard.css")}}">
+<script src="{{at (asset "htmx.min.js")}}" defer></script>
+<script src="{{at (asset "htmx-ext-sse.min.js")}}" defer></script>
+<script src="{{at (asset "yard.js")}}" defer></script>
 </head>
 <body>
 {{- /* The window: the rail of the four modes, the open mode's list, and the
@@ -30,14 +30,14 @@
        own swap and leaves it where it is. The server sends the same whole
        page to every request, htmx's included, and hx-select picks the
        stage. */}}
-<div class="wv-shell"{{if not .Bare}} hx-ext="sse" sse-connect="/events?after={{.Head}}{{with .Stream}}&amp;format={{.}}{{end}}"{{end}} hx-boost="true" hx-push-url="true" hx-target="#stage" hx-select="#stage > *" hx-select-oob="#rail:outerHTML,#drawer:outerHTML,#list-head:innerHTML,#list-rows:innerHTML" hx-swap="innerHTML scroll:top">
+<div class="wv-shell"{{if not .Bare}} hx-ext="sse" sse-connect="{{at "/events"}}?after={{.Head}}{{with .Stream}}&amp;format={{.}}{{end}}"{{end}} hx-boost="true" hx-push-url="true" hx-target="#stage" hx-select="#stage > *" hx-select-oob="#rail:outerHTML,#drawer:outerHTML,#list-head:innerHTML,#list-rows:innerHTML" hx-swap="innerHTML scroll:top">
   {{- /* The rail: the yard's chip, which opens Decide, the three modes, and
          Settings at the foot. A tile carries the count of what its mode
          waits on, in words in its title and aria-label. The glyphs are
          footplate's own drawings on its 24-grid, in the current colour.
          Under 900 px it is the bar at the foot, without the chip. */}}
   <nav class="wv-rail" id="rail" aria-label="Modes" hx-select-oob="#rail:outerHTML,#drawer:outerHTML,#list:outerHTML">
-    <a class="wv-chip" href="/" title="{{.Yard}}" aria-label="{{.Yard}}">{{.Rail.Chip}}</a>
+    <a class="wv-chip" href="{{at "/"}}" title="{{.Yard}}" aria-label="{{.Yard}}">{{.Rail.Chip}}</a>
     {{- range .Rail.Tiles}}{{if ne .Name "settings"}}{{template "tile" .}}{{end}}{{end}}
     <span class="wv-rail__foot"></span>
     {{- range .Rail.Tiles}}{{if eq .Name "settings"}}{{template "tile" .}}{{end}}{{end}}
@@ -71,12 +71,12 @@
          is a snapshot has none. */}}
   <main class="wv-stage" id="stage">
     <div class="wv-top">
-      <a class="wv-chip" href="/" title="{{.Yard}}" aria-label="{{.Yard}}">{{.Rail.Chip}}</a>
+      <a class="wv-chip" href="{{at "/"}}" title="{{.Yard}}" aria-label="{{.Yard}}">{{.Rail.Chip}}</a>
       <span class="wv-top__mode">{{.List.Title}}</span>{{with .List.Count}}<span class="wv-top__count">{{.}}</span>{{end}}
       <a class="wv-top__list" href="#drawer">List<svg class="wv-glyph wv-chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
     </div>
     {{- with .Live}}
-    <i class="wv-live" hidden hx-get="{{$.Self}}" hx-trigger="sse:message" hx-push-url="false" hx-swap="{{.}}" hx-select-oob="#rail:outerHTML,#list-head:innerHTML,#list-rows:innerHTML"></i>
+    <i class="wv-live" hidden hx-get="{{at $.Self}}" hx-trigger="sse:message" hx-push-url="false" hx-swap="{{.}}" hx-select-oob="#rail:outerHTML,#list-head:innerHTML,#list-rows:innerHTML"></i>
     {{- end}}
     {{- if not .Kind}}
     <header class="page-head"><h1>{{.Title}}</h1></header>
@@ -87,7 +87,7 @@
 </body>
 </html>
 {{define "tile"}}
-<a class="wv-tile" href="{{.Path}}" title="{{.Title}}" aria-label="{{.Aria}}"{{if .Open}} aria-current="true"{{end}}>
+<a class="wv-tile" href="{{at .Path}}" title="{{.Title}}" aria-label="{{.Aria}}"{{if .Open}} aria-current="true"{{end}}>
   {{- if eq .Glyph "lamp"}}
   <svg class="wv-glyph" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="21" x2="12" y2="13"/><circle cx="12" cy="7" r="4"/></svg>
   {{- else if eq .Glyph "semaphore"}}
@@ -116,7 +116,7 @@
 </ul>
 {{- else}}
 <details class="wv-sect"{{if not .Fold}} open{{end}}>
-  <summary><svg class="wv-glyph wv-chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>{{if .Href}}<a href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}>{{.Title}}</a>{{else}}<span>{{.Title}}</span>{{end}}{{with .Count}}<span class="wv-sect__count">{{.}}</span>{{end}}</summary>
+  <summary><svg class="wv-glyph wv-chev" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>{{if .Href}}<a href="{{at .Href}}"{{if .Current}} aria-current="page"{{end}}>{{.Title}}</a>{{else}}<span>{{.Title}}</span>{{end}}{{with .Count}}<span class="wv-sect__count">{{.}}</span>{{end}}</summary>
   <ul{{if .Leaves}} hx-select-oob="#rail:outerHTML,#drawer:outerHTML,#list:outerHTML"{{end}}>
     {{- range .Rows}}
     <li>{{template "row" .}}</li>
@@ -131,7 +131,7 @@
 {{end}}
 {{- /* One row of the list: the dot column is always there, empty where the
        row has no dot; the lines under the name are quiet. */}}
-{{define "row"}}<a class="wv-row{{if .Unread}} wv-row--unread{{end}}" href="{{.Href}}"{{if .Current}} aria-current="page"{{end}}>
+{{define "row"}}<a class="wv-row{{if .Unread}} wv-row--unread{{end}}" href="{{at .Href}}"{{if .Current}} aria-current="page"{{end}}>
   <span class="wv-dot{{with .Dot}} wv-dot--{{.}}{{end}}"></span>
   <span class="wv-row__main">
     <span class="wv-row__name">{{.Name}}</span>

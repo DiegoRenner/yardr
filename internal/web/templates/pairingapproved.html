@@ -15,7 +15,7 @@
     {{- end}}
     <p>code <code>{{.Data.Code}}</code></p>
     <p class="faint">Show the code to the device and to nobody else: whoever has it within its minutes is answered with that device's token. This page is the approval's answer alone and is kept nowhere: leaving it does not end the pairing, and <code>yardr user device pair --end</code> on the yard's machine does.</p>
-    <p><a href="/beads/{{.Data.Bead}}">Back to the bead</a></p>
+    <p><a href="{{at "/beads/"}}{{.Data.Bead}}">Back to the bead</a></p>
   </section>
 </div>
 {{end}}

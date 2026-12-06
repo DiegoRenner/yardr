@@ -39,7 +39,7 @@
          its topic where it has one; the id links to the bead's page, whose
          body is the card's details. */}}
   {{- if not .OnBead}}
-  <p class="wv-ask__about"><a class="wv-id" href="/beads/{{.Bead}}">{{.Bead}}</a>{{with .Title}}<span>{{.}}</span>{{end}}<span>in {{.Stage}}</span>{{with .Topic}}<span>{{.}}</span>{{end}}</p>
+  <p class="wv-ask__about"><a class="wv-id" href="{{at "/beads/"}}{{.Bead}}">{{.Bead}}</a>{{with .Title}}<span>{{.}}</span>{{end}}<span>in {{.Stage}}</span>{{with .Topic}}<span>{{.}}</span>{{end}}</p>
   {{- end}}
   {{- with .Held}}
   <h3 class="wv-ask__label">Held messages · {{len .}}</h3>
@@ -75,7 +75,7 @@
          it does. That is what the words button does, or nothing, when the
          button is disabled. */}}
   {{- if .Form}}
-  <form class="wv-ask__form" method="post" action="{{.Action}}"{{if .OnBead}} hx-post="{{.Action}}" hx-push-url="false"{{end}}><input type="hidden" name="rev" value="{{.Rev}}">{{template "csrf"}}<input type="hidden" name="ask" value="{{.Ask}}">{{template "enter" .Enter}}
+  <form class="wv-ask__form" method="post" action="{{at .Action}}"{{if .OnBead}} hx-post="{{at .Action}}" hx-push-url="false"{{end}}><input type="hidden" name="rev" value="{{.Rev}}">{{template "csrf"}}<input type="hidden" name="ask" value="{{.Ask}}">{{template "enter" .Enter}}
   {{- end}}
   {{- if .Options}}
   <ol class="wv-opts">
@@ -128,13 +128,13 @@
   {{- $pages := .Pages}}
   {{- range $i, $line := .Does}}
   {{- with index $pages $i}}
-  <p class="wv-ask__text"><a class="opens" href="{{.}}">{{$line}}</a></p>
+  <p class="wv-ask__text"><a class="opens" href="{{at .}}">{{$line}}</a></p>
   {{- else}}
   <p class="wv-ask__text">{{$line}}</p>
   {{- end}}
   {{- end}}
   {{- with .FullText}}
-  <p class="wv-ask__text"><a class="opens" href="{{.}}">Read the full text from the first file</a></p>
+  <p class="wv-ask__text"><a class="opens" href="{{at .}}">Read the full text from the first file</a></p>
   {{- end}}
   {{- with .Door}}
   <p class="wv-ask__text">{{.}}</p>
@@ -160,7 +160,7 @@
   <p class="wv-ask__text">Approve it with <code>yardr bead answer {{.Bead}} {{.Ask}} &lt;n&gt;</code>.</p>
   {{- end}}
   {{- with .About}}
-  <p class="wv-ask__text">About: {{range $i, $b := .}}{{if $i}}, {{end}}<a class="wv-id" href="/beads/{{$b.ID}}">{{$b.ID}}</a> {{$b.Title}} ({{$b.Stage}}){{end}}</p>
+  <p class="wv-ask__text">About: {{range $i, $b := .}}{{if $i}}, {{end}}<a class="wv-id" href="{{at "/beads/"}}{{$b.ID}}">{{$b.ID}}</a> {{$b.Title}} ({{$b.Stage}}){{end}}</p>
   {{- end}}
   {{- if .Form}}
   {{- /* The answer row, in footplate's order: the answer first, then the
@@ -191,7 +191,7 @@
     <button class="wv-btn" type="submit" name="action" value="give">Give in {{$.Yard}}</button>
     {{- end}}{{end}}
     {{- with .Talk}}
-    <a class="wv-btn" href="{{.}}">Ask about this</a>
+    <a class="wv-btn" href="{{at .}}">Ask about this</a>
     {{- end}}
     <button class="wv-btn" type="submit" name="action" value="later">Later</button>
     <button class="wv-btn" type="submit" name="action" value="decline" title="Say no to all options. The asker finds another way.">Decline</button>

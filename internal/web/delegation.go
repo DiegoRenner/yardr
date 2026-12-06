@@ -14,7 +14,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -97,13 +96,7 @@ func (s *Server) delegationOn(w http.ResponseWriter, r *http.Request) {
 	}
 	state := freshState()
 	s.putFresh(state, freshChallenge{bead: delegationChallenge, user: user, at: time.Now()})
-	reauth := "/edge/reauth?return_to=" + url.QueryEscape("/config/delegation/fresh/"+state)
-	if r.Header.Get("HX-Request") == "true" {
-		w.Header().Set("HX-Redirect", reauth)
-		w.WriteHeader(http.StatusOK)
-		return
-	}
-	http.Redirect(w, r, reauth, http.StatusSeeOther)
+	freshRedirect(w, r, "/config/delegation/fresh/"+state)
 }
 
 // handleDelegationFresh takes the gateway's return after a toggle's
@@ -147,7 +140,7 @@ func (s *Server) writeDelegation(w http.ResponseWriter, r *http.Request, value s
 		s.configAgain(w, r, err.Error())
 		return
 	}
-	http.Redirect(w, r, "/config", http.StatusSeeOther)
+	redirect(w, r, "/config")
 }
 
 // configAgain re-reads the Config hub after a POST that wrote nothing,

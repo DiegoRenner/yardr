@@ -148,7 +148,7 @@ func (s *Server) handleTelemetryPost(w http.ResponseWriter, r *http.Request) {
 		s.telemetryAgain(w, r, err.Error())
 		return
 	}
-	http.Redirect(w, r, "/telemetry", http.StatusSeeOther)
+	redirect(w, r, "/telemetry")
 }
 
 // telemetryAgain re-reads the Telemetry page after a POST that wrote
