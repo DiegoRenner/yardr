@@ -6,7 +6,7 @@ is applied alone, and a yard takes only the Google access it needs.
 | connector | wires in | the login's services |
 |---|---|---|
 | `google-mail` | Gmail read, drafts listed, written and edited, never sent (`google-mail`) | `gmail` |
-| `google-drive` | Drive files and folders, shared with one address or copied whole, the empty Docs and Slides the Docs connector fills, and comments read and replied to (`google-drive`) | `drive` |
+| `google-drive` | Drive files and folders, shared with one address or copied whole, the empty Docs and Slides the Docs connector fills, comments read and replied to, and files uploaded and downloaded (`google-drive`) | `drive` |
 | `google-docs` | Docs read, appended to, replaced in place, given a picture, and laid out with a table and styled text, Slides read and appended to (`google-docs`, `google-slides`) | `docs,slides` |
 | `google-calendar` | Events listed, read, created and edited without invitations, calendars listed (`google-calendar`) | `calendar` |
 | `google-sheets` | Spreadsheets' tabs and values read, rows appended after a range's table, and a range's values overwritten (`google-sheets`) | `sheets` |

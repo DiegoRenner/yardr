@@ -16,9 +16,11 @@ import (
 // Each google pack suggests three grants: read for the reads, a middle
 // preset for the reads and some updates, and everything for all the pack
 // lists. The test holds each preset's calls to the declaration's: read
-// grants read alone, everything grants read and every update call the
-// declaration names but what everythingExcludes reserves for a single
-// grant, and the middle preset stands between the two.
+// grants read and each call that answers with a file, which a read grant
+// does not cover and which is granted by its name; everything grants
+// those and every update call the declaration names but what
+// everythingExcludes reserves for a single grant; and the middle preset
+// stands between the two.
 func TestGooglePresetsMatchDeclarations(t *testing.T) {
 	middle := map[string]string{
 		"google-mail":     "drafts",
@@ -90,9 +92,13 @@ func TestGooglePresetsMatchDeclarations(t *testing.T) {
 			var between, narrower bool
 			for _, d := range p.Declared {
 				var updates []string
+				reads := []string{store.GrantRead}
 				for _, c := range d.Declaration.Calls {
-					if c.Kind == source.Update {
+					switch {
+					case c.Kind == source.Update:
 						updates = append(updates, c.Name)
+					case c.Answer.File:
+						reads = append(reads, c.Name)
 					}
 				}
 				for _, excluded := range everythingExcludes[d.Name] {
@@ -100,10 +106,10 @@ func TestGooglePresetsMatchDeclarations(t *testing.T) {
 						t.Errorf("%s excludes %s from everything, which is no update call it declares", d.Name, excluded)
 					}
 				}
-				if got := words(byName["read"], d.Name); !reflect.DeepEqual(got, []string{store.GrantRead}) {
-					t.Errorf("preset read of %s grants %v, want [%s] alone", d.Name, got, store.GrantRead)
+				if got := words(byName["read"], d.Name); !reflect.DeepEqual(got, reads) {
+					t.Errorf("preset read of %s grants %v, want %v alone", d.Name, got, reads)
 				}
-				want := []string{store.GrantRead}
+				want := slices.Clone(reads)
 				for _, u := range updates {
 					if !slices.Contains(everythingExcludes[d.Name], u) {
 						want = append(want, u)
@@ -123,12 +129,14 @@ func TestGooglePresetsMatchDeclarations(t *testing.T) {
 						t.Errorf("preset %s of %s grants %s, which is reserved for everything", middle[name], d.Name, excluded)
 					}
 				}
-				if !slices.Contains(mid, store.GrantRead) {
-					t.Errorf("preset %s of %s grants %v, without %s", middle[name], d.Name, mid, store.GrantRead)
+				for _, r := range reads {
+					if !slices.Contains(mid, r) {
+						t.Errorf("preset %s of %s grants %v, without %s", middle[name], d.Name, mid, r)
+					}
 				}
 				for _, w := range mid {
 					switch {
-					case w == store.GrantRead:
+					case slices.Contains(reads, w):
 					case slices.Contains(all, w):
 						between = true
 					default:

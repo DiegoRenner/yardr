@@ -3,8 +3,10 @@
 The connector wires Drive into the yard as the declared source
 `google-drive`: files listed, read and shared with one address, a
 file copied whole under a new name, folders made, empty Docs and
-Slides made for the google-docs connector's sources to fill, and a file's
-comments listed and replied to.
+Slides made for the google-docs connector's sources to fill, a file's
+comments listed and replied to, a local file's bytes uploaded into an
+empty file made for it, and a stored file's bytes downloaded into the
+working directory.
 Each call goes out with a short-lived token minted
 from a gws login on this machine, so no new copy of a secret is
 stored anywhere. The login, the
@@ -37,7 +39,7 @@ shared setup, said once in `yardr docs google`.
    ```sh
    yardr connector apply google-drive
    # applied connector google-drive to the yard: 1 created, 0 changed, 0 unchanged
-   # source google-drive is declared: 9 calls under https://www.googleapis.com (yardr source show google-drive)
+   # source google-drive is declared: 12 calls under https://www.googleapis.com (yardr source show google-drive)
    ```
 3. **The account.** The yard's Google account for `google-drive` is
    given once, on the first Google connector set up: `--account new`,
@@ -55,15 +57,23 @@ shared setup, said once in `yardr docs google`.
    The connector's presets, as `yardr connector show google-drive` prints them
    numbered:
    1. `read`: every read call — files and comments listed and read —
-      and it covers any read call the source is later given; changes
+      and it covers any read call the source is later given, and
+      `download`, files' bytes downloaded, which a read grant does not
+      cover since its answer is a file: it is granted by its name;
+      changes nothing.
+   2. `make`: what `read` grants, `folder`, `doc`, `slides`, `blank`,
+      `upload` and `reply`: folders made, empty Docs and Slides made
+      for the google-docs connector's sources to fill, empty files made
+      and filled by an upload, replies in a file's comments; shares
       nothing.
-   2. `make`: every read call, `folder`, `doc`, `slides` and `reply`:
-      folders made, empty Docs and Slides made for the google-docs
-      connector's sources to fill, replies in a file's comments; shares
-      nothing.
-   3. `everything`: every read call, `folder`, `doc`, `slides`,
-      `copy`, `share` and `reply`: what `make` grants, copies of a
-      whole file, and shares of one file with any address.
+   3. `everything`: what `read` grants, `folder`, `doc`, `slides`,
+      `blank`, `upload`, `copy`, `share` and `reply`: what `make`
+      grants, copies of a whole file, and shares of one file with any
+      address.
+   An upload replaces the content of any file the grant reaches:
+   through the relay (drive.file) only the yard's own files, and with
+   a gws login every file in the drive; Drive keeps the earlier
+   revisions. `make` and `everything` both grant it.
    A grantee who comes later gets one preset grant card:
    ```sh
    yardr bead ask <bead> - <<'ASK'
@@ -75,9 +85,12 @@ shared setup, said once in `yardr docs google`.
    By hand they are the operator's to type:
    ```sh
    yardr source grant google-drive read --crew yardmaster
+   yardr source grant google-drive download --crew yardmaster
    yardr source grant google-drive folder --crew yardmaster
    yardr source grant google-drive doc --crew yardmaster
    yardr source grant google-drive slides --crew yardmaster
+   yardr source grant google-drive blank --crew yardmaster
+   yardr source grant google-drive upload --crew yardmaster
    yardr source grant google-drive copy --crew yardmaster
    yardr source grant google-drive share --crew yardmaster
    yardr source grant google-drive reply --crew yardmaster
@@ -97,8 +110,8 @@ shared setup, said once in `yardr docs google`.
    As ada, the same grants with `--as ada`, on cards addressed to
    ada and approved by ada alone: the shared card is in
    `yardr docs google` ("Calling as a user"), one card per grant, with
-   `read`, `folder`, `doc`, `slides`, `copy`, `share` and `reply` from
-   above. There is no typed way beside these: a grant `as` ada is
+   `read`, `download`, `folder`, `doc`, `slides`, `blank`, `upload`,
+   `copy`, `share` and `reply` from above. There is no typed way beside these: a grant `as` ada is
    ada's to give.
    `yardr source show google-drive` lists each call with its kind
    and who may make it, plain and `as` each user.
@@ -139,6 +152,17 @@ shared setup, said once in `yardr docs google`.
    ```
    The last reply closes the thread with it; without `action`
    the reply only answers.
+   And a file's bytes, up and down. An upload is two calls: `blank`
+   makes an empty file with a name in a folder, and `upload` puts a
+   local file of 5 MB at most into it, replacing whatever it held.
+   `download` writes a stored file's bytes into the working directory;
+   a Google Doc, Sheet or Slides file has none to download, and Drive
+   refuses it:
+   ```sh
+   yardr call google-drive blank name="report.pdf" parent=<a folder id>
+   yardr call google-drive upload id=<the new file's id> file=report.pdf
+   yardr call google-drive download id=<a file id>
+   ```
 
 Calling as a user — the yard reading another person's drive with
 their own credential — is the shared setup too: `yardr docs google`
@@ -146,9 +170,9 @@ has it.
 
 What is not there, on purpose: deleting, trash, updating a file in
 place (renaming or moving it); copying folders (a copy is of one
-file); uploading file content and attachments (multipart, which a
-declared source cannot say); exporting file content (a media download,
-not JSON); paging past the first page; writer or owner shares, domain
+file); multipart and resumable uploads, and so files over 5 MB; setting
+an uploaded file's type; exporting a Doc, Sheet or Slides file to
+another format; paging past the first page; writer or owner shares, domain
 or anyone-with-link shares, and unsharing; new top-level anchored
 comments (anchors are fragile), deleting comments or replies,
 reopening, and hearing comments as events; and no call the connector

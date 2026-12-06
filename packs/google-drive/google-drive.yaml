@@ -1,13 +1,25 @@
 # Drive as a declared source: files listed, read and shared with one
 # address, folders and empty Google Docs and Slides created for the
 # docs and slides sources to fill, a file copied whole (a Doc keeps its
-# formatting, for the docs source to replace the text of), and a file's
-# comments listed and replied to, resolving with the reply when asked.
-# What it never does: no delete, no Drive update verb (no rename, no
-# move, no change of content: a copy is a call of its own), no trash,
-# no upload of content (multipart, which a declared source cannot say),
-# no export (a media download, not JSON), and no paging (pageToken is
-# not declared, so one page is all a call reads). A share is reader or
+# formatting, for the docs source to replace the text of), a file's
+# comments listed and replied to, resolving with the reply when asked,
+# and a file's bytes put in and taken out. An upload is two calls: blank
+# makes an empty file with its name and parent, and upload fills it with
+# a local file's bytes by Drive's media upload (uploadType=media, the
+# file as the whole body), 5 MB at most, Drive's limit for that upload.
+# upload is the one call that changes a file's content, and it replaces
+# all of it; Drive keeps the earlier revisions. A download writes a
+# stored file's bytes into the working directory (alt=media); a Google
+# Doc, Sheet or Slides file has no stored bytes and Drive refuses it.
+# What type Drive gives an uploaded file is unknown until a real trial:
+# the body goes as application/octet-stream, the yard's type for every
+# raw body, and the file's type is not set by the call.
+# What it never does: no delete, no Drive update verb but upload (no
+# rename, no move: a copy is a call of its own), no trash, no multipart
+# or resumable upload (so nothing over 5 MB), no type set on a file of
+# its own, no export of a Doc, Sheet or Slides file to another format,
+# and no paging (pageToken is not declared, so one page is all a call
+# reads). A share is reader or
 # commenter to one address: no writer or owner, no domain or
 # anyone-with-link share, no unsharing. A copy is one file under a new
 # name, in one folder when asked: no folder copied. A reply answers a
@@ -32,7 +44,14 @@
 # {name, parents} (one parent at most; with none, the copy inherits the
 # original's) and answers the file, in the few fields a files method
 # answers by default unless fields names more, which the call does for
-# the three it keeps.
+# the three it keeps. The upload and download checked 6 December 2026:
+# files.update is PATCH, supports a media upload at the simple path
+# /upload/drive/v3/files/{fileId} (uploadType=media, the content as the
+# whole body) and answers the file in the fields the call names; files.get
+# with alt=media answers the file's content, only for a file stored in
+# Drive, a Docs, Sheets or Slides file needing files.export. The document
+# gives a media upload's limit as Drive's whole 5 TB; the 5 MB is Drive's
+# upload guide's, for a simple upload, above which it asks a resumable one.
 #
 # The credential mints like google-mail's: GOOGLE_ACCOUNT names the
 # account (an address, no secret) and google-mint, beside this file,
@@ -40,7 +59,7 @@
 # takes no idempotency key, so the file names none: a folder or a copy
 # tried again after a lost answer is made twice.
 name: google-drive
-about: Drive files listed, read, copied and shared; folders and empty Docs and Slides created; comments listed and replied to.
+about: Drive files listed, read, copied and shared; folders and empty Docs and Slides created; comments listed and replied to; files uploaded and downloaded.
 base: https://www.googleapis.com
 credential:
   env: GOOGLE_TOKEN
@@ -109,6 +128,40 @@ calls:
       query: { fields: "id,name,mimeType,parents" }
       body: { name: "{name}", mimeType: "application/vnd.google-apps.presentation", parents: ["{parent}"] }
     answer: { select: [id, name, mimeType, parents] }
+  blank:
+    kind: update
+    about: Make an empty file in a folder, for upload to fill
+    params:
+      name: { type: string, pattern: '^[^\n]+$', max: 200 }   # free text, held to one non-empty line: its value is in no event
+      parent: { type: string, pattern: "^[A-Za-z0-9_-]+$", max: 200, log: true }
+    request:
+      method: POST
+      path: /drive/v3/files
+      query: { fields: "id,name,mimeType,parents" }
+      body: { name: "{name}", parents: ["{parent}"] }   # no mimeType: Drive types the file when upload fills it
+    answer: { select: [id, name, mimeType, parents] }
+  upload:
+    kind: update
+    about: Put a local file's bytes into a Drive file, replacing what it holds
+    params:
+      id: { type: string, pattern: "^[A-Za-z0-9_-]+$", max: 200, log: true }
+      file: { type: file, max: 5000000 }   # Drive's limit for a media upload; a larger file wants a resumable one, not declared
+    request:
+      method: PATCH
+      path: /upload/drive/v3/files/{id}
+      query: { uploadType: media, fields: "id,name,mimeType,size,modifiedTime" }
+      body: "{file}"   # the file's bytes are the whole body, sent as application/octet-stream
+    answer: { select: [id, name, mimeType, size, modifiedTime] }
+  download:
+    kind: read
+    about: Download a file's bytes into the working directory; not Docs, Sheets or Slides, which need an export
+    params:
+      id: { type: string, pattern: "^[A-Za-z0-9_-]+$", max: 200, log: true }
+    request:
+      method: GET
+      path: /drive/v3/files/{id}
+      query: { alt: media }
+    answer: { file: true }
   copy:
     kind: update
     about: Copy a file whole, formatting and all, under a new name

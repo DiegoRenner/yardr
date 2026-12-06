@@ -124,8 +124,9 @@ func TestGoogleDeclarations(t *testing.T) {
 		"google-drive.yaml": {
 			{Name: "files", Kind: source.Read}, {Name: "file", Kind: source.Read},
 			{Name: "folder", Kind: source.Update}, {Name: "doc", Kind: source.Update},
-			{Name: "slides", Kind: source.Update}, {Name: "copy", Kind: source.Update},
-			{Name: "share", Kind: source.Update}, {Name: "comments", Kind: source.Read},
+			{Name: "slides", Kind: source.Update}, {Name: "blank", Kind: source.Update},
+			{Name: "upload", Kind: source.Update}, {Name: "download", Kind: source.Read},
+			{Name: "copy", Kind: source.Update}, {Name: "share", Kind: source.Update}, {Name: "comments", Kind: source.Read},
 			{Name: "reply", Kind: source.Update},
 		},
 		"google-docs.yaml": {
@@ -373,7 +374,7 @@ func (s *googleStandin) handler(w http.ResponseWriter, r *http.Request) {
 	body, _ := io.ReadAll(r.Body)
 	key := r.Method + " " + r.URL.Path
 	s.mu.Lock()
-	s.last = googleRequest{method: r.Method, path: r.URL.Path, query: r.URL.Query(), body: body}
+	s.last = googleRequest{method: r.Method, path: r.URL.Path, query: r.URL.Query(), contentType: r.Header.Get("Content-Type"), body: body}
 	s.mu.Unlock()
 	if f, ok := s.vary[key]; ok {
 		w.Header().Set("Content-Type", "application/json")
@@ -423,6 +424,11 @@ func TestGoogleCallsAgainstTheStandin(t *testing.T) {
 	copyFields := "id,name,webViewLink"
 	fileFields := "id,name,mimeType,parents,modifiedTime,size,trashed"
 	madeFields := "id,name,mimeType,parents"
+	uploadedFields := "id,name,mimeType,size,modifiedTime"
+	// A stored file, not a Google Doc: blank made it and upload filled it
+	// with a PDF's head, which download takes back down.
+	storedID := "1NeWFiLe0123456789abcdefghijklm"
+	pdf := []byte("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n1 0 obj\n<<>>\nendobj\n")
 	searchPage1 := `{"messages":[{"id":"18c4a1b2c3d4e5f6","threadId":"18c4a1b2c3d4e5f6"},{"id":"18c4a1b2c3d4e5f7","threadId":"18c4a1b2c3d4e5f6"}],"nextPageToken":"CAEQDBgBEg9OZXh0IFBhZ2U","resultSizeEstimate":2}`
 	searchPage2 := `{"messages":[{"id":"18c4a1b2c3d4e5f8","threadId":"18c4a1b2c3d4e5f8"}],"resultSizeEstimate":3}`
 	draftsPage := `{"drafts":[{"id":"r123456","message":{"id":"18c4a1b2c3d4e5f9","threadId":"18c4a1b2c3d4e5f9"}},{"id":"r123457","message":{"id":"18c4a1b2c3d4e5fa","threadId":"18c4a1b2c3d4e5fa"}}],"nextPageToken":"CAEQDBgBEg9EcmFmdHM","resultSizeEstimate":2}`
@@ -494,8 +500,29 @@ func TestGoogleCallsAgainstTheStandin(t *testing.T) {
 			if err := json.Unmarshal(body, &made); err != nil {
 				t.Fatalf("the stand-in was sent %s: %v", body, err)
 			}
-			out, _ := json.Marshal(map[string]any{"kind": "drive#file", "id": "1NeWFiLe0123456789abcdefghijklm", "name": made.Name, "mimeType": made.MimeType, "parents": made.Parents})
+			mimeType := made.MimeType
+			if mimeType == "" {
+				// Drive types a file made with none from its name, and
+				// one with no clue in it as an octet stream.
+				mimeType = "application/octet-stream"
+			}
+			out, _ := json.Marshal(map[string]any{"kind": "drive#file", "id": storedID, "name": made.Name, "mimeType": mimeType, "parents": made.Parents})
 			return string(out)
+		},
+		// The upload answers the file with its new size, in the fields the
+		// call names and one it drops. What type Drive gives an uploaded
+		// file is the real trial's to say; the stand-in keeps the blank's.
+		"PATCH /upload/drive/v3/files/" + storedID: func(_ url.Values, body []byte) string {
+			out, _ := json.Marshal(map[string]any{"kind": "drive#file", "id": storedID, "name": "report.pdf", "mimeType": "application/octet-stream",
+				"size": strconv.Itoa(len(body)), "modifiedTime": "2026-12-06T10:00:00.000Z", "version": "2"})
+			return string(out)
+		},
+		// alt=media answers the stored bytes themselves, not the metadata.
+		"GET /drive/v3/files/" + storedID: func(q url.Values, _ []byte) string {
+			if q.Get("alt") != "media" {
+				t.Errorf("the stored file was read without alt=media: %v", q)
+			}
+			return string(pdf)
 		},
 		// A copy answers with the name it was given and its own id, not the
 		// original's. The recording carries keys the call's select drops.
@@ -667,6 +694,11 @@ func TestGoogleCallsAgainstTheStandin(t *testing.T) {
 			method: "POST", path: "/drive/v3/files", query: map[string]string{"fields": madeFields},
 			body:       `{"name":"lunch","mimeType":"application/vnd.google-apps.document","parents":["` + parent + `"]}`,
 			wantAnswer: `{"id":"1NeWFiLe0123456789abcdefghijklm","mimeType":"application/vnd.google-apps.document","name":"lunch","parents":["1PaReNt0123456789abcdefghijklm"]}`},
+		// A blank names no type: Drive gives it one when upload fills it.
+		{name: "blank", d: drive, call: "blank", params: map[string]string{"name": "report.pdf", "parent": parent},
+			method: "POST", path: "/drive/v3/files", query: map[string]string{"fields": madeFields},
+			body:       `{"name":"report.pdf","parents":["` + parent + `"]}`,
+			wantAnswer: `{"id":"` + storedID + `","mimeType":"application/octet-stream","name":"report.pdf","parents":["1PaReNt0123456789abcdefghijklm"]}`},
 		{name: "drive slides", d: drive, call: "slides", params: map[string]string{"name": "friday", "parent": parent},
 			method: "POST", path: "/drive/v3/files", query: map[string]string{"fields": madeFields},
 			body:       `{"name":"friday","mimeType":"application/vnd.google-apps.presentation","parents":["` + parent + `"]}`,
@@ -825,6 +857,65 @@ func TestGoogleCallsAgainstTheStandin(t *testing.T) {
 			}
 		})
 	}
+	// The upload's body is the file's bytes themselves, as Drive's media
+	// upload takes them, not JSON around them: the table above compares
+	// JSON bodies, so it is driven here.
+	t.Run("upload", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "report.pdf")
+		if err := os.WriteFile(path, pdf, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		res, err := source.Do(context.Background(), drive, "upload", map[string]string{"id": storedID, "file": path}, "tok", store.ReadSecretFile)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := standin.request()
+		if got.method != "PATCH" || got.path != "/upload/drive/v3/files/"+storedID {
+			t.Fatalf("request = %s %s, want PATCH /upload/drive/v3/files/%s", got.method, got.path, storedID)
+		}
+		if want := (url.Values{"uploadType": {"media"}, "fields": {uploadedFields}}); !reflect.DeepEqual(got.query, want) {
+			t.Fatalf("query = %v, want %v", got.query, want)
+		}
+		if got.contentType != "application/octet-stream" {
+			t.Fatalf("Content-Type = %q, want application/octet-stream", got.contentType)
+		}
+		if string(got.body) != string(pdf) {
+			t.Fatalf("body = %q, want the file's bytes %q", got.body, pdf)
+		}
+		want := `{"id":"` + storedID + `","name":"report.pdf","mimeType":"application/octet-stream","size":"` + strconv.Itoa(len(pdf)) + `","modifiedTime":"2026-12-06T10:00:00.000Z"}`
+		var gotAnswer, wantAnswer any
+		if err := json.Unmarshal(res.Answer, &gotAnswer); err != nil {
+			t.Fatalf("answer = %s: %v", res.Answer, err)
+		}
+		if err := json.Unmarshal([]byte(want), &wantAnswer); err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(gotAnswer, wantAnswer) {
+			t.Fatalf("answer = %s, want %s", res.Answer, want)
+		}
+	})
+	// The download is a file call: DoFile writes the stored bytes to dest.
+	t.Run("download", func(t *testing.T) {
+		dest := filepath.Join(t.TempDir(), "report.pdf")
+		res, err := source.DoFile(context.Background(), drive, "download", map[string]string{"id": storedID}, "tok", dest, 0, store.ReadSecretFile)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := standin.request()
+		if got.method != "GET" || got.path != "/drive/v3/files/"+storedID {
+			t.Fatalf("request = %s %s, want GET /drive/v3/files/%s", got.method, got.path, storedID)
+		}
+		if want := (url.Values{"alt": {"media"}}); !reflect.DeepEqual(got.query, want) {
+			t.Fatalf("query = %v, want %v", got.query, want)
+		}
+		written, err := os.ReadFile(dest)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(written) != string(pdf) || res.Bytes != len(pdf) {
+			t.Fatalf("dest holds %q (%d bytes said), want the stored bytes %q", written, res.Bytes, pdf)
+		}
+	})
 	t.Run("attachment answer bound", func(t *testing.T) {
 		// The about says a file over about 750 KB is refused. The number
 		// is the pack's own arithmetic: the answer is the file's bytes
@@ -898,6 +989,11 @@ func TestGoogleCallParamsRefused(t *testing.T) {
 	slides := googleDeclaration(t, "google-slides.yaml", "https://slides.googleapis.com", srv.URL)
 	cal := googleDeclaration(t, "google-calendar.yaml", "https://www.googleapis.com", srv.URL)
 	sheets := googleDeclaration(t, "google-sheets.yaml", "https://sheets.googleapis.com", srv.URL)
+	// One byte over Drive's limit for a media upload.
+	big := filepath.Join(t.TempDir(), "big.pdf")
+	if err := os.WriteFile(big, make([]byte, 5000001), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	for _, tc := range []struct {
 		name   string
 		d      *source.Declaration
@@ -947,6 +1043,11 @@ func TestGoogleCallParamsRefused(t *testing.T) {
 		{"share spaced email", drive, "share", map[string]string{"fileId": "abc", "email": "bob @example.com", "role": "reader", "notify": "false"}, "parameter email does not match its pattern"},
 		{"share writer", drive, "share", map[string]string{"fileId": "abc", "email": "bob@example.com", "role": "writer", "notify": "false"}, "parameter role is one of reader, commenter"},
 		{"share notify yes", drive, "share", map[string]string{"fileId": "abc", "email": "bob@example.com", "role": "reader", "notify": "yes"}, "parameter notify is true or false"},
+		{"blank empty name", drive, "blank", map[string]string{"name": "", "parent": "abc"}, "parameter name does not match its pattern"},
+		{"blank without parent", drive, "blank", map[string]string{"name": "x"}, "parameter parent is missing"},
+		{"upload over 5 MB", drive, "upload", map[string]string{"id": "abc", "file": big}, "parameter file is 5000001 bytes, and at most 5000000"},
+		{"upload slashed id", drive, "upload", map[string]string{"id": "a/b", "file": big}, "parameter id does not match its pattern"},
+		{"download slashed id", drive, "download", map[string]string{"id": "a/b"}, "parameter id does not match its pattern"},
 		{"comments slashed fileId", drive, "comments", map[string]string{"fileId": "a/b"}, "parameter fileId does not match its pattern"},
 		{"reply slashed fileId", drive, "reply", map[string]string{"fileId": "a/b", "commentId": "abc", "content": "x"}, "parameter fileId does not match its pattern"},
 		{"reply slashed commentId", drive, "reply", map[string]string{"fileId": "abc", "commentId": "a/b", "content": "x"}, "parameter commentId does not match its pattern"},

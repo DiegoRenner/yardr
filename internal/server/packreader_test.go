@@ -676,7 +676,7 @@ func TestPackApplyGoogleCardsFit(t *testing.T) {
 		lines   int
 	}{
 		{"google-mail", []string{"google-mail"}, 20},
-		{"google-drive", []string{"google-drive"}, 24},
+		{"google-drive", []string{"google-drive"}, 30},
 		{"google-docs", []string{"google-docs", "google-slides"}, 33},
 		{"google-calendar", []string{"google-calendar"}, 16},
 		{"google-sheets", []string{"google-sheets"}, 14},

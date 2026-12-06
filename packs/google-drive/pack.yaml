@@ -2,8 +2,11 @@
 # yard and into no depot. What Drive is here: the declared source
 # google-drive, which lists and reads files, shares one file with one
 # address, copies a file whole, makes folders and empty Docs and Slides
-# for the google-docs connector's sources to fill, and lists a file's
-# comments and replies in them. Its credential mints from a gws login
+# for the google-docs connector's sources to fill, lists a file's
+# comments and replies in them, and uploads and downloads a file's bytes.
+# An upload replaces the content of any file the grant reaches: through
+# the relay (drive.file) only the yard's own files, and with a gws login
+# every file in the drive; Drive keeps the earlier revisions. Its credential mints from a gws login
 # on this machine, by google-mint, the mint command the connector brings
 # beside its declaration: applying the connector sets it, with no command
 # typed, and a mint_command the operator sets on a source wins over it.
@@ -18,7 +21,8 @@
 # A person applies the connectors they want, each by one card or typed. A
 # connector of kind source asks no grants at import, so what a crew member
 # may call is granted afterwards, by the setup notes: read for the
-# reads, each update by its name, plain by the operator and as a user
+# reads, the download by its name (a read grant covers no call that
+# answers with a file), each update by its name, plain by the operator and as a user
 # by that user alone. The share grant allows any address: the setup
 # notes teach it as the operator's to give, and each new address as
 # asked on its own card.
@@ -35,14 +39,14 @@ sources:
 # terminal connector apply ignores them.
 presets:
   read:
-    about: List and read files and comments; change nothing
+    about: List and read files and comments, and download files; change nothing
     grants:
-      google-drive: [read]
+      google-drive: [read, download]
   make:
-    about: Read files, make folders and empty Docs and Slides, and reply in comments; share nothing
+    about: Read files, make folders, empty Docs, Slides and files, upload into files, and reply in comments; share nothing. An upload replaces the content of any file the grant reaches (through the relay only the yard's own files, with a gws login every file in the drive); Drive keeps the earlier revisions
     grants:
-      google-drive: [read, folder, doc, slides, reply]
+      google-drive: [read, download, folder, doc, slides, blank, upload, reply]
   everything:
-    about: Read, make, copy and reply, and share files with any address
+    about: Read, make, upload, copy and reply, and share files with any address. An upload replaces the content of any file the grant reaches (through the relay only the yard's own files, with a gws login every file in the drive); Drive keeps the earlier revisions
     grants:
-      google-drive: [read, folder, doc, slides, copy, share, reply]
+      google-drive: [read, download, folder, doc, slides, blank, upload, copy, share, reply]
