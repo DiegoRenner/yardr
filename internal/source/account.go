@@ -25,20 +25,7 @@ import (
 // compared literally, as a hand-set one is. A missing mint command on both
 // sides matches, as two sources with no mint to run take the same inputs.
 func SharesAccount(a, b *Declaration, aSetting, bSetting string, aSHA, bSHA func(prog string) (string, bool)) bool {
-	if a == nil || b == nil || a.Credential == nil || b.Credential == nil {
-		return false
-	}
-	if !a.Credential.Minted() || !b.Credential.Minted() {
-		return false
-	}
-	if a.Credential.Env != b.Credential.Env || a.Credential.UpdateEnv != b.Credential.UpdateEnv {
-		return false
-	}
-	aInputs := append([]string{}, a.Credential.Mint...)
-	bInputs := append([]string{}, b.Credential.Mint...)
-	sort.Strings(aInputs)
-	sort.Strings(bInputs)
-	if !slices.Equal(aInputs, bInputs) {
+	if !SameAccountKind(a, b) {
 		return false
 	}
 	aProg, aArgs, ok := mintIdentity(a.Credential, aSetting, aSHA)
@@ -50,6 +37,34 @@ func SharesAccount(a, b *Declaration, aSetting, bSetting string, aSHA, bSHA func
 		return false
 	}
 	return aProg == bProg && slices.Equal(aArgs, bArgs)
+}
+
+// SameAccountKind reports whether the two sources hold the same kind of
+// account, whichever program mints it: both minted, with the same credential
+// names and the same mint input names. A static credential is no kind of
+// account here, as one variable name across two services is coincidence.
+func SameAccountKind(a, b *Declaration) bool {
+	if a == nil || b == nil || !a.Credential.Minted() || !b.Credential.Minted() {
+		return false
+	}
+	if a.Credential.Env != b.Credential.Env || a.Credential.UpdateEnv != b.Credential.UpdateEnv {
+		return false
+	}
+	aInputs := append([]string{}, a.Credential.Mint...)
+	bInputs := append([]string{}, b.Credential.Mint...)
+	sort.Strings(aInputs)
+	sort.Strings(bInputs)
+	return slices.Equal(aInputs, bInputs)
+}
+
+// OpenAccount reports whether the two sources hold the same kind of account
+// and both declarations call every mint input no secret (an address, not a
+// key). Such an account may feed another mint program than the one its
+// values were given for, since a program handed an address learns nothing it
+// may not; a secret or undeclared input keeps SharesAccount's exact match.
+func OpenAccount(a, b *Declaration) bool {
+	return SameAccountKind(a, b) &&
+		!a.Credential.Concealed(a.Credential.Mint) && !b.Credential.Concealed(b.Credential.Mint)
 }
 
 // mintIdentity is the effective mint to compare: the program key with its

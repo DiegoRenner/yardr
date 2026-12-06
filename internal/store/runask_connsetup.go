@@ -305,10 +305,17 @@ func newAccountStands(name, file string) error {
 }
 
 // accountFrom is the file of the yard source name whose account the setup
-// takes: a source the yard has, of the connector's own kind of account
-// (source.SharesAccount, so a static key is never one: one variable name
-// across two services is coincidence, not sameness), whose file holds every
-// account name and is no user's or crew member's own. A credential a user
+// takes: a source the yard has, of the connector's own kind of account,
+// whose file holds every account name and is no user's or crew member's own.
+// The kind is matched one of two ways. Where both declarations call every
+// mint input no secret (source.OpenAccount), the account is addresses alone
+// and may feed the connector's mint whatever program the named source runs,
+// so long as its file sets no static key; the person approving the card chose
+// the source by name, and a pack's mint copy changes bytes with each release.
+// Anything else takes the exact match (source.SharesAccount, so a static key
+// is never one: one variable name across two services is coincidence, not
+// sameness), as a secret input fed to another program would leave the
+// program it was given for. A credential a user
 // gave for themselves lives in the user's file and is never taken, even
 // where a hand-set env_file points a source at it.
 func (w *wtx) accountFrom(r *connectorSetupRead, name string) (string, error) {
@@ -334,9 +341,11 @@ func (w *wtx) accountFrom(r *connectorSetupRead, name string) (string, error) {
 		byName[c.Name] = c
 	}
 	d, err := src.Declaration()
-	if err != nil || !source.SharesAccount(r.decls[first], d, firstSetting, src.MintCommand,
-		carriedProgSHA(byName[first]), diskProgSHA(w.store.home, src.Name)) {
-		return "", fmt.Errorf("--account %s: the source %s holds no account of connector %s's kind: its credential or mint is another", name, name, r.setup.Pack)
+	open := err == nil && source.OpenAccount(r.decls[first], d)
+	exact := err == nil && source.SharesAccount(r.decls[first], d, firstSetting, src.MintCommand,
+		carriedProgSHA(byName[first]), diskProgSHA(w.store.home, src.Name))
+	if !open && !exact {
+		return "", fmt.Errorf("--account %s: the source %s holds no account of connector %s's kind: its credential, its mint inputs or its mint is another", name, name, r.setup.Pack)
 	}
 	file := src.EnvFile
 	if file == "" {
@@ -349,6 +358,13 @@ func (w *wtx) accountFrom(r *connectorSetupRead, name string) (string, error) {
 	for _, n := range r.setup.Names {
 		if source.Lookup(f.Env, n) == "" {
 			return "", fmt.Errorf("--account %s: the source %s has no account: its file %s does not hold %s", name, name, f.Path, n)
+		}
+	}
+	if !exact {
+		for _, n := range r.decls[first].Credential.Envs() {
+			if source.Lookup(f.Env, n) != "" {
+				return "", fmt.Errorf("--account %s: the source %s's file %s holds a key (%s), which another connector's sources are never pointed at", name, name, f.Path, n)
+			}
 		}
 	}
 	owned, err := w.userOwnedFiles()
@@ -497,7 +513,11 @@ func (w *wtx) connectorSetupDoes(r *connectorSetupRead) ([]string, error) {
 	case AccountNew:
 		does = append(does, fmt.Sprintf("the account %s: none is set. A secret card for the source %s gives it after (yardr bead ask <bead> - --secret %s); until then its calls fail with no credential.", names, s.Sources[0], s.Sources[0]))
 	default:
-		does = append(does, fmt.Sprintf("the account %s: taken from the source %s, whose file %s holds it: %s pointed at that file.", names, s.Account, s.File, andList(sourceWords(s.Sources))))
+		line := fmt.Sprintf("the account %s: taken from the source %s, whose file %s holds it: %s pointed at that file.", names, s.Account, s.File, andList(sourceWords(s.Sources)))
+		if c := r.decls[s.Sources[0]].Credential; c != nil && len(c.MintCommand) > 0 {
+			line += fmt.Sprintf(" It is fed to %s's mint, %s.", s.Sources[0], strings.Join(c.MintCommand, " "))
+		}
+		does = append(does, line)
 	}
 	if len(r.offered) > 0 {
 		does = append(does, fmt.Sprintf("the sign-in is %s, of %s.", s.SignIn, strings.Join(r.offered, " or ")))

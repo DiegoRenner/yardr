@@ -85,19 +85,31 @@ func plantAcmeOld(t *testing.T, y *askYard, account string) string {
 // mint's copy, and the account in its file where one is given.
 func plantAcme(t *testing.T, y *askYard, name, account string) string {
 	t.Helper()
-	if _, err := y.PutSource(y.ctx, name+".yaml", strings.Replace(acmeDecl, "name: acme\n", "name: "+name+"\n", 1), "mckean"); err != nil {
+	text := ""
+	if account != "" {
+		text = "ACME_ACCOUNT=" + account + "\n"
+	}
+	return plantAcmeAs(t, y, name, acmeDecl, acmeMint, text)
+}
+
+// plantAcmeAs puts a source under name with the declaration decl (named
+// acme there), its mint's copy holding mint, and its file holding text where
+// any is given.
+func plantAcmeAs(t *testing.T, y *askYard, name, decl, mint, text string) string {
+	t.Helper()
+	if _, err := y.PutSource(y.ctx, name+".yaml", strings.Replace(decl, "name: acme\n", "name: "+name+"\n", 1), "mckean"); err != nil {
 		t.Fatal(err)
 	}
 	dir := filepath.Join(y.Store.home, "sources", name)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "acme-mint"), []byte(acmeMint), 0o700); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "acme-mint"), []byte(mint), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	file := source.EnvFile(y.Store.home, name)
-	if account != "" {
-		writeAccount(t, file, "ACME_ACCOUNT="+account+"\n")
+	if text != "" {
+		writeAccount(t, file, text)
 	}
 	return file
 }
@@ -182,7 +194,8 @@ func TestConnectorSetupRunAsk(t *testing.T) {
 	}
 }
 
-// What the row refuses when the ask is filed, each in its own words.
+// Each row exercises the setup ask path so refusals and accepted account
+// sources follow the same card validation.
 func TestConnectorSetupRefusals(t *testing.T) {
 	t.Parallel()
 	y, _ := runYard(t)
@@ -190,26 +203,66 @@ func TestConnectorSetupRefusals(t *testing.T) {
 	y.setAcmePack(acme)
 	plantAcmeOld(t, y, "ops@example.com")
 	plantAcme(t, y, "acmebare", "")
+	const open = "  mint: [{ name: ACME_ACCOUNT, secret: false }]"
+	openDecl := strings.Replace(acmeDecl, "  mint: [ACME_ACCOUNT]", open, 1)
+	otherInputs := strings.Replace(acmeDecl, "  mint: [ACME_ACCOUNT]", "  mint: [{ name: ACME_USER, secret: false }]", 1)
+	const otherMint = "#!/bin/sh\n# mint a token, another release\n"
+	const account = "ACME_ACCOUNT=ops@example.com\n"
 	for _, c := range []struct {
-		name, command, want string
-		templated           bool
+		name, command, want                                            string
+		templated                                                      bool
+		carried, accountSource, accountDecl, mint, file, setting, says string
 	}{
-		{"no preset", "pack setup acme --crew yardmaster --account acmeold", "it names no preset", false},
-		{"an unknown preset", "pack setup acme --crew yardmaster --preset everything --account acmeold", "connector acme has no preset everything: it has read, drafts, deploy", false},
-		{"no account", "pack setup acme --crew yardmaster --preset read", "it names no account", false},
-		{"a source with no account", "pack setup acme --crew yardmaster --preset read --account acmebare", "the source acmebare has no account", false},
-		{"a source the yard lacks", "pack setup acme --crew yardmaster --preset read --account nowhere", "the yard has no source nowhere", false},
-		{"a sign-in not offered", "pack setup acme --crew yardmaster --preset read --sign-in yardr --account acmeold", "the card offers no sign-in to choose", false},
-		{"nobody to grant", "pack setup acme --preset read --account acmeold", "it names nobody the grants are for", false},
-		{"a host template", "pack setup acme --crew yardmaster --preset read --account acmeold", "set it up step by step", true},
+		{name: "no preset", command: "pack setup acme --crew yardmaster --account acmeold", want: "it names no preset"},
+		{name: "an unknown preset", command: "pack setup acme --crew yardmaster --preset everything --account acmeold", want: "connector acme has no preset everything: it has read, drafts, deploy"},
+		{name: "no account", command: "pack setup acme --crew yardmaster --preset read", want: "it names no account"},
+		{name: "a source with no account", command: "pack setup acme --crew yardmaster --preset read --account acmebare", want: "the source acmebare has no account"},
+		{name: "a source the yard lacks", command: "pack setup acme --crew yardmaster --preset read --account nowhere", want: "the yard has no source nowhere"},
+		{name: "a sign-in not offered", command: "pack setup acme --crew yardmaster --preset read --sign-in yardr --account acmeold", want: "the card offers no sign-in to choose"},
+		{name: "nobody to grant", command: "pack setup acme --preset read --account acmeold", want: "it names nobody the grants are for"},
+		{name: "a host template", command: "pack setup acme --crew yardmaster --preset read --account acmeold", want: "set it up step by step", templated: true},
+		{name: "open inputs, another mint's bytes", carried: openDecl, accountSource: "acmeopen", accountDecl: openDecl, mint: otherMint, file: account, says: "It is fed to acme's mint, acme-mint."},
+		{name: "open inputs, a hand-set mint", carried: openDecl, accountSource: "acmehand", accountDecl: openDecl, mint: acmeMint, file: account, setting: "/usr/local/bin/acme-mint", says: "It is fed to acme's mint, acme-mint."},
+		{name: "a secret input, another mint's bytes", carried: acmeDecl, accountSource: "acmesecretother", accountDecl: acmeDecl, mint: otherMint, file: account, want: "its credential, its mint inputs or its mint is another"},
+		{name: "a secret input, the same mint", carried: acmeDecl, accountSource: "acmesecret", accountDecl: acmeDecl, mint: acmeMint, file: account, says: "It is fed to acme's mint, acme-mint."},
+		{name: "open inputs, a file holding a key", carried: openDecl, accountSource: "acmekey", accountDecl: openDecl, mint: otherMint, file: account + "ACME_TOKEN=k\n", want: "holds a key (ACME_TOKEN), which another connector's sources are never pointed at"},
+		{name: "other mint inputs", carried: openDecl, accountSource: "acmeinputs", accountDecl: otherInputs, mint: otherMint, file: "ACME_USER=ops@example.com\n", want: "its credential, its mint inputs or its mint is another"},
 	} {
 		acme.text = acmeDecl
 		if c.templated {
 			acme.text = strings.Replace(acmeDecl, "credential:", "base_template: https://{host}/v1\ncredential:", 1)
 		}
-		_, err := y.AddAsk(y.ctx, y.bead, setupRunAsk(c.command), "yardmaster")
-		if err == nil || !strings.Contains(err.Error(), c.want) {
-			t.Errorf("%s: filing = %v, want it to say %q", c.name, err, c.want)
+		if c.carried != "" {
+			acme.text = c.carried
+		}
+		command := c.command
+		var file string
+		if c.accountSource != "" {
+			file = plantAcmeAs(t, y, c.accountSource, c.accountDecl, c.mint, c.file)
+			if c.setting != "" {
+				if _, err := y.SetSource(y.ctx, c.accountSource, SourceMintCommand, c.setting, "mckean"); err != nil {
+					t.Fatal(err)
+				}
+			}
+			command = "pack setup acme --crew yardmaster --preset read --account " + c.accountSource
+		}
+		seq, err := y.AddAsk(y.ctx, y.bead, setupRunAsk(command), "yardmaster")
+		if c.want != "" {
+			if err == nil || !strings.Contains(err.Error(), c.want) {
+				t.Errorf("%s: filing = %v, want it to say %q", c.name, err, c.want)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("%s: filing = %v, want it to pass", c.name, err)
+			continue
+		}
+		if c.says != "" {
+			does := strings.Join(y.asked(t, seq).Ask.Run.Does, "\n")
+			want := "taken from the source " + c.accountSource + ", whose file " + file + " holds it: the source acme pointed at that file. " + c.says
+			if !strings.Contains(does, want) {
+				t.Errorf("%s: the card says\n%s\nwant it to say %q", c.name, does, want)
+			}
 		}
 	}
 }
