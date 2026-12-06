@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"runtime"
 	"strings"
 	"syscall"
 	"testing"
@@ -88,6 +89,19 @@ func TestCommandTimeout(t *testing.T) {
 		}
 	})
 
+	t.Run("names its group's state at the timeout", func(t *testing.T) {
+		// Only Linux tells a group's states; elsewhere the error is as it was.
+		if runtime.GOOS != "linux" {
+			t.Skip("a process group's states are read from Linux's /proc")
+		}
+		// "; :" keeps the shell from exec'ing sleep, so the group holds both.
+		c := Command{What: "test command", Argv: []string{"sh", "-c", "sleep 30; :"}, Dir: t.TempDir(), Timeout: 300 * time.Millisecond, Max: 1024}
+		_, err := c.Output(context.Background())
+		if err == nil || !strings.Contains(err.Error(), "its group at the timeout:") || !strings.Contains(err.Error(), "sleep S") {
+			t.Fatalf("err = %v, want its group's states at the timeout, sleep S among them", err)
+		}
+	})
+
 	t.Run("says whose deadline ended it", func(t *testing.T) {
 		// A command's Timeout runs on a child of the caller's context, so
 		// either deadline ends it the same way and only the text tells them
@@ -121,7 +135,9 @@ func TestCommandTimeout(t *testing.T) {
 				ctx, cancel := tc.caller()
 				defer cancel()
 				c := Command{What: "test command", Argv: []string{"sleep", "300"}, Dir: t.TempDir(), Timeout: tc.timeout, Max: 1024}
-				if _, err := c.Output(ctx); err == nil || err.Error() != tc.want {
+				// A prefix: on Linux its own timeout's error goes on to say
+				// what its group was doing.
+				if _, err := c.Output(ctx); err == nil || !strings.HasPrefix(err.Error(), tc.want) {
 					t.Fatalf("err = %v, want %q", err, tc.want)
 				}
 			})

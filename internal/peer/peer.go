@@ -58,6 +58,20 @@ type Stat struct {
 // false) it is errors.ErrUnsupported.
 func Describe(pid int) (Stat, error) { return stat(pid) }
 
+// Member is one process of a process group: its pid, its program's name
+// (comm, never its arguments, which can hold what an operator set) and
+// its state.
+type Member struct {
+	PID   int
+	Comm  string
+	State byte
+}
+
+// Group lists the processes whose process group is pgid, in pid order; a
+// group with no process is an empty list. Only Linux tells it, from /proc:
+// elsewhere it is errors.ErrUnsupported.
+func Group(pgid int) ([]Member, error) { return group(pgid) }
+
 // Parent is the parent pid of pid: 0 when pid has none or is gone, or
 // where the OS does not tell.
 func Parent(pid int) (int, error) {

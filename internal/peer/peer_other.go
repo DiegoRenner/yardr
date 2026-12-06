@@ -21,3 +21,5 @@ func stat(pid int) (Stat, error) {
 func session(pid int) (int, error) {
 	return 0, fmt.Errorf("pid %d: %w", pid, errors.ErrUnsupported)
 }
+
+func group(int) ([]Member, error) { return nil, errors.ErrUnsupported }

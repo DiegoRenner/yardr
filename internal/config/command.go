@@ -105,12 +105,19 @@ func (c Command) OutputWithStderr(ctx context.Context) ([]byte, string, error) {
 		}
 		return c.signal(-cmd.Process.Pid, syscall.SIGKILL)
 	}
+	// Before the first kill the group is still as the timeout found it, so
+	// that is when it is read, for the error to say whether a child stood
+	// stalled or had not yet been started. Wait returns only after Cancel
+	// has run, so the text is read after Wait with no lock.
+	var atTimeout string
+
 	// One kill is not enough: a child the command's shell is forking as
 	// the kill lands is missed by it (seen on macOS) and left running, in
 	// the group, when the shell is gone. It is there a moment later, so
 	// the group is killed again then, and once more when the pipes have
 	// been given up, for a child that took longer to appear.
 	cmd.Cancel = func() error {
+		atTimeout = groupState(cmd.Process.Pid)
 		err := kill()
 		time.Sleep(commandKillAgain)
 		kill()
@@ -143,7 +150,7 @@ func (c Command) OutputWithStderr(ctx context.Context) ([]byte, string, error) {
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 			return nil, lines, fmt.Errorf("%s: no answer before the caller's deadline%s", c.What, lines)
 		}
-		return nil, lines, fmt.Errorf("%s: no answer within %s%s", c.What, c.Timeout, lines)
+		return nil, lines, fmt.Errorf("%s: no answer within %s%s%s", c.What, c.Timeout, atTimeout, lines)
 	case cctx.Err() != nil:
 		return nil, lines, fmt.Errorf("%s: %w", c.What, cctx.Err())
 	case err != nil:
@@ -154,6 +161,25 @@ func (c Command) OutputWithStderr(ctx context.Context) ([]byte, string, error) {
 		return nil, lines, fmt.Errorf("%s: printed more than %d bytes%s", c.What, c.Max, lines)
 	}
 	return stdout.buf.Bytes(), lines, nil
+}
+
+// groupState says what each process of group pgid is doing, for the
+// own-timeout error: each member's program and state in pid order
+// ("sh S, sleep S"), or "no process" for an empty group. Where the OS
+// cannot tell (anywhere but Linux) or the read fails, it says nothing.
+func groupState(pgid int) string {
+	ms, err := peer.Group(pgid)
+	if err != nil {
+		return ""
+	}
+	each := make([]string, len(ms))
+	for i, m := range ms {
+		each[i] = m.Comm + " " + string(m.State)
+	}
+	if len(each) == 0 {
+		each = []string{"no process"}
+	}
+	return "; its group at the timeout: " + strings.Join(each, ", ")
 }
 
 // statOf reads what the OS says of the process pid, from the fake table

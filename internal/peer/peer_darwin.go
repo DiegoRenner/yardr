@@ -41,3 +41,7 @@ func stat(pid int) (Stat, error) {
 // session is the id of pid's session, which is its leader's pid. getsid
 // answers for a process of any session.
 func session(pid int) (int, error) { return unix.Getsid(pid) }
+
+// group is unsupported: a group's states are read from Linux's /proc alone,
+// and macOS has none.
+func group(int) ([]Member, error) { return nil, errors.ErrUnsupported }
