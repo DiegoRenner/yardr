@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"yardr.dev/yardr/contrib/github-standin"
 	"yardr.dev/yardr/contrib/linear-standin"
 	"yardr.dev/yardr/internal/source"
 	"yardr.dev/yardr/internal/standin"
@@ -23,7 +24,7 @@ var crmFile string
 // over the call's bound, and nothing without the token.
 func TestCRMDeclarationAgainstTheStandIn(t *testing.T) {
 	crm := &standin.Server{CRMToken: "crm-standin", CRMUpdateToken: "crm-update-standin"}
-	srv := httptest.NewServer(handler(crm, &linearstandin.Server{Key: "lin-test"}))
+	srv := httptest.NewServer(handler(&githubstandin.Server{}, &linearstandin.Server{Key: "lin-test"}, crm))
 	defer srv.Close()
 	d, err := source.Parse("crm.yaml", []byte(strings.Replace(crmFile, "BASE/crm", srv.URL+"/crm", 1)))
 	if err != nil {

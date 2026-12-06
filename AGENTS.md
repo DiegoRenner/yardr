@@ -35,8 +35,9 @@ worked); user docs live in `docs/` and are not repeated here.
   by `internal/agents`.
 - `contrib/`: operator and developer tools, each with its own README
   (assembly, bench, burn, byhand, deploy, github-mint, isolated-yard,
-  peer, release, server-yard, shot, testprune, linear-standin). google-mint is no longer here: each
-  google connector under `packs/` carries it as its declarations' mint command.
+  peer, release, server-yard, shot, testprune, github-standin,
+  linear-standin). google-mint is no longer here: each google connector
+  under `packs/` carries it as its declarations' mint command.
   `contrib/server-yard/managers` installs the stand-in service managers
   that the server-yard suite and the yard-shape matrix
   (`contrib/isolated-yard/matrix_test.go`, run by the quiet run alone) both
@@ -145,8 +146,10 @@ it lists every exported name with its comment, faster than grepping.
   operator's provider logic lives in commands, not here. `known/` holds the
   sources yardr carries for `yardr source add <name>` (aiquokka's limits
   source: no connector, since a connector may not bring a `limits` key).
-- `standin`: fake GitHub APIs and the edge for tests and tryouts,
-  written from the services' docs and the design, not recorded.
+- `standin`: fake outside services (a message service, a chat bot API, a
+  customer system) and the edge for tests and tryouts, written from the
+  services' docs and the design, not recorded; GitHub's and Linear's fakes
+  are `contrib/github-standin` and `contrib/linear-standin`.
 - `store`: the bbolt store and `API`, the interface everything uses
   (`*Store` in the owning process, `rpc.Client` elsewhere); migrations are
   `migrate_NNN_*.go`;

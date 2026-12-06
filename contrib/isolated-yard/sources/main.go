@@ -1,6 +1,7 @@
 // sources is a stand-in for Linear's and GitHub's APIs, for trying out what
-// yardr does to an issue's status in an isolated yard (see ../isolated-yard
-// and internal/standin). Build it into the yard's bin directory, so that
+// yardr does to an issue's status in an isolated yard (see ../isolated-yard,
+// contrib/github-standin, contrib/linear-standin and internal/standin). Build
+// it into the yard's bin directory, so that
 // `isolated-yard down` stops it with the rest:
 //
 //	go build -o D/bin/sources ./contrib/isolated-yard/sources
@@ -72,6 +73,7 @@ import (
 	"net/http"
 	"strings"
 
+	"yardr.dev/yardr/contrib/github-standin"
 	"yardr.dev/yardr/contrib/linear-standin"
 	"yardr.dev/yardr/internal/standin"
 )
@@ -80,7 +82,7 @@ func main() {
 	addr := flag.String("addr", "127.0.0.1:0", "address to listen on (default: a free port on the loopback)")
 	state := flag.String("state", "", "file the issues are kept in across restarts")
 	linear := flag.String("linear-key", "lin_api_standin", "the Linear credential taken")
-	github := flag.String("github-token", "gh-standin", "the GitHub credential taken")
+	github := githubTokenFlag(flag.CommandLine)
 	push := flag.String("push-token", "push-standin", "the application token a message is taken with")
 	bot := flag.String("bot-token", "123456:standin", "the token the bot API takes in a request's path (/bot<token>/sendMessage)")
 	botDir := flag.String("bot-dir", "", "directory the bot API keeps every file it is sent in; without it there is no bot API")
@@ -91,7 +93,8 @@ func main() {
 	appSlug := flag.String("github-app-slug", "yardr", "the App's slug: it comments as <slug>[bot]")
 	appRepos := flag.String("github-app-repos", "", "owner/repo the App is installed on, comma-separated")
 	flag.Parse()
-	s := &standin.Server{GitHubToken: *github, File: *state, PushToken: *push, BotToken: *bot, BotDir: *botDir, CRMToken: *crm, CRMUpdateToken: *crmUpdate}
+	gs := &githubstandin.Server{Token: *github, File: *state}
+	s := &standin.Server{PushToken: *push, BotToken: *bot, BotDir: *botDir, CRMToken: *crm, CRMUpdateToken: *crmUpdate}
 	ls := &linearstandin.Server{Key: *linear}
 	if *state != "" {
 		ls.File = *state + ".linear"
@@ -100,14 +103,14 @@ func main() {
 		}
 	}
 	if *appKey != "" {
-		app, err := standin.NewApp(*appID, *appSlug, *appKey, strings.FieldsFunc(*appRepos, func(r rune) bool { return r == ',' })...)
+		app, err := githubstandin.NewApp(*appID, *appSlug, *appKey, strings.FieldsFunc(*appRepos, func(r rune) bool { return r == ',' })...)
 		if err != nil {
 			log.Fatal(err)
 		}
-		s.App = app
+		gs.App = app
 	}
 	if *state != "" {
-		if err := s.Load(); err != nil {
+		if err := gs.Load(); err != nil {
 			log.Fatal(err)
 		}
 	}
@@ -116,16 +119,26 @@ func main() {
 		log.Fatal(err)
 	}
 	log.Printf("stand-in for Linear (/graphql), GitHub (/repos/) a service that takes messages (/1/messages.json), a bot API (/bot<token>/, with -bot-dir) and a customer system (/crm/) on %s", ln.Addr())
-	log.Fatal(http.Serve(ln, handler(s, ls)))
+	log.Fatal(http.Serve(ln, handler(gs, ls, s)))
 }
 
-// handler keeps the trial's one address and issue controls over both services.
-func handler(s *standin.Server, ls *linearstandin.Server) http.Handler {
+// githubTokenFlag keeps the older spelling available to existing trial scripts.
+func githubTokenFlag(fs *flag.FlagSet) *string {
+	token := fs.String("github", "gh-standin", "the GitHub credential taken")
+	fs.StringVar(token, "github-token", *token, "the GitHub credential taken (alias for -github)")
+	return token
+}
+
+// handler keeps the trial's one address and issue controls over both issue
+// services, with the other services of s beside them.
+func handler(gs *githubstandin.Server, ls *linearstandin.Server, s *standin.Server) http.Handler {
 	mux := http.NewServeMux()
-	gh, lin := s.Handler(), ls.Handler()
+	gh, lin := gs.Handler(), ls.Handler()
+	mux.Handle("/repos/", gh)
+	mux.Handle("/app/installations/", gh)
 	mux.Handle("/graphql", lin)
 	mux.Handle("/uploads/", lin)
-	mux.Handle("/", gh)
+	mux.Handle("/", s.Handler())
 	mux.HandleFunc("/issues", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodPost {
 			raw, err := io.ReadAll(r.Body)
@@ -148,10 +161,10 @@ func handler(s *standin.Server, ls *linearstandin.Server) http.Handler {
 		for _, i := range ls.Issues() {
 			issues = append(issues, i)
 		}
-		for _, i := range s.Issues() {
+		for _, i := range gs.Issues() {
 			issues = append(issues, i)
 		}
-		calls := append(ls.Calls(), s.Calls()...)
+		calls := append(ls.Calls(), gs.Calls()...)
 		_ = json.NewEncoder(w).Encode(map[string]any{"issues": issues, "calls": calls})
 	})
 	mux.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) {

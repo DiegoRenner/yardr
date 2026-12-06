@@ -13,10 +13,10 @@ import (
 	"sync"
 	"testing"
 
+	"yardr.dev/yardr/contrib/github-standin"
 	"yardr.dev/yardr/internal/config"
 	"yardr.dev/yardr/internal/hooks"
 	"yardr.dev/yardr/internal/scripttest"
-	"yardr.dev/yardr/internal/standin"
 	"yardr.dev/yardr/internal/store"
 	"yardr.dev/yardr/internal/storetest"
 )
@@ -29,7 +29,7 @@ import (
 type appYard struct {
 	a       *app
 	st      store.API
-	src     *standin.Server
+	src     *githubstandin.Server
 	keyFile string
 	seqs    map[string]string
 	mu      sync.Mutex
@@ -46,13 +46,13 @@ func newAppYard(t *testing.T) *appYard {
 	ctx := context.Background()
 	dir := t.TempDir()
 	y := &appYard{st: st, keyFile: filepath.Join(dir, "yardr.pem"), seqs: map[string]string{}}
-	theApp, err := standin.NewApp("4242", "yardr", y.keyFile, "acme/webapp")
+	theApp, err := githubstandin.NewApp("4242", "yardr", y.keyFile, "acme/webapp")
 	if err != nil {
 		t.Fatal(err)
 	}
-	y.src = &standin.Server{GitHubToken: "gh-operator", GitHubLogin: "jo", App: theApp}
-	y.src.Add(standin.Issue{Source: "github", Key: "acme/webapp#7", Title: "Retries", Status: "open"})
-	y.src.Add(standin.Issue{Source: "github", Key: "other/repo#1", Title: "Elsewhere", Status: "open"})
+	y.src = &githubstandin.Server{Token: "gh-operator", Login: "jo", App: theApp}
+	y.src.Add(githubstandin.Issue{Source: "github", Key: "acme/webapp#7", Title: "Retries", Status: "open"})
+	y.src.Add(githubstandin.Issue{Source: "github", Key: "other/repo#1", Title: "Elsewhere", Status: "open"})
 	inner := y.src.Handler()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		y.mu.Lock()

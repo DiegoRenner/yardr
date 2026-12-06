@@ -586,8 +586,8 @@ func TestDocsShowNoQuotedText(t *testing.T) {
 
 // GitHub left the core for packs/github: no Go code yardr is built from
 // names it, except what the move audited (bead yardr-2c8b): the pack's own
-// name; the stand-in and the trial sources, which serve its API shape so
-// the pack proves without the real service; the problem and schema URL
+// name; the stand-in (contrib/github-standin) and the trial sources, which
+// serve its API shape so the pack proves without the real service; the problem and schema URL
 // namespaces, the fetched programs' release addresses and the address the
 // packs repository serves its packs from (internal/pack/repository.go),
 // which live under github.com; and help texts, examples and comments that
@@ -602,6 +602,8 @@ func TestDocsShowNoQuotedText(t *testing.T) {
 func TestNoGoCodeNamesGitHub(t *testing.T) {
 	t.Parallel()
 	kept := []string{
+		"contrib/github-standin/github.go",
+		"contrib/github-standin/server.go",
 		"contrib/isolated-yard/sources/main.go",
 		"internal/bdp/server.go",
 		"internal/cli/crew.go",
@@ -617,7 +619,6 @@ func TestNoGoCodeNamesGitHub(t *testing.T) {
 		"internal/cli/threadstate.go",
 		"internal/hooks/open.go",
 		"internal/pack/repository.go",
-		"internal/standin/standin.go",
 		"packs/packs.go",
 	}
 	// A Go import of a module: an optional name, the quoted path, and

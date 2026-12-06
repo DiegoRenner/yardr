@@ -18,13 +18,13 @@ import (
 	"testing"
 	"time"
 
+	"yardr.dev/yardr/contrib/github-standin"
 	"yardr.dev/yardr/contrib/linear-standin"
 	"yardr.dev/yardr/internal/config"
 	"yardr.dev/yardr/internal/dispatch"
 	"yardr.dev/yardr/internal/hooks"
 	"yardr.dev/yardr/internal/scripttest"
 	"yardr.dev/yardr/internal/source"
-	"yardr.dev/yardr/internal/standin"
 	"yardr.dev/yardr/internal/store"
 	"yardr.dev/yardr/internal/storetest"
 )
@@ -49,7 +49,7 @@ merged terminal
 type issueYard struct {
 	api        store.API
 	d          *dispatch.Dispatcher
-	src        *standin.Server
+	src        *githubstandin.Server
 	lin        *linearstandin.Server
 	githubBase string
 	down       atomic.Bool  // the stand-in answers 503
@@ -73,7 +73,7 @@ func newIssueYardIn(t *testing.T, home string) *issueYard {
 	api := storetest.NewIn(t, home)
 	ctx := context.Background()
 	y := &issueYard{api: api, now: time.Date(2026, 10, 5, 12, 0, 0, 0, time.UTC),
-		src: &standin.Server{GitHubToken: "gh-yardmaster"},
+		src: &githubstandin.Server{Token: "gh-yardmaster"},
 		lin: &linearstandin.Server{Key: "lin_api_yardmaster"},
 		env: filepath.Join(t.TempDir(), "yardmaster.env")}
 	wrap := func(inner http.Handler) http.Handler {
@@ -104,7 +104,7 @@ func newIssueYardIn(t *testing.T, home string) *issueYard {
 	y.githubBase = gh.URL
 	y.lin.Add(linearstandin.Issue{Source: "linear", ID: "uuid-1", Key: "YRD-1", Title: "Web view", Status: "Todo"})
 	y.lin.Add(linearstandin.Issue{Source: "linear", ID: "uuid-2", Key: "YRD-2", Title: "Links", Status: "Backlog"})
-	y.src.Add(standin.Issue{Source: "github", Key: "acme/webapp#7", Title: "Retries", Status: "open"})
+	y.src.Add(githubstandin.Issue{Source: "github", Key: "acme/webapp#7", Title: "Retries", Status: "open"})
 
 	must(t, os.WriteFile(y.env, []byte("LINEAR_API_KEY=lin_api_yardmaster\nGITHUB_TOKEN=gh-yardmaster\n"), 0o600))
 	must(t, api.PutDepot(ctx, store.Depot{Name: "yard", Base: "main"}, "me"))
@@ -472,7 +472,7 @@ func TestIssueMoveAddsALabel(t *testing.T) {
 	_, err := y.api.PutHook(ctx, store.Hook{Name: "gh", Source: "github", SecretFile: "/s", As: "yardmaster",
 		Map: map[string]string{"task:new": "label:in-progress", "task:review": "label:in-review", "task:merged": "done"}}, "me")
 	must(t, err)
-	y.src.Add(standin.Issue{Source: "github", Key: "acme/webapp#8", Title: "A change", Status: "open", Pull: true, Labels: []string{"In-Progress"}})
+	y.src.Add(githubstandin.Issue{Source: "github", Key: "acme/webapp#8", Title: "A change", Status: "open", Pull: true, Labels: []string{"In-Progress"}})
 	y.bead(t, "yard-a", issueGH)
 	y.bead(t, "yard-b", pull)
 
@@ -513,7 +513,7 @@ func TestIssueMoveRefusedForGood(t *testing.T) {
 	_, err := y.api.PutHook(ctx, store.Hook{Name: "gh", Source: "github", SecretFile: "/s", As: "yardmaster",
 		Map: map[string]string{"task:review": "review", "task:merged": "done"}}, "me")
 	must(t, err)
-	y.src.Add(standin.Issue{Source: "github", Key: "acme/webapp#7", Title: "A change", Status: "open", Pull: true})
+	y.src.Add(githubstandin.Issue{Source: "github", Key: "acme/webapp#7", Title: "A change", Status: "open", Pull: true})
 	y.bead(t, "yard-a", issueGH)
 	y.to(t, "yard-a", "new")
 	y.to(t, "yard-a", "review")
@@ -576,11 +576,11 @@ func TestIssueMoveAsAGitHubApp(t *testing.T) {
 	_, err = y.api.SetSource(context.Background(), "github", store.SourceMintCommand, mint, "me")
 	must(t, err)
 	key := filepath.Join(t.TempDir(), "yardr.pem")
-	app, err := standin.NewApp("4242", "yardr", key, "acme/webapp")
+	app, err := githubstandin.NewApp("4242", "yardr", key, "acme/webapp")
 	must(t, err)
 	y.src.App = app
-	y.src.Add(standin.Issue{Source: "github", Key: "acme/webapp#8", Title: "Timeouts", Status: "open"})
-	y.src.Add(standin.Issue{Source: "github", Key: "other/repo#1", Title: "Elsewhere", Status: "open"})
+	y.src.Add(githubstandin.Issue{Source: "github", Key: "acme/webapp#8", Title: "Timeouts", Status: "open"})
+	y.src.Add(githubstandin.Issue{Source: "github", Key: "other/repo#1", Title: "Elsewhere", Status: "open"})
 	// GITHUB_TOKEN is there too: the App is who acts.
 	must(t, os.WriteFile(y.env, []byte("GITHUB_TOKEN=gh-yardmaster\nGITHUB_APP_ID=4242\nGITHUB_APP_PRIVATE_KEY_FILE="+key+"\n"), 0o600))
 	var logged bytes.Buffer
@@ -608,7 +608,7 @@ func TestIssueMoveAsAGitHubApp(t *testing.T) {
 
 	// A key file open to others is refused as the env_file would be.
 	must(t, os.Chmod(key, 0o644))
-	y.src.Add(standin.Issue{Source: "github", Key: "acme/webapp#9", Title: "Leaks", Status: "open"})
+	y.src.Add(githubstandin.Issue{Source: "github", Key: "acme/webapp#9", Title: "Leaks", Status: "open"})
 	y.bead(t, "yard-d", "https://github.com/acme/webapp/issues/9")
 	y.to(t, "yard-d", "new")
 	y.to(t, "yard-d", "review")

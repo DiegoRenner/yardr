@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"yardr.dev/yardr/internal/standin"
+	"yardr.dev/yardr/contrib/github-standin"
 )
 
 // mintApp is a stand-in GitHub with the App 123456 installed on repos: the
@@ -25,14 +25,14 @@ import (
 // installation tokens, for a test that pins what the mint asked narrowed
 // to. The bodies are kept by the server's wrapper, under its own lock, as
 // the stand-in's file is at its line ceiling and takes no recorder.
-func mintApp(t *testing.T, repos ...string) (*httptest.Server, *standin.Server, string, func() []string) {
+func mintApp(t *testing.T, repos ...string) (*httptest.Server, *githubstandin.Server, string, func() []string) {
 	t.Helper()
 	key := filepath.Join(t.TempDir(), "app.pem")
-	app, err := standin.NewApp("123456", "yardr-test", key, repos...)
+	app, err := githubstandin.NewApp("123456", "yardr-test", key, repos...)
 	if err != nil {
 		t.Fatal(err)
 	}
-	src := &standin.Server{App: app}
+	src := &githubstandin.Server{App: app}
 	h := src.Handler()
 	var mu sync.Mutex
 	var mints []string

@@ -3185,8 +3185,9 @@ and diffs the program, `connector check` lists it among the connector's programs
 the apply card says the call is answered by a command and whether it receives
 the credential; it also says that command may make requests of its own.
 
-Two more places know sources by name: `internal/standin`, the stand-in for
-the services' APIs that the tests and an isolated yard use, and the docs.
+Two more places know sources by name: the stand-ins for the services' APIs
+that the tests and an isolated yard use (`contrib/github-standin`,
+`contrib/linear-standin` and `internal/standin`), and the docs.
 
 **The tests a source connector has**, in `internal/hooks` unless said: the
 goldens over recorded payloads in `testdata/` and `testdata/golden/`

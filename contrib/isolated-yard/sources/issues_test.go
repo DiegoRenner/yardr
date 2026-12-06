@@ -2,23 +2,40 @@ package main
 
 import (
 	"encoding/json"
+	"flag"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"yardr.dev/yardr/contrib/github-standin"
 	"yardr.dev/yardr/contrib/linear-standin"
 	"yardr.dev/yardr/internal/standin"
 )
+
+func TestGitHubTokenFlagNames(t *testing.T) {
+	for _, name := range []string{"github", "github-token"} {
+		t.Run(name, func(t *testing.T) {
+			fs := flag.NewFlagSet("sources", flag.ContinueOnError)
+			token := githubTokenFlag(fs)
+			if err := fs.Parse([]string{"-" + name, "gh-test"}); err != nil {
+				t.Fatal(err)
+			}
+			if *token != "gh-test" {
+				t.Fatalf("token = %q", *token)
+			}
+		})
+	}
+}
 
 // The trial keeps one address for both APIs and its issue controls, while
 // each service owns its issues and persists them independently.
 func TestIssueSources(t *testing.T) {
 	state := filepath.Join(t.TempDir(), "issues.json")
-	gh := &standin.Server{GitHubToken: "gh-test", File: state}
+	gh := &githubstandin.Server{Token: "gh-test", File: state}
 	lin := &linearstandin.Server{Key: "lin-test", File: state + ".linear"}
-	h := handler(gh, lin)
+	h := handler(gh, lin, &standin.Server{})
 	request := func(method, path, body, token string) *httptest.ResponseRecorder {
 		t.Helper()
 		r := httptest.NewRequest(method, "http://standin.example"+path, strings.NewReader(body))
@@ -74,7 +91,7 @@ func TestIssueSources(t *testing.T) {
 	if err := json.Unmarshal(request("GET", "/issues", "", "").Body.Bytes(), &listed); err != nil || len(listed.Issues) != 2 || len(listed.Calls) != 4 {
 		t.Fatalf("listing: %+v, %v", listed, err)
 	}
-	gh = &standin.Server{File: state}
+	gh = &githubstandin.Server{File: state}
 	lin = &linearstandin.Server{File: state + ".linear"}
 	if err := gh.Load(); err != nil {
 		t.Fatal(err)

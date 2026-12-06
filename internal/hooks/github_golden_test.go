@@ -13,10 +13,10 @@ import (
 	"testing"
 	"time"
 
+	"yardr.dev/yardr/contrib/github-standin"
 	"yardr.dev/yardr/internal/hooks"
 	"yardr.dev/yardr/internal/scripttest"
 	"yardr.dev/yardr/internal/source"
-	"yardr.dev/yardr/internal/standin"
 	"yardr.dev/yardr/internal/store"
 )
 
@@ -35,7 +35,7 @@ import (
 // githubGolden is one stand-in with the pack's declared source against
 // it: the pack's side of the old comparison tests.
 type githubGolden struct {
-	s    *standin.Server
+	s    *githubstandin.Server
 	dec  hooks.Declared
 	home string
 	base string // the stand-in's address, sanitized out of failures
@@ -51,18 +51,18 @@ func newGitHubGolden(t *testing.T) *githubGolden {
 		t.Skip("curl is not installed, and the pack's thread commands call GitHub with it")
 	}
 	fixed := time.Date(2026, 10, 11, 12, 0, 0, 0, time.UTC)
-	s := &standin.Server{GitHubToken: "gh-test", GitHubLogin: "standin"}
-	app, err := standin.NewApp("12345", "yardr", filepath.Join(t.TempDir(), "app.pem"), "acme/yardr")
+	s := &githubstandin.Server{Token: "gh-test", Login: "standin"}
+	app, err := githubstandin.NewApp("12345", "yardr", filepath.Join(t.TempDir(), "app.pem"), "acme/yardr")
 	if err != nil {
 		t.Fatal(err)
 	}
 	app.Now = func() time.Time { return fixed }
 	s.App = app
-	s.Add(standin.Issue{Source: "github", Key: "acme/yardr#23", Title: "Hook listener logs the secret path", Status: "open",
-		Comments: []standin.Comment{
+	s.Add(githubstandin.Issue{Source: "github", Key: "acme/yardr#23", Title: "Hook listener logs the secret path", Status: "open",
+		Comments: []githubstandin.Comment{
 			{ID: 10, By: "yardmaster", Body: "Reproduced.", At: time.Date(2026, 10, 3, 10, 0, 0, 0, time.UTC)},
 		}})
-	s.Add(standin.Issue{Source: "github", Key: "acme/yardr#9", Title: "Shipped", Status: "closed"})
+	s.Add(githubstandin.Issue{Source: "github", Key: "acme/yardr#9", Title: "Shipped", Status: "closed"})
 	srv := httptest.NewServer(s.Handler())
 	t.Cleanup(srv.Close)
 
@@ -238,7 +238,7 @@ func runGitHubForwardStory(t *testing.T) []goldenStep {
 	steps = append(steps, goldenStep{Name: "forward-moves", Calls: g.calls(),
 		Result: map[string]any{"forwarded": fw, "status": g.s.Status("github", "acme/yardr#23")}})
 	// The refusal is the script's exit 3, which makes the failure Final.
-	g.s.Add(standin.Issue{Source: "github", Key: "acme/yardr#17", Title: "PR flow", Status: "open", Pull: true})
+	g.s.Add(githubstandin.Issue{Source: "github", Key: "acme/yardr#17", Title: "PR flow", Status: "open", Pull: true})
 	_, err = g.dec.Forward(ctx, "acme/yardr#17", "done", cred)
 	if err == nil || !hooks.Final(err) {
 		t.Fatalf("a state asked of a pull request was not refused for good: %v", err)
@@ -257,19 +257,19 @@ const (
 )
 
 func seedGitHubPulls(g *githubGolden) {
-	g.s.Add(standin.Issue{Source: "github", Key: "acme/yardr#17", Title: "PR flow", Status: "open", Pull: true,
+	g.s.Add(githubstandin.Issue{Source: "github", Key: "acme/yardr#17", Title: "PR flow", Status: "open", Pull: true,
 		Head: githubGreenSHA, Base: "main", Required: []string{"build"}, Rules: []string{"lint"},
-		Runs: []standin.CheckRun{
+		Runs: []githubstandin.CheckRun{
 			{Name: "build", Status: "completed", Conclusion: "success", URL: "https://ci.test/runs/5"},
 			{Name: "lint", Status: "completed", Conclusion: "success", URL: "https://ci.test/runs/6"},
 		},
-		Statuses: []standin.CommitStatus{{Context: "deploy", State: "pending"}}})
-	g.s.Add(standin.Issue{Source: "github", Key: "acme/yardr#18", Title: "Red", Status: "open", Pull: true,
+		Statuses: []githubstandin.CommitStatus{{Context: "deploy", State: "pending"}}})
+	g.s.Add(githubstandin.Issue{Source: "github", Key: "acme/yardr#18", Title: "Red", Status: "open", Pull: true,
 		Head: githubRedSHA, Base: "side", Required: []string{"build"},
-		Runs: []standin.CheckRun{
+		Runs: []githubstandin.CheckRun{
 			{Name: "build", Status: "completed", Conclusion: "failure", URL: "https://ci.test/runs/7"},
 		}})
-	g.s.Add(standin.Issue{Source: "github", Key: "acme/yardr#19", Title: "Bare", Status: "open", Pull: true,
+	g.s.Add(githubstandin.Issue{Source: "github", Key: "acme/yardr#19", Title: "Bare", Status: "open", Pull: true,
 		Head: githubBareSHA, Base: "next"})
 	g.calls()
 }
@@ -351,7 +351,7 @@ func TestGitHubPackThreadKeepsTheTokenOutOfArguments(t *testing.T) {
 	g := newGitHubGolden(t)
 	args := githubShimCurl(t)
 	const cred = "MARKER-z00w-token"
-	g.s.GitHubToken = cred
+	g.s.Token = cred
 	if _, err := g.dec.Reply(context.Background(), goldenGitHubIssue(), "", "answer", "reply-z00w", cred); err != nil {
 		t.Fatal(err)
 	}
@@ -375,7 +375,7 @@ func TestGitHubPackPRKeepsTheTokenOutOfArguments(t *testing.T) {
 	seedGitHubPulls(g)
 	args := githubShimCurl(t)
 	const cred = "MARKER-z00w-token"
-	g.s.GitHubToken = cred
+	g.s.Token = cred
 	out := g.lookback(t, "events.pr", g.dec.D.Events.PR,
 		map[string]any{"repo": "acme/yardr", "number": "17", "url": ""}, cred)
 	pr, ok := out.(map[string]any)
@@ -399,7 +399,7 @@ func TestGitHubPackCIKeepsTheTokenOutOfArguments(t *testing.T) {
 	seedGitHubPulls(g)
 	args := githubShimCurl(t)
 	const cred = "MARKER-z00w-token"
-	g.s.GitHubToken = cred
+	g.s.Token = cred
 	out := g.lookback(t, "events.ci", g.dec.D.Events.CI,
 		map[string]any{"repo": "acme/yardr", "number": "17", "sha": githubGreenSHA}, cred)
 	ci, ok := out.(map[string]any)
@@ -527,7 +527,7 @@ func TestGitHubPackOpenAssigned(t *testing.T) {
 	if i := g.s.Issue("github", th.ID); i == nil || i.Title != "Yours" || i.Assignee != "jo-acme" {
 		t.Fatalf("issue = %+v", i)
 	}
-	g.s.DropGitHubAssignees = true
+	g.s.DropAssignees = true
 	if _, err := g.dec.Open(ctx, "acme/yardr", "Not assigned", "", "k-dropped", "jo-acme", "gh-test"); err == nil || !strings.Contains(err.Error(), "GitHub did not assign jo-acme") {
 		t.Fatalf("silently dropped assignee: %v", err)
 	}
