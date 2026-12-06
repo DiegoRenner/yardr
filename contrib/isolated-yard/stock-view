@@ -1,9 +1,10 @@
 #!/bin/sh
 # stock-view: stocks an isolated yard with what the pages of Crew, of a
-# conversation (/talk), of a delegated run's record (/delegations/<id>) and of
-# Settings draw, in one run, so that a builder whose change shows on one of
-# them does not make the yard by hand. From any directory of a yardr checkout,
-# with D the yard that `isolated-yard up` printed:
+# conversation (/talk), of a delegated run's record (/delegations/<id>), of
+# Settings, of the board (/), of a bead and of Decide draw, in one run, so that
+# a builder whose change shows on one of them does not make the yard by hand.
+# From any directory of a yardr checkout, with D the yard that `isolated-yard
+# up` printed:
 #
 #   contrib/isolated-yard/stock-view D
 #
@@ -33,6 +34,10 @@
 #           prompt, and the yardmaster is restarted to take one. Every
 #           stand-in that takes a first prompt runs that file, so it is there
 #           only while the yardmaster starts, and gone before anything else.
+#   beads   three in notes, made as ada with --stage backlog: one left in
+#           backlog, one advanced through new to review, where the route gives
+#           it to writers, and one, made last, with the yardmaster's ask of two
+#           options, so the board, a bead's page and Decide draw them
 #
 # It prints a line for each thing it made and, last, the two commands that
 # serve the view and print its address, as the README's recipe has them
@@ -126,6 +131,7 @@ newest_of_ada() {
   json=$(letters) || die "the conversation with the yardmaster cannot be read"
   printf '%s\n' "$json" | jq -r '[.[] | select(.from == "ada") | .seq] | max'
 }
+bead_in() { [ "$(ada bead show "$1" --json | jq -r '.stage')" = "$2" ]; }
 crew_is() { [ "$(ada crew list --json | jq -r --arg n "$1" '.[] | select(.name == $n) | .state')" = "$2" ]; }
 greeted() { letters | jq -e 'any(.[]; .from == "yardmaster" and .to == "ada")' >/dev/null; }
 # ran is true once the stand-in has written the end of the line it ran.
@@ -203,6 +209,27 @@ ada delegation show 1 --json | jq -e --argjson mail "$mail_seq" '.for == "ada" a
 wait_until "night stopped" crew_is night stopped
 wait_until "yardmaster running" crew_is yardmaster running
 
+say "beads: one in backlog, one in review for writers, one with the yardmaster's ask"
+# notes has no flow (depot add gives a dir depot none; depot init would, with
+# agent groups and a route for review of its own), so a bead starts in new
+# unless it names its stage, and moves to any stage it is advanced to.
+backlog_bead=$(ada bead create "Price list for the spring" --depot notes --stage backlog)
+review_bead=$(ada bead create "Plan of the new shed" --depot notes --stage backlog)
+ada bead advance "$review_bead" --to new >/dev/null
+ada bead advance "$review_bead" --to review >/dev/null
+wait_until "$review_bead in review" bead_in "$review_bead" review
+# Created last, so its card is the one / draws (README, "Looking at a page of
+# the view", Traps).
+ask_bead=$(ada bead create "Roof of the shed" --depot notes --stage backlog)
+"$E" yardr --actor yardmaster bead ask "$ask_bead" --recommend 1 - >/dev/null <<'ASK'
+Q: Which roof goes on the shed?
+C: The plan draws slate; the price list names tin at half the cost.
+O: Slate: as the plan draws it
+O: Tin: at half the cost
+W: The plan is agreed, and slate outlasts tin.
+ASK
+ada bead show "$ask_bead" --json | jq -e '[.notes[] | select(.kind == "ask")] | length == 1' >/dev/null || die "$ask_bead carries no ask"
+
 say "stocked: $D"
 echo "  settings    name=kestrel yardmaster_delegation=true"
 echo "  user        jo"
@@ -211,6 +238,10 @@ echo "  group       writers (manual: ada, jo; limit 10 since the delegated run)"
 echo "  route       review -> writers"
 ada crew list --json | jq -r 'sort_by(.name)[] | "  crew        \(.name) \(.state)\(if .enabled then "" else " (disabled)" end)"'
 letters | jq -r '.[] | "  mail        \(.seq) \(.from) -> \(.to)\(if .read then ", read" else "" end)\((.files // []) | map(", with " + .name) | join(""))"'
+for b in "$backlog_bead" "$review_bead" "$ask_bead"; do
+  ada bead show "$b" --json | jq -r '"  bead        \(.id) \(.stage) \(.title)"'
+done
+echo "  ask         $ask_bead"
 ada delegation show 1 --json | jq -r '"  delegation  \(.id): \(.yardmaster) for \(.for) on mail \(.mail), \(.command)"'
 echo
 echo "To look at the view, as ada:"

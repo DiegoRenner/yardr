@@ -111,10 +111,11 @@ func TestStockViewRefuses(t *testing.T) {
 
 // TestStockView stocks a yard that `up` made and reads back through the
 // yard's own commands what the pages of Crew, a conversation, a delegated
-// run's record and Settings draw: the members and their states, the letters
-// with their files and what is read, the record, the name. It brings up a
-// herdr server and a stand-in agent of its own and takes a minute, so like
-// TestYardShapes it runs in the quiet run alone (docs/testing.md R6).
+// run's record, Settings, Decide and a bead draw: the members and their
+// states, the letters with their files and what is read, the record, the
+// name, the beads' stages and the open ask. It brings up a herdr server and a
+// stand-in agent of its own and takes a minute, so like TestYardShapes it runs
+// in the quiet run alone (docs/testing.md R6).
 func TestStockView(t *testing.T) {
 	if os.Getenv("YARDR_QUIET_RUN") == "" {
 		t.Skip("stock-view's yard needs herdr and a minute, so the test runs in the quiet run only, which sets YARDR_QUIET_RUN=1 (docs/testing.md R6)")
@@ -211,6 +212,52 @@ func TestStockView(t *testing.T) {
 	ada(&rec, "delegation", "show", "1")
 	if rec.ID != 1 || rec.For != "ada" || rec.Mail != newest || !strings.Contains(rec.Command, "group set writers --limit 10") {
 		t.Errorf("delegation 1: %+v; want the yardmaster's group set for ada on mail %d, her newest letter to it", rec, newest)
+	}
+
+	// Decide, Lines and a bead's page draw the beads: one in backlog, one in
+	// review that the route gives the writers, and one with the yardmaster's
+	// open ask, created last so that / draws its card.
+	type bead struct {
+		ID    string `json:"id"`
+		Title string `json:"title"`
+		Stage string `json:"stage"`
+	}
+	var beads []bead
+	ada(&beads, "bead", "list", "--depot", "notes")
+	stages := map[string]string{}
+	var roof string
+	for _, b := range beads {
+		stages[b.Title] = b.Stage
+		if b.Title == "Roof of the shed" {
+			roof = b.ID
+		}
+	}
+	for title, stage := range map[string]string{"Price list for the spring": "backlog", "Plan of the new shed": "review", "Roof of the shed": "backlog"} {
+		if stages[title] != stage {
+			t.Errorf("bead %q in stage %q, want %q (bead list: %+v)", title, stages[title], stage, beads)
+		}
+	}
+	var asks []struct {
+		Bead  string `json:"bead"`
+		State string `json:"state"`
+	}
+	ada(&asks, "bead", "list", "--asked-by", "yardmaster")
+	var open []string
+	for _, a := range asks {
+		if a.State == "open" {
+			open = append(open, a.Bead)
+		}
+	}
+	if roof == "" || !slices.Equal(open, []string{roof}) {
+		t.Errorf("open asks of the yardmaster are on %v, want on %q alone (asks: %+v)", open, roof, asks)
+	}
+	for _, b := range beads {
+		if !strings.Contains(out, "  bead        "+b.ID+" "+b.Stage+" "+b.Title+"\n") {
+			t.Errorf("stock-view's summary does not list bead %s (%s, %s)", b.ID, b.Stage, b.Title)
+		}
+	}
+	if !strings.Contains(out, "  ask         "+roof+"\n") {
+		t.Errorf("stock-view's summary does not name the ask on %s", roof)
 	}
 
 	var name struct {

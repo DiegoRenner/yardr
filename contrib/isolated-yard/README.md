@@ -314,9 +314,10 @@ Each of these cost calls the first time the view was shot by hand.
 
 The recipe above makes one ask card in a bare yard. A page of Crew, a
 conversation with a crew member (`/talk`), a delegated run's record
-(`/delegations/<id>`) or a page of Settings draws more: crew members that run
-and one that does not, letters both ways with a picture among them, a record of
-what the yardmaster ran for the operator, and a yard that has a name.
+(`/delegations/<id>`), a page of Settings, the board, a bead's page or Decide
+draws more: crew members that run and one that does not, letters both ways
+with a picture among them, a record of what the yardmaster ran for the
+operator, a yard that has a name, and beads, one of them with an ask card.
 `stock-view` makes that yard in one run, in about 40 seconds after `up`. From
 the worktree under test, after your last commit:
 
@@ -351,7 +352,7 @@ What it makes:
   named `kestrel` (the letters of the rail's chip, `ke`), with the yardmaster's
   delegation on, a user `jo`, a directory depot `notes`, a manual group `writers`
   of ada and jo, and a route that sends the stage `review` to it. It has no
-  beads and no peers.
+  peers, and `notes` has no flow: `depot add` gives a directory depot none.
 - Crew: `yardmaster` and `scribe` running, `night` stopped.
 - A conversation with the yardmaster: its greeting, which the stand-in sends
   when it starts, then letters both ways, one from ada with a picture and one
@@ -360,6 +361,12 @@ What it makes:
 - A delegated run: ada's mail to the yardmaster asking for room for ten notes,
   and delegation 1, in which the yardmaster ran `group set writers --limit 10`
   for ada on that mail.
+- Three beads in `notes`, made by ada with `--stage backlog`, since a depot with
+  no flow starts a bead in `new`: `Price list for the spring`, left in
+  `backlog`; `Plan of the new shed`, advanced through `new` to `review`, where
+  the route gives it to `writers`; and `Roof of the shed`, in `backlog` and made
+  last, with an ask card from the yardmaster, written as the recipe in "Looking
+  at a page of the view" writes one: two options, the first recommended.
 
 What the pages then show, as the view acts as ada. The view acknowledges
 nothing, so looking changes none of it:
@@ -375,12 +382,21 @@ nothing, so looking changes none of it:
 - `/delegations/1`: `Record 1: yardmaster for ada`, the mail it ran on, what
   changed, the command that ran and the one that takes it back, and a table of
   the setting before and after (`--limit`, 50 and 10).
+- `/`, Decide: `2 wait for you`, and the card, `yardmaster asks you` on `Roof
+  of the shed` with its two options, the first recommended, and `You decide`.
+  The list beside it holds the ask and `Plan of the new shed`, which `waits for
+  writers (ada, jo) in review`, and the depot `notes` with 3 open.
+- A bead's page, `/beads/<id>` for an id the summary prints: on `Roof of the
+  shed` the same card and the ask among its notes, on `Plan of the new shed`
+  the stage `review` and the group `writers`. Both say `no flow`.
+- Lines, at `/flows`: `notes` with `No flow governs this depot.` and the three
+  beads under `off the flow`, with their stages.
 - Settings, at `/config`: the pages of the list and the yardmaster's switch,
   `on`. `/groups` lists `writers` (manual, limit 10, ada and jo), `/routes` the
   route to it and `/depots` the depot `notes`.
 
-A page that needs what this yard lacks, a bead or a peer, needs more than
-`stock-view` makes. The card that asks who an unmapped sender is needs a peer,
+A page that needs what this yard lacks, a peer, needs more than `stock-view`
+makes. The card that asks who an unmapped sender is needs a peer,
 and `stock-mapping` makes it ("Stocking a yard for the mapping card", below).
 
 ### Traps
