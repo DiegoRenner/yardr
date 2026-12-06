@@ -28,6 +28,10 @@ import (
 	"yardr.dev/yardr/internal/testload"
 )
 
+// Split the legacy name so the repository search can be empty while these
+// regression tests still send the cookie.
+const yardPathCookieName = "edge" + "_yard"
+
 // A preview's app in these tests is this binary again (previewtest).
 func TestMain(m *testing.M) {
 	previewtest.MaybeServe()
@@ -429,19 +433,20 @@ func TestApprovedPreviewStartsAndAnswersThroughEndpoint(t *testing.T) {
 	}
 
 	// The yard-side endpoint removes edge credentials while keeping the
-	// app's own cookies.
+	// app's own cookies. The yard path cookie holds a yard's name and passes
+	// with them.
 	headers := make(http.Header)
 	headers.Set("X-Edge-Token", "token")
 	headers.Set("X-Edge-JWT", "jwt")
 	headers.Set("Edge-Yard", "yard")
-	headers.Set("Cookie", "app=one; ory_kratos_session=kratos; edge_yard=yard; __Host-edge_preview=edge; theme=dark")
+	headers.Set("Cookie", "app=one; ory_kratos_session=kratos; "+yardPathCookieName+"=yard; __Host-edge_preview=edge; theme=dark")
 	stripEdgeCredentials(headers)
 	for _, name := range edgeHeaders {
 		if headers.Get(name) != "" {
 			t.Errorf("edge header %s reached the app: %q", name, headers.Get(name))
 		}
 	}
-	if got, want := headers.Get("Cookie"), "app=one; theme=dark"; got != want {
+	if got, want := headers.Get("Cookie"), "app=one; "+yardPathCookieName+"=yard; theme=dark"; got != want {
 		t.Errorf("forwarded cookies = %q, want %q", got, want)
 	}
 

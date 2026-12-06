@@ -51,7 +51,7 @@ func (h previewHandler) ServeSocket(req *edgelink.SocketRequest, sock *edgelink.
 // never reach the app.
 var edgeHeaders = []string{"X-Edge-Token", "X-Edge-JWT", "Edge-Yard", "X-Edge-Refusal"}
 
-var edgeCookies = []string{"ory_kratos_session", "edge_yard", "__Host-edge_preview"}
+var edgeCookies = []string{"ory_kratos_session", "__Host-edge_preview"}
 
 func (s *Supervisor) servePreview(w http.ResponseWriter, r *http.Request) {
 	app, rest, ok := strings.Cut(strings.TrimPrefix(r.URL.Path, "/preview/"), "/")

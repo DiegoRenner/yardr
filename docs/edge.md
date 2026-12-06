@@ -291,7 +291,7 @@ checks the gateway's JWT and acts as the mapped yard user.
 | peer URL | `https://my.yardr.dev/peers/<account>/<yard>` | the same |
 | how the edge reaches it | TCP to its container or droplet | the link the yard opened |
 | footplate | Kratos session plus device token, pairing by code | the same, through the link |
-| web view | `https://my.yardr.dev/?yard=<name>`, signed in as the account that owns the yard | the same, through the socket the view keeps to the edge ([below](#the-web-view-of-a-connected-yard)) |
+| web view | `https://my.yardr.dev/y/<name>/`, signed in as the account that owns the yard | the same, through the socket the view keeps to the edge ([below](#the-web-view-of-a-connected-yard)) |
 | secrets given from a device | every secret, from the operator's devices, the account a setup types among them; a member's own sign-in code, from their sealed device | every secret, from the operator's sealed devices, and the code of a harness login from any of their devices; the account a setup types is answered at the yard's machine; a member's own sign-in code, from their sealed device |
 | who runs it, upgrades, backs up | the service | the person |
 | invite list | yes, for the trial | no: any verified account connects its own yard, and gets no hosted yard |
@@ -313,25 +313,21 @@ change. The deliveries the edge kept for a connected yard follow its name
 and account and not its kind, but only a connected yard's link reads them,
 so a hosted yard under a former connected yard's name inherits none.
 
-The web view follows the browser's yard. A `GET` or `HEAD` of any page
-with `?yard=<name>` makes that yard the browser's: the edge checks that
-the yard is the session's account's, sets the cookie `edge_yard` (path
-`/`, `HttpOnly`, `SameSite=Lax`, `Secure` behind TLS, a session cookie)
-and answers `303` to the same page without the parameter. A browser with
-no cookie is for the yard named as the account. A name that is no yard of
-the account is refused `403`, from the parameter or the cookie, and the
-edge does not fall back to another yard. The yard is shown neither the
-cookie nor the parameter. A device's calls still pick their yard with
-`X-Edge-Yard` and ignore the cookie.
-
-The cost is that a cookie is the browser's and not a tab's: two tabs on
-two yards of one account share it, and the last `?yard=` visit decides
-for both. A subdomain per yard is the later answer and stays left out.
+A yard's web view is at `/y/<name>/`, and the name in the path is the yard. A
+link, a bookmark and a card's own address (`/y/<name>/beads/<id>/asks/<n>`)
+each name their yard, so two tabs on two yards of one account stay on their
+own. The edge refuses a name that is no yard of the account, and does not
+fall back to another yard. A signed-in browser's `GET /` goes to the
+account's own yard, the one named as the account. A device's calls pick their
+yard with `X-Edge-Yard` and not with the path. The edge names the prefix to
+the yard in `X-Forwarded-Prefix: /y/<name>`, and the yard writes its
+addresses under it
+([Under a base path](web.md#under-a-base-path-x-forwarded-prefix)).
 
 ## The web view of a connected yard
 
 A connected yard's web view opens in a browser at
-`https://my.yardr.dev/?yard=<name>`, once the browser is signed in as the
+`https://my.yardr.dev/y/<name>/`, once the browser is signed in as the
 account that owns the yard. `<name>` is the yard's name at the edge, which
 `yardr edge status` shows after the handle. The view stays on loopback. It
 keeps the second socket to the edge
