@@ -33,7 +33,7 @@ func TestHarnessListAndShow(t *testing.T) {
 		"codex     Codex        v1    pane marks, error lines, dialogs told of, reported model, context use, token count, trust dialog, unattended flags, model flag, effort flag, flags always passed,",
 		"muse      Muse Code    v1    pane marks, error lines, login screen, background work, reported model, context use, token count, trust dialog, unattended flags,",
 		"kimi      Kimi         v1    pane marks, error lines, dialogs told of, hints, trust dialog, trust environment, unattended flags,",
-		"agy       Antigravity  v1    pane marks, error lines, context use, trust dialog, model flag, effort flag, permission presets, version flag, one-shot call",
+		"agy       Antigravity  v1    pane marks, error lines, dialogs told of, context use, trust dialog, model flag, effort flag, permission presets, version flag, one-shot call",
 		"pi        pi           v1    error lines, reported model, context use, model flag, version flag, one-shot call\n",
 		"opencode  opencode     v1    model environment, permission presets, version flag, one-shot call, where to get it",
 		"No file, so started as herdr starts it and nothing more known: gemini, cursor,")
@@ -99,6 +99,10 @@ func TestHarnessListAndShow(t *testing.T) {
 		`   · \d+ shells? still running$`,
 		"Dialogs it draws in place of its input: told of at once (nudge_held); answered only where the row says",
 		`auto_mode_setup  ^Teach auto mode about your environment\?  Esc (cancelled)`)
+	// agy's start-up notice is cancelled with Esc, as the runner does.
+	wantText(t, ask(0, "harness", "show", "agy"),
+		"Dialogs it draws in place of its input: told of at once (nudge_held); answered only where the row says",
+		"notice  ^┃ esc to dismiss$  Esc (cancelled)")
 	// Claude's file names a context, two entries of usage and three
 	// first-start screens: each is printed in the order the file has it, with
 	// what yardr does with it.

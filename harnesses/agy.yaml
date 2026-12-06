@@ -132,6 +132,27 @@ marks:
   placeholder: "Auto mode: edits & safe commands auto-approved (shift+tab to cycle)"
   error: "└┃⏺⎿●■•▌│✗✘⚠!"
 
+# agy draws an announcement above its input at start, until it is
+# dismissed, and does not show it again once it has been (read live,
+# Antigravity CLI 1.5.24, 4 Dec 2026, a pane 61 columns wide):
+#
+#    ┃ Gemini 4 Carbon now available!
+#    ┃ Both Carbon and Argon are now included as part of the
+#    ┃ entire Gemini entitlement, so you can use them for much
+#    ┃ longer.
+#    ┃ esc to dismiss
+#   ─────────────────────────────────────────────────────────────
+#   > Auto mode: edits & safe commands auto-approved (shift+t...
+#   ─────────────────────────────────────────────────────────────
+#   ? for shortcuts                   auto · Gemini 4 Neon · high
+#
+# The notice is matched by its dismiss line, not its words, which change
+# with each announcement. The herdr runner sends it Esc and types the first
+# prompt once it is gone (herdr.CancelsDialog).
+dialogs:
+  - dialog: notice
+    pattern: '^┃ esc to dismiss$'
+
 # The one stop seen (21 Nov 2026, a pane herdr kept calling working):
 # "⚠ Individual quota reached. Please upgrade your subscription to
 # increase your limits. Resets in 2h15m47s." The ⚠ is one of

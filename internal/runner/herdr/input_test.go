@@ -166,6 +166,20 @@ const (
 	agyEmpty  = agyRule + "\x1b[94m>\x1b[0m \x1b[90m" + agyHint + "\x1b[0m\r\n" + agyRule + agyFooter
 	agyDraft  = agyRule + "> half a thought\r\n" + agyRule + agyFooter
 	agyTaken  = "> reply with exactly: ok\r\n\r\n  ok\r\n\r\n"
+	// agy 1.5.24 in a pane 61 columns wide, as a session showed it on 4 Dec
+	// 2026: its start-up notice above the rule over its input, and the
+	// input's hint cut short at the pane's edge.
+	agyNarrowRule   = "─────────────────────────────────────────────────────────────\r\n"
+	agyNarrowFooter = "? for shortcuts                   auto · Gemini 4 Neon · high\r\n"
+	agyNarrowEmpty  = agyNarrowRule + "\x1b[94m>\x1b[0m \x1b[90mAuto mode: edits & safe commands auto-approved (shift+t...\x1b[0m\r\n" +
+		agyNarrowRule + agyNarrowFooter
+	agyNotice = " ┃ Gemini 4 Carbon now available!\r\n" +
+		" ┃ Both Carbon and Argon are now included as part of the\r\n" +
+		" ┃ entire Gemini entitlement, so you can use them for much\r\n" +
+		" ┃ longer.\r\n" +
+		" ┃ esc to dismiss\r\n" + agyNarrowEmpty
+	// A draft cut short at the pane's edge is no hint, however it ends.
+	agyNarrowDraft = agyNarrowRule + "> please read the notes on the bead and then...\r\n" + agyNarrowRule + agyNarrowFooter
 
 	copilotGrey        = "\x1b[0m\x1b[38;2;145;152;161m"
 	copilotBar         = "\x1b[0m\x1b[38;2;129;139;152m"
@@ -323,6 +337,11 @@ func TestInputText(t *testing.T) {
 		"agy draft":                              {"agy", agyDraft, "half a thought", true},
 		"agy, sent message above an empty input": {"agy", agyTaken + agyEmpty, "", true},
 		"agy, sent message above a draft":        {"agy", agyTaken + agyDraft, "half a thought", true},
+		// agy's hint cut short at the pane's edge is the hint, the notice
+		// above it or not; a draft cut short is text.
+		"agy hint cut short":            {"agy", agyNarrowEmpty, "", true},
+		"agy hint cut short, at notice": {"agy", agyNotice, "", true},
+		"agy draft cut short":           {"agy", agyNarrowDraft, "please read the notes on the bead and then...", true},
 		// The hint's words are the mode's, and only auto's are named: in
 		// plan mode (read live, `agy --mode plan`) the empty input reads
 		// as held text until the hint's colour can be named instead.
@@ -513,14 +532,15 @@ esac`)}
 // These harness offers are dismissed with Esc as soon as they appear, once
 // per appearance. Codex's rate-limit picker has no cancel action, so Esc
 // declines it without choosing and Enter is never sent: Enter would switch
-// the model. Claude Code's offer only asks whether it may change settings.
+// the model. Claude Code's offer only asks whether it may change settings,
+// and agy's notice only announces.
 func TestInputDialogDismissesOffersWithEsc(t *testing.T) {
 	t.Parallel()
 	// CancelsDialog is where `yardr harness show` reads each dialog's answer
-	// from: the two offers below and no other word. Kimi's cache menu is left
+	// from: the three below and no other word. Kimi's cache menu is left
 	// for a person, and a pane that shows no dialog has nothing to cancel.
 	for word, want := range map[string]bool{
-		"auto_mode_setup": true, "rate_limit_switch": true, "cache_menu": false, "": false,
+		"auto_mode_setup": true, "rate_limit_switch": true, "notice": true, "cache_menu": false, "": false,
 	} {
 		if got := CancelsDialog(word); got != want {
 			t.Errorf("CancelsDialog(%q) = %v; want %v", word, got, want)
@@ -553,6 +573,11 @@ func TestInputDialogDismissesOffersWithEsc(t *testing.T) {
 				"\n" +
 				"  enter select · esc back\n",
 			dialog: "rate_limit_switch", line: "Approaching rate limits",
+		},
+		// agy's notice stands above the rule over its input, not in it.
+		"agy notice": {
+			kind: "agy", empty: agyNarrowEmpty, offer: agyNotice,
+			dialog: "notice", line: "┃ esc to dismiss",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

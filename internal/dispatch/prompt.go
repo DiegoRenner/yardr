@@ -220,8 +220,13 @@ func (d *Dispatcher) inputHeld(ctx context.Context, r Runner, key string, handle
 	done()
 	if err != nil || !known || strings.TrimSpace(text) == "" {
 		delete(d.drafts, key)
+		if err == nil && known {
+			// A notice may stand over an empty input (agy's, which the
+			// runner cancels with Esc): nothing is typed while it shows.
+			return d.dialogAt(ctx, r, key, handle)
+		}
 		if err == nil {
-			delete(d.dialogs, key) // no mark, or nothing after it: no dialog is there
+			delete(d.dialogs, key) // no mark: no dialog is there
 		}
 		return false, hold{}
 	}
@@ -249,10 +254,10 @@ func (d *Dispatcher) inputHeld(ctx context.Context, r Runner, key string, handle
 // or the agent is seen at work again. So one event tells of a dialog,
 // however many nudges come to it while it is open.
 //
-// yardr answers no such dialog except two the runner cancels with Esc:
-// one that only offers to change the operator's settings, and Codex's
-// offer to switch models at its rate limit, which Esc dismisses without
-// choosing, so the session keeps its model. The cache menu asks whether
+// yardr answers no such dialog except three the runner cancels with Esc:
+// one that only offers to change the operator's settings, Codex's offer to
+// switch models at its rate limit (Esc keeps the session's model), and
+// agy's start-up notice over an empty input. The cache menu asks whether
 // to compact a session or send its whole history again at full price,
 // which is for whoever runs the agent to choose.
 func (d *Dispatcher) dialogAt(ctx context.Context, r Runner, key string, handle map[string]any) (at bool, why hold) {
@@ -337,13 +342,16 @@ func (d *Dispatcher) nudgeHeld(ctx context.Context, bead string, who, handle map
 	if why.dialog != "" {
 		hint := fmt.Sprintf("the agent's harness asks this in place of its input, and yardr leaves this dialog to you: "+
 			"%s waits until it is answered in the agent's pane", what)
-		if why.dialog == "auto_mode_setup" {
+		switch why.dialog {
+		case "auto_mode_setup":
 			hint = fmt.Sprintf("the agent's harness asks this in place of its input, and yardr cancels the auto mode offer with Esc: "+
 				"%s waits until the dialog is gone", what)
-		}
-		if why.dialog == "rate_limit_switch" {
+		case "rate_limit_switch":
 			hint = fmt.Sprintf("the agent's harness asks this in place of its input, and yardr declines the offer to switch models with Esc: "+
 				"%s waits until the dialog is gone", what)
+		case "notice":
+			hint = fmt.Sprintf("the agent's harness shows a notice above its input, and yardr dismisses it with Esc: "+
+				"%s waits until the notice is gone", what)
 		}
 		data = map[string]any{"reason": "dialog", "dialog": why.dialog, "text": why.line,
 			"hint": hint}
@@ -594,13 +602,13 @@ func (d *Dispatcher) pendingPrompt(ctx context.Context, r Runner, key string, ha
 	}
 	if status != "idle" && status != "done" {
 		// At a question, or not telling: nothing is sent, and nothing is
-		// judged lost while the agent may yet turn to it. What a login
-		// screen told stays told: a crew member's wait on it is said from
-		// that memory.
+		// judged lost while the agent may yet turn to it. Check dialogs here
+		// too, and keep their memory until a later read sees them gone. A
+		// login screen's line stays told for a crew member's wait.
 		delete(d.promptIdle, key)
 		delete(d.drafts, key)
-		delete(d.dialogs, key)
 		if status != "working" {
+			_, pass.held = d.dialogAt(ctx, r, key, handle)
 			// The dialog may have drawn only after the start looked, or
 			// over the delivery itself: before the wait is declared a
 			// human's, the runner answers the trust dialog when that is

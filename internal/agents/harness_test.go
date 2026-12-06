@@ -286,15 +286,35 @@ func TestMemoryDir(t *testing.T) {
 	}
 }
 
-// Three kinds name a dialog their harness draws in place of its input:
+// Four kinds name a dialog their harness draws in place of its input:
 // Kimi's question to a session that sat idle past its cache (yardr-vsen),
-// Claude Code's auto mode offer (yardr-xk55) and Codex's offer to switch
-// models at its rate limit (yardr-dzjx). Either of the lines a question
-// may begin with is its dialog's, and no other kind has a dialog.
+// Claude Code's auto mode offer (yardr-xk55), Codex's offer to switch
+// models at its rate limit (yardr-dzjx) and agy's start-up notice
+// (yardr-7xf1). Either of the lines a question may begin with is its
+// dialog's, and no other kind has a dialog.
 func TestDialogs(t *testing.T) {
 	for _, h := range Harnesses {
-		if (len(h.Dialogs) > 0) != (h.Kind == "kimi" || h.Kind == "claude" || h.Kind == "codex") {
-			t.Errorf("%s: dialogs %+v; only kimi's, claude's and codex's files name one", h.Kind, h.Dialogs)
+		if (len(h.Dialogs) > 0) != (h.Kind == "kimi" || h.Kind == "claude" || h.Kind == "codex" || h.Kind == "agy") {
+			t.Errorf("%s: dialogs %+v; only kimi's, claude's, codex's and agy's files name one", h.Kind, h.Dialogs)
+		}
+	}
+	// agy's notice by its dismiss line, whatever it announces; the words
+	// in a message are not it.
+	agy, _ := Lookup("agy")
+	for line, want := range map[string]string{
+		"┃ esc to dismiss":                 "notice",
+		"┃ Gemini 4 Carbon now available!": "",
+		"press esc to dismiss the notice":  "",
+		"┃ esc to dismiss, then continue":  "",
+	} {
+		got := ""
+		for _, d := range agy.Dialogs {
+			if d.Matches(line) {
+				got = d.Dialog
+			}
+		}
+		if got != want {
+			t.Errorf("agy: %q is of dialog %q, want %q", line, got, want)
 		}
 	}
 	// Claude Code's offer to set auto mode up (yardr-xk55), by its title as

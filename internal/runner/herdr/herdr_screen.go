@@ -12,6 +12,7 @@ import (
 
 	"yardr.dev/yardr/internal/agents"
 	"yardr.dev/yardr/internal/dispatch"
+	"yardr.dev/yardr/internal/store"
 )
 
 // HarnessScreen reports whether the pane of handle shows the screen of its
@@ -408,6 +409,12 @@ func inputText(styled, kind string) (text string, ok bool) {
 // text. The match ignores punctuation and case: versions capitalize and
 // punctuate the hint variously ("Ask a question, or describe a task").
 // Comparing the whole hint keeps a draft that continues with those words.
+//
+// A hint wider than the pane is cut short with "..." (agy 1.5.24 in a pane
+// 61 columns wide: "Auto mode: edits & safe commands auto-approved
+// (shift+t..."), and read whole it was text someone left, so the first
+// prompt was never typed. Such a line matches by the words before the
+// "...", at least placeholderCut letters of them, which begin the hint.
 func isPlaceholder(line, mark, placeholder string) bool {
 	line = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(line), mark))
 	norm := func(s string) string {
@@ -422,8 +429,17 @@ func isPlaceholder(line, mark, placeholder string) bool {
 		}, s)
 		return strings.Join(strings.Fields(words), " ")
 	}
+	if cut, ok := strings.CutSuffix(line, "..."); ok {
+		cut = norm(cut)
+		return len(strings.ReplaceAll(cut, " ", "")) >= placeholderCut && strings.HasPrefix(norm(placeholder), cut)
+	}
 	return norm(line) == norm(placeholder)
 }
+
+// placeholderCut is how many letters of a hint a line cut short with "..."
+// must show before it is read as the hint (see isPlaceholder): fewer would
+// take a short draft that happens to begin the same way for the hint.
+const placeholderCut = 20
 
 // inputLine finds, in the lines of a pane of a harness of kind, the first
 // line of the agent's input and the marks it is read by (see inputText);
@@ -518,17 +534,19 @@ func (h *Herdr) InputDialog(ctx context.Context, handle map[string]any) (dialog,
 
 // CancelsDialog reports whether the dialog a harness file's `dialogs` calls
 // word is one the runner dismisses with Esc as soon as InputDialog reads it.
-// Every dialog a file names is told of (dispatch.DialogReader); two are
+// Every dialog a file names is told of (dispatch.DialogReader); three are
 // cancelled as well, and the runner answers no other. `yardr harness show`
 // reads the list from here, so that what it prints is what the runner does.
-// The two are Claude Code's auto mode setup, which only asks whether it may
-// change the operator's settings, and Codex's offer to switch models at its
+// The three are Claude Code's auto mode setup, which only asks whether it may
+// change the operator's settings; Codex's offer to switch models at its
 // rate limit, whose picker has no cancel action, so Esc dismisses it without
-// choosing and the session keeps its model (harnesses/codex.yaml). Esc
-// changes nothing for either, and leaving one open can make an otherwise
-// idle session look stuck.
+// choosing and the session keeps its model (harnesses/codex.yaml); and agy's
+// start-up notice, an announcement whose Esc only dismisses it and changes
+// nothing in agy's settings (harnesses/agy.yaml). Esc changes nothing for
+// any of them, and leaving one open can make an otherwise idle session look
+// stuck, or hold its first prompt.
 func CancelsDialog(word string) bool {
-	return word == "auto_mode_setup" || word == "rate_limit_switch"
+	return word == "auto_mode_setup" || word == "rate_limit_switch" || word == "notice"
 }
 
 var _ dispatch.LoginReader = (*Herdr)(nil)
@@ -560,6 +578,10 @@ func (h *Herdr) InputLogin(ctx context.Context, handle map[string]any) (line str
 // itself. A dialog's words further up, in what the agent printed, are no
 // dialog: a harness draws its question where its input is, and a rule or
 // the edge of a box is between its input and its transcript.
+//
+// A kind whose file names a notice draws it above the rule over its input
+// (agy's start-up notice, harnesses/agy.yaml), so for that kind the scan
+// steps over that one rule and stops at the next.
 func inputDialog(styled, kind string) (dialog, line string) {
 	hn, _ := agents.Lookup(kind)
 	plain, _ := unstyled(styled, nil)
@@ -569,6 +591,9 @@ func inputDialog(styled, kind string) (dialog, line string) {
 		return "", ""
 	}
 	from := input
+	if input > 0 && isRule(plain[input-1]) && slices.ContainsFunc(hn.Dialogs, func(d store.Dialog) bool { return d.Dialog == "notice" }) {
+		from--
+	}
 	for from > 0 && input-from < dialogScan && !isRule(plain[from-1]) {
 		from--
 	}

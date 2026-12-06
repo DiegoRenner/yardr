@@ -762,7 +762,9 @@ esac`)
 			// A kind with a login screen gets one more between them, the
 			// login read (yardr-khfs), unless the screen gate already held
 			// the prompt back, and a kind with a startup dialog one more
-			// still, the dialog peek that gates the delivery (yardr-gkyy).
+			// still, the dialog peek that gates the delivery (yardr-gkyy). A
+			// kind whose file names a dialog drawn where its input is gets one
+			// more, the look for it (yardr-7xf1).
 			_, marked := marksOf(c.kind)
 			want, typed := 1, true
 			if marked {
@@ -772,6 +774,9 @@ esac`)
 				want++
 			}
 			if hn, _ := agents.Lookup(c.kind); (hn.Trust != nil || hn.ApiKey != nil || len(hn.Onboarding) > 0) && c.look != "no screen, not typed" {
+				want++
+			}
+			if hn, _ := agents.Lookup(c.kind); len(hn.Dialogs) > 0 && c.look != "no screen, not typed" {
 				want++
 			}
 			switch {

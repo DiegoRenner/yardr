@@ -205,3 +205,112 @@ esac`)
 		t.Fatalf("own conversation was not pinned and read from the pane's home: %+v", r)
 	}
 }
+
+// Found live (yardr-7xf1): an agy session started while its pane showed
+// only the shell, then drew a start-up notice above its input, in a pane so
+// narrow that the input's hint was cut short. The hint read as text someone
+// left, so the first prompt waited behind it as a draft, and nothing told of
+// the notice. The pass that finds the notice sends one Esc and types
+// nothing; a pass that still finds it drawn sends no second Esc; once it is
+// gone the prompt is typed into the input under the cut-short hint.
+func TestAgyNoticeIsDismissedBeforeTheFirstPrompt(t *testing.T) {
+	for _, tc := range []struct {
+		name            string
+		blockedAtNotice bool
+	}{
+		{"idle", false},
+		{"blocked", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			t.Setenv("HOME", t.TempDir())
+			h, calls, screen := inputHerdr(t, ">", "$ agy\r\n")
+			h.YardHome, h.YardBin = t.TempDir(), "/bin/yardr"
+			h.AgentHomes = map[string]string{"agy": t.TempDir()}
+			status := filepath.Join(t.TempDir(), "status")
+			setStatus := func(value string) {
+				t.Helper()
+				if err := os.WriteFile(status, []byte(value), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			setStatus("idle")
+			h.Bin = deafHerdrBin(t, `case "$1 $2" in
+  "pane process-info") echo '{"result":{"process_info":{"pane_id":"p1","shell_pid":`+fmt.Sprint(os.Getpid())+`}}}' ;;
+  "agent get") printf '{"result":{"agent":{"agent":"agy","agent_status":"%s"}}}\n' "$(cat '`+status+`')" ;;
+  *) exec '`+h.Bin+`' "$@" ;;
+esac`)
+			st := storetest.New(t)
+			h.Store = st
+			def := store.CrewMember{Name: "yardmaster", Runner: "herdr", Dir: t.TempDir(),
+				Config: map[string]any{"kind": "agy", "model": "gemini-4-neon-high", "trust": false}}
+			if _, err := st.PutCrew(ctx, def, "me"); err != nil {
+				t.Fatal(err)
+			}
+			d := &dispatch.Dispatcher{Store: st, Runners: map[string]dispatch.Runner{"herdr": h}, PromptSettle: -1, PromptWait: -1}
+			pass := func() *store.CrewMember {
+				t.Helper()
+				if err := d.Reconcile(ctx); err != nil {
+					t.Fatal(err)
+				}
+				r, err := st.GetCrew(ctx, def.Name)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return r
+			}
+			r := pass()
+			if !r.Live() || r.Handle[store.PendingPrompt] == nil || r.Handle[dispatch.PromptLook] != PromptNotTyped {
+				t.Fatalf("a start that found only the shell should leave its prompt to the dispatcher: %+v", r.Handle)
+			}
+			pane, _ := r.Handle["pane"].(string)
+			escapes := func() int { return strings.Count(calls(), "pane send-keys "+pane+" escape") }
+			prompts := func() int { return strings.Count(calls(), "agent prompt ") }
+			held := func() (n int, last store.Event) {
+				t.Helper()
+				evs, err := st.Events(ctx, r.Journal, 200)
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, e := range evs {
+					if e.Kind == "nudge_held" {
+						n, last = n+1, e
+					}
+				}
+				return n, last
+			}
+
+			if tc.blockedAtNotice {
+				setStatus("blocked")
+			}
+			screen(agyNotice)
+			r = pass()
+			n, ev := held()
+			if escapes() != 1 || prompts() != 0 || r.Handle[store.PendingPrompt] == nil {
+				t.Fatalf("at the notice: %d escapes, %d prompts; want one Esc and nothing typed\n%s", escapes(), prompts(), calls())
+			}
+			if n != 1 || ev.Data["reason"] != "dialog" || ev.Data["dialog"] != "notice" || ev.Data["text"] != "┃ esc to dismiss" {
+				t.Fatalf("at the notice: nudge_held %d times, want once naming the notice: %+v", n, ev.Data)
+			}
+			// The pane may take a pass to redraw after the key.
+			r = pass()
+			if n, _ := held(); escapes() != 1 || prompts() != 0 || n != 1 || r.Handle[store.PendingPrompt] == nil {
+				t.Fatalf("with the notice still drawn: %d escapes, %d prompts, nudge_held %d times; want 1, 0, 1\n%s", escapes(), prompts(), n, calls())
+			}
+
+			screen(agyNarrowEmpty)
+			if tc.blockedAtNotice {
+				r = pass()
+				if escapes() != 1 || prompts() != 0 || r.Handle[store.PendingPrompt] == nil {
+					t.Fatalf("with the notice gone but the agent blocked: %d escapes, %d prompts; want one Esc and no prompt\n%s", escapes(), prompts(), calls())
+				}
+				setStatus("idle")
+			}
+			r = pass()
+			prompt, _ := r.Handle[firstPrompt].(string)
+			if escapes() != 1 || prompts() != 1 || prompt == "" || !strings.Contains(calls(), prompt) {
+				t.Fatalf("with the notice gone and agent idle: %d escapes, %d prompts; want the one Esc and the prompt typed\n%s", escapes(), prompts(), calls())
+			}
+		})
+	}
+}

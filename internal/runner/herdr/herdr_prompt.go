@@ -77,6 +77,14 @@ func (h *Herdr) startAgent(ctx context.Context, args []string, name, prompt stri
 		handle[dispatch.PromptLook] = PromptLoginNotTyped
 		return handle, nil
 	}
+	if dialog, _, err := h.InputDialog(ctx, handle); err == nil && dialog != "" {
+		// At a dialog of its file's, drawn where its input is or above
+		// it (agy's start-up notice): one the runner cancels has had its
+		// Esc, and the dispatcher types the prompt once it is gone, as it
+		// does for every other once someone has answered it.
+		handle[store.PendingPrompt] = prompt
+		return handle, nil
+	}
 	pane, _ := handle["pane"].(string)
 	kind, _ := handle[harnessKind].(string)
 	if h.startupShown(ctx, pane, kind) {
