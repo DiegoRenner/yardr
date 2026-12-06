@@ -43,27 +43,38 @@ const upgradeScriptCheckWait = 10 * time.Second
 
 // upgradeScripts is what one upgrade did to the scripts of the covered yards.
 type upgradeScripts struct {
-	// replaced is each script this run replaced, for a rollback to put back.
+	// replaced is each script this run replaced or added, for a rollback to
+	// put back.
 	replaced []upgradeScriptSwap
 	// failed is whether a script could not be refreshed, each said on warn.
 	failed bool
 }
 
-// upgradeScriptSwap is one script of one yard that the run replaced.
+// upgradeScriptSwap is one script of one yard that the run replaced, or
+// added where the yard had none: an added one has no .previous, and a
+// rollback removes it.
 type upgradeScriptSwap struct {
 	dir, name string
+	added     bool
 }
 
 // upgradeScriptsInstall refreshes the scripts each covered yard already has
 // from the depot's checkout, so a landed fix to one is live for the next
-// landing as the binary is. Only a script already in a yard's <home>/scripts
-// is touched: a yard that never set a group up has no use for one, so none is
-// added. A script is replaced only when its bytes differ, and only by a file
-// that passes sh -n. One that cannot be refreshed is kept as it is and said
-// on warn; it never fails the upgrade, whose binary is installed and verified
-// whatever happens here.
-func upgradeScriptsInstall(ctx context.Context, checkout string, homes []string, warn io.Writer) *upgradeScripts {
+// landing as the binary is. A script missing from a yard's <home>/scripts is
+// added only where one of that yard's groups runs it (groupsOf, nil reading
+// as no groups): adding the group is the operator's consent, and a yard that
+// never set a group up has no use for the script. A script is replaced only
+// when its bytes differ, and only by a file that passes sh -n. One that
+// cannot be refreshed is kept as it is and said on warn; it never fails the
+// upgrade, whose binary is installed and verified whatever happens here.
+func upgradeScriptsInstall(ctx context.Context, checkout string, homes []string, groupsOf func(home string) []store.Group, warn io.Writer) *upgradeScripts {
 	s := &upgradeScripts{}
+	groups := make(map[string][]store.Group, len(homes))
+	if groupsOf != nil {
+		for _, home := range homes {
+			groups[home] = groupsOf(home)
+		}
+	}
 	for _, rel := range upgradeScriptSources {
 		name := filepath.Base(rel)
 		fresh, err := os.ReadFile(filepath.Join(checkout, filepath.FromSlash(rel)))
@@ -80,6 +91,20 @@ func upgradeScriptsInstall(ctx context.Context, checkout string, homes []string,
 			dir := filepath.Join(home, "scripts")
 			have, err := os.ReadFile(filepath.Join(dir, name))
 			if errors.Is(err, fs.ErrNotExist) {
+				if !upgradeGroupsRun(groups[home], home, name) {
+					continue
+				}
+				if err := os.MkdirAll(dir, 0o755); err != nil {
+					fmt.Fprintf(warn, "warn: the script %s was not added: %v\n", filepath.Join(dir, name), err)
+					s.failed = true
+					continue
+				}
+				if err := upgradeScriptReplace(ctx, dir, name, fresh); err != nil {
+					fmt.Fprintf(warn, "warn: the script %s was not added: %v\n", filepath.Join(dir, name), err)
+					s.failed = true
+					continue
+				}
+				s.replaced = append(s.replaced, upgradeScriptSwap{dir: dir, name: name, added: true})
 				continue
 			}
 			if err != nil {
@@ -101,8 +126,37 @@ func upgradeScriptsInstall(ctx context.Context, checkout string, homes []string,
 	return s
 }
 
+// upgradeGroupsRun is whether one of groups runs the script name from home's
+// scripts directory: the first word of its cmd, with a leading ~/ taken as
+// the user's home (the shell expands it so when the exec runner runs the
+// line), is <home>/scripts/<name>. Only an exec group has a cmd; another
+// group's config names no script.
+func upgradeGroupsRun(groups []store.Group, home, name string) bool {
+	want := filepath.Join(home, "scripts", name)
+	for _, g := range groups {
+		cmd, _ := g.Config["cmd"].(string)
+		fields := strings.Fields(cmd)
+		if len(fields) == 0 {
+			continue
+		}
+		path := fields[0]
+		if rest, ok := strings.CutPrefix(path, "~/"); ok {
+			user, err := os.UserHomeDir()
+			if err != nil {
+				continue
+			}
+			path = filepath.Join(user, rest)
+		}
+		if filepath.Clean(path) == want {
+			return true
+		}
+	}
+	return false
+}
+
 // upgradeScriptReplace puts fresh in dir/name as a new file, keeping the old
-// bytes as name.previous, one generation, overwritten each time. It never
+// bytes as name.previous, one generation, overwritten each time; where there
+// is no old file, there is nothing to keep and no .previous. It never
 // writes in place. sh reads a script as it runs, so overwriting one would
 // change what a landing that is running reads next. A rename leaves that
 // landing its old file, and the next landing starts on the new one.
@@ -138,8 +192,10 @@ func upgradeScriptReplace(ctx context.Context, dir, name string, fresh []byte) (
 	// The recovery is kept before the replacement, so no script is ever
 	// replaced without one, and after the new file is known good, so a
 	// refused one costs the last generation nothing.
-	if err = copyFile(live, live+".previous"); err != nil {
-		return fmt.Errorf("the old one could not be kept as %s.previous: %w", name, err)
+	if _, serr := os.Lstat(live); !errors.Is(serr, fs.ErrNotExist) {
+		if err = copyFile(live, live+".previous"); err != nil {
+			return fmt.Errorf("the old one could not be kept as %s.previous: %w", name, err)
+		}
 	}
 	return os.Rename(next, live)
 }
@@ -304,25 +360,39 @@ func upgradeStalePackCopies(home, name string, fresh []byte, recs []store.PackIm
 }
 
 // names are the scripts the run replaced, once each, in the order of the
-// sources.
+// sources; a script added to a yard that had none is not among them.
 func (s *upgradeScripts) names() []string {
+	return s.swapNames(false)
+}
+
+// swapNames are the scripts the run added (added) or replaced, once each, in
+// the order of the sources.
+func (s *upgradeScripts) swapNames(added bool) []string {
 	var out []string
 	for _, r := range s.replaced {
-		if !slices.Contains(out, r.name) {
+		if r.added == added && !slices.Contains(out, r.name) {
 			out = append(out, r.name)
 		}
 	}
 	return out
 }
 
-// summary is the upgrade's one line about the scripts: the names it
-// refreshed, else "current", else that they were kept (the warnings say why).
-// Only the first form ends in "refreshed", which is what merge-local reads
+// summary is the upgrade's one line about the scripts: the names it added
+// and those it refreshed, else "current", else that they were kept (the
+// warnings say why). The added names come first, so that a line with
+// refreshed names still ends in "refreshed", which is what merge-local reads
 // the names by.
 func (s *upgradeScripts) summary() string {
-	switch names := s.names(); {
-	case len(names) > 0:
-		return strings.Join(names, ", ") + " refreshed"
+	var parts []string
+	if added := s.swapNames(true); len(added) > 0 {
+		parts = append(parts, strings.Join(added, ", ")+" added")
+	}
+	if names := s.names(); len(names) > 0 {
+		parts = append(parts, strings.Join(names, ", ")+" refreshed")
+	}
+	switch {
+	case len(parts) > 0:
+		return strings.Join(parts, ", ")
 	case s.failed:
 		return "kept as they were, see the warnings above"
 	default:
@@ -332,13 +402,19 @@ func (s *upgradeScripts) summary() string {
 
 // putBack undoes the run's replacements, each from its name.previous, when
 // the upgrade rolls back: the scripts belong with the binary they were
-// refreshed for. It returns the names it put back; one it cannot is said on
-// warn with where its old bytes are.
+// refreshed for. A script the run added had nothing before it, so it is
+// removed. It returns the names it put back; one it cannot is said on warn
+// with where its old bytes are.
 func (s *upgradeScripts) putBack(warn io.Writer) []string {
 	var out []string
 	for _, r := range s.replaced {
 		live := filepath.Join(r.dir, r.name)
-		if err := os.Rename(live+".previous", live); err != nil {
+		if r.added {
+			if err := os.Remove(live); err != nil && !errors.Is(err, fs.ErrNotExist) {
+				fmt.Fprintf(warn, "warn: the script %s, added by this upgrade, could not be removed: %v\n", live, err)
+				continue
+			}
+		} else if err := os.Rename(live+".previous", live); err != nil {
 			fmt.Fprintf(warn, "warn: the script %s could not be put back: %v; the one it replaced is %s.previous\n", live, err, live)
 			continue
 		}

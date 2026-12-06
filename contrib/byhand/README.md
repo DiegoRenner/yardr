@@ -39,7 +39,6 @@ yardr flow set by-hand -f by-hand.flow
 yardr flow set-stage by-hand work -f work.md
 yardr group add byhand --runner manual --members ada --set wait=1d
 yardr route add --stage work --group byhand --originator any
-install contrib/byhand/take-branch ~/.yardr/scripts/    # from main
 yardr group add take-branch --runner exec --limit 1 --set cmd='~/.yardr/scripts/take-branch'
 yardr route add --stage fetch --group take-branch --originator any
 ```
@@ -47,9 +46,11 @@ yardr route add --stage fetch --group take-branch --originator any
 The `wait=1d` on the group tells the yardmaster of a bead that has waited a
 day with nobody taking it. The person's machine needs a clone with push
 rights to the depot's remote, and the MCP address that `yardr edge status`
-prints. Install the script from `main`, not a checkout, so a branch cannot
-change how work is taken. Once it is there, `yardr upgrade` keeps the copy
-current from the checkout it builds (docs/upgrade.md, "The scripts").
+prints. Once the group take-branch is added, the next `yardr upgrade` puts
+the script in the yard's scripts directory from the checkout it builds, and
+keeps it current from then on (docs/upgrade.md, "The scripts"). That
+checkout is the one the yard upgrades from, not a branch, so a branch cannot
+change how work is taken.
 
 It reads `take.base`, the commit the person's work started from, which the
 take wrote on the bead's metadata. It fetches the branch into a ref of its

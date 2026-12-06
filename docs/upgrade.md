@@ -235,9 +235,13 @@ where the docs have the operator install them from, `contrib/assembly/`
 `contrib/peer/return-branch` and `contrib/byhand/take-branch`, and
 writes each under its own name.
 
-It touches only what is there. A script the yard does not have is not
-added, since a yard that never set the group up has no use for it, and a
-script the checkout does not have leaves the yard's alone. A copy whose
+A script the yard does not have is added only where one of the yard's
+groups runs it: the first word of the group's `cmd`, with a leading `~/`
+read as the home directory, is `<home>/scripts/<name>`. Adding the group is
+the consent, and the next upgrade puts the script there (making the
+directory where there is none), as `<name> added` on the `scripts` line. A
+yard that never set the group up has no use for the script, so it is not
+added, and a script the checkout does not have leaves the yard's alone. A copy whose
 bytes equal the checkout's is not touched and gets no `.previous`.
 
 A copy that differs is replaced, never written in place. `sh` reads a
@@ -269,7 +273,10 @@ The upgrade says it in one line between `install` and `health`:
 `scripts   kept as they were, see the warnings above` when every copy it
 tried to refresh was kept, with a warning for each. On a rollback each script this run
 replaced goes back from its `.previous`, once the previous binary is
-back, because a new script may call what only the new binary knows. The
+back, because a new script may call what only the new binary knows, and
+each script it added is removed, since it had none before. A run that
+both adds and refreshes says the added first
+(`scripts   take-branch added, merge-local refreshed`). The
 output then adds `scripts   merge-local put back`, and a put-back copy
 has no `.previous` left.
 

@@ -319,9 +319,28 @@ func (a *app) upgradeRun(w, warn io.Writer, ctx context.Context, cfg *config.Con
 	// binary. They go in with the build and, on a rollback, come out with
 	// it: a new script may call what only the new binary knows. A release
 	// carries no checkout to refresh them from, so they stay as they are.
+	// A script a yard lacks is added only where one of its groups runs it,
+	// so each covered yard's groups are read from its own store; a yard
+	// whose groups cannot be read is taken to run none.
 	scripts := &upgradeScripts{}
 	if release == nil {
-		scripts = upgradeScriptsInstall(ctx, depot.Path, yards, warn)
+		groupsOf := func(home string) []store.Group {
+			var groups []store.Group
+			var err error
+			if home == cfg.Home {
+				groups, err = st.Groups(ctx)
+			} else {
+				c := rpc.NewClient(config.At(home).Socket())
+				groups, err = c.Groups(ctx)
+				_ = c.Close(ctx)
+			}
+			if err != nil {
+				fmt.Fprintf(warn, "warn: the groups of the yard at %s could not be read, so no script is added there: %v\n", home, err)
+				return nil
+			}
+			return groups
+		}
+		scripts = upgradeScriptsInstall(ctx, depot.Path, yards, groupsOf, warn)
 	}
 	fmt.Fprintf(w, "%-9s  %s\n", "scripts", scripts.summary())
 	// An installed pack's copy of a refreshed script is not refreshed

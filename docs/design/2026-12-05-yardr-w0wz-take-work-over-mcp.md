@@ -234,12 +234,11 @@ yardr flow set by-hand -f by-hand.flow
 yardr flow set-stage by-hand work -f work.md
 yardr group add byhand --runner manual --members ada --set wait=1d
 yardr route add --stage work --group byhand --originator any
-install contrib/byhand/take-branch ~/.yardr/scripts/
 yardr group add take-branch --runner exec --limit 1 --set cmd='~/.yardr/scripts/take-branch'
 yardr route add --stage fetch --group take-branch --originator any
 ```
 
-The `wait=1d` on the group tells the yardmaster of a bead that waits a day with nobody taking it (2.3, 5.3). `contrib/byhand/README.md` holds these commands, as `contrib/peer/README.md` holds `return-branch`'s. The person's laptop needs a clone with push rights to the depot's remote, and the MCP address that `yardr edge status` prints.
+The `wait=1d` on the group tells the yardmaster of a bead that waits a day with nobody taking it (2.3, 5.3). Once the group take-branch is added, the next `yardr upgrade` puts take-branch in the yard's scripts directory from the checkout it builds, as it refreshes the scripts a yard already has. `contrib/byhand/README.md` holds these commands, as `contrib/peer/README.md` holds `return-branch`'s. The person's laptop needs a clone with push rights to the depot's remote, and the MCP address that `yardr edge status` prints.
 
 ### 3.7 Where this differs from the bead's first text
 

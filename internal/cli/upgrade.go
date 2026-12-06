@@ -115,7 +115,8 @@ flag is absent, it builds the yardr there with go build and renames the
 build over the binary this yardr runs from, wherever that is (a link to
 it stays a link, and the file it names is replaced), refreshes the
 scripts each covered yard already has in <home>/scripts (merge-local and
-the others its groups run) from the same checkout, restarts each covered
+the others its groups run) from the same checkout, and adds one a group of
+the yard runs that is not there yet, restarts each covered
 yard's web view where it runs as a login service, checks every covered
 yard runs it, and otherwise puts the previous build back, the scripts
 with it. The covered yards are this yard plus every yard registered on
