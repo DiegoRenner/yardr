@@ -5319,11 +5319,11 @@ POST /call/Flows
                 "beads": []
               },
               {
-                "stage": "done",
+                "stage": "attic",
                 "group": "",
                 "human": false,
                 "lamp": "none",
-                "terminal": true,
+                "terminal": false,
                 "beads": []
               },
               {
@@ -5337,11 +5337,11 @@ POST /call/Flows
                 "beads": []
               },
               {
-                "stage": "attic",
+                "stage": "done",
                 "group": "",
                 "human": false,
                 "lamp": "none",
-                "terminal": false,
+                "terminal": true,
                 "beads": []
               }
             ],
@@ -5529,11 +5529,11 @@ POST /call/Flows
                 "beads": []
               },
               {
-                "stage": "done",
+                "stage": "attic",
                 "group": "",
                 "human": false,
                 "lamp": "none",
-                "terminal": true,
+                "terminal": false,
                 "beads": []
               },
               {
@@ -5547,11 +5547,11 @@ POST /call/Flows
                 "beads": []
               },
               {
-                "stage": "attic",
+                "stage": "done",
                 "group": "",
                 "human": false,
                 "lamp": "none",
-                "terminal": false,
+                "terminal": true,
                 "beads": []
               }
             ],
@@ -8011,11 +8011,18 @@ POST /call/Line
             }
           },
           {
-            "stage": "done",
-            "next": [],
-            "terminal": true,
+            "stage": "attic",
+            "next": ["done"],
+            "outcomes": [
+              {
+                "name": "done",
+                "to": "done"
+              }
+            ],
+            "terminal": false,
             "other_routes": [],
-            "open": 0
+            "open": 0,
+            "warnings": ["stage attic has no route: beads there wait for a human"]
           },
           {
             "stage": "limbo",
@@ -8058,18 +8065,11 @@ POST /call/Line
             "open": 0
           },
           {
-            "stage": "attic",
-            "next": ["done"],
-            "outcomes": [
-              {
-                "name": "done",
-                "to": "done"
-              }
-            ],
-            "terminal": false,
+            "stage": "done",
+            "next": [],
+            "terminal": true,
             "other_routes": [],
-            "open": 0,
-            "warnings": ["stage attic has no route: beads there wait for a human"]
+            "open": 0
           }
         ]
       },
@@ -8245,7 +8245,7 @@ POST /call/Line
             }
           },
           {
-            "stage": "review",
+            "stage": "ask",
             "next": ["done"],
             "outcomes": [
               {
@@ -8256,6 +8256,37 @@ POST /call/Line
             "terminal": false,
             "route": {
               "id": "r-line-3",
+              "scope": "this depot's own",
+              "filters": {
+                "type": "",
+                "labels": [],
+                "priority": "",
+                "originator": "any"
+              },
+              "chain": [
+                {
+                  "name": "line-peer",
+                  "runner": "peer",
+                  "yard": "north"
+                }
+              ],
+              "limit": 1
+            },
+            "other_routes": [],
+            "open": 0
+          },
+          {
+            "stage": "review",
+            "next": ["done"],
+            "outcomes": [
+              {
+                "name": "done",
+                "to": "done"
+              }
+            ],
+            "terminal": false,
+            "route": {
+              "id": "r-line-4",
               "scope": "this depot's own",
               "filters": {
                 "type": "",
@@ -8281,7 +8312,7 @@ POST /call/Line
             "next": [],
             "terminal": true,
             "route": {
-              "id": "r-line-4",
+              "id": "r-line-5",
               "scope": "this depot's own",
               "filters": {
                 "type": "",
@@ -8302,37 +8333,6 @@ POST /call/Line
                     "tried": ["main:.yardr/roles/missing.md", "/home/jo/.yardr/roles/missing.md"],
                     "error": "read /home/jo/.yardr/roles/missing.md: is a directory"
                   }
-                }
-              ],
-              "limit": 1
-            },
-            "other_routes": [],
-            "open": 0
-          },
-          {
-            "stage": "ask",
-            "next": ["done"],
-            "outcomes": [
-              {
-                "name": "done",
-                "to": "done"
-              }
-            ],
-            "terminal": false,
-            "route": {
-              "id": "r-line-5",
-              "scope": "this depot's own",
-              "filters": {
-                "type": "",
-                "labels": [],
-                "priority": "",
-                "originator": "any"
-              },
-              "chain": [
-                {
-                  "name": "line-peer",
-                  "runner": "peer",
-                  "yard": "north"
                 }
               ],
               "limit": 1

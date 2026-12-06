@@ -110,6 +110,47 @@ func TestParseFlow(t *testing.T) {
 	}
 }
 
+// TestFlowTravelOrder holds the order the boards serve a flow's stages in:
+// the done path, each side stage after the stage that leads to it, and the
+// terminals last. The flows are stored, as the boards read them, so that
+// Stages is the normalized order.
+func TestFlowTravelOrder(t *testing.T) {
+	t.Parallel()
+	s, _ := flowDepot(t)
+	for _, tc := range []struct {
+		name, text string
+		want       []string
+	}{
+		{"footplate's default", `
+backlog -> siding | new | decide
+siding -> new | ready | backlog
+ready -> new | backlog
+new -> review on done | decide on question | backlog
+review -> review-security on done | approved on done-safe | new on changes | decide on question
+review-security -> approved on done | new on changes | decide on question
+approved -> merged on done | new on failed | decide on question
+decide -> backlog | new | siding
+merged terminal
+`, []string{"backlog", "siding", "ready", "new", "review", "review-security", "approved", "decide", "merged"}},
+		{"the yard's", yardFlow, []string{"backlog", "new", "review", "approved", "merge", "decide", "merged"}},
+		{"a straight chain", "a -> b\nb -> c\nc -> d\n", []string{"a", "b", "c", "d"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := putNamed(t, s, "travel", tc.text)
+			got := f.TravelOrder()
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("TravelOrder = %v, want %v (Stages %v)", got, tc.want, f.Stages)
+			}
+			if sorted, stages := slices.Sorted(slices.Values(got)), slices.Sorted(slices.Values(f.Stages)); !slices.Equal(sorted, stages) {
+				t.Errorf("TravelOrder %v is not a permutation of Stages %v", got, f.Stages)
+			}
+			if got[0] != f.Stages[0] {
+				t.Errorf("TravelOrder starts with %s, Stages with %s", got[0], f.Stages[0])
+			}
+		})
+	}
+}
+
 // A JSON flow's stages come in the order listed, then as the rules reach
 // them; never alphabetically, which would make the first stage (where a
 // bead the flow does not know rejoins it) an accident of spelling. Without

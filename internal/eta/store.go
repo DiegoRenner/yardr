@@ -618,7 +618,7 @@ func flowsViaStore(ctx context.Context, st store.API, viewer string, now time.Ti
 		}
 		for _, rf := range rfs {
 			ff := store.FlowsFlow{Name: rf.Flow.Name, Type: rf.Type, Source: rf.Source.String(), Stages: []store.FlowsStage{}, Landings: []store.FlowLanding{}}
-			for _, st := range rf.Flow.Stages {
+			for _, st := range rf.Flow.TravelOrder() {
 				fs := store.FlowsStage{Stage: st, Lamp: "none", Terminal: rf.Flow.IsTerminal(st), Beads: []store.FlowBead{}}
 				// Routes may match on type; the depot's own flow is shown
 				// for the default type, as `yardr flow show` does. The
@@ -666,13 +666,19 @@ func flowsViaStore(ctx context.Context, st store.API, viewer string, now time.Ti
 			fd.Flows[f].Landings = append(fd.Flows[f].Landings, rows[:min(len(rows), flowLandingsPerFlow)]...)
 		}
 		var elsewhere []store.Bead
-		onStage := map[[2]int][]store.Bead{}
+		// Keyed by the stage's name: a flow's stages are served in travel
+		// order, not the order flowSection indexes.
+		type flowStage struct {
+			flow  int
+			stage string
+		}
+		onStage := map[flowStage][]store.Bead{}
 		for _, b := range byDepot[depot.Name] {
 			if b.Stage != "backlog" {
 				fd.Travelling++
 			}
-			if f, st := flowSection(&b, rfs); f >= 0 {
-				k := [2]int{f, st}
+			if f, _ := flowSection(&b, rfs); f >= 0 {
+				k := flowStage{f, b.Stage}
 				onStage[k] = append(onStage[k], b)
 			} else {
 				elsewhere = append(elsewhere, b)
@@ -680,7 +686,7 @@ func flowsViaStore(ctx context.Context, st store.API, viewer string, now time.Ti
 		}
 		for f := range fd.Flows {
 			for st := range fd.Flows[f].Stages {
-				bs := onStage[[2]int{f, st}]
+				bs := onStage[flowStage{f, fd.Flows[f].Stages[st].Stage}]
 				newestFirstBeads(bs)
 				// The stage shows its best state: no lamp while a bead
 				// is worked with no fault of its own, else its worst

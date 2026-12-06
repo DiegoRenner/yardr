@@ -277,7 +277,7 @@ func (s *Server) flows(ctx context.Context) (*Flows, error) {
 				// that cannot be read is no reason to lose the page.
 				files, _, _ = store.HomeStageFiles(s.home, rf.Flow)
 			}
-			for _, st := range rf.Flow.Stages {
+			for _, st := range rf.Flow.TravelOrder() {
 				fs := FlowStage{Stage: st, StageFile: files[st], Next: []string{}, Terminal: rf.Flow.IsTerminal(st),
 					Beads: []Card{}, Section: domID("at", depot.Name, rf.Type, st)}
 				if next := rf.Flow.Transitions[st]; len(next) > 0 {

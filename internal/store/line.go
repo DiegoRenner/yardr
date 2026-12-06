@@ -361,7 +361,7 @@ func (s *Store) Line(ctx context.Context, depot string) (*Line, error) {
 				lf.Warnings = append(lf.Warnings, fmt.Sprintf("bead %s: it is not routed and waits until someone advances it (yardr bead advance %s --to <stage>)", sb.Bead, sb.Bead))
 			}
 		}
-		for _, stage := range rf.Flow.Stages {
+		for _, stage := range rf.Flow.TravelOrder() {
 			ls, err := s.lineStage(ctx, d, rf, stage, repo, routes, effective, byGroup, operator, defKind, beads, typed)
 			if err != nil {
 				return nil, err
