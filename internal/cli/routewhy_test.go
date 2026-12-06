@@ -188,6 +188,26 @@ func TestBeadShowSaysWhatAWaitingBeadWaitsFor(t *testing.T) {
 		t.Fatalf("bead show --json routing of a waiting bead = %+v, %v", shown.Routing, err)
 	}
 
+	// A stored group_wait beside the live wait for the same group says the
+	// same, older: only the live line is said.
+	pause := func(limit int) {
+		t.Helper()
+		if _, err := st.SetGroup(ctx, "a", store.GroupEdit{Limit: &limit}, "me"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pause(0)
+	if err := st.LogDispatch(ctx, b.ID, "group_wait", "yardr", map[string]any{
+		"stage": "new", "route": r.ID, "reason": "group a is paused (limit 0)",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := run(t, a.beadCmd(), "show", b.ID); err != nil || strings.Contains(out, "waits since") ||
+		!strings.Contains(out, "  waits for a (paused) by route "+r.ID) {
+		t.Fatalf("bead show of a bead with a group_wait beside its live wait: %v\n%s", err, out)
+	}
+	pause(5)
+
 	// Once a group has it, the wait is over and is not shown.
 	if _, err := st.Claim(ctx, b.ID, "a", "new", "yardr", store.Routed{Route: r.ID}); err != nil {
 		t.Fatal(err)
@@ -200,10 +220,10 @@ func TestBeadShowSaysWhatAWaitingBeadWaitsFor(t *testing.T) {
 // A bead the dispatcher holds for the limits answer its route's choice
 // lacked says so in the line a quota wait is said in, from its limits_wait
 // event: the groups passed over so far, when there were any, and why the
-// limits were not known. The newest of the bead's claimed, quota_wait and
-// limits_wait events is the one said: a quota_wait before the hold does not
-// show through it, one after it replaces it, and a claim, a close or
-// another stay in the stage ends it.
+// limits were not known. The newest of the bead's claimed, quota_wait,
+// limits_wait and group_wait events is the one said: a quota_wait or a
+// group_wait before the hold does not show through it, one after it
+// replaces it, and a claim, a close or another stay in the stage ends it.
 func TestBeadShowSaysABeadWaitsForALimitsAnswer(t *testing.T) {
 	t.Parallel()
 	a, st, ran := quotaCLI(t)
@@ -319,6 +339,33 @@ func TestBeadShowSaysABeadWaitsForALimitsAnswer(t *testing.T) {
 	}
 	if got := routingJSON(y); got["kind"] != "quota_wait" {
 		t.Fatalf("bead show --json routing after a quota_wait = %v, want its kind", got)
+	}
+
+	// A group_wait before the hold does not show through it; one after it
+	// is said with its reason, the groups and why each cannot start the
+	// bead. The route's condition on its first group leaves bead show no
+	// live wait to say beside it.
+	paused := "group muse-wonder is paused (limit 0); the bead starts when the limit is raised (yardr group set muse-wonder --limit <n>)"
+	groupWait := func(id string) {
+		t.Helper()
+		if err := st.LogDispatch(ctx, id, "group_wait", "yardr", map[string]any{
+			"stage": "new", "route": r.ID, "reason": paused,
+			"groups": []map[string]any{{"group": "muse-wonder", "reason": paused}},
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	v := newBead("v")
+	groupWait(v)
+	limitsWait(v, nil)
+	wantHold(waitLine(v), unknown)
+	groupWait(v)
+	if line, want := waitLine(v), " for a group of route "+r.ID+" that can start it: "+paused; !strings.HasPrefix(line, "  waits since ") ||
+		!strings.HasSuffix(line, want) {
+		t.Fatalf("bead show of a bead whose group_wait came after the hold says %q, want waits since <time>%s", line, want)
+	}
+	if got := routingJSON(v); got["kind"] != "group_wait" || got["reason"] != paused {
+		t.Fatalf("bead show --json routing after a group_wait = %v, want its kind and reason", got)
 	}
 
 	// A claim ends the wait, and the kind says the event, not the agent a

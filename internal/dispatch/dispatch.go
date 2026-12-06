@@ -1431,7 +1431,7 @@ type stageDoc struct {
 // already marked so. Each kind keeps its own slot, so a bead that waits
 // for its group on one pass and its quota on the next reports each once,
 // instead of each overwriting the other and both firing again. The claim
-// clears every slot of the bead at once.
+// clears every slot; a limits_wait clears the group_wait and quota_wait slots.
 func (d *Dispatcher) noted(bead, kind, key string) bool {
 	slot := d.reported[bead]
 	if slot == nil {

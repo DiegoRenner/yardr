@@ -183,7 +183,7 @@ func (a *app) printBeadFlow(w io.Writer, b *store.Bead, test string, next *store
 		if b.Originator != "" {
 			fmt.Fprintf(w, "  originator %s\n", b.Originator)
 		}
-		if line := routed.line(time.Now()); line != "" {
+		if line := routed.lineBeside(waited, time.Now()); line != "" {
 			fmt.Fprintf(w, "  %s\n", line)
 		}
 		if line := waited.line(); line != "" {

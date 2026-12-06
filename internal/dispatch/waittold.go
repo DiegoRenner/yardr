@@ -46,20 +46,27 @@ func (d *Dispatcher) toldWait(bead string) bool {
 // the claim clears the bead's slot, and an advance starts a stay of its own,
 // even into a stage the bead was in before. The newest event of a kind is the
 // one that stands, as the key of the last wait told is what noted holds. A
-// read that fails seeds nothing, and the wait is told as it would be without
-// the log.
+// group_wait or quota_wait older than a limits_wait ended at it, as
+// reportLimitsWait clears them, so it seeds nothing. A read that fails seeds
+// nothing, and the wait is told as it would be without the log.
 func (d *Dispatcher) seedWaits(ctx context.Context, b store.Bead) {
 	evs, err := d.Store.Events(ctx, b.ID, waitLookback)
 	if err != nil {
 		d.Log.Warn("reading a bead's earlier waits", "bead", b.ID, "err", err)
 		return
 	}
+	limits := false
 	for i := len(evs) - 1; i >= 0; i-- {
 		e := evs[i]
 		if e.Kind == "claimed" || e.Kind == "advanced" {
 			return
 		}
 		if !slices.Contains(waitKinds, e.Kind) || e.Data["stage"] != b.Stage || d.reported[b.ID][e.Kind] != "" {
+			continue
+		}
+		if e.Kind == "limits_wait" {
+			limits = true
+		} else if limits {
 			continue
 		}
 		route, _ := e.Data["route"].(string)

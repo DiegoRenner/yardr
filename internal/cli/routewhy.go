@@ -20,10 +20,10 @@ import (
 // command for a route.
 
 // beadRouting is what the dispatcher last said of the bead in its stage:
-// the claim that gave it to its group, the wait for a group whose
-// condition holds, or the wait for the answer its route's choice lacked.
+// the claim that gave it to a group, the wait for a group to become
+// available, or the wait for the answer its route's choice lacked.
 type beadRouting struct {
-	// Kind is the event it was said in: claimed, quota_wait or limits_wait.
+	// Kind is the event: claimed, quota_wait, limits_wait or group_wait.
 	Kind string `json:"kind,omitempty"`
 	// Group took the bead; "" while it waits.
 	Group string `json:"group,omitempty"`
@@ -32,7 +32,7 @@ type beadRouting struct {
 	Passed []store.PassedGroup `json:"passed,omitempty"`
 	// Reason is, of a wait, why it waits in the event's own words: of a
 	// limits_wait, why the limits of the group the choice found were not
-	// known.
+	// known; of a group_wait, each group and why it cannot start the bead.
 	Reason string `json:"reason,omitempty"`
 	// Held says which windows of Group's condition were past their number
 	// and held all the same, for a reset soon.
@@ -53,12 +53,12 @@ type beadRouting struct {
 // session's own events (prompts, notes) come after it.
 const routingEvents = 500
 
-// routingOf reads the newest claimed, quota_wait or limits_wait event of
-// the bead's stay in its stage; nil when the log has none, or when it no
-// longer describes the bead: a claim whose group has let the bead go, a
-// wait of a bead that has since been claimed or closed. Being the newest is
-// what makes it the one said: a claim replaces a wait before it, and a wait
-// replaces an earlier wait.
+// routingOf reads the newest claimed, quota_wait, limits_wait or group_wait
+// event of the bead's stay in its stage; nil when the log has none, or when
+// it no longer describes the bead: a claim whose group has let the bead go,
+// a wait of a bead that has since been claimed or closed. Being the newest
+// is what makes it the one said: a claim replaces a wait before it, and a
+// wait replaces an earlier wait.
 func routingOf(ctx context.Context, st store.API, b *store.Bead) (*beadRouting, error) {
 	evs, err := st.Events(ctx, b.ID, routingEvents)
 	if err != nil {
@@ -71,7 +71,8 @@ func routingOf(ctx context.Context, st store.API, b *store.Bead) (*beadRouting, 
 			// The bead came into its stage here: what is older is of an
 			// earlier stay.
 			return nil, nil
-		case e.Kind != "claimed" && e.Kind != "quota_wait" && e.Kind != "limits_wait", e.Data["stage"] != b.Stage:
+		case e.Kind != "claimed" && e.Kind != "quota_wait" && e.Kind != "limits_wait" && e.Kind != "group_wait",
+			e.Data["stage"] != b.Stage:
 			continue
 		}
 		raw, err := json.Marshal(e.Data)
@@ -88,13 +89,23 @@ func routingOf(ctx context.Context, st store.API, b *store.Bead) (*beadRouting, 
 		if e.Kind == "claimed" && (b.Group == nil || *b.Group != r.Group) {
 			return nil, nil
 		}
-		// Either wait is over once a group has the bead, or it is closed.
+		// Every wait is over once a group has the bead, or it is closed.
 		if e.Kind != "claimed" && (b.Group != nil || b.Status != "open") {
 			return nil, nil
 		}
 		return &r, nil
 	}
 	return nil, nil
+}
+
+// lineBeside is line where bead show also says waited, the live group
+// wait: "" for a stored group_wait then, as the live line is fresher and
+// says the same.
+func (r *beadRouting) lineBeside(waited *groupWait, now time.Time) string {
+	if waited != nil && r != nil && r.Kind == "group_wait" {
+		return ""
+	}
+	return r.line(now)
 }
 
 // line is the routing for a person, "" when there is nothing to say: a
@@ -111,6 +122,12 @@ func (r *beadRouting) line(now time.Time) string {
 	if r.Group == "" {
 		// A bead held for an answer waits for no window to reset, so its
 		// line has no resets clause.
+		// A group_wait's reason names each group and why it cannot
+		// start the bead; it passed over none.
+		if r.Kind == "group_wait" {
+			return fmt.Sprintf("waits since %s for a group of route %s that can start it: %s",
+				limits.Clock(r.At, now), r.Route, r.Reason)
+		}
 		if r.Kind == "limits_wait" {
 			if r.Reason != "" {
 				parts = append(parts, r.Reason)

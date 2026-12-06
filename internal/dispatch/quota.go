@@ -46,7 +46,8 @@ const routeLimitsMemory = 5 * time.Minute
 // that start none, a script's or a person's, asks nothing. It is run only
 // when one of the route's groups could start a bead now: a bead that would
 // wait anyway (every group at its limit, its runtime down, held back for its
-// model) asks nothing, and says so in one group_wait event until it starts.
+// model) asks nothing, and says so in one group_wait until it starts or a
+// limits_wait ends that wait.
 // When no group's condition holds, or a window of each group's provider is
 // used up, the bead waits, and says so in one quota_wait event until it
 // starts. A comparison that cannot be shown (a failed or unanswered
@@ -162,10 +163,14 @@ func (d *Dispatcher) chooseGroup(ctx context.Context, b store.Bead, r *store.Rou
 // why the limits of the one chosen were not known. Once per stage and route
 // until the bead starts, as quota_wait is, however many passes it is held
 // for. A stopping daemon says nothing: it did not hear the provider out.
+// Telling it ends the group and quota waits told before it, so the one the
+// bead meets once the answer lands is told again, newer than this.
 func (d *Dispatcher) reportLimitsWait(ctx context.Context, b store.Bead, r *store.Route, c store.RouteChoice) {
 	if ctx.Err() != nil || d.notedWait(ctx, b, "limits_wait", r.ID) {
 		return
 	}
+	delete(d.reported[b.ID], "group_wait")
+	delete(d.reported[b.ID], "quota_wait")
 	d.Log.Warn("limits_wait", "bead", b.ID, "route", r.ID, "reason", c.Unknown)
 	data := map[string]any{"stage": b.Stage, "route": r.ID, "reason": c.Unknown,
 		"hint": "the bead waits for the limits command's answer and is routed by it when it lands; " +
@@ -246,7 +251,7 @@ func (d *Dispatcher) waitReason(g store.Group, b store.Bead, active map[string]i
 
 // reportGroupWait logs one group_wait event for a bead its route's groups
 // cannot start now: each group with its reason in words. Once per stage
-// and route until the bead starts, as quota_wait is.
+// and route until it starts, unless a limits_wait ends the told wait.
 func (d *Dispatcher) reportGroupWait(ctx context.Context, b store.Bead, r *store.Route, waits []waitedGroup) {
 	if d.notedWait(ctx, b, "group_wait", r.ID) {
 		return
