@@ -20,6 +20,13 @@
 # A fragment that is a route the page renders (#/settings, #!/settings) and an
 # empty one are shot as they are.
 #
+# A page drawn with WebGL (a canvas, three.js) comes out blank, and the shot
+# still exits 0: Chrome runs with --disable-gpu, which leaves headless Chrome
+# with no WebGL context, so the page has nothing to draw with. Nothing here
+# tells such a page from one that is meant to be blank, so it is not refused;
+# shoot it with agent-browser instead (set the viewport to the shot's size,
+# open the URL, screenshot), which drives a Chrome that has one.
+#
 # A page that answers 4xx or 5xx is a page that is not there, whatever it
 # sends: an error page and a missing route can answer alike, so only the
 # person shooting can say the page is meant to. SHOT_ANY_STATUS=1 says so: a

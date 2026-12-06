@@ -179,10 +179,12 @@ after your last commit and your test run, and attach it to the note:
   so run it again. A page whose assets arrive late (a CDN typeface) can be
   shot before they do (`SHOT_WAIT` seconds waits them out); unset, the shot
   goes as Chrome finishes loading. Where the page needs driving first (a
-  click, a scroll or a `#fragment`, which shot refuses), drive it with
-  `agent-browser` and shoot with `agent-browser screenshot`. A depot may
-  carry its own shot script instead: the depot's README or `.yardr/depot.md`
-  names it.
+  click, a scroll or a `#fragment`, which shot refuses), use `agent-browser`
+  to drive it and shoot with `agent-browser screenshot`. Send a page drawn
+  with WebGL (a canvas, three.js) there too: shot runs Chrome with
+  `--disable-gpu`, so the page comes out blank and the shot still exits 0.
+  A depot may carry its own shot script instead: the depot's README or
+  `.yardr/depot.md` names it.
 - Never shoot a deployed preview, wherever it is hosted: the preview stage
   deploys after review, so at build time it shows the previous push, or
   nothing yet.
