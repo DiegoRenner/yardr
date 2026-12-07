@@ -720,7 +720,7 @@ func (s *Store) addAnswer(ctx context.Context, id string, ans Answer, actor stri
 // recordAnswer is addAnswer's write, with the hold on the pairing a card's
 // answer confirms (nil for any other ask).
 func (s *Store) recordAnswer(ctx context.Context, id string, ans Answer, actor string, expect answerExpect, weighed bool, card *cardAnswer) error {
-	unlock := s.askLocks.lock(askLockKey(id, ans.Ask))
+	unlock := s.lockAsk(id, ans.Ask)
 	defer unlock()
 	if err := answerShape(id, &ans); err != nil {
 		return err
@@ -1003,25 +1003,17 @@ func takenBackLine(a ResolvedAnswer) string {
 	return fmt.Sprintf("taken back by %s: %s", OneLine(a.Note.Author), OneLine(a.Answer.Words))
 }
 
-// TakeBackAsk ends the ask seq on the bead id as asked no more, with the
-// reason why: a note of kind answer written by actor, which is no answer of
-// the person asked. The ask leaves their open decisions and reads wherever
-// it is shown as "taken back by <actor>: <reason>". It takes no answer
-// afterwards.
+// TakeBackAsk ends an open or put-aside ask with an answer note by actor.
+// It removes the ask from the person's open decisions and shows it as
+// "taken back by <actor>: <reason>". The ask takes no further answers.
 //
-// Only whoever asked it and the operator may: a question is its asker's to
-// withdraw, and nobody else's to end in the person's place. An ask that is
-// answered, declined or taken back already is refused, naming how it ended;
-// one put aside is taken back as an open one is. A bead@peer names a
-// question another yard asked, which is taken back there.
+// The asker, the operator, or a stage ask's crew addressee may take it back.
+// A bead@peer names a question another yard asked, which is taken back
+// there. Copies in other yards are settled in the same write (settleCopies).
 //
-// Where the ask also stands in other yards (a copy by reach, or an ask
-// addressed to <person>@<peer>), each is told in the same write
-// (settleCopies), and it leaves the person's decisions there too. From a
-// session's or a crew member's pane the take-back is recorded as that
-// session's actor or that crew member, whatever actor says, and theirs
-// are the only asks it may take back; from anywhere else, as given
-// (paneAuthor).
+// From a session's or a crew member's pane, paneAuthor binds the actor to
+// that session or crew member. A caller with ExpectTakeBackTurn takes back
+// only the turn it read.
 func (s *Store) TakeBackAsk(ctx context.Context, id string, seq uint64, reason, actor string) error {
 	reason = strings.TrimSpace(reason)
 	switch {
@@ -1033,7 +1025,7 @@ func (s *Store) TakeBackAsk(ctx context.Context, id string, seq uint64, reason, 
 		// A bead's handle never holds an "@" (validID).
 		return fmt.Errorf("ask %d on %s was asked in another yard, and is taken back there by whoever asked it", seq, id)
 	}
-	unlock := s.askLocks.lock(askLockKey(id, seq))
+	unlock := s.lockAsk(id, seq)
 	defer unlock()
 	return s.writeVia(ctx, func(w *wtx) error {
 		who, err := paneAuthor(w.Tx, callerOf(ctx), actor)
@@ -1049,22 +1041,15 @@ func (s *Store) TakeBackAsk(ctx context.Context, id string, seq uint64, reason, 
 		if err != nil {
 			return err
 		}
-		var r *ResolvedAsk
-		resolved := ResolveAsks(notes, now())
-		for i := range resolved {
-			if resolved[i].Note.Seq == seq {
-				r = &resolved[i]
-			}
-		}
-		switch {
-		case r == nil && slices.ContainsFunc(notes, func(n Note) bool { return n.Seq == seq }):
-			return fmt.Errorf("note %d on bead %s is not an ask", seq, row.ID)
-		case r == nil:
-			return fmt.Errorf("bead %s has no ask %d", row.ID, seq)
-		case r.AskErr != nil:
-			return r.AskErr
+		r, err := findAsk(row.ID, notes, seq, now())
+		if err != nil {
+			return err
 		}
 		if err := w.may(ctx, actor, ActTakeBackAsk, Object{Kind: KindAsk, Name: row.ID, Seq: seq, Whose: r.Note.Author}); err != nil {
+			return err
+		}
+		expect := expectedAskTurn(ctx)
+		if err := expect.check(row, r); err != nil {
 			return err
 		}
 		switch r.State {

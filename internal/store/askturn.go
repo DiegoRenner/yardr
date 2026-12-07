@@ -3,28 +3,21 @@ package store
 import (
 	"context"
 	"fmt"
+	"slices"
+	"time"
 )
 
-// An ask's turn is how many answers it has taken: every pick, words answer,
-// put-aside, decline and take-back written on it, one an expired or
-// written-over put-aside among them. An ask note is never rewritten once
-// written, so its seq pins the proposal (question, options, recipient, and a
-// stage ask's stage and stay); what changes after is only its answers, each
-// a new note, and so its turn. The turn only grows, so a read of turn n is
-// stale once anyone else has written on the ask, even where the state reads
-// the same again (put aside, then back).
+// An ask's turn counts its answer notes: each pick, words answer,
+// put-aside, decline and take-back, including an expired or superseded
+// put-aside. Its seq pins the question, options, recipient and any stage
+// and stay. Its turn only grows, even when the ask returns to the same state.
 //
-// A guarded answer (AnswerAskExpected, DeferAskExpected,
-// DeclineAskExpected) names the turn its caller read, and is refused with
-// ErrConflict, writing nothing, when the ask is at another: a client that
-// read an ask open cannot replace a pick someone else made in the gap, nor
-// put aside or decline what was settled meanwhile. The turn says that
-// someone wrote on the ask, which only a caller who may answer it is told, so
-// it is checked in the answer's own write after the rules of who may answer
-// (guard), and ahead of the rest, which stand as the unguarded answer's:
-// what the ask takes (answerable), the weighty word (weighedRefusal), and
-// what the answer moves (stageAnswer). The unguarded calls are unchanged: a
-// newer pick still replaces an older one there.
+// A guarded answer or take-back checks the turn in its write after the
+// permission gate, since the conflict reveals another write. A stale turn
+// returns ErrConflict before any further checks on the resolved ask.
+// For an answer, those checks govern what the ask takes (answerable),
+// its weighty word (weighedRefusal), and what it moves (stageAnswer).
+// An unguarded answer can still replace an earlier pick.
 //
 // A guarded pick or decline on a mapping card names the held count its
 // caller read too: syncHeldCount rewrites the card's count in place, with
@@ -36,8 +29,8 @@ import (
 // Turn is the ask's turn: how many answers it has taken.
 func (r ResolvedAsk) Turn() int { return len(r.Answers) }
 
-// answerExpect is what a guarded answer expects, checked in the answer's
-// write: the bead's revision (AddAnswerExpected), or the ask's turn when
+// answerExpect is checked in a guarded answer's or take-back's write.
+// It holds the bead's revision (AddAnswerExpected), or the ask's turn when
 // turned, with the held count the caller read when heldSet, on a mapping
 // card. The zero value expects nothing, as the unguarded calls do.
 type answerExpect struct {
@@ -46,6 +39,91 @@ type answerExpect struct {
 	turned   bool
 	held     int
 	heldSet  bool
+}
+
+type askTurnKey struct{}
+
+// ExpectAskTurn makes guarded ask writes (ApproveAsk, GiveSecret and
+// TakeBackAsk) return ErrConflict if the live ask is at a different turn.
+func ExpectAskTurn(ctx context.Context, turn int) context.Context {
+	return context.WithValue(ctx, askTurnKey{}, answerExpect{turn: turn, turned: true})
+}
+
+// ExpectTakeBackTurn makes TakeBackAsk return ErrConflict if the live ask
+// is at a different turn.
+func ExpectTakeBackTurn(ctx context.Context, turn int) context.Context {
+	return ExpectAskTurn(ctx, turn)
+}
+
+func expectedAskTurn(ctx context.Context) answerExpect {
+	expect, _ := ctx.Value(askTurnKey{}).(answerExpect)
+	return expect
+}
+
+// closedAskErr refuses an ask that is already declined, taken back or (when
+// once is set) answered.
+func closedAskErr(seq uint64, r *ResolvedAsk, once string) error {
+	switch r.State {
+	case AskDeclined:
+		return fmt.Errorf("ask %d was declined: %s", seq, declinedLine(*r.Current))
+	case AskTakenBack:
+		return fmt.Errorf("ask %d is asked no more: %s", seq, takenBackLine(*r.Current))
+	case AskAnswered:
+		if once != "" {
+			return fmt.Errorf("ask %d was approved already, by %s: %s", seq, r.Current.Note.Author, once)
+		}
+	}
+	return nil
+}
+
+// findAsk resolves seq among notes on bead id at at, returning the ask or
+// the standard missing/malformed refusal.
+func findAsk(id string, notes []Note, seq uint64, at time.Time) (*ResolvedAsk, error) {
+	var r *ResolvedAsk
+	resolved := ResolveAsks(notes, at)
+	for i := range resolved {
+		if resolved[i].Note.Seq == seq {
+			r = &resolved[i]
+		}
+	}
+	switch {
+	case r == nil && slices.ContainsFunc(notes, func(n Note) bool { return n.Seq == seq }):
+		return nil, fmt.Errorf("note %d on bead %s is not an ask", seq, id)
+	case r == nil:
+		return nil, fmt.Errorf("bead %s has no ask %d", id, seq)
+	case r.AskErr != nil:
+		return nil, r.AskErr
+	}
+	return r, nil
+}
+
+// findRunAsk resolves a run ask and checks its terminal state for unguarded calls.
+func findRunAsk(id string, notes []Note, seq uint64, expect answerExpect) (*ResolvedAsk, error) {
+	r, err := findAsk(id, notes, seq, now())
+	if err != nil {
+		return nil, err
+	}
+	if r.Ask.Run == nil {
+		return nil, fmt.Errorf("ask %d proposes no command to approve: it is answered with yardr bead answer %s %d <n> [words], or --words", seq, id, seq)
+	}
+	if !expect.turned {
+		if err := closedAskErr(seq, r, "a command runs once for one ask"); err != nil {
+			return nil, err
+		}
+	}
+	return r, nil
+}
+
+// checkExpectedAsk checks the caller's expected turn and terminal state after
+// authorization, so unauthorized callers are never told the live turn.
+func checkExpectedAsk(expect answerExpect, row *beadRow, r *ResolvedAsk, once string) error {
+	if !expect.turned {
+		return nil
+	}
+	if err := expect.check(row, r); err != nil {
+		return err
+	}
+	return closedAskErr(r.Note.Seq, r, once)
 }
 
 // guards reports whether e expects anything.
