@@ -130,7 +130,7 @@ func TestSocketThroughSupervisorRelaysUnderChosenSubprotocol(t *testing.T) {
 		"Origin":       {"https://p-demo.preview.example.net"},
 		"X-Edge-Token": {"edge-secret"},
 		"X-Edge-Jwt":   {"jwt-secret"},
-		"Edge-Yard":    {"yard-secret"},
+		"X-Edge-Yard":  {"yard-secret"},
 		"Cookie":       {"app=one; ory_kratos_session=kratos-secret; " + yardPathCookieName + "=yard; __Host-edge_preview=edge-secret; theme=dark"},
 	}
 	head := openPreviewSocket(t, l, "/preview/demo/ws?x=1", header, []string{"chat", "other"})
@@ -155,7 +155,7 @@ func TestSocketThroughSupervisorRelaysUnderChosenSubprotocol(t *testing.T) {
 		}
 		log := string(raw)
 		return strings.Contains(log, `origin="http://127.0.0.1:`+strconv.Itoa(port)+`"`) &&
-			strings.Contains(log, `edge-token=""`) && strings.Contains(log, `edge-jwt=""`) &&
+			strings.Contains(log, `edge-token=""`) && strings.Contains(log, `edge-jwt=""`) && strings.Contains(log, `edge-yard=""`) &&
 			strings.Contains(log, "cookie=\"app=one; "+yardPathCookieName+"=yard; theme=dark\"") && strings.Contains(log, `preview-app="demo"`)
 	})
 	if raw, _ := os.ReadFile(y.sup.logPath("demo")); strings.Contains(string(raw), "secret") {

@@ -285,9 +285,9 @@ func serve(addr string) error {
 // preview's captured log. Any origin is taken: the edge has already
 // checked it, and the app's loopback host is not that origin.
 func serveSocketEcho(w http.ResponseWriter, r *http.Request) {
-	fmt.Fprintf(os.Stderr, "%s %s %s origin=%q edge-token=%q edge-jwt=%q cookie=%q preview-app=%q\n",
+	fmt.Fprintf(os.Stderr, "%s %s %s origin=%q edge-token=%q edge-jwt=%q edge-yard=%q cookie=%q preview-app=%q\n",
 		r.RemoteAddr, r.Method, r.URL.Path, r.Header.Get("Origin"),
-		r.Header.Get("X-Edge-Token"), r.Header.Get("X-Edge-JWT"), r.Header.Get("Cookie"),
+		r.Header.Get("X-Edge-Token"), r.Header.Get("X-Edge-JWT"), r.Header.Get("X-Edge-Yard"), r.Header.Get("Cookie"),
 		r.Header.Get("X-Preview-App"))
 	var offered []string
 	for _, part := range strings.Split(r.Header.Get("Sec-WebSocket-Protocol"), ",") {

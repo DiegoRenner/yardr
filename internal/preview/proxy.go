@@ -49,7 +49,7 @@ func (h previewHandler) ServeSocket(req *edgelink.SocketRequest, sock *edgelink.
 
 // edgeHeaders are the names a request through the edge carries that must
 // never reach the app.
-var edgeHeaders = []string{"X-Edge-Token", "X-Edge-JWT", "Edge-Yard", "X-Edge-Refusal"}
+var edgeHeaders = []string{"X-Edge-Token", "X-Edge-JWT", "X-Edge-Yard", "X-Edge-Refusal"}
 
 var edgeCookies = []string{"ory_kratos_session", "__Host-edge_preview"}
 

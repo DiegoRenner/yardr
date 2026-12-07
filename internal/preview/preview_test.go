@@ -438,11 +438,14 @@ func TestApprovedPreviewStartsAndAnswersThroughEndpoint(t *testing.T) {
 	headers := make(http.Header)
 	headers.Set("X-Edge-Token", "token")
 	headers.Set("X-Edge-JWT", "jwt")
-	headers.Set("Edge-Yard", "yard")
+	headers.Set("X-Edge-Yard", "yard")
 	headers.Set("Cookie", "app=one; ory_kratos_session=kratos; "+yardPathCookieName+"=yard; __Host-edge_preview=edge; theme=dark")
 	stripEdgeCredentials(headers)
-	for _, name := range edgeHeaders {
-		if headers.Get(name) != "" {
+	// Each header above but the cookies is one the edge sends, under the name
+	// it sends it, so this finds a name the list lacks. A loop over edgeHeaders
+	// would only look for the names the list has.
+	for name := range headers {
+		if name != "Cookie" {
 			t.Errorf("edge header %s reached the app: %q", name, headers.Get(name))
 		}
 	}
