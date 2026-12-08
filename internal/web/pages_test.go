@@ -67,12 +67,14 @@ func newPagesJWTFixture(t *testing.T, jwks *jwksStub, users map[string]string) *
 func servePagesFixture(t *testing.T, st store.API, srv *web.Server, dir string) *pagesFixture {
 	t.Helper()
 	f := &pagesFixture{t: t, client: testClient(t), st: st, srv: srv, home: dir}
-	f.view = httptest.NewServer(srv)
-	t.Cleanup(func() { shut(f.view) })
-	f.sandbox = httptest.NewServer(srv.PagesHandler())
-	t.Cleanup(func() { shut(f.sandbox) })
-	f.local = httptest.NewServer(srv.LocalReadHandler())
-	t.Cleanup(func() { shut(f.local) })
+	// The cleanups name the listeners and not f, which holds the server: see shut.
+	view := httptest.NewServer(srv)
+	t.Cleanup(func() { shut(view) })
+	sandbox := httptest.NewServer(srv.PagesHandler())
+	t.Cleanup(func() { shut(sandbox) })
+	local := httptest.NewServer(srv.LocalReadHandler())
+	t.Cleanup(func() { shut(local) })
+	f.view, f.sandbox, f.local = view, sandbox, local
 	return f
 }
 

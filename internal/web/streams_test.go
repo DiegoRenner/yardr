@@ -8,6 +8,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -36,11 +40,84 @@ func streamsFixture(t *testing.T, max, perAddr int) (*web.Server, *httptest.Serv
 // server of this port, which asks whatever listens there next) holds Close
 // until the test binary's timeout, which then names no cause. A handler
 // that outlives its connection holds it still, as it should.
+//
+// It lets go of the handler too, which is the whole server, a copy of every
+// template. testing keeps every parallel test until the run ends, with the
+// cleanups it has run, so a cleanup that calls shut holds its server for the
+// run, and a suite of hundreds of tests holds hundreds at once
+// (TestFinishedTestsLetGoOfTheirServers holds the fixtures to it).
 func shut(ts *httptest.Server) {
 	// First the listener, so that no client comes after the ones closed.
 	ts.Listener.Close()
 	ts.CloseClientConnections()
 	ts.Close()
+	ts.Config.Handler = nil
+}
+
+// A finished test lets go of its server. testing keeps every parallel test
+// until the whole run ends, and with each the cleanups it has run, so a
+// cleanup that still holds a server holds its template sets as long: the
+// suite builds hundreds, and held together they are gigabytes under -race.
+// Each fixture below builds its server in a test of a parallel group, which
+// this test keeps as the run keeps its own; once those tests are done, the
+// group's own cleanup asks the collector for the servers. A fixture that
+// starts a server belongs in the table.
+func TestFinishedTestsLetGoOfTheirServers(t *testing.T) {
+	t.Parallel()
+	fixtures := map[string]func(*testing.T) *web.Server{
+		"newFixture": func(t *testing.T) *web.Server { return newFixture(t).ts.Config.Handler.(*web.Server) },
+		"talkFixture": func(t *testing.T) *web.Server {
+			_, srv := talkFixture(t, "jo")
+			return srv
+		},
+		"telemetryFixture": func(t *testing.T) *web.Server { return telemetryFixture(t, "jo").ts.Config.Handler.(*web.Server) },
+		"windowYard": func(t *testing.T) *web.Server {
+			f, _ := windowYard(t)
+			return f.ts.Config.Handler.(*web.Server)
+		},
+		"newPagesFixture": func(t *testing.T) *web.Server { return newPagesFixture(t).srv },
+		"streamsFixture": func(t *testing.T) *web.Server {
+			srv, _, _ := streamsFixture(t, 8, 2)
+			return srv
+		},
+	}
+	// held is the fixtures whose server the collector has not freed.
+	var held sync.Map
+	stillHeld := func() []string {
+		// A server's cleanup runs on a goroutine of its own, after the
+		// collection that found it.
+		runtime.GC()
+		var names []string
+		held.Range(func(name, _ any) bool {
+			names = append(names, name.(string))
+			return true
+		})
+		slices.Sort(names)
+		return names
+	}
+	t.Run("group", func(t *testing.T) {
+		t.Parallel()
+		t.Cleanup(func() {
+			// The tests of the group are done, and this test, which keeps
+			// them, is not.
+			left := stillHeld()
+			for deadline := time.Now().Add(10 * time.Second); len(left) > 0 && time.Now().Before(deadline); {
+				time.Sleep(10 * time.Millisecond)
+				left = stillHeld()
+			}
+			if len(left) > 0 {
+				t.Errorf("a finished test still holds its server, through the cleanups it registered: %s", strings.Join(left, ", "))
+			}
+		})
+		for name, build := range fixtures {
+			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+				srv := build(t)
+				held.Store(name, struct{}{})
+				runtime.AddCleanup(srv, func(name string) { held.Delete(name) }, name)
+			})
+		}
+	})
 }
 
 // A client that keeps its stream open does not keep a test's server from

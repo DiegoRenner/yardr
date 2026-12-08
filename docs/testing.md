@@ -271,6 +271,17 @@ launchd starts the job again in the same second it exits, appending to the
 same log: read it to the first run's last line, and remove the job before the
 next measurement.
 
+A parallel test stays reachable until the run ends, and testing keeps each
+cleanup it has run with it (the list gives up an entry without clearing its
+slot), so a cleanup that closes over something large holds it for the whole
+run, once per parallel test. internal/web's race test binary passed 10 GB that
+way: every fixture's cleanup held its server, and a server holds a copy of
+every template, until `shut` let go of the handler. A cleanup lets go of what
+it closed over, or closes over only what it must; and where a fixture's value
+is large, a test builds the fixture in a parallel group and asks the collector
+for the value once the group is done, as `TestFinishedTestsLetGoOfTheirServers`
+does.
+
 R4. The depot test gate runs `go test -race` in its landing run
 (`YARDR_LANDING=1`, the assembly's, on exactly what lands; for a pull request
 from outside, pr-ci's run of its head, which no landing follows) and in the
