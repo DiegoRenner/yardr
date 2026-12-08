@@ -403,12 +403,15 @@ func offerEnv(t *testing.T, c offerConf) *offerRun {
 	t.Helper()
 	r := &offerRun{home: t.TempDir()}
 	bin := filepath.Join(r.home, ".local", "bin")
-	// tilde reads the home from the environment, and a PATH of the system's
-	// own is what a terminal that lacks ~/.local/bin has.
+	// tilde reads the home from the environment, and a PATH that lacks
+	// ~/.local/bin is what a terminal that lacks it has. The rest of that PATH
+	// is a directory of the test's own, with no herdr in it: the system's
+	// directories would show the herdr of a machine that has it installed.
 	t.Setenv("HOME", r.home)
-	t.Setenv("PATH", "/usr/bin:/bin")
+	system := t.TempDir()
+	t.Setenv("PATH", system)
 	if c.onPath {
-		t.Setenv("PATH", "/usr/bin:/bin:"+bin)
+		t.Setenv("PATH", system+":"+bin)
 	}
 	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		r.hits.Add(1)
@@ -503,7 +506,7 @@ func TestPreflightOffersToInstallHerdr(t *testing.T) {
 		if _, err := os.Stat(filepath.Join(r.home, ".local")); err == nil {
 			t.Errorf("%v was made under the home", dirEntries(t, filepath.Join(r.home, ".local")))
 		}
-		if strings.Contains(os.Getenv("PATH"), ".local") {
+		if slices.Contains(filepath.SplitList(os.Getenv("PATH")), binOf(r)) {
 			t.Errorf("PATH was changed: %s", os.Getenv("PATH"))
 		}
 	}

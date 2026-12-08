@@ -938,7 +938,9 @@ func TestServerYardStopsWithTheWayOn(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				return withEnv(y.env, "PATH=/usr/bin:/bin")
+				// A PATH of the test's own: the system's directories would
+				// hold the herdr and claude of a machine that has them.
+				return withEnv(y.env, "PATH="+systemTools(t, "sh", "rm", "git", "systemctl", "loginctl"))
 			},
 			say: []string{"these are not on PATH:",
 				"in " + local + ", which this shell's PATH lacks: yardr herdr claude",
@@ -1229,4 +1231,23 @@ func TestAHeldDaemonStartsOnlyForARelease(t *testing.T) {
 			})
 		}
 	}
+}
+
+// systemTools makes a directory of links to the named programs as the machine
+// has them, for a PATH that holds those and nothing else: the system's own
+// directories would also hold the herdr and claude of a machine that has them
+// installed. A program the machine lacks is left out, as it is on its PATH.
+func systemTools(t *testing.T, names ...string) string {
+	t.Helper()
+	dir := t.TempDir()
+	for _, name := range names {
+		p, err := exec.LookPath(name)
+		if err != nil {
+			continue
+		}
+		if err := os.Symlink(p, filepath.Join(dir, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
 }

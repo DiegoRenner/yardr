@@ -1058,8 +1058,13 @@ func TestLoginShellFindsNothingOfTheMachine(t *testing.T) {
 	if got := strings.TrimSpace(in(t, d, "/bin/sh", "-l", "-c", "echo $PATH")); got != want {
 		t.Fatalf("the login shell's PATH is %s, want %s", got, want)
 	}
-	if got := strings.TrimSpace(in(t, d, "/bin/sh", "-l", "-c", "command -v herdr || echo none")); got != "none" {
-		t.Fatalf("the login shell of a bare yard finds herdr: %s", got)
+	// The system's directories stay on that PATH, and a machine may install
+	// herdr in one (a package does), so finding it there is no leak. What the
+	// yard must not find is the user's: a herdr under the home, or in any
+	// other directory of the caller's PATH, is outside those four.
+	got := strings.TrimSpace(in(t, d, "/bin/sh", "-l", "-c", "command -v herdr || echo none"))
+	if got != "none" && !slices.Contains([]string{"/usr/bin", "/bin", "/usr/sbin", "/sbin"}, filepath.Dir(got)) {
+		t.Fatalf("the login shell of a bare yard finds herdr outside the system's directories: %s", got)
 	}
 }
 
