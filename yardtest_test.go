@@ -4320,6 +4320,24 @@ func TestDiskkeepFloorIsTheGatesFloor(t *testing.T) {
 	}
 }
 
+// hangTest links dir/hang.test to perl, and returns the link. Run as
+// `hang.test -e 'sleep 30'` it is what the watchdog takes for a go test binary:
+// a process that sleeps, whose command as ps lists it starts with a path that
+// ends in .test, and that SIGQUIT ends (status 131 in a shell) as it ends any
+// program that does not catch it. It is no link to sleep: where the coreutils
+// are one program that runs the utility its name says (Ubuntu 26.04's Rust
+// coreutils, which ubuntu-latest runs, and busybox), `hang.test 30` is refused
+// as no utility and ends at once with status 1, before the deadline it was to
+// outlast.
+func hangTest(t *testing.T, dir string) string {
+	t.Helper()
+	link := filepath.Join(dir, "hang.test")
+	if err := os.Symlink(needTool(t, "perl"), link); err != nil {
+		t.Fatal(err)
+	}
+	return link
+}
+
 // A gate ended by a signal prints no `pass`: its test line agrees with the
 // non-zero status it ends with. The run below selects one package and is
 // TERM'd in its own process group once its go test step starts: it must exit
@@ -4332,13 +4350,13 @@ func TestDiskkeepFloorIsTheGatesFloor(t *testing.T) {
 //
 // The deadline row is a run that nothing signals: YARDR_TEST_DEADLINE ends it
 // by itself, which CI relies on to keep a log when a step runs past its job's
-// limit. Its go test step starts a stand-in for a test binary that would sleep
-// 30 s, and the run must end well before that: the binary is sent SIGQUIT,
-// as Go answers by printing its goroutines, and the package it left failed is
-// not run again, for the run is past its deadline. The stuck row is a run that
-// does not end after the deadline, its step a sleep that is no test binary: the
-// watchdog stops it when the grace is over, with the status 124 and the test
-// line `fail`, and leaves no process of the run behind.
+// limit. Its go test step starts a stand-in for a test binary (hangTest) that
+// would sleep 30 s, and the run must end well before that: the binary is sent
+// SIGQUIT, as Go answers by printing its goroutines, and the package it left
+// failed is not run again, for the run is past its deadline. The stuck row is
+// a run that does not end after the deadline, its step a sleep that is no test
+// binary: the watchdog stops it when the grace is over, with the status 124
+// and the test line `fail`, and leaves no process of the run behind.
 func TestYardTestKilledGatePrintsNoPass(t *testing.T) {
 	t.Parallel()
 	script := gateScript(t)
@@ -4379,8 +4397,8 @@ func TestYardTestKilledGatePrintsNoPass(t *testing.T) {
 			// The fake go answers the selection's list. For TERM it holds
 			// its test step at a marker; for INT it signals the gate shell
 			// and exits so the shell handles INT after the command returns;
-			// for the deadline it runs hang.test, which is sleep under the
-			// name of a test binary, and fails the package it was ended in
+			// for the deadline it runs hang.test (hangTest), which sleeps under
+			// the name of a test binary, and fails the package it was ended in
 			// as go test does, saying how hang.test ended.
 			goFake := "#!/bin/sh\n" + hostScanPasses +
 				"if [ \"$1\" = list ]; then\n" + list.String() +
@@ -4389,15 +4407,15 @@ func TestYardTestKilledGatePrintsNoPass(t *testing.T) {
 				"  echo run >>\"$FAKE/test.runs\"\n" +
 				"  if [ \"$SIGNAL\" = INT ]; then kill -INT \"$(cat \"$FAKE/gate.pid\")\"\n" +
 				"  elif [ \"$SIGNAL\" = deadline ]; then\n" +
-				"    \"$FAKE/hang.test\" 30; echo $? >\"$FAKE/quit.status\"\n" +
+				"    \"$FAKE/hang.test\" -e 'sleep 30'; echo $? >\"$FAKE/quit.status\"\n" +
 				"    printf 'FAIL\\tm.test/m/a\\t0.1s\\n'; exit 1\n" +
 				"  elif [ \"$SIGNAL\" = stuck ]; then\n" +
 				"    sleep 30 & echo $! >\"$FAKE/sleep.pid\"; wait $!\n" +
 				"  else sleep 30; fi\n" +
 				"fi\n"
 			fake, tmp := fakeBins(t, map[string]string{"go": goFake})
-			if err := os.Symlink(needTool(t, "sleep"), filepath.Join(fake, "hang.test")); err != nil {
-				t.Fatal(err)
+			if c.name == "deadline" {
+				hangTest(t, fake)
 			}
 			// A branch that changed one package's .go file: a plain run tests
 			// that package, and asks go for the list of them.
@@ -4539,22 +4557,19 @@ func TestYardTestKilledGatePrintsNoPass(t *testing.T) {
 // A run's deadline lists the processes the run started, and asks the go test
 // binaries among them for their goroutines: deadlineps and deadlinebinaries are
 // cut out of the script and run against a real tree. The tree is a shell that
-// starts hang.test (sleep under a test binary's name), a plain sleep, and a
-// shell that has a *.test name only as an argument, as the linker has the name
-// of the binary it writes: the first is a test binary and the others are not.
+// starts hang.test (hangTest, a sleep under a test binary's name), a plain
+// sleep, and a shell that has a *.test name only as an argument, as the linker
+// has the name of the binary it writes: the first is a test binary and the
+// others are not.
 // A sleep the test starts apart from the tree is no part of it, and neither is
 // the shell that asks, nor the ps it runs.
 func testYardTestDeadlineListsTheRunsProcesses(t *testing.T) {
 	t.Parallel()
 	script := gateScript(t)
-	dir := t.TempDir()
-	hang := filepath.Join(dir, "hang.test")
-	if err := os.Symlink(needTool(t, "sleep"), hang); err != nil {
-		t.Fatal(err)
-	}
+	hang := hangTest(t, t.TempDir())
 	// The run: its shell, and under it the three above. The last has two
 	// commands, so that the shell runs a child and keeps its own words.
-	run := exec.Command("sh", "-c", `"$0" 30 & sleep 30 & sh -c 'sleep 30; :' linked.test & wait`, hang)
+	run := exec.Command("sh", "-c", `"$0" -e 'sleep 30' & sleep 30 & sh -c 'sleep 30; :' linked.test & wait`, hang)
 	run.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := run.Start(); err != nil {
 		t.Fatal(err)
@@ -4594,7 +4609,7 @@ func testYardTestDeadlineListsTheRunsProcesses(t *testing.T) {
 		if f[0] == strconv.Itoa(run.Process.Pid) || f[0] == strconv.Itoa(outsider.Process.Pid) {
 			t.Errorf("line %q names the run's own shell or a process outside it", line)
 		}
-		if f[4] == hang+" 30" {
+		if f[4] == hang+" -e sleep 30" {
 			hangPid = f[0]
 		}
 	}
@@ -4602,7 +4617,7 @@ func testYardTestDeadlineListsTheRunsProcesses(t *testing.T) {
 		t.Errorf("the tree has %d processes, want the run's four (hang.test, sleep, a shell, its sleep): %q", len(tree), tree)
 	}
 	if hangPid == "" {
-		t.Fatalf("no line names %s: %q", hang+" 30", tree)
+		t.Fatalf("no line names %s: %q", hang+" -e sleep 30", tree)
 	}
 	if len(binaries) != 1 || binaries[0] != hangPid {
 		t.Errorf("test binaries %q, want only hang.test's pid %s: a *.test argument is no test binary", binaries, hangPid)
