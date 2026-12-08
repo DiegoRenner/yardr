@@ -21,10 +21,15 @@
        An ask may carry files (store.Ask): its context files stand above the
        options, and an option's own stands inside its row's label, so the pick
        is the label's as ever. Pictures are tiles when every option has one,
-       texts stand side by side, and any other file is a link. */ -}}
+       texts stand side by side, and any other file is a link.
+       An ask may name a default and a time (store.AskDefault): an open card
+       says both above its answer row (DefaultLine) and marks the option's row,
+       and a card whose ask the yard took by default says so (TakenLine) and
+       offers Change, the options as they were with the standing pick chosen,
+       through the same form and handler, which records a newer pick. */ -}}
 {{define "ask"}}
-<article class="wv-ask" id="{{.ID}}">
-  <p class="wv-ask__head"><span class="wv-dot wv-dot--wait"></span><span>{{.Asker}} asks you</span><span class="wv-ask__age">ask {{.Ask}} · {{.Age}} ago</span></p>
+<article class="wv-ask{{if .Taken}} wv-ask--taken{{end}}" id="{{.ID}}">
+  <p class="wv-ask__head"><span class="wv-dot {{if .Taken}}wv-dot--idle{{else}}wv-dot--wait{{end}}"></span><span>{{.Asker}} {{if .Taken}}asked{{else}}asks{{end}} you</span><span class="wv-ask__age">ask {{.Ask}} · {{.Age}} ago</span></p>
   {{- /* The weight stands first, before the question, one line a class, in
          the readable rust: the yard's own word that approving it is more
          than routine. A routine card carries none. */}}
@@ -76,6 +81,33 @@
     {{- end}}
   </ul>
   {{- end}}
+  {{- /* A card whose ask the yard took by default says when, and what, and
+         offers Change while the bead is open: a fold, so it needs no script,
+         inside the card's one form, with the options as they were and the
+         standing pick chosen. The fold is kept by a read of the page again
+         (hx-preserve, by its id) as the words field and the options' list are
+         of an open card, and the form around it is not: its revision is the
+         bead's as of the read. On a closed bead the store refuses a pick, so
+         the card says the default stands and draws none. */}}
+  {{- if .Taken}}
+  <p class="wv-ask__default">{{.TakenLine}}</p>
+  {{- if and .Form .Taken.Open}}
+  <form class="wv-ask__form" method="post" action="{{at .Action}}"{{if .OnBead}} hx-post="{{at .Action}}" hx-push-url="false"{{end}}><input type="hidden" name="rev" value="{{.Rev}}">{{template "csrf"}}<input type="hidden" name="ask" value="{{.Ask}}">{{template "enter" .Enter}}
+    <details class="wv-ask__change" id="{{.ChangeID}}" hx-preserve="true">
+      <summary class="wv-btn">Change</summary>
+      {{template "askopts" .}}
+      <div class="wv-ask__row wv-ask__row--opts">
+        <input class="wv-field" type="text" name="words" placeholder="Words with the pick" aria-label="Words">
+        {{- if .Picks}}
+        <button class="wv-btn wv-btn--primary" type="submit" data-idle="{{.AnswerIdle}}">{{.AnswerLabel}}</button>
+        {{- end}}
+      </div>
+    </details>
+  </form>
+  {{- else if not .Taken.Open}}
+  <p class="wv-ask__text">The bead is closed, so the default stands.</p>
+  {{- end}}
+  {{- else}}
   {{- /* The answer's form runs from the options to the answer row, so the
          radios of the options are its own. It posts to the bead's handler and, on its
          bead's page, puts the page's answer in the stage in place; away from
@@ -108,24 +140,11 @@
          card marks, in its own frame, with the word at the row's right. The
          ask has one why, so it stands under the first recommended option alone,
          and an ask that recommends several says it once. */}}
-  {{- if .Options}}
-  {{- if and .Several .Form .Picks}}
-  <p class="wv-ask__text">Pick one or more</p>
-  {{- end}}
-  {{- /* How the options lie, by their files (AskCard.Layout): a row with no
-         file in a grid of tiles or texts takes the grid's whole width. */}}
-  {{- $layout := .Layout}}
-  <ol class="wv-opts{{with $layout}} wv-opts--{{.}}{{end}}"{{if and .Form .Picks}} id="{{.OptionsID}}" hx-preserve="true"{{end}}>
-    {{- range .OptionRows}}
-    <li{{if and $layout (not .File)}} class="wv-opts__plain"{{end}}>
-      {{- if and $.Form $.Picks}}
-      <input class="wv-opt__in" type="{{if .Several}}checkbox{{else}}radio{{end}}" name="option" id="{{$.OptionID .N}}" value="{{.N}}" data-answer="{{.Answer}}"{{if .Alone}} data-alone="true"{{end}}{{if .Chosen}} checked{{end}}><label class="wv-opt{{if .Rec}} wv-opt--rec{{end}}" for="{{$.OptionID .N}}">{{template "option" .}}</label>
-      {{- else}}
-      <div class="wv-opt{{if .Rec}} wv-opt--rec{{end}}">{{template "option" .}}</div>
-      {{- end}}
-    </li>
-    {{- end}}
-  </ol>
+  {{- template "askopts" .}}
+  {{- /* An ask that names a default says it above the answer row: when the yard
+         takes it and which option, whose row carries the mark too. */}}
+  {{- with .DefaultLine}}
+  <p class="wv-ask__default">{{.}}</p>
   {{- end}}
   {{- /* A view that acts as no one draws no form, and says how to answer,
          so a first page with a question does not leave its reader stuck. */}}
@@ -239,12 +258,38 @@
   </div>
   </form>
   {{- end}}
+  {{- end}}
 </article>
+{{end}}
+{{- /* The options of a card: rows to read, or a choice where the view acts and
+       a pick would not be refused (radios, or boxes where the ask takes
+       several). An open card's list is kept by a read of the page again
+       (hx-preserve); a taken card's Change is kept whole instead. */}}
+{{define "askopts"}}
+  {{- if .Options}}
+  {{- if and .Several .Form .Picks}}
+  <p class="wv-ask__text">Pick one or more</p>
+  {{- end}}
+  {{- /* How the options lie, by their files (AskCard.Layout): a row with no
+         file in a grid of tiles or texts takes the grid's whole width. */}}
+  {{- $layout := .Layout}}
+  <ol class="wv-opts{{with $layout}} wv-opts--{{.}}{{end}}"{{if and .Form .Picks}} id="{{.OptionsID}}"{{if not .Taken}} hx-preserve="true"{{end}}{{end}}>
+    {{- range .OptionRows}}
+    <li{{if and $layout (not .File)}} class="wv-opts__plain"{{end}}>
+      {{- if and $.Form $.Picks}}
+      <input class="wv-opt__in" type="{{if .Several}}checkbox{{else}}radio{{end}}" name="option" id="{{$.OptionID .N}}" value="{{.N}}" data-answer="{{.Answer}}"{{if .Alone}} data-alone="true"{{end}}{{if .Chosen}} checked{{end}}><label class="wv-opt{{if .Rec}} wv-opt--rec{{end}}" for="{{$.OptionID .N}}">{{template "option" .}}</label>
+      {{- else}}
+      <div class="wv-opt{{if .Rec}} wv-opt--rec{{end}}">{{template "option" .}}</div>
+      {{- end}}
+    </li>
+    {{- end}}
+  </ol>
+  {{- end}}
 {{end}}
 {{- /* An option: its number, its label and, where it has one, what choosing
        it does. A recommended one carries its mark at the row's right; the first
        of them carries the ask's why under the option, inside the row's frame. */}}
-{{define "option"}}{{if .Several}}<span class="wv-opt__box" aria-hidden="true"></span>{{end}}<span class="wv-opt__n">{{.N}}</span><span class="wv-opt__b"><span class="wv-opt__t">{{.Label}}</span>{{with .Consequence}}<span class="wv-opt__c">{{.}}</span>{{end}}{{with .Why}}<span class="wv-opt__why"><span class="wv-opt__k">why</span> {{.}}</span>{{end}}</span>{{if .Rec}}<span class="wv-opt__tag">recommended</span>{{end}}{{with .File}}<span class="wv-opt__file">{{template "askfile" .}}</span>{{end}}{{end}}
+{{define "option"}}{{if .Several}}<span class="wv-opt__box" aria-hidden="true"></span>{{end}}<span class="wv-opt__n">{{.N}}</span><span class="wv-opt__b"><span class="wv-opt__t">{{.Label}}</span>{{with .Consequence}}<span class="wv-opt__c">{{.}}</span>{{end}}{{with .Why}}<span class="wv-opt__why"><span class="wv-opt__k">why</span> {{.}}</span>{{end}}</span>{{if .Rec}}<span class="wv-opt__tag">recommended</span>{{end}}{{if .Default}}<span class="wv-opt__tag wv-opt__tag--default">default</span>{{end}}{{with .File}}<span class="wv-opt__file">{{template "askfile" .}}</span>{{end}}{{end}}
 {{- /* A file of an ask, by what its bytes say (askFile): a picture, a plain
        text shown whole up to 64 KiB with a link to the rest, or a link. Only
        phrasing content, since an option's file stands inside its label. */}}

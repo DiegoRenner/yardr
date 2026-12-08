@@ -63,6 +63,16 @@ type AskCard struct {
 	Why         string
 	Several     bool
 	Recommended []int
+	// Default are the options the yard takes where nobody answers by DefaultBy
+	// (store.Ask.Default), in card order, and DefaultBy that time as a person
+	// reads it: the card says both above its answer row (DefaultLine) and marks
+	// the rows. Both absent on an ask that names none.
+	Default   []int
+	DefaultBy string
+	// Taken is set on a card whose ask the yard took by default: the card then
+	// says so (TakenLine) and offers Change, the options as they were, instead
+	// of the answer row.
+	Taken *cardTaken
 	// Files are the ask's context files, a before and an after, above the
 	// options; an option's own file is on the option (OptionRows). Home is the
 	// yard's, where the first of a text is read from.
@@ -149,7 +159,9 @@ type optionRow struct {
 	N                  int
 	Label, Consequence string
 	Rec, Chosen        bool
-	Why, Answer        string
+	// Default is whether the yard takes the option where nobody answers.
+	Default     bool
+	Why, Answer string
 	// File is the option's picture or text, nil where it has none.
 	File *askFile
 	// Several is whether the row is a box to tick beside others, which only
@@ -167,7 +179,7 @@ func (c AskCard) OptionRows() []optionRow {
 	for i, o := range c.Options {
 		n := i + 1
 		out[i] = optionRow{N: n, Label: o.Label, Consequence: o.Consequence, Rec: c.recommends(n), Chosen: slices.Contains(chosen, n),
-			Answer: answerLabel(n, o.Label), Several: boxes, Alone: boxes && o.Label == store.YouDecide, File: newOptionFile(c.home, o)}
+			Default: slices.Contains(c.Default, n), Answer: answerLabel(n, o.Label), Several: boxes, Alone: boxes && o.Label == store.YouDecide, File: newOptionFile(c.home, o)}
 		// An ask has one why for its recommendation, whether that is one option
 		// or several, so the card says it once: under the first recommended
 		// option, which is Recommend. The others keep their frame and their mark.
@@ -296,8 +308,12 @@ func (c AskCard) recommends(n int) bool {
 // recommended ones, as footplate's card does, and none where the ask
 // recommends none (or one its options do not hold), when the answer button
 // has nothing to answer until a person chooses. A card of one choice has at
-// most one.
+// most one. A card taken by default draws its standing pick chosen in its
+// Change, and not the recommended one: a person changes from what stands.
 func (c AskCard) ChosenSet() []int {
+	if c.Taken != nil {
+		return c.Taken.Picks
+	}
 	var out []int
 	for n := 1; n <= len(c.Options); n++ {
 		if c.recommends(n) {
@@ -365,6 +381,8 @@ func (c AskCard) AnswerLabel() string {
 // card, and its default button is disabled so that Enter submits nothing.
 func (c AskCard) Enter() string {
 	switch {
+	case c.Taken != nil:
+		// Its Change has the answer button alone, and words alone are no note.
 	case c.Words && len(c.Options) > 0:
 		return "send"
 	case c.Words && len(c.Options) == 0 && c.Answer:
@@ -521,6 +539,13 @@ func (p BeadPage) Card(a store.BeadAsk) AskCard {
 	}
 	out.Answer = out.Words && len(a.Options) == 0 && a.Run == nil
 	out.Says = a.Run != nil
+	out.Default = a.Default
+	if a.DefaultAt != nil {
+		out.DefaultBy = store.Clock(*a.DefaultAt, time.Now())
+	}
+	if a.ByDefault && a.State == store.AskAnswered.String() {
+		out.Taken = p.taken(a)
+	}
 	out.Approve = a.Run != nil && approvable(a.Weight, true, p.site.Gate, p.site.Operator, ownCard(a, p.As))
 	out.Give = a.Secret != nil && p.site.Gate && p.site.Operator
 	if a.Secret != nil {

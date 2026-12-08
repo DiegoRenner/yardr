@@ -146,3 +146,9 @@ func (a askNotes) Head(n store.Note) string { return a.head(n) }
 // ElementID is the id of an element named for names of the yard, which htmx
 // can find by it.
 func ElementID(kind string, parts ...string) string { return elementID(kind, parts...) }
+
+// DefaultedAsks is defaultedAsks at now, for a test of the window that moves
+// the clock the asks taken by default are read against.
+func (s *Server) DefaultedAsks(ctx context.Context, rows []store.DecidedAsk, now time.Time) ([]DefaultAsk, error) {
+	return s.defaultedAsks(ctx, rows, now)
+}

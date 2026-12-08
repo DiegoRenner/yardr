@@ -66,6 +66,11 @@ type BeadPage struct {
 	// first, as the socket's Bead reads them: the page answers them with
 	// buttons. Empty without --as.
 	Asks []store.BeadAsk `json:"asks,omitempty"`
+	// Taken are the asks to that user the yard took by default, oldest first,
+	// whose answer stands as the yard's: the page draws a card for each, which
+	// says so and, while the bead is open, offers Change (askdefault.go).
+	// Empty without --as.
+	Taken []store.BeadAsk `json:"taken_by_default,omitempty"`
 	// HeldPayloads are identity card bodies visible only to the addressed person.
 	HeldPayloads map[uint64][]string `json:"-"`
 	// LoginCodes are the sign-in codes the yard holds in memory for the

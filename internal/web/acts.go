@@ -57,23 +57,36 @@ func (s *Server) moveActions(ctx context.Context, b *store.Bead, next *store.Nex
 }
 
 // openBeadAsks are the bead's open asks to the user the request acts as,
-// oldest first, as the socket's Bead reads them. The page shows the card's
-// weight beside the question, so the yard's mark goes from the question
-// where it carries it, as on the card: a line starting with the mark is
-// the yard's.
+// oldest first, as the socket's Bead reads them.
 func (s *Server) openBeadAsks(ctx context.Context, id string) ([]store.BeadAsk, error) {
+	open, _, err := s.beadAsks(ctx, id)
+	return open, err
+}
+
+// beadAsks are the bead's asks to the user the request acts as that a card is
+// drawn for, oldest first, as the socket's Bead reads them: the open ones, and
+// those the yard took by default, whose answer stands as the yard's and which
+// the person may change (askdefault.go). The page shows the card's weight
+// beside the question, so the yard's mark goes from the question where it
+// carries it, as on the card: a line starting with the mark is the yard's.
+func (s *Server) beadAsks(ctx context.Context, id string) (open, taken []store.BeadAsk, err error) {
 	v, err := s.st.Bead(ctx, id, s.acting(ctx))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	var out []store.BeadAsk
 	for _, a := range v.Asks {
-		if a.State == "open" && a.To == s.acting(ctx) {
-			a.Question = store.WithoutWeightMark(a.Question)
-			out = append(out, a)
+		if a.To != s.acting(ctx) {
+			continue
+		}
+		a.Question = store.WithoutWeightMark(a.Question)
+		switch {
+		case a.State == "open":
+			open = append(open, a)
+		case a.State == store.AskAnswered.String() && a.ByDefault:
+			taken = append(taken, a)
 		}
 	}
-	return out, nil
+	return open, taken, nil
 }
 
 // handleBeadPost takes the bead page's forms, and the overview's card's own:
@@ -170,11 +183,14 @@ func (s *Server) beadAnswer(w http.ResponseWriter, r *http.Request, b *store.Bea
 		s.beadAgain(w, r, b.ID, "an answer needs the ask")
 		return
 	}
-	asks, err := s.openBeadAsks(ctx, b.ID)
+	// An ask the yard took by default takes a newer pick, which is Change: the
+	// store refuses any other answer to it, as it does to an answered ask.
+	open, taken, err := s.beadAsks(ctx, b.ID)
 	if err != nil {
 		s.fail(w, r, err)
 		return
 	}
+	asks := append(open, taken...)
 	i := slices.IndexFunc(asks, func(a store.BeadAsk) bool { return a.Ask == seq })
 	if i < 0 {
 		s.beadAgain(w, r, b.ID, fmt.Sprintf("ask %d on bead %s is answered already, or asked of another; read it again", seq, b.ID))

@@ -76,7 +76,9 @@ func (p BeadPage) States() []State {
 		out = append(out, State{Text: "held", Class: "fault"})
 	}
 	switch {
-	case len(p.Asks) > 0 || len(p.Moves) > 0:
+	case slices.ContainsFunc(p.Asks, func(a store.BeadAsk) bool { return len(a.Default) == 0 }) || len(p.Moves) > 0:
+		// An ask that names a default is no wait: the yard takes it if nobody
+		// does, and the agent that asked goes on with what it takes.
 		out = append(out, State{Text: "waits for you", Class: "wait"})
 	case p.Working:
 		out = append(out, State{Text: "working", Class: "run"})

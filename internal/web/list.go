@@ -247,6 +247,8 @@ func decideList(pl place, ov *Home, l *Line, waits []Waiting) listView {
 		}
 	}
 	out.Sections = append(out.Sections, wait)
+	// The asks that name a default stand under the waits, apart and quiet.
+	out.Sections = append(out.Sections, defaultSections(l, time.Now())...)
 	// The parked beads that stand outside the waits: where they start, and
 	// those the reader answered.
 	var parked listSection

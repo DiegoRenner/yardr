@@ -15,12 +15,12 @@ import (
 // loadBeadPageAsks puts the asks the request's user may answer, the sign-in
 // codes and held identity messages they may read, on the bead page.
 func (s *Server) loadBeadPageAsks(ctx context.Context, page *BeadPage, bead, actor string) error {
-	asks, err := s.openBeadAsks(ctx, bead)
+	asks, taken, err := s.beadAsks(ctx, bead)
 	if err != nil {
 		return err
 	}
-	page.Asks = asks
-	if len(asks) > 0 {
+	page.Asks, page.Taken = asks, taken
+	if len(asks)+len(taken) > 0 {
 		site, err := s.cardSite(ctx)
 		if err != nil {
 			return err
@@ -100,11 +100,13 @@ func (s *Server) askPage(ctx context.Context, id, askWord, hostport string) (*As
 		return nil, gone
 	}
 	d := &AskPage{Bead: p.Bead.ID, Title: p.Bead.Title, Ask: seq}
-	if i := slices.IndexFunc(p.Asks, func(a store.BeadAsk) bool { return a.Ask == seq }); i >= 0 {
-		c := p.Card(p.Asks[i])
-		c.OnBead, c.Title, c.Stage, c.Topic = false, p.Bead.Title, p.Bead.Stage, beadTopic(p.Bead.Labels)
-		d.Card = &c
-		return d, nil
+	for _, list := range [][]store.BeadAsk{p.Asks, p.Taken} {
+		if i := slices.IndexFunc(list, func(a store.BeadAsk) bool { return a.Ask == seq }); i >= 0 {
+			c := p.Card(list[i])
+			c.OnBead, c.Title, c.Stage, c.Topic = false, p.Bead.Title, p.Bead.Stage, beadTopic(p.Bead.Labels)
+			d.Card = &c
+			return d, nil
+		}
 	}
 	if d.Words = p.AskNotes.Words(seq); d.Words == "" {
 		return nil, gone

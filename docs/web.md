@@ -1221,7 +1221,8 @@ from the same overview on both (`templates/overview.html`).
 - **The card** is the oldest open ask of the first wait that carries one, in the list's
   order, whole ([The ask card](#the-ask-card)): the answer row where the view acts,
   read-only where it does not. Every other asked wait is a row of the list, a tap from its
-  bead's page. A yard with no asked wait has no card.
+  bead's page. A yard with no asked wait has no card. An ask that names a default is no
+  wait ([A default](#a-default)), so it is never the card.
 - **What happened** is the feed by the hour ([The feed](#the-feed)): the ten kept events,
   `All activity` to `/?all=1`, and an older page loading as it scrolls (`?before=`,
   `Older`), with its empties (`Nothing for you.`, `Nothing has happened yet.`, `Nothing
@@ -1252,7 +1253,8 @@ have is not drawn.
 | held messages | `Held messages · N`, each payload as text in a file block |
 | says, context | `<asker> says:` on a run card, then the context lines |
 | files | the ask's context files, a before and an after (`yardr bead ask --file`): a picture is shown, a plain text is shown whole up to its first 64 KiB, any other file is a link. Each opens whole at its blob's address in a tab of its own |
-| options | numbered rows, each with its consequence, and its file where it has one (`yardr bead ask --option-file`, below). The recommended one is framed, `recommended` at the row's right and its why under the option, inside the frame. Where the view acts and a pick would not be refused, the rows are a choice (below); otherwise they are rows to read, and the recommended one stands framed. An ask that takes several picks says `Pick one or more` above them and frames every recommended option, with its one why under the first of them. |
+| options | numbered rows, each with its consequence, and its file where it has one (`yardr bead ask --option-file`, below). The recommended one is framed, `recommended` at the row's right and its why under the option, inside the frame. The option the yard takes if nobody answers carries `default` at the row's right, beside it ([A default](#a-default)). Where the view acts and a pick would not be refused, the rows are a choice (below); otherwise they are rows to read, and the recommended one stands framed. An ask that takes several picks says `Pick one or more` above them and frames every recommended option, with its one why under the first of them. |
+| default | on an ask that names a default and a time, under the options and above the answer row: `No answer by Tue 9 Dec 15:04: takes 2 · After Friday`, and `takes 1, 3 · The race; The slow test` on an ask that takes several. The time is the day and the clock as the CLI says it, and only the clock for today |
 | blocks | a secret's, run's and mapping's lines of text and its command: the same sentences as on its bead's page |
 | about the beads | `About:` the beads the ask concerns, each with its stage |
 | answer row | a run card's value fields and `Approve` (or `Approve in <yard>`), the words field with the one answer button `Answer: <n> · <label>` where an option can be chosen and `Send as a note` (`Answer` where there are no options), a secret's fields and `Give in <yard>`, `Ask about this` to `/talk?with=<asker>`, `Put aside` and `Decline` |
@@ -1323,6 +1325,37 @@ posts what it always posted. What the yard knows of a file by its bytes decides 
 A view that acts as no one draws the same, the options as rows to read. A card of several picks
 draws the files in the boxes' labels as well.
 
+### A default
+
+An ask may name a default and a time (`yardr bead ask --default 2 --by 4h`, [flows.md](flows.md)):
+unanswered by then, the yard takes that option as its own answer, marked as taken by default, and
+the person may change it while the bead is open. It is a pick that is lighter than a decision, so
+the web draws it quieter.
+
+- **An open card** says `No answer by <time>: takes <n> · <label>` above its answer row and marks
+  the option's row `default`. The option chosen when the card is drawn is still the recommended one,
+  and none where the ask recommends none: the person answers, the yard does not. The bead's meta
+  line does not say it waits for the person for an ask that names a default.
+- **A card taken by default** is the card the page keeps for it: the head says `asked you`, and
+  where the answer's row stood the card says `Taken by default at 15:04: 2 · After Friday`, the time
+  being the answer's own, which is later than the ask's time where the yard was not running at it.
+  While the bead is open the card has `Change`, a fold that needs no script (`details` with the
+  id `change-<bead>-<ask>`, kept by a read of the page again as the words field is): it opens the
+  options as they were, the standing pick chosen and not the recommended one, with a words field
+  and the one answer button, in the card's form. It posts to the bead's handler as any answer does,
+  and the yard records a newer pick as the person's, which takes the mark away: the card is then
+  the ask answered, as its notes read it, and the bead's page no longer draws it. It has no
+  `Send as a note`, `Put aside` or `Decline`: the yard refuses them on an answered ask. On a
+  closed bead the card has no `Change`, a pick being refused there (`bead <id> is closed: the
+  default stands`), and says `The bead is closed, so the default stands.` The page's JSON names
+  these asks under `taken_by_default`, as `asks` names the open ones, each with `by_default`,
+  `default` and `default_at`.
+- **A card drawn before the default was taken** and answered after it is refused as stale and the
+  page reads again, which shows the card taken by default; the yard writes neither answer over the
+  other.
+- **The list** stands the asks that name a default in two groups of Decide's list, apart from the
+  waits ([What each list holds](#what-each-list-holds)).
+
 A card with options draws its words field on a line of its own above its buttons. On a
 phone's width the answer button has a line of its own as well, and the other buttons stand
 two to a line, so none wraps its words into a column.
@@ -1354,6 +1387,8 @@ the bead by its title and links its page.
   options with what each does and the recommendation. Its form posts to the bead as the
   bead's page does and loads the bead it lands on. Approving, giving and a weighty
   card's fresh sign-in go as they do there.
+- An ask put to the viewing user that the yard took by default is the card taken by default
+  ([A default](#a-default)), with its Change while the bead is open.
 - Any other ask of the bead (decided, put aside, taken back, or put to someone else) is
   its words as the bead's notes read them, with its answers in them: who decided and
   what they picked. Nothing on it can be pressed.
@@ -1392,6 +1427,14 @@ answers as `/line`. As JSON (`/line`):
      "since": "2026-10-03T23:58:07Z",
      "why": [{"kind": "manual", "text": "waits for decisions (mckean) in decide"}]}
   ],
+  "defaulting": [
+    {"bead": "yardr-9c2k", "title": "pick the port", "ask": 41, "question": "Which name does the flag take?", "asker": "yardr-9c2k-new",
+     "picks": [2], "labels": ["retain"], "at": "2026-10-04T06:00:00Z"}
+  ],
+  "defaulted": [
+    {"bead": "yardr-41ma", "title": "name the command", "ask": 37, "question": "Keep the old source?", "asker": "yardr-41ma-new",
+     "picks": [1], "labels": ["Move them now"], "at": "2026-10-03T22:00:00Z"}
+  ],
   "late": [
     {"bead": "yardr-68k3", "title": "web: what waits for a person", "depot": "yardr", "stage": "new",
      "since": "2026-10-04T00:02:11Z",
@@ -1428,6 +1471,16 @@ every reason (`why`) that holds for it:
   ask to the operator stands: one answered, declined, put aside or taken
   back, one to another person, and one on a closed bead or from another yard
   stands in no row. A yard that names no operator waits without asks.
+- An ask that names a default and a time ([A default](#a-default)) is no wait: the yard takes
+  it if nobody does, and the agent that asked goes on with what it takes. It is in no row of
+  `waits`, so it is no part of the count, the badge, the overview's card or the rust dot of a
+  depot, and a bead with no other reason is in neither `waits` nor `parked`. It is in
+  `defaulting` instead, one row for each ask, the soonest first, each with the bead, the
+  question, who asked, the options the yard takes (`picks`, with their `labels`) and `at`, the
+  time it takes them. `defaulted` are the asks the yard took in the last three days, newest
+  first, from the person's decided asks, each with the options it took and `at`, when: a bead
+  that has closed since is still among them, so that none is silent, and an ask the person has
+  answered since is not.
 - In both, the bead that changed last is first; `since` is that change,
   about when it began to wait.
 - Whether a session is blocked is kept nowhere but in the events: the
@@ -2038,7 +2091,8 @@ title in the browser is the bead's own. Top to bottom, in this order
   ids (`fold-<name>-<bead>`; `yard.js`).
 
 On a view that acts, the page answers the bead's open asks to its user,
-oldest first: the question, who asked, the context, the
+oldest first, and keeps a card for each ask the yard took by default for as long as it
+stands as the yard's ([A default](#a-default)): the question, who asked, the context, the
 options numbered with what each does, the recommendation, and for a secret
 what it asks for, for a run the command with what it changes and the way
 back, a connector's setup among them. A weighty card shows its weight
@@ -2948,7 +3002,7 @@ The yard's chip, its name's first two letters, heads the rail and opens `/`; Set
 
 ### What each list holds
 
-- **Decide**: `Waits for you` (everything something stops, held, given up, blocked or stranded, every open ask, and the parked beads past their flow's first stage that the reader has not answered, as [the line](#the-line) counts them; its count is the head's and the badge's), `Parked` (folded: the beads parked where they start, and those the reader answered), `Running` (the sessions an agent or a command runs, the oldest first, with `waits on your answer` where the bead's ask waits, and the late line on `/` and `/line`) and `Depots` (each with its flows and their counts, and a rust dot where an ask waits). `/line` adds `Late` after Running, which home leaves out and the subline's `N late` is the way in to. A wait row has three lines: an ask by its question, the bead and its title, and who asked; a fault by the bead's title, the fault in red and the note that came with it, a fault that is also asked standing once with the question where the note would; a parked bead by its title, its id and stage, and the reason. The age ends the row, in rust for an ask.
+- **Decide**: `Waits for you` (everything something stops, held, given up, blocked or stranded, every open ask that names no default, and the parked beads past their flow's first stage that the reader has not answered, as [the line](#the-line) counts them; its count is the head's and the badge's), `Will take their default` (the open asks that name a default and a time, in the order the yard takes them: each row has the question, the bead and its title, `takes 2 · After Friday`, and its time at its end, as the card says it, and no dot), `Taken by default` (the asks the yard took in the last three days, newest first: the same, `took 2 · After Friday`, and how long ago at its end; a group with no row is left out, and neither is in the head's count), `Parked` (folded: the beads parked where they start, and those the reader answered), `Running` (the sessions an agent or a command runs, the oldest first, with `waits on your answer` where the bead's ask waits, and the late line on `/` and `/line`) and `Depots` (each with its flows and their counts, and a rust dot where an ask waits). `/line` adds `Late` after Running, which home leaves out and the subline's `N late` is the way in to. A wait row has three lines: an ask by its question, the bead and its title, and who asked; a fault by the bead's title, the fault in red and the note that came with it, a fault that is also asked standing once with the question where the note would; a parked bead by its title, its id and stage, and the reason. The age ends the row, in rust for an ask.
 - **Lines**: its head says how many depots and open beads, and under it the open count per stage; then the six places no depot or flow opens (`Flows`, `Depots`, `Beads`, `Sessions`, `Previews`, `Deps`), then every depot as a section that opens its page, its flows as rows with their open beads per stage or `none open`, and a rust dot where an ask waits in the flow.
 - **Crew**: `Crew`, each member with its agent, its state (`working`, `idle` or `blocked` with how long it has been up, `stopped` or `failed`, then `disabled`, `restart asked` with its reason and its own unread count) and `unread mail` in rust where the viewer has mail from it; and `People`, the other users, where the view acts. Only a page that stands in Crew reads the crew and the users for it.
 - **Settings**: the pages by name, each with its blurb and its count at its end: the groups, the routes, the peers, the entries Limits draws, and Telemetry's switch (`on` or `off`). The pages are Config, Groups, Routes, Peers and Telemetry for the operator, Limits, and on a view behind an auth gateway Pair device; Config and Pair device carry no count, and a count of none is left out. Depots and Deps are Lines' rows.

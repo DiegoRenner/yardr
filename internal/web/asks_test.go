@@ -131,12 +131,14 @@ func cardsOf(t *testing.T, body string) []string {
 	var out []string
 	rest := squash(stageOf(t, body))
 	for {
-		_, after, ok := strings.Cut(rest, `<article class="wv-ask" `)
+		// The class is wv-ask alone, or with the modifier of a card the yard
+		// took by default.
+		_, after, ok := strings.Cut(rest, `<article class="wv-ask`)
 		if !ok {
 			return out
 		}
 		card, next, _ := strings.Cut(after, `</article>`)
-		out = append(out, `<article class="wv-ask" `+card+`</article>`)
+		out = append(out, `<article class="wv-ask`+card+`</article>`)
 		rest = next
 	}
 }

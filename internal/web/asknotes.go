@@ -24,6 +24,9 @@ type askNotes struct {
 	// the pick is not drawn twice. An answer that names no ask of the bead is
 	// not among them.
 	asks map[uint64]uint64
+	// defaulted is when the yard took the default of each ask whose standing
+	// answer is the yard's, by the ask's seq (tookDefault).
+	defaulted map[uint64]time.Time
 }
 
 // readAsks reads the asks among a bead's notes, oldest first, as of now: a
@@ -34,7 +37,7 @@ type askNotes struct {
 // A note of kind ask that no longer parses is left out, so it is drawn as it
 // stands: the page does not drop a note.
 func readAsks(notes []store.Note, now time.Time, marks map[string]string) askNotes {
-	out := askNotes{words: map[uint64]string{}, asks: map[uint64]uint64{}}
+	out := askNotes{words: map[uint64]string{}, asks: map[uint64]uint64{}, defaulted: map[uint64]time.Time{}}
 	for _, r := range store.ResolveAsks(notes, now) {
 		if r.AskErr != nil {
 			continue
@@ -44,6 +47,9 @@ func readAsks(notes []store.Note, now time.Time, marks map[string]string) askNot
 		out.words[r.Note.Seq] = store.NoteLetters(strings.Join(r.LinesMarked(agents.Catalogue(), marks), "\n"))
 		for _, a := range r.Answers {
 			out.asks[a.Note.Seq] = r.Note.Seq
+		}
+		if at, ok := tookDefault(r); ok {
+			out.defaulted[r.Note.Seq] = at
 		}
 	}
 	return out

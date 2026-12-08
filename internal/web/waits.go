@@ -25,6 +25,13 @@ type Line struct {
 	// Parked are the open beads nothing stops but that no agent will move:
 	// their only reason is a stage of a manual group. In the same order.
 	Parked []Waiting `json:"parked"`
+	// Defaulting are the viewer's open asks that name a default and a time,
+	// soonest first: no wait, since the yard takes the default if nobody does
+	// (askdefault.go), so they stand in a group of their own, under the waits.
+	// Defaulted are the asks the yard took by default in the last days, newest
+	// first, which keep none of them silent.
+	Defaulting []DefaultAsk `json:"defaulting"`
+	Defaulted  []DefaultAsk `json:"defaulted"`
 	// Late are the open beads running past their usual time, the newest
 	// change first. A late bead needs nothing yet, so they stand apart from
 	// the waits and the rail's count: the overview's pages read them, for the
@@ -120,6 +127,12 @@ type Reason struct {
 	// recommendation is.
 	Several     bool  `json:"-"`
 	Recommended []int `json:"-"`
+	// Default are the options the yard takes where nobody answers by By, and By
+	// that time; both absent on an ask that names none. HTML-only, as the
+	// recommendation is: waits sets such an ask apart from the rest, in a group
+	// of its own (splitDefaulting).
+	Default []int      `json:"-"`
+	By      *time.Time `json:"-"`
 	// Files are an ask's context files as refs; an option's own is on the
 	// option. HTML-only, as the recommendation is.
 	Files []store.BlobRef `json:"-"`
@@ -257,7 +270,7 @@ func (s *Server) line(ctx context.Context, ov *Home) (*Line, error) {
 			return nil, err
 		}
 	}
-	l := &Line{As: s.acting(ctx), Late: []LateRow{}, Stages: []StageCount{}, Depots: []LineDepot{}}
+	l := &Line{As: s.acting(ctx), Defaulting: []DefaultAsk{}, Defaulted: []DefaultAsk{}, Late: []LateRow{}, Stages: []StageCount{}, Depots: []LineDepot{}}
 	add := func(counts []StageCount) {
 		for _, c := range counts {
 			if c.Open == 0 {
@@ -286,7 +299,7 @@ func (s *Server) line(ctx context.Context, ov *Home) (*Line, error) {
 		}
 	}
 	var err error
-	if l.Waits, l.Parked, err = s.waits(ctx, ov.yard); err != nil {
+	if err = s.waits(ctx, ov.yard, l); err != nil {
 		return nil, err
 	}
 	return l, nil
@@ -295,11 +308,13 @@ func (s *Server) line(ctx context.Context, ov *Home) (*Line, error) {
 // waits lists the open beads that wait for a person: held, in a session
 // that is blocked on a prompt, stranded in a stage their flow lacks, or in
 // a stage routed to a manual group. Those with no reason but the last are
-// parked, and listed apart: nothing went wrong with them.
-func (s *Server) waits(ctx context.Context, y *yard) (waits, parked []Waiting, err error) {
+// parked, and listed apart: nothing went wrong with them. An open ask that
+// names a default is none of the reasons: it stands in the line's Defaulting,
+// and the asks the yard took in the last days in its Defaulted.
+func (s *Server) waits(ctx context.Context, y *yard, l *Line) error {
 	groups, err := s.st.Groups(ctx)
 	if err != nil {
-		return nil, nil, err
+		return err
 	}
 	manual := map[string]store.Group{}
 	byName := make(map[string]store.Group, len(groups))
@@ -311,12 +326,12 @@ func (s *Server) waits(ctx context.Context, y *yard) (waits, parked []Waiting, e
 	}
 	routes, err := s.st.Routes(ctx)
 	if err != nil {
-		return nil, nil, err
+		return err
 	}
 	store.SortRoutes(routes)
 	settings, err := s.st.Settings(ctx)
 	if err != nil {
-		return nil, nil, err
+		return err
 	}
 	operator := settings[store.OperatorSetting]
 	// A depot whose repository cannot be read must not take the line, and
@@ -324,7 +339,7 @@ func (s *Server) waits(ctx context.Context, y *yard) (waits, parked []Waiting, e
 	stranded, err := s.st.Stranded(ctx, "")
 	if err != nil {
 		if ctx.Err() != nil {
-			return nil, nil, err
+			return err
 		}
 		s.log.Error("web: stranded beads", "err", err)
 	}
@@ -342,10 +357,14 @@ func (s *Server) waits(ctx context.Context, y *yard) (waits, parked []Waiting, e
 			agents[sess.Bead] = append(agents[sess.Bead], sess)
 		}
 	}
-	asks, tookPart, knowledge, err := s.openAsks(ctx, y)
+	open, tookPart, knowledge, defaulted, err := s.openAsks(ctx, y)
 	if err != nil {
-		return nil, nil, err
+		return err
 	}
+	// An ask that names a default is no wait: the yard takes it if nobody does.
+	// The bead's own reasons stand without it, but it is still an ask the
+	// viewer has open, which the answered row below reads.
+	asks, quiet := splitDefaulting(open)
 	// The viewer openAsks read: the user the request acts as, else the
 	// operator, as there.
 	viewer := s.acting(ctx)
@@ -359,7 +378,7 @@ func (s *Server) waits(ctx context.Context, y *yard) (waits, parked []Waiting, e
 	redirects := map[string]store.Event{}
 	if evs, err := s.st.EventsOfKind(ctx, store.RoundsReached, redirectEvents); err != nil {
 		if ctx.Err() != nil {
-			return nil, nil, err
+			return err
 		}
 		s.log.Error("web: rounds reached", "err", err)
 	} else {
@@ -370,8 +389,11 @@ func (s *Server) waits(ctx context.Context, y *yard) (waits, parked []Waiting, e
 		}
 	}
 	rd := s.newReader(nil)
-	waits, parked = []Waiting{}, []Waiting{}
+	waits, parked, defaulting := []Waiting{}, []Waiting{}, []DefaultAsk{}
 	for _, b := range y.beads {
+		for _, r := range quiet[b.ID] {
+			defaulting = append(defaulting, defaultingAsk(b, r))
+		}
 		var why []Reason
 		if b.Hold {
 			why = append(why, rd.held(ctx, b.ID))
@@ -407,7 +429,7 @@ func (s *Server) waits(ctx context.Context, y *yard) (waits, parked []Waiting, e
 			// themselves, and anyone else's row is unchanged. Waiting asks the
 			// same of the store, so that the call counts the same beads.
 			answered := false
-			if len(asks[b.ID]) == 0 && store.PartIn(g, viewer, tookPart[b.ID]) {
+			if len(open[b.ID]) == 0 && store.PartIn(g, viewer, tookPart[b.ID]) {
 				others := slices.DeleteFunc(slices.Clone(g.Members), func(m string) bool { return m == viewer })
 				text, answered = "you answered; waits for "+g.Name+" ("+strings.Join(others, ", ")+") in "+b.Stage, true
 			}
@@ -438,8 +460,12 @@ func (s *Server) waits(ctx context.Context, y *yard) (waits, parked []Waiting, e
 	}
 	// A journal waits on its asks alone: it is no work, so it is held,
 	// routed and stranded by nothing. Its asks may have ended since the
-	// queue was read.
+	// queue was read. A default ask there is still listed, apart from the
+	// waits, as it is for a work bead.
 	for _, k := range knowledge {
+		for _, r := range quiet[k.bead.ID] {
+			defaulting = append(defaulting, defaultingAsk(k.bead, r))
+		}
 		if len(asks[k.bead.ID]) == 0 {
 			continue
 		}
@@ -455,7 +481,7 @@ func (s *Server) waits(ctx context.Context, y *yard) (waits, parked []Waiting, e
 	if asked {
 		site, err := s.cardSite(ctx)
 		if err != nil {
-			return nil, nil, err
+			return err
 		}
 		for i := range waits {
 			waits[i].site = site
@@ -464,7 +490,12 @@ func (s *Server) waits(ctx context.Context, y *yard) (waits, parked []Waiting, e
 			parked[i].site = site
 		}
 	}
-	return waits, parked, nil
+	sortDefaulting(defaulting)
+	l.Waits, l.Parked, l.Defaulting = waits, parked, defaulting
+	if l.Defaulted, err = s.defaultedAsks(ctx, defaulted, time.Now()); err != nil {
+		return err
+	}
+	return nil
 }
 
 // knowledgeWait is an open journal or memory that holds an open ask to the
@@ -493,7 +524,10 @@ type knowledgeWait struct {
 // view lists none of (they are no work): the yard asks the operator how to
 // log a harness in on the journal of the crew member sitting at its login
 // screen, and that ask waits like any other.
-func (s *Server) openAsks(ctx context.Context, y *yard) (map[string][]Reason, map[string]bool, []knowledgeWait, error) {
+//
+// And the asks the yard took by default (DecidedAsk.ByDefault), on closed beads
+// too, newest decision first, for the line's group of them (defaultedAsks).
+func (s *Server) openAsks(ctx context.Context, y *yard) (map[string][]Reason, map[string]bool, []knowledgeWait, []store.DecidedAsk, error) {
 	out := map[string][]Reason{}
 	tookPart := map[string]bool{}
 	op := s.acting(ctx)
@@ -501,23 +535,23 @@ func (s *Server) openAsks(ctx context.Context, y *yard) (map[string][]Reason, ma
 		all, err := s.st.Settings(ctx)
 		if err != nil {
 			if ctx.Err() != nil {
-				return nil, nil, nil, err
+				return nil, nil, nil, nil, err
 			}
 			s.log.Error("web: settings for asks", "err", err)
-			return out, tookPart, nil, nil
+			return out, tookPart, nil, nil, nil
 		}
 		op = all[store.OperatorSetting]
 		if op == "" {
-			return out, tookPart, nil, nil
+			return out, tookPart, nil, nil, nil
 		}
 	}
 	q, err := s.st.UserAsks(ctx, op, op, s.acting(ctx))
 	if err != nil {
 		if ctx.Err() != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, nil, err
 		}
 		s.log.Error("web: user asks", "err", err)
-		return out, tookPart, nil, nil
+		return out, tookPart, nil, nil, nil
 	}
 	// The queue holds closed beads too; only the open ones wait.
 	open := map[string]bool{}
@@ -539,7 +573,7 @@ func (s *Server) openAsks(ctx context.Context, y *yard) (map[string][]Reason, ma
 			b, err := s.st.GetBead(ctx, o.Bead)
 			if err != nil {
 				if ctx.Err() != nil {
-					return nil, nil, nil, err
+					return nil, nil, nil, nil, err
 				}
 				s.log.Error("web: bead of an ask", "bead", o.Bead, "err", err)
 				continue
@@ -554,18 +588,24 @@ func (s *Server) openAsks(ctx context.Context, y *yard) (map[string][]Reason, ma
 		}
 		byBead[o.Bead] = append(byBead[o.Bead], o)
 	}
+	var defaulted []store.DecidedAsk
 	for _, d := range q.Decided {
-		if !open[d.Bead] || strings.Contains(d.Bead, "@") || !d.TookPart() {
+		if strings.Contains(d.Bead, "@") {
 			continue
 		}
-		tookPart[d.Bead] = true
+		if d.ByDefault && d.State == store.AskAnswered.String() {
+			defaulted = append(defaulted, d)
+		}
+		if open[d.Bead] && d.TookPart() {
+			tookPart[d.Bead] = true
+		}
 	}
 	now := time.Now()
 	for id, opens := range byBead {
 		notes, err := s.st.Notes(ctx, id)
 		if err != nil {
 			if ctx.Err() != nil {
-				return nil, nil, nil, err
+				return nil, nil, nil, nil, err
 			}
 			s.log.Error("web: bead notes for asks", "bead", id, "err", err)
 			continue
@@ -590,7 +630,7 @@ func (s *Server) openAsks(ctx context.Context, y *yard) (map[string][]Reason, ma
 			out[id] = append(out[id], reason)
 		}
 	}
-	return out, tookPart, knowledge, nil
+	return out, tookPart, knowledge, defaulted, nil
 }
 
 // askReason is one open ask as a wait: the question in one line, its
@@ -613,7 +653,7 @@ func askReason(r store.ResolvedAsk) Reason {
 	out := Reason{Kind: "ask", Text: store.WithoutWeightMark(store.OneLine(r.Ask.Question)), Note: short(strings.Join(context, "\n")),
 		Context: context, Ask: r.Note.Seq, Asker: r.Note.Author, Since: r.Note.At, To: r.Ask.To,
 		Options: r.Ask.Options, Weight: r.Ask.Weight, Identity: r.Ask.Identity, ShowsCode: r.Ask.ShowsCode,
-		Several: r.Ask.Several, Recommended: r.Ask.Recommended, Files: r.Ask.Files}
+		Several: r.Ask.Several, Recommended: r.Ask.Recommended, Files: r.Ask.Files, Default: r.Ask.Default, By: r.Ask.By}
 	switch {
 	case r.Ask.Run != nil:
 		// The yard's own, and never shortened: the command as it would run.
