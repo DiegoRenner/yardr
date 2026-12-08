@@ -1,0 +1,34 @@
+#!/bin/sh
+# Bumps PKGBUILD to the release https://yardr.dev/releases/latest.json names:
+# pkgver, both checksums (from latest.json, then checked against the release's
+# checksums.txt, whose minisign signature is verified first), pkgrel back to 1,
+# and .SRCINFO. Needs minisign. Prints what it did. Run it in this directory;
+# it changes nothing when already current.
+set -eu
+cd "$(dirname "$0")"
+# The release key: the PUBKEY default of contrib/release/stage (key id
+# 0ECCFE6E81F150B3), which signs each release's checksums.txt.
+pubkey=RWSzUPGBbv7MDqH+nnbNmYdOm20UTkuk7eC5e6XuVtYRwZtaEZRlV/WB
+site=https://yardr.dev
+json=$(curl -fsS "$site/releases/latest.json")
+ver=$(printf '%s' "$json" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["version"].lstrip("v"))')
+cur=$(sed -n 's/^pkgver=//p' PKGBUILD)
+if [ "$ver" = "$cur" ]; then echo "update: already at $cur, the latest release"; exit 0; fi
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+base=$site/releases/v$ver
+curl -fsS "$base/checksums.txt" -o "$work/checksums.txt"
+curl -fsS "$base/checksums.txt.minisig" -o "$work/checksums.txt.minisig" \
+    || { echo "update: v$ver has no checksums.txt.minisig; refusing" >&2; exit 1; }
+minisign -Vm "$work/checksums.txt" -x "$work/checksums.txt.minisig" -P "$pubkey" >/dev/null \
+    || { echo "update: checksums.txt of v$ver is not signed by the release key; refusing" >&2; exit 1; }
+sums=$(cat "$work/checksums.txt")
+amd=$(printf '%s\n' "$sums" | awk -v f="yardr_${ver}_linux_amd64.tar.gz" '$2==f{print $1}')
+arm=$(printf '%s\n' "$sums" | awk -v f="yardr_${ver}_linux_arm64.tar.gz" '$2==f{print $1}')
+jamd=$(printf '%s' "$json" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["targets"]["linux_amd64"]["sha256"])')
+jarm=$(printf '%s' "$json" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["targets"]["linux_arm64"]["sha256"])')
+[ -n "$amd" ] && [ -n "$arm" ] || { echo "update: v$ver has no Linux archive in checksums.txt" >&2; exit 1; }
+[ "$amd" = "$jamd" ] && [ "$arm" = "$jarm" ] || { echo "update: latest.json and checksums.txt disagree for v$ver" >&2; exit 1; }
+sed -i "s/^pkgver=.*/pkgver=$ver/; s/^pkgrel=.*/pkgrel=1/; s/^sha256sums_x86_64=.*/sha256sums_x86_64=('$amd')/; s/^sha256sums_aarch64=.*/sha256sums_aarch64=('$arm')/" PKGBUILD
+makepkg --printsrcinfo > .SRCINFO
+echo "update: $cur -> $ver; PKGBUILD and .SRCINFO rewritten. Check, then makepkg -si; for the AUR commit both."

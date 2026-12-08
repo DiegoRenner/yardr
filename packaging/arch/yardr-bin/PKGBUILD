@@ -1,0 +1,46 @@
+# Maintainer: Christopher Scott <christopher.scott@mckean.co>
+# Contributor: Diego Renner <drenner.business@gmail.com>
+# yardr from its releases on yardr.dev: the Linux archive the release carries
+# for this machine, installed as it is. A release is pinned here with its
+# checksum, as the AUR wants; ./update reads
+# https://yardr.dev/releases/latest.json, verifies the release's signed
+# checksums.txt, and rewrites pkgver, the checksums and .SRCINFO when a newer
+# one is out.
+
+pkgname=yardr-bin
+_pkgname=yardr
+pkgver=0.22.0
+pkgrel=1
+pkgdesc="Routes beads of work to whoever works them: people, agents and scripts (release binary)"
+arch=(x86_64 aarch64)
+url="https://yardr.dev"
+license=('LicenseRef-FSL-1.1-ALv2')
+# The release binary is static (CGO_ENABLED=0). A yard keeps its depots in git;
+# herdr, which starts every agent, and the agent harness itself are not in the
+# repositories, so they cannot be named here (README.md).
+depends=(git)
+provides=("$_pkgname")
+conflicts=("$_pkgname")
+# A release binary: no debug split package from its symbols.
+options=('!debug')
+_base="https://yardr.dev/releases/v$pkgver"
+source_x86_64=("$_base/yardr_${pkgver}_linux_amd64.tar.gz")
+source_aarch64=("$_base/yardr_${pkgver}_linux_arm64.tar.gz")
+sha256sums_x86_64=('1abee457cb4212c5f9819bd28364792e2e4ea7d12547d33951c54f4573540967')
+sha256sums_aarch64=('1b51538aea172e598b1f0fb3b7fa375a59a00ff5ad6ba6b63f17e6873ab20bd8')
+
+package() {
+    # The archive is flat: yardr, server-yard, README.md, LICENSE, NOTICE.
+    # server-yard is not installed: it is the one-time setup of a yard on a
+    # fresh server, which writes systemd user units into a home, not part of a
+    # system package (README.md of this directory's parent).
+    install -Dm755 yardr "$pkgdir/usr/bin/yardr"
+    # cobra's own completion scripts, from the binary that was just unpacked;
+    # it runs on the architecture it was made for, as makepkg builds on it.
+    ./yardr completion bash | install -Dm644 /dev/stdin "$pkgdir/usr/share/bash-completion/completions/yardr"
+    ./yardr completion zsh | install -Dm644 /dev/stdin "$pkgdir/usr/share/zsh/site-functions/_yardr"
+    ./yardr completion fish | install -Dm644 /dev/stdin "$pkgdir/usr/share/fish/vendor_completions.d/yardr.fish"
+    install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 NOTICE "$pkgdir/usr/share/licenses/$pkgname/NOTICE"
+    install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+}

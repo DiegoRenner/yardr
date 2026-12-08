@@ -1,0 +1,24 @@
+pkgbase = yardr-git
+	pkgdesc = Routes beads of work to whoever works them: people, agents and scripts
+	pkgver = 0.19.0.r30.g7895dc53
+	pkgrel = 1
+	url = https://github.com/yardr-dev/yardr
+	arch = x86_64
+	arch = aarch64
+	license = LicenseRef-FSL-1.1-ALv2
+	makedepends = git
+	makedepends = go
+	makedepends = jq
+	makedepends = curl
+	makedepends = openssl
+	makedepends = perl
+	makedepends = zsh
+	makedepends = shellcheck
+	depends = git
+	provides = yardr
+	conflicts = yardr
+	options = !debug
+	source = git+https://github.com/yardr-dev/yardr.git
+	sha256sums = SKIP
+
+pkgname = yardr-git

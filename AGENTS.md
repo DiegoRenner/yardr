@@ -25,6 +25,9 @@ worked); user docs live in `docs/` and are not repeated here.
   rules, its line ceilings and the names it may not name), `docs/design/`,
   `docs/flows.md`;
   `docs/docs.go` beside them embeds the top-level pages in the binary (`yardr docs`).
+- `packaging/arch/`: the AUR packages (`yardr-bin`, from the signed release;
+  `yardr-git`, from the newest commit), with its README and the pinned AUR host
+  keys; `.github/workflows/aur.yml` publishes them.
 - `packs/`: lines and connectors shipped inside the binary, plus the standalone
   page frame (`packs/packs.go` embeds them);
   per-service and per-depot-kind directories. `pageframe` is a standalone

@@ -1,0 +1,18 @@
+pkgbase = yardr-bin
+	pkgdesc = Routes beads of work to whoever works them: people, agents and scripts (release binary)
+	pkgver = 0.22.0
+	pkgrel = 1
+	url = https://yardr.dev
+	arch = x86_64
+	arch = aarch64
+	license = LicenseRef-FSL-1.1-ALv2
+	depends = git
+	provides = yardr
+	conflicts = yardr
+	options = !debug
+	source_x86_64 = https://yardr.dev/releases/v0.22.0/yardr_0.22.0_linux_amd64.tar.gz
+	sha256sums_x86_64 = 1abee457cb4212c5f9819bd28364792e2e4ea7d12547d33951c54f4573540967
+	source_aarch64 = https://yardr.dev/releases/v0.22.0/yardr_0.22.0_linux_arm64.tar.gz
+	sha256sums_aarch64 = 1b51538aea172e598b1f0fb3b7fa375a59a00ff5ad6ba6b63f17e6873ab20bd8
+
+pkgname = yardr-bin
