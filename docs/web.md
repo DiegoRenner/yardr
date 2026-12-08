@@ -1252,7 +1252,7 @@ have is not drawn.
 | held messages | `Held messages · N`, each payload as text in a file block |
 | says, context | `<asker> says:` on a run card, then the context lines |
 | files | the ask's context files, a before and an after (`yardr bead ask --file`): a picture is shown, a plain text is shown whole up to its first 64 KiB, any other file is a link. Each opens whole at its blob's address in a tab of its own |
-| options | numbered rows, each with its consequence, and its file where it has one (`yardr bead ask --option-file`, below). The recommended one is framed, `recommended` at the row's right and its why under the option, inside the frame. Where the view acts and a pick would not be refused, the rows are a choice (below); otherwise they are rows to read, and the recommended one stands framed. An ask that takes several picks says `Pick one or more` above them and frames every recommended option. |
+| options | numbered rows, each with its consequence, and its file where it has one (`yardr bead ask --option-file`, below). The recommended one is framed, `recommended` at the row's right and its why under the option, inside the frame. Where the view acts and a pick would not be refused, the rows are a choice (below); otherwise they are rows to read, and the recommended one stands framed. An ask that takes several picks says `Pick one or more` above them and frames every recommended option, with its one why under the first of them. |
 | blocks | a secret's, run's and mapping's lines of text and its command: the same sentences as on its bead's page |
 | about the beads | `About:` the beads the ask concerns, each with its stage |
 | answer row | a run card's value fields and `Approve` (or `Approve in <yard>`), the words field with the one answer button `Answer: <n> · <label>` where an option can be chosen and `Send as a note` (`Answer` where there are no options), a secret's fields and `Give in <yard>`, `Ask about this` to `/talk?with=<asker>`, `Put aside` and `Decline` |
@@ -1277,7 +1277,8 @@ tokens). Where the options are rows to read, the recommended one is the framed r
 An ask that takes several picks (`yardr bead ask --several`, `several` on the ask) draws the
 same rows as boxes to tick: checkboxes of one name, `option`, each with a box drawn before
 its number, so a row reads as one of several. Every recommended option is ticked when the
-card is drawn, each with its why under it, and the answer button names the numbers ticked,
+card is drawn and carries `recommended` at its right; the ask has one why for them all, and
+it stands once, under the first of them. The answer button names the numbers ticked,
 `Answer: 1, 3`, and takes no click while none is. The post carries an `option` for each
 box ticked, and the handler answers with them as a list; one box ticked is one pick, which
 is valid. `You decide` leaves the question to the asker and goes with no other pick: the

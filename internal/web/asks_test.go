@@ -1677,7 +1677,7 @@ func testAskCardFiles(t *testing.T) {
 	}
 
 	// An ask that takes several is boxes, the files inside their labels.
-	sb, _ := actYard2(t, f, "several shots", store.Ask{
+	sb, sbSeq := actYard2(t, f, "several shots", store.Ask{
 		Question: "Which of these are good?", Several: true, Recommended: []int{1, 2}, Why: "both are sharp",
 		Options: []store.AskOption{
 			{Label: "Dark", Consequence: "sharp", File: &store.BlobRef{Hash: dark.Hash, Name: "dark.png"}},
@@ -1688,6 +1688,14 @@ func testAskCardFiles(t *testing.T) {
 	if got := strings.Count(scard, `type="checkbox" name="option"`); got != 3 || !strings.Contains(scard, "wv-opts--tiles") ||
 		!strings.Contains(labelOf(scard, 2), picture(light, "light.png")) || strings.Count(scard, ` checked>`) != 2 {
 		t.Errorf("the several card has %d boxes (want 3, two ticked) with tiles:\n%s", got, scard)
+	}
+	// Its one why stands once, under the first recommended option, in tiles as it
+	// does in rows; the second is framed and marked recommended, with none.
+	if got := strings.Count(scard, "both are sharp"); got != 1 ||
+		!strings.Contains(labelOf(scard, 1), `<span class="wv-opt__why"><span class="wv-opt__k">why</span> both are sharp</span>`) ||
+		!strings.Contains(scard, `<label class="wv-opt wv-opt--rec" for="`+optionID(sb.ID, sbSeq, 2)+`">`) ||
+		!strings.Contains(labelOf(scard, 2), `wv-opt__tag">recommended`) || strings.Contains(labelOf(scard, 2), "wv-opt__why") {
+		t.Errorf("the several card's why is not once under option 1 with option 2 framed and marked (%d times):\n%s", got, scard)
 	}
 
 	// Another file, a page among them, is a link on its row; a picture beside

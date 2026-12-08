@@ -4,9 +4,9 @@
        The head says who asks and which ask it is, with how long it has waited;
        the weight stands first, then the question, then, away from the bead's
        page, the about line that names the bead; the context, the options as
-       numbered rows with the recommended one framed, its why inside the frame,
-       the yard's blocks, and the answer row. A slot a card does not have is
-       not drawn.
+       numbered rows with each recommended one framed and the ask's why inside
+       the frame of the first of them, the yard's blocks, and the answer row. A
+       slot a card does not have is not drawn.
        The gate reads as ever: a weighty card offers no control the yard would
        refuse for want of its person's word, except a weighty card, which
        approves in every place the card stands once the window holds the gate
@@ -104,9 +104,10 @@
          run. The list is kept by a read of the page
          again (hx-preserve) as the words field is, or the choice would snap
          back to the recommended option at each event of the yard. Where they
-         cannot be chosen they are rows to read. The recommended option is the
-         one the card marks, in its own frame: the word at the row's right and
-         its why under the option. */}}
+         cannot be chosen they are rows to read. A recommended option is one the
+         card marks, in its own frame, with the word at the row's right. The
+         ask has one why, so it stands under the first recommended option alone,
+         and an ask that recommends several says it once. */}}
   {{- if .Options}}
   {{- if and .Several .Form .Picks}}
   <p class="wv-ask__text">Pick one or more</p>
@@ -241,8 +242,8 @@
 </article>
 {{end}}
 {{- /* An option: its number, its label and, where it has one, what choosing
-       it does. The recommended one carries its mark at the row's right and
-       its why under the option, inside the row's frame. */}}
+       it does. A recommended one carries its mark at the row's right; the first
+       of them carries the ask's why under the option, inside the row's frame. */}}
 {{define "option"}}{{if .Several}}<span class="wv-opt__box" aria-hidden="true"></span>{{end}}<span class="wv-opt__n">{{.N}}</span><span class="wv-opt__b"><span class="wv-opt__t">{{.Label}}</span>{{with .Consequence}}<span class="wv-opt__c">{{.}}</span>{{end}}{{with .Why}}<span class="wv-opt__why"><span class="wv-opt__k">why</span> {{.}}</span>{{end}}</span>{{if .Rec}}<span class="wv-opt__tag">recommended</span>{{end}}{{with .File}}<span class="wv-opt__file">{{template "askfile" .}}</span>{{end}}{{end}}
 {{- /* A file of an ask, by what its bytes say (askFile): a picture, a plain
        text shown whole up to 64 KiB with a link to the rest, or a link. Only

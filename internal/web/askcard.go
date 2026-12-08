@@ -56,7 +56,8 @@ type AskCard struct {
 	// one's number with why in a line, both absent when nothing is
 	// recommended. Several makes the options boxes to tick, one or more,
 	// and Recommended holds every recommended option when there are two or
-	// more (Recommend is the first of them), why for all.
+	// more (Recommend is the first of them), why for all, which the card says
+	// once, under Recommend's row.
 	Options     []store.AskOption
 	Recommend   int
 	Why         string
@@ -141,9 +142,9 @@ func (c AskCard) OptionID(n int) string {
 }
 
 // optionRow is one option as the card draws its row: its number, its label and
-// what choosing it does, whether it is the recommended one, with its why where
-// the ask gives one, and whether the card draws it chosen. Answer is what the
-// card's button reads while the option is chosen.
+// what choosing it does, whether it is a recommended one, with the ask's why
+// where it is the first of them, and whether the card draws it chosen. Answer
+// is what the card's button reads while the option is chosen.
 type optionRow struct {
 	N                  int
 	Label, Consequence string
@@ -167,7 +168,10 @@ func (c AskCard) OptionRows() []optionRow {
 		n := i + 1
 		out[i] = optionRow{N: n, Label: o.Label, Consequence: o.Consequence, Rec: c.recommends(n), Chosen: slices.Contains(chosen, n),
 			Answer: answerLabel(n, o.Label), Several: boxes, Alone: boxes && o.Label == store.YouDecide, File: newOptionFile(c.home, o)}
-		if out[i].Rec {
+		// An ask has one why for its recommendation, whether that is one option
+		// or several, so the card says it once: under the first recommended
+		// option, which is Recommend. The others keep their frame and their mark.
+		if n == c.Recommend {
 			out[i].Why = c.Why
 		}
 	}

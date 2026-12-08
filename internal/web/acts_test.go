@@ -759,6 +759,9 @@ func TestBeadAnswerPost(t *testing.T) {
 	t.Run("several picks", testBeadSeveralPost)
 }
 
+// severalWhy is the one why severalAsk gives for both of its recommended options.
+const severalWhy = "both sit in the changed code"
+
 // severalAsk is a question whose answer is one or more of its three options,
 // the first and the third recommended.
 func severalAsk() store.Ask {
@@ -771,18 +774,37 @@ func severalAsk() store.Ask {
 			{Label: "The stale comment", Consequence: "left for its own change"},
 			{Label: "The slow test", Consequence: "fixed here"},
 		},
-		Several: true, Recommended: []int{1, 3}, Why: "both sit in the changed code",
+		Several: true, Recommended: []int{1, 3}, Why: severalWhy,
+	}
+}
+
+// severalLabels are the labels of the three options severalAsk puts, as the card
+// draws their rows where they can be ticked: the first and the third framed and
+// marked recommended, and the ask's one why under the first alone.
+func severalLabels(bead string, ask uint64) []string {
+	row := func(n int, label, consequence, why string, rec bool) string {
+		class := "wv-opt"
+		if rec {
+			class += " wv-opt--rec"
+		}
+		return `<label class="` + class + `" for="` + optionID(bead, ask, n) + `"><span class="wv-opt__box" aria-hidden="true"></span>` + optionSpans(n, label, consequence, why, rec) + `</label>`
+	}
+	return []string{
+		row(1, "The race", "fixed here, with a test", severalWhy, true),
+		row(2, "The stale comment", "left for its own change", "", false),
+		row(3, "The slow test", "fixed here", "", true),
 	}
 }
 
 // An ask that takes several is drawn with a box for each option instead of a
-// radio, each recommended one ticked and framed with its why, and one answer
-// button that names the numbers ticked; You decide is the one box that goes
-// with no other, which the script keeps and the yard refuses. A list posted
-// lands as the view's user with every pick; one box ticked is one pick, valid.
-// Put aside and Decline answer nothing though the boxes are ticked and ride
-// along with them, since a button's action wins over the ticks, and a list
-// the yard refuses leaves the ask open with the page drawn again and why.
+// radio, each recommended one ticked and framed, the ask's one why under the
+// first of them, and one answer button that names the numbers ticked; You
+// decide is the one box that goes with no other, which the script keeps and the
+// yard refuses. A list posted lands as the view's user with every pick; one box
+// ticked is one pick, valid. Put aside and Decline answer nothing though the
+// boxes are ticked and ride along with them, since a button's action wins over
+// the ticks, and a list the yard refuses leaves the ask open with the page
+// drawn again and why.
 func testBeadSeveralPost(t *testing.T) {
 	f, _ := talkFixture(t, "jo")
 	b, seq := actYard(t, f, severalAsk())
@@ -803,7 +825,6 @@ func testBeadSeveralPost(t *testing.T) {
 		`<p class="wv-ask__text">Pick one or more</p>`,
 		box(1, "The race", true, false), box(2, "The stale comment", false, false), box(3, "The slow test", true, false), box(4, "You decide", false, true),
 		`<span class="wv-opt__box" aria-hidden="true"></span><span class="wv-opt__n">1</span>`,
-		`<span class="wv-opt__why"><span class="wv-opt__k">why</span> both sit in the changed code</span>`,
 		answerButton("Answer: 1, 3"),
 	} {
 		if !strings.Contains(squash(page), want) {
@@ -815,6 +836,16 @@ func testBeadSeveralPost(t *testing.T) {
 	}
 	if n := strings.Count(squash(form), `wv-opt__tag">recommended`); n != 2 {
 		t.Errorf("the several card marks %d options recommended, want 2", n)
+	}
+	// The ask has one why for its recommendation, so the card says it once, under
+	// the first recommended option; the other one is framed and marked as well.
+	if n := strings.Count(squash(form), severalWhy); n != 1 {
+		t.Errorf("the several card says its why %d times, want once:\n%s", n, squash(form))
+	}
+	for _, want := range severalLabels(b.ID, seq) {
+		if !strings.Contains(squash(form), want) {
+			t.Errorf("the several card lacks the row %q:\n%s", want, squash(form))
+		}
 	}
 	// A card of one choice draws no box and no line of the kind.
 	f1, _ := talkFixture(t, "jo")
@@ -1162,14 +1193,17 @@ func TestNeedsAnswerButtons(t *testing.T) {
 	must(t, err)
 	for _, target := range []string{"/", "/line"} {
 		body := squash(f.get(target).body)
-		for _, want := range []string{
+		for _, want := range append([]string{
 			`type="checkbox" name="option" id="` + optionID(b3.ID, seq3, 1) + `" value="1" data-answer="Answer: 1 · The race" checked>`,
 			`type="checkbox" name="option" id="` + optionID(b3.ID, seq3, 2) + `" value="2" data-answer="Answer: 2 · The stale comment">`,
 			answerButton("Answer: 1, 3"),
-		} {
+		}, severalLabels(b3.ID, seq3)...) {
 			if !strings.Contains(body, want) {
 				t.Errorf("%s lacks %q for the several card", target, want)
 			}
+		}
+		if n := strings.Count(body, severalWhy); n != 1 {
+			t.Errorf("%s says the several card's why %d times, want once", target, n)
 		}
 	}
 	r = f.postForm("/beads/"+b3.ID, url.Values{"rev": {revOf(t, f, b3.ID)}, "ask": {strconv.FormatUint(seq3, 10)}, "option": {"1", "3"}}, "Origin", f.ts.URL)
