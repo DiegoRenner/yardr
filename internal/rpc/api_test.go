@@ -550,6 +550,9 @@ var apiCalls = []apiCall{
 			field{"decided[].recommended", "array of number?", "every option the asker recommended, in card order, when there were two or more, as `asks[].recommended` of [`Bead`](#bead); absent otherwise"},
 			field{"decided[].picks", "array of number?", "every option picked, in card order, when there are two or more; `option` is the first. Absent for one pick"},
 			field{"decided[].pick_labels", "array of string?", "the labels of `picks`, in the same order, since a decided row carries no options; absent with `picks`"},
+			field{"decided[].default", "array of number?", "the option the asker named for the yard to take if nobody answered by `default_at` (`yardr bead ask --default`), every one on an ask that took several, in card order; the ask's, whether the yard took it or a person answered first. Absent on an ask with no default"},
+			field{"decided[].default_at", "time?", "when the yard was to take `default`; present with it"},
+			field{"decided[].by_default", "bool?", "`true` when the answer that stands is the yard's, taken by default at its time and no person's: show it as taken by default, not as picked. A person's later pick takes it away. Absent otherwise"},
 			field{"decided[].words", "string?", "what went with the pick, the words answer, or why the question is declined or taken back; for a question another yard asked that ended there, how it ended; for one put aside there, `put aside in <peer>'s yard until <when>`; absent when there are none"},
 			field{"decided[].by", "string?", "who took the ask back, its asker or the operator: it reads \"taken back by `<by>`: `<words>`\", and is no answer of the person. Absent on every other state, and on a question another yard took back, whose `words` say where"},
 			field{"decided[].return_at", "time?", "when a put-aside ask comes back, here or in the yard that asked it; absent otherwise"},
@@ -724,6 +727,9 @@ var apiCalls = []apiCall{
 			{"asks[].several", "bool?", "`true` on an ask that takes one or more picks (`yardr bead ask --several`): draw a box for each option and answer with `picks`. A client that does not know it draws the ask as a plain one and answers with one pick, which is valid; absent on any other ask"},
 			{"asks[].recommended", "array of number?", "every recommended option's number, in card order, when there are two or more; `recommend` is the first of them. Absent for one recommended option or none"},
 			{"asks[].picks", "array of number?", "every option the current answer picked, in card order, when there are two or more; `option` is the first. Absent for one pick and for no answer"},
+			{"asks[].default", "array of number?", "the option the asker named for the yard to take if nobody answers by `default_at` (`yardr bead ask --default`), every one on an ask that takes several, in card order; the ask's own, whether the yard has taken it or not. A person may change the pick after, while the bead is open. Absent on an ask with no default, and on a question another yard asked"},
+			{"asks[].default_at", "time?", "when the yard takes `default` if the ask is still open; present with it. An ask with a default is told to nobody: it stands in the person's queue and is pushed to no phone, source or client, so a client draws it quietly, with this time"},
+			{"asks[].by_default", "bool?", "`true` when the answer that stands (`option`, `picks`) is the yard's, taken by default at its time and no person's; a person's later pick takes it away, and a pick drawn from a card read before the yard took it is refused as `conflict`. Absent otherwise"},
 			{"asks[].about", "array?", "the other beads the question is about; absent when there are none"},
 			{"asks[].about[].id", "string", "the bead's handle"},
 			{"asks[].about[].title", "string", "the bead's title"},
@@ -3012,6 +3018,20 @@ calls:
 		Options: []store.AskOption{{Label: "Dark", Consequence: "it keeps the page's colours", File: &store.BlobRef{Hash: shed.Hash, Name: "dark.png"}},
 			{Label: "Light", Consequence: "it matches the docs", File: &store.BlobRef{Hash: draft.Hash, Name: "light.txt"}}}})
 	answer(links.ID, store.Answer{Ask: looks, Option: 1})
+	// An ask the yard took the default of, so that the queue, the decided row
+	// and the bead have the fields that tell it: the setting on while it is
+	// asked and taken, off again after, so that the doc's settings are as they
+	// were. Last again, for the seqs above.
+	must(st.SetSetting(ctx, store.AskDefaultsSetting, "on", "jo"))
+	by := time.Now().Add(2 * time.Hour)
+	ask(links.ID, store.Ask{Question: "Which name does the new flag take?", To: "jo",
+		Context:    []string{"both read well and nothing depends on it."},
+		Options:    []store.AskOption{{Label: "keep", Consequence: "as the other flags"}, {Label: "retain", Consequence: "as the docs"}},
+		AskDefault: store.AskDefault{Default: []int{2}, By: &by}})
+	if pass, err := st.FireTimers(ctx, by.Add(time.Minute)); err != nil || pass.Fired < 1 {
+		t.Fatalf("FireTimers took no default: %+v, %v", pass, err)
+	}
+	must(st.SetSetting(ctx, store.AskDefaultsSetting, "", "jo"))
 	return st, d.Token
 }
 

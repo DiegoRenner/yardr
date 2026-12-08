@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // An ask that takes several picks (Ask.Several) is answered by one or more of
@@ -16,11 +17,12 @@ import (
 // shown in, are here: the files that hold the one-pick rules (asks.go,
 // peerasks.go) call these and stay as they were.
 
-// SeveralAsked is what a client draws of an ask that takes several picks, and
-// of the picks that answered it. DecidedAsk and BeadAsk embed it, so the fields
+// PicksAsked is what a client draws of an ask's picks: whether it takes several,
+// the picks that answered it, and the default the yard takes where nobody
+// answers (askdefault.go). DecidedAsk and BeadAsk embed it, so the fields
 // stand beside Option in their JSON. A client that does not know them draws the
 // ask as a plain one and answers it with one pick, which is valid.
-type SeveralAsked struct {
+type PicksAsked struct {
 	// Several says the ask takes one or more picks: a client draws a
 	// checkbox for each option, and answers with Picks.
 	Several bool `json:"several,omitempty"`
@@ -31,12 +33,21 @@ type SeveralAsked struct {
 	// Picks is every pick of the current answer, in card order, when there are
 	// two or more; Option is the first. Absent for one pick, and for no answer.
 	Picks []int `json:"picks,omitempty"`
+	// Default is the option the yard takes where nobody answers by DefaultAt,
+	// every one on an ask that takes several; the ask's, whether or not it has
+	// been taken. ByDefault says the current answer is that: the yard's pick
+	// at that time, not a person's. Both absent on an ask with no default. The
+	// key by is who took an ask back on a DecidedAsk and a BeadAsk, so the
+	// time is DefaultAt here.
+	Default   []int      `json:"default,omitempty"`
+	DefaultAt *time.Time `json:"default_at,omitempty"`
+	ByDefault bool       `json:"by_default,omitempty"`
 }
 
-// severalAsked is the several fields of the ask a with the picks of its
-// answer, nil for an ask with none.
-func (a Ask) severalAsked(picks []int) SeveralAsked {
-	return SeveralAsked{Several: a.Several, Recommended: a.Recommended, Picks: picks}
+// picksAsked is the picks fields of the ask a with its current answer ans, the
+// zero Answer for an ask with none.
+func (a Ask) picksAsked(ans Answer) PicksAsked {
+	return PicksAsked{Several: a.Several, Recommended: a.Recommended, Picks: ans.Picks, Default: a.Default, DefaultAt: a.By, ByDefault: ans.Default}
 }
 
 // askSeveralShape checks what newAsk is given of Several and of the
@@ -128,6 +139,9 @@ func validSeveral(a Ask) bool {
 // refused: a peer that carries both carries them so, for a yard of an older
 // build to read the first.
 func picksShape(ans *Answer) error {
+	if ans.Default {
+		return fmt.Errorf("answer %d: a default is taken by the yard alone, when the time its ask names has come", ans.Ask)
+	}
 	if len(ans.Picks) == 0 {
 		return nil
 	}
@@ -294,6 +308,9 @@ func (r ResolvedAsk) pickedLine(by string) string {
 		label = " (" + l + ")"
 	}
 	line := fmt.Sprintf("  %s picked %s%s%s", by, numberList(nums), was, label)
+	if c.Answer.Default {
+		line = fmt.Sprintf("  taken by default at %s: %s%s", Clock(c.Note.At, r.now), numberList(nums), label)
+	}
 	if c.Answer.Words != "" {
 		line += ": " + strings.ReplaceAll(NoteLetters(c.Answer.Words), "\n", "\n        ")
 	}

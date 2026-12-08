@@ -55,14 +55,17 @@ func (a Ask) withoutFiles() Ask {
 	return a
 }
 
-// askShape checks what newAsk is given of its moves, its several picks and its
-// files, in that order: what can be checked before the write. It leaves the
-// files as the refs the yard holds.
+// askShape checks what newAsk is given of its moves, its several picks, its
+// default and its files, in that order: what can be checked before the write.
+// It leaves the files as the refs the yard holds.
 func (s *Store) askShape(ask *Ask) error {
 	if err := askMovesShape(ask); err != nil {
 		return err
 	}
 	if err := askSeveralShape(ask); err != nil {
+		return err
+	}
+	if err := askDefaultShape(ask); err != nil {
 		return err
 	}
 	return s.askFilesShape(ask)

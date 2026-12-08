@@ -371,6 +371,12 @@ var KnownSettings = append([]Setting{
 			}
 			return nil
 		}},
+	{Key: AskDefaultsSetting, Help: "whether the yard takes an ask's default itself (yardr bead ask --default <n> --by <time>): on, an ask that names an option and a time is answered " +
+		"with that option by the yard when the time comes with nobody having answered, marked as taken by default, and is told to nobody; off, such an ask is refused, " +
+		"and one that stands is dropped when its time comes, its ask left open. Read on every ask and every pass; default: off",
+		Default: "off", Check: checkAskDefaults},
+	{Key: AskDefaultMinSetting, Help: "the soonest a default may be due, counted from the ask (yardr bead ask --by), such as 30m or 1d; default: 1h",
+		Default: Span(DefaultAskDefaultMin), Check: checkAskDefaultMin},
 	{Key: BlobMaxSetting, Help: "the most bytes one file in mail may have (yardr mail --file)",
 		Default: strconv.Itoa(DefaultBlobMax), Check: func(v string) error {
 			if n, err := strconv.ParseInt(v, 10, 64); err != nil || n < 1 {
@@ -505,7 +511,7 @@ func settingAsk(key string) AskClass {
 		WebJWTJWKSSetting, WebJWTHeaderSetting, WebJWTUsersSetting,
 		BackupDirSetting, HookAddrSetting, EdgeSetting, RouterAddrSetting, HostedSetting, ProviderTermsSetting, WebAddrSetting,
 		WebPagesAddrSetting, WebPagesHostSetting, BDPAddrSetting,
-		HerdrSessionSetting:
+		HerdrSessionSetting, AskDefaultsSetting, AskDefaultMinSetting:
 		return Alone
 	case YardmasterSetting, HearerSetting, StyleSetting, NoteSetting, DefaultKindSetting,
 		HookPublicURLSetting,

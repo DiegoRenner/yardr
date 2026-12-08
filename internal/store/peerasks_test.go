@@ -373,6 +373,16 @@ func TestPeerAskReceive(t *testing.T) {
 		{with("r27", func(b *askBody) {
 			b.Ask.Options[0].File = &store.BlobRef{Hash: strings.Repeat("b", 64), Type: "text/plain; charset=utf-8", Bytes: 9}
 		}), store.RefusedNotAsk},
+		// The yard that asks keeps the clock: an ask that names a default, or
+		// only a time, is no ask here, since this yard would never take it.
+		{with("r28", func(b *askBody) {
+			by := since.Add(2 * time.Hour)
+			b.Ask.AskDefault = store.AskDefault{Default: []int{1}, By: &by}
+		}), store.RefusedNotAsk},
+		{with("r29", func(b *askBody) {
+			by := since.Add(2 * time.Hour)
+			b.Ask.AskDefault = store.AskDefault{By: &by}
+		}), store.RefusedNotAsk},
 	}
 	for _, r := range refusals {
 		if got := y.take(t, r.m); got[0].Refused != r.want {

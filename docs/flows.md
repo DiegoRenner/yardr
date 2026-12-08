@@ -1019,6 +1019,41 @@ with an ask. A copy sent by [reach](peers.md#reach-a-users-asks-are-also-sent-to
 a trusted name of another yard goes without them and shows each option's label and line alone.
 A stage's own `## Ask` card has none.
 
+An ask may name what the yard takes if nobody answers it: `yardr bead ask --default <n> --by <time>`,
+both or neither, and a list, `--default 1,3`, on an ask that takes several. At that time the yard
+answers the ask itself with that option, as `yard` and marked as taken by default; the asker is
+told as it is of any answer, in the words `<bead> ask <n> "<question>" was taken by default: 2 (label)`,
+and the ask reads `taken by default at 15:04: 2 (label)`, never as a pick of the yard's. The person
+may change the pick after, as any pick is changed, while the bead is open; once it is closed the
+default stands and a pick is refused. An answer drawn from a card that was read before the yard took
+the default (the web's revision, or a card's turn) is refused as stale, and the person reads the card
+again and sees it taken: exactly one of the two writes is recorded, whichever came first, and neither
+is recorded over or under the other's name. An ask put aside when its time comes is answered too: the
+aside does not hold work. It is the daemon's pass that takes it, the one that fires timers, so it
+needs no other clock.
+
+`--by` is a span from now (`4h`, `1d`) or a time (`15:04`, or RFC 3339), at least `ask_default_min`
+ahead (1h unless set) and at most 30 days. A default is for a question that costs no more to undo
+than to ask again; a question that costs more is a decision, and waits for its answer. The yard
+cannot tell the two apart from the options an agent wrote, since an ask with plain options can still
+be weighty, so the operator decides whether it takes defaults at all. `ask_defaults` is `off` as the
+yard ships, and with it off both flags are refused, saying so. `yardr settings set ask_defaults on`
+accepts that an agent's ask may be answered by the yard itself, with nobody told of it. Both
+`ask_defaults` and `ask_default_min` are the operator's alone: an agent cannot propose them as a run
+ask. Turning `ask_defaults` off stops the yard taking defaults: an ask whose time comes while it is
+off is not answered, its default is dropped, and it stays open for the person.
+
+An ask with a default is told to nobody: it stands in the person's queue and is pushed to no source,
+no phone and no MCP client, and no copy goes to a linked yard by reach. The person finds it where
+they look, and the agent that asked goes on with what it takes. It is refused for an option the ask
+has not, for `You decide`, for more than one option on an ask that takes one, with `--move`, `--run`,
+the secret flags and `--depot-push`, with `--to <person>@<peer>` (the yard that asks keeps the clock),
+and on a closed bead, where no pick would be taken either. A stage's own `## Ask` card has none, and
+an ask another yard sends that names a default is refused as no ask. prime, review, `yardr chat` and
+`yardr bead show` read a line under the options of an ask that waits: `no answer by Tue 9 Dec 15:04:
+takes 2 (label)`, and the socket's `Bead` and `UserAsks` carry the ask's `default`, `default_at` and
+whether the answer that stands is the yard's, `by_default` ([api.md](api.md)).
+
 A bead's agent that sends its bead to decide with a question of options says,
 with `yardr bead ask --move <name>` beside each `--option`, where picking that
 option sends the bead: a stage or an outcome the card of moves offers from the

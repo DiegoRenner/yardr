@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -19,7 +20,7 @@ func (a *app) newBeadAskCmd() *cobra.Command {
 	var askTo, askWhy string
 	var askContext, askOptions, askMoves, askAbout, askFile, askOptionFile []string
 	var askNew, askSeveral bool
-	var askRecommend string
+	var askRecommend, askDefault, askBy string
 	var askBead store.NewBead
 	var askSecret, askForUser, askForCrew, askAs, askRun, askRunTest, askRunRole, askSecretLogin, askSecretHook, askHookSource string
 	var askRunFlow string
@@ -120,6 +121,23 @@ prime, review and bead show give each file's path, so an agent can read it.
 Files are refused on a secret, run or depot-push ask, with --move, and with
 --to <person>@<peer>: they stay in the yard that asks, and a copy sent by reach
 to a trusted name of another yard goes without them.
+
+--default <n>[,<n>...] with --by <time> names what the yard takes if nobody has
+answered by then: the option, or with --several the options. When the time comes
+the yard picks it itself, marks the answer as taken by default and tells the
+asker as it tells any answer; the person may change the pick after, while the
+bead is open. --by is a span from now (4h, 1d) or a time (15:04, or RFC 3339),
+at least the ask_default_min setting from now (1h unless set) and at most 30
+days. It is for a question that costs no more to undo than to ask again: one
+that costs more is a decision, and waits for its answer. The yard cannot tell
+the two apart from the options, so the operator decides whether it takes
+defaults at all: with ask_defaults off, as the yard ships, both flags are
+refused, and the operator turns it on with yardr settings set ask_defaults on.
+An ask with a default is told to nobody: it stands in the person's queue and is
+pushed to no phone, source or client, and no copy goes to a linked yard. It is
+refused for "You decide", for a number the ask has no option for, with --move,
+--run, the secret flags, --depot-push and --to <person>@<peer>, and on a closed
+bead.
 
 --move <name>, one for each --option in the order written or none, is for a
 question that goes to decide with its bead (yardr bead done <id> --outcome
@@ -406,6 +424,12 @@ what the person asked does, and this is the asker's own.`,
   O: The slow test: fixed here
   W: both are in the code the change already touches
   ASK
+  yardr bead ask yardr-n8ta - --default 2 --by 4h <<'ASK'
+  Q: Which name does the new flag take?
+  C: Both read well and nothing else depends on it; renaming later is one commit.
+  O: --keep: matches the other flags of this command
+  O: --retain: matches the docs' word for it
+  ASK
   yardr bead ask yardr-n8ta - --option-file 1=dark.png --option-file 2=light.png --file before.png <<'ASK'
   Q: Which of the two looks right?
   C: The shot before the change is attached to the question.
@@ -635,6 +659,10 @@ what the person asked does, and this is the asker's own.`,
 			if err != nil {
 				return err
 			}
+			dflt, err := askDefaultOf(askDefault, askBy, time.Now())
+			if err != nil {
+				return err
+			}
 			q := store.Ask{
 				Question: question, To: who, Context: askContext, Several: askSeveral,
 				Options: options, Move: askMoves, Recommend: recommend, Recommended: recommended, Why: askWhy, About: askAbout,
@@ -661,6 +689,9 @@ what the person asked does, and this is the asker's own.`,
 			}
 			if err := askFiles(c.Context(), st, &q, askFile, askOptionFile); err != nil {
 				return err
+			}
+			if dflt != nil {
+				q.AskDefault = dflt(time.Now())
 			}
 			var seq uint64
 			if askNew {
@@ -819,6 +850,8 @@ what the person asked does, and this is the asker's own.`,
 	ask.Flags().StringArrayVar(&askMoves, "move", nil, "where picking an option sends the bead at decide, one for each --option in the order written or none (repeatable)")
 	ask.Flags().StringVar(&askRecommend, "recommend", "", "the recommended option's number, or with --several a list of them as 1,3, with --why")
 	ask.Flags().BoolVar(&askSeveral, "several", false, "the answer is one or more of the options, picked as a list: yardr bead answer <id> <ask> 1,3")
+	ask.Flags().StringVar(&askDefault, "default", "", "with --by: the option the yard takes if nobody has answered by then, or with --several options as 1,3 (needs the ask_defaults setting on)")
+	ask.Flags().StringVar(&askBy, "by", "", "with --default: when the yard takes it, a span from now (4h, 1d) or a time (15:04, RFC 3339)")
 	ask.Flags().StringArrayVar(&askOptionFile, "option-file", nil, "a file for an option, \"<n>=<path>\": a picture or a longer text to pick between (repeatable, once for an option; the label must still say what it is)")
 	ask.Flags().StringArrayVar(&askFile, "file", nil, "a file as context for the whole question, a before and an after (repeatable)")
 	ask.Flags().StringVar(&askWhy, "why", "", "why the recommended option, in a line (W: on stdin)")

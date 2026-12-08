@@ -1728,6 +1728,8 @@ func TestSettingRunAskClassesAreExplicit(t *testing.T) {
 		BDPAddrSetting:           Alone,
 		TimerLimitSetting:        Askable,
 		TimerMinEverySetting:     Askable,
+		AskDefaultsSetting:       Alone,
+		AskDefaultMinSetting:     Alone,
 		BlobMaxSetting:           Askable,
 		FilesMaxSetting:          Alone,
 		PeerFileMaxSetting:       Askable,

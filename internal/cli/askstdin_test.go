@@ -184,6 +184,19 @@ func testBeadAskStdin(t *testing.T) {
 		t.Errorf("the several ask on stdin is stored as %s", last)
 	}
 
+	// --default and --by name no prose, so they go beside - too.
+	if err := st.SetSetting(ctx, store.AskDefaultsSetting, "on", "mckean"); err != nil {
+		t.Fatal(err)
+	}
+	out, err = ask("Q: Which name?\nC: Both read well.\nO: --keep: as the other flags\nO: --retain: as the docs\n", id, "-", "--default", "2", "--by", "4h")
+	if err != nil || !strings.Contains(out, "takes 2 (--retain)") {
+		t.Fatalf("an ask with a default on stdin (%v):\n%s", err, out)
+	}
+	got = notes()
+	if last := got[len(got)-1].Text; !strings.Contains(last, `"default":[2]`) || !strings.Contains(last, `"by":"`) {
+		t.Errorf("the ask with a default on stdin is stored as %s", last)
+	}
+
 	flowPath := filepath.Join(t.TempDir(), "code.flow")
 	const flowText = "in -> work\nwork -> done\ndone terminal\n"
 	if err := os.WriteFile(flowPath, []byte(flowText), 0o600); err != nil {

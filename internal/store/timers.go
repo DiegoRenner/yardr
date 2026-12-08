@@ -105,12 +105,13 @@ type NewTimer struct {
 	UnlessStage string        `json:"unless_stage"`
 }
 
-// TimerPass is what one FireTimers did.
+// TimerPass is what one FireTimers did. The defaults it took (askdefault.go)
+// count as timers fired, and the rows of asks it took none for as dropped.
 type TimerPass struct {
 	Fired   int `json:"fired"`
 	Dropped int `json:"dropped"`
-	// Next is when the earliest timer left is due, nil with none: when to
-	// call FireTimers again at the latest.
+	// Next is when the earliest timer or ask's default left is due, nil with
+	// none: when to call FireTimers again at the latest.
 	Next *time.Time `json:"next,omitempty"`
 }
 
@@ -457,6 +458,9 @@ type timerStep struct {
 // Unless is read on every call, not only when the timer is due, so a
 // dropped timer leaves the setter's limit, and the log says so, when what
 // it waited for happens.
+//
+// The same pass answers the asks whose default is due (takeDefaults): they are
+// timers of the yard's own, kept on the ask and not set by anyone.
 func (s *Store) FireTimers(ctx context.Context, at time.Time) (*TimerPass, error) {
 	all, err := s.Timers(ctx, "")
 	if err != nil {
@@ -524,6 +528,14 @@ func (s *Store) FireTimers(ctx context.Context, at time.Time) (*TimerPass, error
 	}
 	if len(all) > 0 {
 		pass.Next = &all[0].Due
+	}
+	taken, dropped, next, err := s.takeDefaults(ctx, at)
+	if err != nil {
+		return nil, err
+	}
+	pass.Fired, pass.Dropped = pass.Fired+taken, pass.Dropped+dropped
+	if next != nil && (pass.Next == nil || next.Before(*pass.Next)) {
+		pass.Next = next
 	}
 	return pass, nil
 }

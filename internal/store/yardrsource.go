@@ -424,6 +424,9 @@ func answerSentence(cat Catalogue, actor, bead, asker string, askSeq uint64, ask
 		return oneLine(fmt.Sprintf("%s answered %s ask %d %s%s", actor, bead, askSeq, question, words))
 	}
 	pick := ask.pickWords(pickNumbers(ans))
+	if ans.Default {
+		return oneLine(fmt.Sprintf("%s ask %d %s was taken by default: %s%s", bead, askSeq, question, pick, words))
+	}
 	if len(prev) > 0 && label(ans.Option) == YouDecide {
 		return oneLine(fmt.Sprintf("%s changed the pick on %s ask %d %s: was %s, now left to %s%s", actor, bead, askSeq, question, ask.pickWords(prev), asker, words))
 	}

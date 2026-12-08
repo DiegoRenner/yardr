@@ -418,7 +418,7 @@ func TestStoreChecksSettings(t *testing.T) {
 	// Sequential: process environment.
 	s, ctx := storetest.New(t), context.Background()
 	for want, kv := range map[string][2]string{
-		`no setting "hook_adr"; there is: auto_upgrade, backup_dir, backup_every, backup_keep, bdp_addr, blob_max_bytes, codesign_identity, default_kind, default_pack, disk_keep_gb, edge, files_max, general_cards, hearer, herdr_session, hook_addr, hook_public_url, hosted, max_sessions, name, operator, operator_note, operator_style, peer_file_max_bytes, permissions_preset, preview_idle, provider_terms, quiet_landings, router_addr, telemetry, timer_limit, timer_min_every, upgrade_from, upgrade_restore, web_addr, web_as, web_jwt_audience, web_jwt_header, web_jwt_issuer, web_jwt_jwks, web_jwt_privileged_session_max_age, web_jwt_users, web_pages_addr, web_pages_host, yard_description, yardmaster`: {"hook_adr", "4"},
+		`no setting "hook_adr"; there is: ask_default_min, ask_defaults, auto_upgrade, backup_dir, backup_every, backup_keep, bdp_addr, blob_max_bytes, codesign_identity, default_kind, default_pack, disk_keep_gb, edge, files_max, general_cards, hearer, herdr_session, hook_addr, hook_public_url, hosted, max_sessions, name, operator, operator_note, operator_style, peer_file_max_bytes, permissions_preset, preview_idle, provider_terms, quiet_landings, router_addr, telemetry, timer_limit, timer_min_every, upgrade_from, upgrade_restore, web_addr, web_as, web_jwt_audience, web_jwt_header, web_jwt_issuer, web_jwt_jwks, web_jwt_privileged_session_max_age, web_jwt_users, web_pages_addr, web_pages_host, yard_description, yardmaster`: {"hook_adr", "4"},
 		`default_kind "nope": herdr starts`:                                                                                 {"default_kind", "nope"},
 		`operator_style "loud": there is guide, show, work, report`:                                                         {"operator_style", "loud"},
 		`hook address "8790": want host:port`:                                                                               {"hook_addr", "8790"},
@@ -456,6 +456,10 @@ func TestStoreChecksSettings(t *testing.T) {
 		`codesign_identity "ada\tx": no newline or control character`:                                                       {store.CodesignIdentitySetting, "ada\tx"},
 		`codesign_identity "ada\x7fx": no newline or control character`:                                                     {store.CodesignIdentitySetting, "ada\x7fx"},
 		`timer_limit "0": a whole number, 1 or more`:                                                                        {"timer_limit", "0"},
+		`ask_defaults "yes": on or off`:                                                                                     {"ask_defaults", "yes"},
+		`ask_defaults "true": on or off`:                                                                                    {"ask_defaults", "true"},
+		`ask_default_min: bad duration "soon"`:                                                                              {"ask_default_min", "soon"},
+		`ask_default_min: bad duration "0"`:                                                                                 {"ask_default_min", "0"},
 		`max_sessions "-1": a whole number, 0 or more`:                                                                      {"max_sessions", "-1"},
 		`max_sessions "many": a whole number, 0 or more`:                                                                    {"max_sessions", "many"},
 		`files_max is answered by the yard and not set`:                                                                     {"files_max", "32"},
@@ -473,7 +477,7 @@ func TestStoreChecksSettings(t *testing.T) {
 		t.Fatalf("a refused setting was stored: %v, %v", all, err)
 	}
 	for k, v := range map[string]string{"default_kind": "codex", "permissions_preset": "bypass", "operator_style": "report", "hook_addr": "127.0.0.1:8790", "router_addr": "172.18.0.2", "hosted": "true",
-		"timer_limit": "9", "timer_min_every": "30m", "default_pack": "research", "name": "north", "yardmaster": "boss", "operator_note": "reads Go",
+		"timer_limit": "9", "timer_min_every": "30m", "ask_defaults": "on", "ask_default_min": "30m", "default_pack": "research", "name": "north", "yardmaster": "boss", "operator_note": "reads Go",
 		"yard_description": "The south yard. Ask the yardmaster for anything.",
 		"web_as":           "jo", "web_jwt_issuer": "https://team.cloudflareaccess.com", "web_jwt_audience": "aud-tag",
 		"web_jwt_jwks": "https://team.cloudflareaccess.com/cdn-cgi/access/certs", "web_jwt_header": "Authorization",

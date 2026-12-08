@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // reachYard is the home yard with an operator, a second user ada and a
@@ -315,6 +316,22 @@ func TestAskCopiedByReach(t *testing.T) {
 	}
 	if a, _ := ParseAsk(notes[len(notes)-1]); a.Options[0].File == nil {
 		t.Fatalf("sending the copy took the file off the ask that stands here")
+	}
+
+	// An ask with a default is told to nobody: it stands here, with the yard
+	// to take its default, and no copy goes to either link.
+	if err := y.SetSetting(y.ctx, AskDefaultsSetting, "on", "jo"); err != nil {
+		t.Fatal(err)
+	}
+	north, south := len(y.copies(t, "north")), len(y.copies(t, "south"))
+	by := time.Now().Add(2 * time.Hour)
+	defaulted := linksAsk()
+	defaulted.AskDefault = AskDefault{Default: []int{2}, By: &by}
+	if _, err := y.AddAsk(y.ctx, bead, defaulted, "yardmaster"); err != nil {
+		t.Fatal(err)
+	}
+	if n, s := len(y.copies(t, "north")), len(y.copies(t, "south")); n != north || s != south {
+		t.Fatalf("an ask with a default was copied: north %d to %d, south %d to %d", north, n, south, s)
 	}
 }
 

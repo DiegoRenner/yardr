@@ -63,6 +63,7 @@ type AskOption struct {
 
 // Ask is the JSON of a note of kind ask: one question as data.
 type Ask struct {
+	AskDefault // what the yard takes if nobody answers by when (askdefault.go)
 	// Question is the question in one line, as a person would ask it.
 	Question string `json:"question"`
 	// To is who must answer, a user; empty is never stored (the command
@@ -181,6 +182,7 @@ type Answer struct {
 	TakeBack bool `json:"take_back,omitempty"`
 	// Delivered are the hook events a mapping pick released, which the yard writes.
 	Delivered []uint64 `json:"delivered,omitempty"`
+	Default   bool     `json:"default,omitempty"` // the yard took the ask's default (askdefault.go)
 }
 
 // ParseAsk reads the ask a note of kind ask holds.
@@ -237,7 +239,8 @@ func ParseAnswer(n Note) (Answer, error) {
 // An ask with Several is answered by one or more of its options, a list of
 // picks (askseveral.go): it needs options, and takes no Move and none of
 // the secret, run and depot-push kinds. Its Recommended holds every
-// recommended option, with one Why for all.
+// recommended option, with one Why for all. An ask with a Default and a By is
+// answered by the yard with that pick at that time if nobody has, and told to nobody (askdefault.go).
 //
 // A To of <person>@<peer> asks a person of a linked yard: in the same
 // write that stores the ask, the yard queues one message of kind ask for
@@ -514,11 +517,8 @@ func (s *Store) newAsk(ctx context.Context, ask Ask, actor string) (func(w *wtx,
 		}
 		if !outside {
 			// In the person's queue from this write on: told outside the
-			// yard too, when a source tells them.
-			if err := w.queueAskPush(ask.To, row.UUID, seq, ""); err != nil {
-				return 0, err
-			}
-			if err := w.queueFootAsk(ask.To, row.UUID, seq, ""); err != nil {
+			// yard too, when a source tells them, but for a default (tellAsk).
+			if err := w.tellAsk(ask, row, seq); err != nil {
 				return 0, err
 			}
 		}
@@ -542,10 +542,10 @@ func (s *Store) newAsk(ctx context.Context, ask Ask, actor string) (func(w *wtx,
 			}
 			return w.queuePeer(p, m, actor)
 		}
-		if ask.Secret != nil || ask.Run != nil || ask.DepotPush != nil {
-			// Nothing of a secret ask crosses a link, and a run ask is
-			// approved in this yard alone, as a depot-push card is: no
-			// copy is queued.
+		if ask.Secret != nil || ask.Run != nil || ask.DepotPush != nil || ask.defaulted() {
+			// Nothing of a secret ask crosses a link, a run ask is approved
+			// in this yard alone, as a depot-push card is, and a default is
+			// told to nobody: no copy is queued.
 			return seq, nil
 		}
 		if !outside {
@@ -763,9 +763,7 @@ func (s *Store) recordAnswer(ctx context.Context, id string, ans Answer, actor s
 		if err != nil {
 			return err
 		}
-		mayAnswer := func(to string) error {
-			return w.may(ctx, actor, ActAnswerAsk, Object{Kind: KindAsk, Name: row.ID, Seq: ans.Ask, To: to})
-		}
+		mayAnswer := w.answerGate(ctx, row, notes, ans, actor)
 		if err := w.guard(ctx, expect, row, notes, ans, actor, mayAnswer); err != nil {
 			return err
 		}
@@ -782,7 +780,7 @@ func (s *Store) recordAnswer(ctx context.Context, id string, ans Answer, actor s
 		if err != nil {
 			return err
 		}
-		text, err := json.Marshal(stored)
+		text, err := json.Marshal(yardStamp(ctx, stored))
 		if err != nil {
 			return err
 		}
@@ -852,7 +850,7 @@ func (s *Store) recordAnswer(ctx context.Context, id string, ans Answer, actor s
 // it. Whether a decline needs words is the ask's to say (answerable). What the
 // yard alone records is refused from a caller, as it would say what did not
 // happen: Given is GiveSecret's ("gave" of a value no file holds), Ran
-// ApproveAsk's, Delivered a mapping pick's,
+// ApproveAsk's, Delivered a mapping pick's, Default the yard's pass's (FireTimers),
 // and TakeBack TakeBackAsk's, which asks who takes it back.
 func answerShape(id string, ans *Answer) error {
 	ans.Words = strings.TrimSpace(ans.Words)
@@ -1350,7 +1348,7 @@ func (r ResolvedAsk) lines(cat Catalogue, mark func(string) string) []string {
 	case len(r.Ask.Options) == 0:
 		out = append(out, "  words wanted: answer with words")
 	default:
-		out = append(out, r.Ask.optionLines()...)
+		out = append(out, r.optionLines()...)
 	}
 	if len(r.Ask.About) > 0 {
 		out = append(out, "  about "+OneLine(strings.Join(r.Ask.About, ", ")))

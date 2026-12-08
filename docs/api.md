@@ -342,7 +342,7 @@ Mail was queued for one of a linked yard: the conversation with `<data.to>@<data
 
 ```json
 {
-  "seq": 201,
+  "seq": 205,
   "kind": "mail",
   "actor": "jo",
   "data": {
@@ -370,7 +370,7 @@ A user or a crew member acknowledged its mail: either everything through `data.t
 
 ```json
 {
-  "seq": 203,
+  "seq": 207,
   "kind": "mail_read",
   "data": {
     "reader": "jo",
@@ -393,13 +393,13 @@ A crew member acknowledged its inbox through at least one non-mail delivery, suc
 
 ```json
 {
-  "seq": 338,
+  "seq": 342,
   "kind": "inbox_read",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 336
+    "through": 340
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -421,13 +421,13 @@ The yard typed an inbox line into a crew member's pane and advanced its notified
 
 ```json
 {
-  "seq": 337,
+  "seq": 341,
   "kind": "inbox_shown",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 336
+    "through": 340
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -571,7 +571,7 @@ A user acknowledged their notifications, in this client or another.
 
 ```json
 {
-  "seq": 205,
+  "seq": 209,
   "kind": "notifications_read",
   "data": {
     "reader": "jo",
@@ -1562,7 +1562,7 @@ POST /call/Head
 {}
 
 {
-  "result": 198
+  "result": 202
 }
 ```
 
@@ -2131,7 +2131,7 @@ POST /call/Conversation
       "as": "jo"
     },
     {
-      "seq": 199,
+      "seq": 203,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2140,7 +2140,7 @@ POST /call/Conversation
       "on": "Line · footplate · default · review"
     },
     {
-      "seq": 200,
+      "seq": 204,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2166,7 +2166,7 @@ POST /call/Conversation
 {
   "result": [
     {
-      "seq": 199,
+      "seq": 203,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2175,7 +2175,7 @@ POST /call/Conversation
       "on": "Line · footplate · default · review"
     },
     {
-      "seq": 200,
+      "seq": 204,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2202,7 +2202,7 @@ POST /call/Conversation
 {
   "result": [
     {
-      "seq": 201,
+      "seq": 205,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "clerk@north",
@@ -2826,6 +2826,22 @@ POST /call/UserAsks
         "bead": "yd-links",
         "bead_title": "Move the links",
         "topic": "topic:linear-out",
+        "ask": 72,
+        "question": "Which name does the new flag take?",
+        "asker": "yardmaster",
+        "since": "2026-10-08T09:30:00Z",
+        "turn": 1,
+        "state": "answered",
+        "option": 2,
+        "option_label": "retain",
+        "default": [2],
+        "default_at": "2026-10-08T09:30:00Z",
+        "by_default": true
+      },
+      {
+        "bead": "yd-links",
+        "bead_title": "Move the links",
+        "topic": "topic:linear-out",
         "ask": 70,
         "question": "Which look should the page have?",
         "asker": "yardmaster",
@@ -3354,6 +3370,9 @@ POST /call/UserAsks
 | `decided[].recommended` | array of number, may be absent | every option the asker recommended, in card order, when there were two or more, as `asks[].recommended` of [`Bead`](#bead); absent otherwise |
 | `decided[].picks` | array of number, may be absent | every option picked, in card order, when there are two or more; `option` is the first. Absent for one pick |
 | `decided[].pick_labels` | array of string, may be absent | the labels of `picks`, in the same order, since a decided row carries no options; absent with `picks` |
+| `decided[].default` | array of number, may be absent | the option the asker named for the yard to take if nobody answered by `default_at` (`yardr bead ask --default`), every one on an ask that took several, in card order; the ask's, whether the yard took it or a person answered first. Absent on an ask with no default |
+| `decided[].default_at` | time, may be absent | when the yard was to take `default`; present with it |
+| `decided[].by_default` | bool, may be absent | `true` when the answer that stands is the yard's, taken by default at its time and no person's: show it as taken by default, not as picked. A person's later pick takes it away. Absent otherwise |
 | `decided[].words` | string, may be absent | what went with the pick, the words answer, or why the question is declined or taken back; for a question another yard asked that ended there, how it ended; for one put aside there, `put aside in <peer>'s yard until <when>`; absent when there are none |
 | `decided[].by` | string, may be absent | who took the ask back, its asker or the operator: it reads "taken back by `<by>`: `<words>`", and is no answer of the person. Absent on every other state, and on a question another yard took back, whose `words` say where |
 | `decided[].return_at` | time, may be absent | when a put-aside ask comes back, here or in the yard that asked it; absent otherwise |
@@ -4493,6 +4512,34 @@ POST /call/Bead
         "state": "answered",
         "option": 1,
         "turn": 1
+      },
+      {
+        "ask": 72,
+        "to": "jo",
+        "asker": "yardmaster",
+        "since": "2026-10-08T09:30:00Z",
+        "question": "Which name does the new flag take?",
+        "context": ["both read well and nothing depends on it."],
+        "options": [
+          {
+            "label": "keep",
+            "consequence": "as the other flags"
+          },
+          {
+            "label": "retain",
+            "consequence": "as the docs"
+          },
+          {
+            "label": "You decide",
+            "consequence": "leave it to yardmaster"
+          }
+        ],
+        "state": "answered",
+        "option": 2,
+        "default": [2],
+        "default_at": "2026-10-08T09:30:00Z",
+        "by_default": true,
+        "turn": 1
       }
     ],
     "rounds": {
@@ -5423,6 +5470,9 @@ POST /call/Bead
 | `asks[].several` | bool, may be absent | `true` on an ask that takes one or more picks (`yardr bead ask --several`): draw a box for each option and answer with `picks`. A client that does not know it draws the ask as a plain one and answers with one pick, which is valid; absent on any other ask |
 | `asks[].recommended` | array of number, may be absent | every recommended option's number, in card order, when there are two or more; `recommend` is the first of them. Absent for one recommended option or none |
 | `asks[].picks` | array of number, may be absent | every option the current answer picked, in card order, when there are two or more; `option` is the first. Absent for one pick and for no answer |
+| `asks[].default` | array of number, may be absent | the option the asker named for the yard to take if nobody answers by `default_at` (`yardr bead ask --default`), every one on an ask that takes several, in card order; the ask's own, whether the yard has taken it or not. A person may change the pick after, while the bead is open. Absent on an ask with no default, and on a question another yard asked |
+| `asks[].default_at` | time, may be absent | when the yard takes `default` if the ask is still open; present with it. An ask with a default is told to nobody: it stands in the person's queue and is pushed to no phone, source or client, so a client draws it quietly, with this time |
+| `asks[].by_default` | bool, may be absent | `true` when the answer that stands (`option`, `picks`) is the yard's, taken by default at its time and no person's; a person's later pick takes it away, and a pick drawn from a card read before the yard took it is refused as `conflict`. Absent otherwise |
 | `asks[].about` | array, may be absent | the other beads the question is about; absent when there are none |
 | `asks[].about[].id` | string | the bead's handle |
 | `asks[].about[].title` | string | the bead's title |
@@ -6098,7 +6148,7 @@ POST /call/TakeBead
   "result": {
     "by": "jo",
     "at": "2026-10-08T09:30:00Z",
-    "card": 73,
+    "card": 75,
     "branch": "yard/yd-footer",
     "base": "b8511cd6cf399a9f27b1a36f54e15464cf5f4bdb",
     "remote": "forge.example/acme/web"
@@ -6115,7 +6165,7 @@ POST /call/TakeBead
     "by": "jo",
     "via": "laptop",
     "at": "2026-10-08T09:30:00Z",
-    "card": 74,
+    "card": 76,
     "earlier": true,
     "repeat": true,
     "branch": "yard/yd-header",
@@ -7104,7 +7154,7 @@ POST /call/MailExchange
         ]
       },
       {
-        "seq": 248,
+        "seq": 252,
         "at": "2026-10-08T09:30:00Z",
         "from": "jo",
         "to": "yardmaster",
@@ -9072,7 +9122,7 @@ POST /call/UninviteTeammate
 {
   "result": {
     "bead": "yd-uninvite",
-    "ask": 96
+    "ask": 98
   }
 }
 ```
@@ -9725,7 +9775,7 @@ Reads the messages a mapping card holds: the bodies of the deliveries of a sende
 
 ```
 POST /call/IdentityHeldPayloads
-{"bead":"yd-held","ask":97,"actor":"jo"}
+{"bead":"yd-held","ask":99,"actor":"jo"}
 
 {
   "result": ["{\"channel\":\"C1\",\"sender\":\"U222\",\"text\":\"Is the shed still free on Monday?\"}"]
@@ -10242,7 +10292,7 @@ POST /call/Limits
       }
     ],
     "unmapped": ["grok", "codex"],
-    "head": 334
+    "head": 338
   }
 }
 ```
@@ -10290,7 +10340,7 @@ POST /call/Limits
     ],
     "sources": [],
     "unmapped": [],
-    "head": 334
+    "head": 338
   }
 }
 ```
@@ -10333,7 +10383,7 @@ POST /call/Limits
       }
     ],
     "unmapped": [],
-    "head": 334
+    "head": 338
   }
 }
 ```

@@ -39,7 +39,8 @@ type Push struct {
 //   - new mail to them: a mail event for the user, written by someone else;
 //   - a new question for them: a noted event on a bead (or on a bead of a
 //     linked yard) whose note is an open ask to them, which the event does
-//     not say, so the one bead is read;
+//     not say, so the one bead is read; an ask with a default, which the yard
+//     answers itself if they do not, is told to nobody, so it is no news here;
 //   - finished work: a closed event that the person's own subscriptions
 //     matched (data.notified names them), so what they have not subscribed to
 //     is not told.
@@ -115,7 +116,7 @@ func (s *Service) pushQuestion(ctx context.Context, e store.Event) (*Push, error
 	}
 	var card *store.BeadAsk
 	for i := range view.Asks {
-		if a := &view.Asks[i]; a.Ask == number && a.To == s.User && a.State == "open" {
+		if a := &view.Asks[i]; a.Ask == number && a.To == s.User && a.State == "open" && len(a.Default) == 0 {
 			card = a
 		}
 	}

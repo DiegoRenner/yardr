@@ -404,8 +404,9 @@ func TestChannelTellsMailAQuestionAndFinishedWork(t *testing.T) {
 // What the person has not asked to hear is not told: a close their
 // subscriptions did not match, work that began, a note that is no question, a
 // question already waiting, and an answer to it, a question or mail that is
-// another's, and their own mail. A push that comes after them all, being the
-// next line, shows that none was written before it.
+// another's, their own mail, and a question the yard answers itself if they do
+// not (an ask with a default). A push that comes after them all, being the next
+// line, shows that none was written before it.
 func TestChannelIsSilentOtherwise(t *testing.T) {
 	y, s := channelYard(t)
 	waiting := y.work(t, "Sweep the yard", "yardr", "ada")
@@ -445,6 +446,14 @@ func TestChannelIsSilentOtherwise(t *testing.T) {
 	if err := y.st.Mail(y.ctx, "ada", "A note to self.", "ada"); err != nil {
 		t.Fatal(err)
 	}
+	// A question the yard answers itself if they do not is told to nobody.
+	if err := y.st.SetSetting(y.ctx, store.AskDefaultsSetting, "on", "ada"); err != nil {
+		t.Fatal(err)
+	}
+	by := time.Now().Add(2 * time.Hour)
+	y.ask(t, fresh, store.Ask{To: "ada", Question: "Which oil for the hinges?", Context: []string{"The hinges squeak."},
+		Options:    []store.AskOption{{Label: "Light", Consequence: "thin oil"}, {Label: "Heavy", Consequence: "thick oil"}},
+		AskDefault: store.AskDefault{Default: []int{1}, By: &by}})
 	// Mail that is theirs, last: the first line after the silence.
 	if err := y.st.Mail(y.ctx, "ada", "The end.", "bob"); err != nil {
 		t.Fatal(err)

@@ -108,6 +108,53 @@ func TestBeadAsk(t *testing.T) {
 		t.Errorf("--several with one recommended option (%v):\n%s", err, out)
 	}
 
+	// --default with --by names what the yard takes if nobody has answered by
+	// then. The yard takes none until the operator turns it on, which the
+	// refusal says; then the ask says when and what, as a span or as a time,
+	// and an ask that takes several names a list.
+	start := time.Date(2026, 10, 8, 16, 3, 0, 0, time.UTC)
+	clockDefault, err := askDefaultOf("2", "17:04", start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byTime := clockDefault(start.Add(2 * time.Hour)).By
+	if want := time.Date(2026, 10, 8, 17, 4, 0, 0, time.UTC); byTime == nil || !byTime.Equal(want) {
+		t.Fatalf("a clock-time default moved after it was read: %v, want %v", byTime, want)
+	}
+	spanDefault, err := askDefaultOf("2", "4h", start)
+	if err != nil {
+		t.Fatal(err)
+	}
+	created := start.Add(time.Minute)
+	if got, want := spanDefault(created).By, created.Add(4*time.Hour); got == nil || !got.Equal(want) {
+		t.Fatalf("a span default is due at %v, want %v from when the ask is made", got, want)
+	}
+	defaulted := append(askArgs(id), "--default", "2", "--by", "4h")
+	if _, err = run(t, a.beadCmd(), defaulted...); err == nil || !strings.Contains(err.Error(), "ask_defaults is off") ||
+		!strings.Contains(err.Error(), "yardr settings set ask_defaults on") {
+		t.Fatalf("an ask with a default while the setting is off = %v", err)
+	}
+	if err := st.SetSetting(context.Background(), store.AskDefaultsSetting, "on", "mckean"); err != nil {
+		t.Fatal(err)
+	}
+	out, err = run(t, a.beadCmd(), defaulted...)
+	if err != nil || !strings.Contains(out, ": takes 2 (After Friday)") || !strings.Contains(out, "no answer by ") {
+		t.Fatalf("an ask with a default (%v):\n%s", err, out)
+	}
+	if _, err = run(t, a.beadCmd(), append(askArgs(id), "--default", "2", "--by", "10m")...); err == nil || !strings.Contains(err.Error(), "ask_default_min 1h") {
+		t.Fatalf("a default sooner than the yard allows = %v", err)
+	}
+	at := time.Now().Add(3 * time.Hour).Format(time.RFC3339)
+	out, err = run(t, a.beadCmd(), "ask", id, "Which findings get fixed?", "--several", "--default", "3,1", "--by", at,
+		"--context", "The review found three.",
+		"--option", "The race: fixed here", "--option", "The stale comment: left for its own change", "--option", "The slow test: fixed here")
+	if err != nil || !strings.Contains(out, ": takes 1, 3 (The race; The slow test)") {
+		t.Fatalf("a several ask with a default (%v):\n%s", err, out)
+	}
+	if _, err = run(t, a.beadCmd(), "ask", id, "Which?", "--default", "1,2", "--by", "4h", "--context", "why.", "--option", "A: a", "--option", "B: b"); err == nil || !strings.Contains(err.Error(), "--several makes an ask that takes more") {
+		t.Fatalf("two defaults on an ask that takes one = %v", err)
+	}
+
 	// An explicit --to, and --json for a script.
 	out, err = run(t, a.beadCmd(), "ask", id, "And the docs?", "--to", "ada",
 		"--context", "the docs mention the old source.")
@@ -356,6 +403,12 @@ func TestBeadAskRefusals(t *testing.T) {
 		{"two recommended without several", []string{"ask", id, "Go?", "--context", "why.", "--option", "A: a", "--option", "B: b", "--recommend", "1,2", "--why", "x"}, "takes one pick"},
 		{"a recommend that is no list", []string{"ask", id, "Go?", "--context", "why.", "--option", "A: a", "--several", "--recommend", "1,x", "--why", "x"}, `--recommend "1,x": want an option's number`},
 		{"recommended twice", []string{"ask", id, "Go?", "--context", "why.", "--option", "A: a", "--option", "B: b", "--several", "--recommend", "2,2", "--why", "x"}, "named twice"},
+		// --default and --by: both or neither, each read before anything is
+		// asked; the yard's own rules for them are the store's (below).
+		{"a default with no time", []string{"ask", id, "Go?", "--context", "why.", "--option", "A: a", "--default", "1"}, "--default needs --by"},
+		{"a time with no default", []string{"ask", id, "Go?", "--context", "why.", "--option", "A: a", "--by", "4h"}, "--by needs --default"},
+		{"a default that is no number", []string{"ask", id, "Go?", "--context", "why.", "--option", "A: a", "--default", "x", "--by", "4h"}, `--default "x": want an option's number`},
+		{"a time that is no time", []string{"ask", id, "Go?", "--context", "why.", "--option", "A: a", "--default", "1", "--by", "soon"}, `--by "soon": use a span from now such as 4h or 1d, or a time`},
 	}
 	for _, c := range cases {
 		if _, err := run(t, a.beadCmd(), c.args...); err == nil || !strings.Contains(err.Error(), c.want) {

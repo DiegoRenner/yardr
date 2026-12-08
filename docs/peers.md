@@ -900,7 +900,8 @@ yardr peer allow airy --no-reach mckean@airy
 An ask with files (`yardr bead ask --option-file`, `--file`) stands here whole and goes
 to the name without them, each option showing its label and its line alone, since the
 files stay in the yard that asks; a yard that receives an ask which names a file refuses it
-as no ask.
+as no ask. An ask that names a default (`--default`, `--by`) is told to nobody: no copy is
+sent, since the yard that asks keeps the clock and takes the default itself.
 
 **What it does.** From then on every ask for that user
 (`yardr bead ask <id> - --to mckean`, which is the default for the
@@ -1592,7 +1593,9 @@ handle, title, topic and stage, its body cut at 16 KB saying so, the ask's
 seq, asker and since, the ask's JSON whole, and each about-bead as id,
 title and stage. It stands in one decisions queue: north's. A link carries
 no blobs with an ask, so an ask to `<person>@<peer>` takes no
-`--option-file` and no `--file`: the files stay in the yard that asks. Who decides is
+`--option-file` and no `--file`: the files stay in the yard that asks. It takes no
+`--default` either, and a yard that receives an ask which names one refuses it as no ask: the yard that
+asks keeps the clock. Who decides is
 the writer, per ask, and there is no setting for where the person is. A
 writer who means the person and not the place writes `--to mckean`: where
 the operator gave [reach](#reach-a-users-asks-are-also-sent-to-the-name),
