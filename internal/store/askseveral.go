@@ -247,7 +247,7 @@ func (a Ask) optionLines() []string {
 		out = append(out, "  pick one or more:")
 	}
 	for i, o := range a.Options {
-		line := fmt.Sprintf("  %d. %s - %s", i+1, OneLine(o.Label), OneLine(o.Consequence))
+		line := fmt.Sprintf("  %d. %s - %s%s", i+1, OneLine(o.Label), OneLine(o.Consequence), o.fileMark())
 		if a.recommends(i + 1) {
 			line += fmt.Sprintf(" (recommended: %s)", OneLine(a.Why))
 		}

@@ -1680,6 +1680,23 @@ func TestStageAskMovesYieldToAHandAsk(t *testing.T) {
 		t.Fatalf("a question that takes several on arrival: %q, want only %q", got, want)
 	}
 
+	// A question with files is not taken over either: the card quotes the
+	// question in words and would lose the pictures it is picked by.
+	id = newBead("asked with files")
+	pic, err := y.api.PutBlob(y.ctx, []byte("\x89PNG\r\n\x1a\n the design"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	filed := ask
+	filed.Options = []store.AskOption{{Label: "Hidden", Consequence: "the docs say hidden", File: &store.BlobRef{Hash: pic.Hash, Name: "hidden.png"}}, ask.Options[1]}
+	if _, err := y.api.AddAsk(y.ctx, id, filed, "jo"); err != nil {
+		t.Fatal(err)
+	}
+	y.toDecide(t, id)
+	if got, want := states(id), []string{"Hidden or deleted?: open"}; !slices.Equal(got, want) {
+		t.Fatalf("a question with files on arrival: %q, want only %q", got, want)
+	}
+
 	// The one question of options that stands on arrival is taken over by the
 	// card of moves, which quotes it (askmoves.go) since it named no moves: the
 	// question is taken back naming the card, so the person is asked once and

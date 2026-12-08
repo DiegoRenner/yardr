@@ -3,7 +3,9 @@ package web
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/url"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -60,6 +62,11 @@ type AskCard struct {
 	Why         string
 	Several     bool
 	Recommended []int
+	// Files are the ask's context files, a before and an after, above the
+	// options; an option's own file is on the option (OptionRows). Home is the
+	// yard's, where the first of a text is read from.
+	Files []askFile
+	home  string
 	// Secret and Run are the yard's blocks, each nil on any other ask;
 	// Mapping is whether the ask maps an identity.
 	Secret  *cardSecret
@@ -142,6 +149,8 @@ type optionRow struct {
 	Label, Consequence string
 	Rec, Chosen        bool
 	Why, Answer        string
+	// File is the option's picture or text, nil where it has none.
+	File *askFile
 	// Several is whether the row is a box to tick beside others, which only
 	// a card that can be answered has, and Alone whether it is You decide,
 	// which the yard refuses beside any other pick.
@@ -157,12 +166,121 @@ func (c AskCard) OptionRows() []optionRow {
 	for i, o := range c.Options {
 		n := i + 1
 		out[i] = optionRow{N: n, Label: o.Label, Consequence: o.Consequence, Rec: c.recommends(n), Chosen: slices.Contains(chosen, n),
-			Answer: answerLabel(n, o.Label), Several: boxes, Alone: boxes && o.Label == store.YouDecide}
+			Answer: answerLabel(n, o.Label), Several: boxes, Alone: boxes && o.Label == store.YouDecide, File: newOptionFile(c.home, o)}
 		if out[i].Rec {
 			out[i].Why = c.Why
 		}
 	}
 	return out
+}
+
+// Layout is how the card lays its options out, by what their files are:
+// "tiles" where every option the asker wrote has a picture (the You decide
+// the yard adds has none), "texts" where any has a text, which then stand side
+// by side, and "" for rows, where an option's file stands under its label.
+func (c AskCard) Layout() string {
+	var writers, images, texts int
+	for i, o := range c.Options {
+		if i == len(c.Options)-1 && o.Label == store.YouDecide {
+			continue
+		}
+		writers++
+		switch {
+		case o.File == nil:
+		case o.File.Kind() == "image":
+			images++
+		case o.File.IsText():
+			texts++
+		}
+	}
+	switch {
+	case writers > 0 && images == writers:
+		return "tiles"
+	case texts > 0:
+		return "texts"
+	}
+	return ""
+}
+
+// askTextMax is how much of a text a card shows: the first 64 KiB, with a link
+// to the whole where there is more.
+const askTextMax = 64 << 10
+
+// askFile is one file of an ask as its card draws it, by what its bytes say: a
+// picture is shown, a plain text is shown in the card, and any other file, a
+// page included, is a link. Every one is opened whole at its blob's address.
+type askFile struct {
+	// URL is the blob's path, as the bead page links a note's file.
+	URL string
+	// Name is the file's name, the first 8 of its hash where it has none.
+	Name string
+	// Kind is "image", "text" or "link".
+	Kind string
+	// Text is the first askTextMax bytes of a text, as letters, and Cut says
+	// the file has more.
+	Text string
+	Cut  bool
+}
+
+// newAskFile is f as the card draws it, its text read from the yard at home.
+// A text the yard cannot read is a link.
+func newAskFile(home string, f store.BlobRef) askFile {
+	out := askFile{URL: blobURL(f.Hash, f.Name), Name: f.Name, Kind: "link"}
+	if out.Name == "" {
+		out.Name = f.Hash[:min(8, len(f.Hash))]
+	}
+	switch {
+	case f.Kind() == "image":
+		out.Kind = "image"
+	case f.IsText():
+		if text, cut, err := readAskText(home, f); err == nil {
+			out.Kind, out.Text, out.Cut = "text", text, cut
+		}
+	}
+	return out
+}
+
+// newOptionFile is the file of the option o, nil where it has none.
+func newOptionFile(home string, o store.AskOption) *askFile {
+	if o.File == nil {
+		return nil
+	}
+	f := newAskFile(home, *o.File)
+	return &f
+}
+
+// askFiles are refs as the card draws its context files.
+func askFiles(home string, refs []store.BlobRef) []askFile {
+	var out []askFile
+	for _, f := range refs {
+		out = append(out, newAskFile(home, f))
+	}
+	return out
+}
+
+// readAskText is the first askTextMax bytes of the text f, as letters only
+// (store.NoteLetters), as a note's words are drawn, and whether it has more.
+// A cut that lands inside a character drops the part of it.
+func readAskText(home string, f store.BlobRef) (text string, cut bool, err error) {
+	// The hash is from the ask the yard stored, which held it to a blob's name
+	// when it was written, but the file is opened by it here, and as the route
+	// that serves a blob checks the name before the file does, so does this.
+	if len(f.Hash) != 64 || strings.Trim(f.Hash, "0123456789abcdef") != "" {
+		return "", false, fmt.Errorf("%q is no blob's name", f.Hash)
+	}
+	file, err := os.Open(store.BlobPath(home, f.Hash))
+	if err != nil {
+		return "", false, err
+	}
+	defer file.Close()
+	data, err := io.ReadAll(io.LimitReader(file, askTextMax+1))
+	if err != nil {
+		return "", false, err
+	}
+	if cut = len(data) > askTextMax; cut {
+		data = data[:askTextMax]
+	}
+	return store.NoteLetters(string(data)), cut, nil
 }
 
 // recommends is whether the ask recommends option n.
@@ -294,6 +412,7 @@ type cardRun struct {
 // the view acts as an operator, who alone may open the files behind a
 // summary card, and the crew and users the viewing user may write to one of.
 type cardSite struct {
+	Home     string
 	Yard     string
 	Gate     bool
 	Operator bool
@@ -357,7 +476,7 @@ func lettered(weight []store.AskWeight) []store.AskWeight {
 // that acts as no user reads no crew and no users.
 func (s *Server) cardSite(ctx context.Context) (cardSite, error) {
 	yard := s.yardName(ctx)
-	site := cardSite{Yard: yard, Gate: s.holdsGate(ctx), Operator: s.isOperator(ctx)}
+	site := cardSite{Home: s.home, Yard: yard, Gate: s.holdsGate(ctx), Operator: s.isOperator(ctx)}
 	if s.acting(ctx) == "" {
 		return site, nil
 	}
@@ -390,6 +509,7 @@ func (p BeadPage) Card(a store.BeadAsk) AskCard {
 		Weight: lettered(a.Weight), Question: a.Question, Age: age(time.Since(a.Since)),
 		Asker: a.Asker, Talk: p.site.talkTo(p.As, a.Asker),
 		Context: a.Context, Options: a.Options, Recommend: a.Recommend, Why: a.Why, Several: a.Several, Recommended: a.Recommended,
+		Files: askFiles(p.site.Home, a.Files), home: p.site.Home,
 		Mapping: a.Identity != nil, About: a.About, Held: p.HeldPayloads[a.Ask], User: a.To,
 		Form: true, Rev: p.Bead.Revision, Action: p.Self(),
 		Picks: len(a.Weight) == 0 || a.Identity == nil || (p.site.Gate && p.site.Operator),
@@ -432,6 +552,7 @@ func (w Waiting) Card(r Reason) AskCard {
 		Weight: lettered(r.Weight), Question: r.Text, Age: age(time.Since(r.Since)),
 		Asker: r.Asker, Talk: w.site.talkTo(w.As, r.Asker),
 		Context: r.Context, Options: r.Options, Recommend: r.Recommend, Why: r.RecommendWhy, Several: r.Several, Recommended: r.Recommended,
+		Files: askFiles(w.site.Home, r.Files), home: w.site.Home,
 		Mapping: r.Identity != nil, User: r.To,
 		Form: w.As != "", ReadOnly: w.As == "", Rev: w.Revision, Action: "/beads/" + url.PathEscape(w.Bead),
 		Picks: len(r.Weight) == 0 || r.Identity == nil || (w.site.Gate && w.site.Operator),

@@ -120,6 +120,9 @@ type Reason struct {
 	// recommendation is.
 	Several     bool  `json:"-"`
 	Recommended []int `json:"-"`
+	// Files are an ask's context files as refs; an option's own is on the
+	// option. HTML-only, as the recommendation is.
+	Files []store.BlobRef `json:"-"`
 	// Context is an ask's context lines, each folded to one line, whole:
 	// what the ask's detail shows, where Note joins and shortens them
 	// for the JSON. Nil on any other reason. HTML-only, as the
@@ -610,7 +613,7 @@ func askReason(r store.ResolvedAsk) Reason {
 	out := Reason{Kind: "ask", Text: store.WithoutWeightMark(store.OneLine(r.Ask.Question)), Note: short(strings.Join(context, "\n")),
 		Context: context, Ask: r.Note.Seq, Asker: r.Note.Author, Since: r.Note.At, To: r.Ask.To,
 		Options: r.Ask.Options, Weight: r.Ask.Weight, Identity: r.Ask.Identity, ShowsCode: r.Ask.ShowsCode,
-		Several: r.Ask.Several, Recommended: r.Ask.Recommended}
+		Several: r.Ask.Several, Recommended: r.Ask.Recommended, Files: r.Ask.Files}
 	switch {
 	case r.Ask.Run != nil:
 		// The yard's own, and never shortened: the command as it would run.

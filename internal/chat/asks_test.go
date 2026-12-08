@@ -82,6 +82,28 @@ func TestConversationShowsAsks(t *testing.T) {
 	v.do(v.m.loadAsks())
 	v.showsUnwrapped("answer with: yardr bead answer " + id + " 1 <n> [words]")
 	v.hides("ctrl+r")
+
+	// A terminal shows no picture: an option with a file names it on its line,
+	// so the person knows which option's it is, and an option with none says
+	// nothing of one.
+	shots := yard(t)
+	pic, err := shots.PutBlob(ctx, []byte("\x89PNG\r\n\x1a\n dark"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := shots.CreateBead(ctx, store.NewBead{Title: "the shots"}, "yardmaster")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := shots.AddAsk(ctx, b.ID, store.Ask{Question: "Which shot?", To: me, Context: []string{"two shots."}, Options: []store.AskOption{
+		{Label: "Dark", Consequence: "it keeps the colours", File: &store.BlobRef{Hash: pic.Hash, Name: "dark.png"}},
+		{Label: "Light", Consequence: "it matches the docs"},
+	}}, "chief"); err != nil {
+		t.Fatal(err)
+	}
+	v = withAsks(t, shots, "chief", 120, 40)
+	v.shows("1. Dark - it keeps the colours (file: dark.png)", "2. Light - it matches the docs")
+	v.hides("Light - it matches the docs (file")
 }
 
 // An answer, a put-aside and a decline arrive with the stream and read as

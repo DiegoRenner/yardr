@@ -5,10 +5,12 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -33,6 +35,12 @@ var (
 func hashOf(data []byte) string {
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:])
+}
+
+// sortedHashes are the hashes in the order ReadDir lists a directory of them.
+func sortedHashes(hashes ...string) []string {
+	slices.Sort(hashes)
+	return hashes
 }
 
 // blobFiles are the names in the yard's blobs directory.
@@ -755,6 +763,52 @@ func TestPruneBlobsKeepsNoteFiles(t *testing.T) {
 		t.Errorf("after the prune the yard holds %v, want the note's %s", got, named.Hash)
 	}
 
+	// An ask's note names its files as a plain note's names its own, with no
+	// code of its own for them: the sweep keeps a context file and an
+	// option's past the grace while it sweeps one nothing names, the web's
+	// lookup serves each by its hash with the name the ask gave it, and the
+	// note's file number n counts them in the order they were written, the
+	// context first.
+	put := func(data []byte) *store.BlobRef {
+		t.Helper()
+		ref, err := api.PutBlob(ctx, data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ref
+	}
+	before, draft, unnamed := put([]byte("\x89PNG\r\n\x1a\n the shed before")), put([]byte("the first draft\nof the paragraph")), put([]byte("nothing names this"))
+	seq, err := api.AddAsk(ctx, b.ID, store.Ask{
+		Question: "Which draft?", To: "jo", Context: []string{"two drafts of the paragraph"},
+		Files:   []store.BlobRef{{Hash: before.Hash, Name: "before.png"}},
+		Options: []store.AskOption{{Label: "The first", Consequence: "the first goes out", File: &store.BlobRef{Hash: draft.Hash, Name: "draft.txt"}}},
+	}, "jo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, ref := range []*store.BlobRef{before, draft, unnamed} {
+		if err := os.Chtimes(s.BlobPath(ref.Hash), old, old); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if res, err := api.Prune(ctx, store.Retention{}, "jo"); err != nil || res.Blobs != 1 {
+		t.Fatalf("prune with an ask's files = %+v, %v, want only the blob nothing names", res, err)
+	}
+	if got := blobFiles(t, s); !reflect.DeepEqual(got, sortedHashes(named.Hash, before.Hash, draft.Hash)) {
+		t.Errorf("after the prune the yard holds %v, want the note's and the ask's three", got)
+	}
+	if ref, err := api.NoteBlob(ctx, draft.Hash); err != nil || ref.Name != "draft.txt" || !ref.IsText() {
+		t.Errorf("NoteBlob of an option's file = %+v, %v, want the text named draft.txt", ref, err)
+	}
+	for n, want := range map[int]string{1: "before.png", 2: "draft.txt"} {
+		if ref, err := api.NoteFileBlob(ctx, seq, n); err != nil || ref.Name != want {
+			t.Errorf("file %d of the ask = %+v, %v, want %s", n, ref, err, want)
+		}
+	}
+	if _, err := api.NoteFileBlob(ctx, seq, 3); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("a third file of the ask = %v, want not found", err)
+	}
+
 	// A framed page names its fragment as well, and a record that has
 	// superseded versions names each of those: what the note keeps the sweep
 	// keeps past the grace, a fragment no letter lists as a file among it,
@@ -868,14 +922,39 @@ func TestPruneBlobsKeepsQuietRunFiles(t *testing.T) {
 func TestNoteBlocksFiles(t *testing.T) {
 	t.Parallel()
 	at := time.Date(2026, 10, 13, 9, 30, 0, 0, time.UTC)
+	// An ask names its files the same way, under its lines: each option's by
+	// its name on its own line, and the paths on the marked line, context
+	// first. An ask without any reads as before.
+	red := store.BlobRef{Hash: hashOf(pngBytes), Type: "image/png", Bytes: int64(len(pngBytes)), Name: "red.png"}
+	before := store.BlobRef{Hash: hashOf(textBytes), Type: "text/plain; charset=utf-8", Bytes: int64(len(textBytes)), Name: "before.txt"}
+	filed, err := json.Marshal(store.Ask{Question: "paint it?", To: "mckean", Context: []string{"the shed"}, Files: []store.BlobRef{before},
+		Options: []store.AskOption{{Label: "Red", Consequence: "red it is", File: &red}, {Label: "Grey", Consequence: "grey it stays"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plainAsk, err := json.Marshal(store.Ask{Question: "paint it?", To: "mckean", Context: []string{"the shed"}})
+	if err != nil {
+		t.Fatal(err)
+	}
 	notes := []store.Note{
 		{Bead: "yd-shed", Author: "jo", Text: "the shed, painted", At: at, Seq: 1,
 			Files: []store.BlobRef{{Hash: hashOf(pngBytes), Type: "image/png", Bytes: int64(len(pngBytes))}}},
 		{Bead: "yd-shed", Author: "jo", Text: "plain", At: at, Seq: 2},
+		{Bead: "yd-shed", Author: "jo", Kind: store.NoteAsk, Text: string(filed), At: at, Seq: 3, Files: []store.BlobRef{before, red}},
+		{Bead: "yd-shed", Author: "jo", Kind: store.NoteAsk, Text: string(plainAsk), At: at, Seq: 4},
 	}
 	blocks := store.NoteBlocksMarked(agents.Catalogue(), notes, at, nil, "/y")
-	if len(blocks) != 2 {
+	if len(blocks) != 4 {
 		t.Fatalf("blocks = %q", blocks)
+	}
+	if want := "\n  " + store.NoteFilesMark + " 1 image, 1 file: /y/blobs/" + before.Hash + " (before.txt) /y/blobs/" + red.Hash + " (red.png)"; !strings.HasSuffix(blocks[2], want) {
+		t.Errorf("the ask with files = %q, want it to end with %q", blocks[2], want)
+	}
+	if !strings.Contains(blocks[2], "1. Red - red it is (file: red.png)\n") || strings.Contains(blocks[2], "2. Grey - grey it stays (file") {
+		t.Errorf("the ask with files names its option's file on its line, and no other's:\n%s", blocks[2])
+	}
+	if strings.Contains(blocks[3], store.NoteFilesMark) {
+		t.Errorf("an ask with no files has a marked line: %q", blocks[3])
 	}
 	if want := "  the shed, painted\n  " + store.NoteFilesMark + " 1 image: /y/blobs/" + hashOf(pngBytes); !strings.HasSuffix(blocks[0], want) {
 		t.Errorf("the note with files = %q, want it to end with %q", blocks[0], want)

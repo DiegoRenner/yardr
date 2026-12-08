@@ -611,6 +611,20 @@ func TestBeadWhole(t *testing.T) {
 	// every recommended option and every pick beside Option.
 	sev := y.askOn(t, links, severalAsk(), "yardmaster")
 	y.answerOn(t, links, Answer{Ask: sev, Picks: []int{3, 1}}, "mckean")
+	// An ask with files: the bead carries the context files and each
+	// option's own as refs, with the kind the bytes say.
+	before, err := y.Store.PutBlob(y.ctx, []byte("\x89PNG\r\n\x1a\n before"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	draft, err := y.Store.PutBlob(y.ctx, []byte("the draft"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	withFiles := linksAsk()
+	withFiles.Files = []BlobRef{{Hash: before.Hash, Name: "before.png"}}
+	withFiles.Options[1].File = &BlobRef{Hash: draft.Hash, Name: "draft.txt"}
+	pictured := y.askOn(t, links, withFiles, "yardmaster")
 
 	v, err := y.Store.Bead(y.ctx, links)
 	if err != nil {
@@ -624,8 +638,8 @@ func TestBeadWhole(t *testing.T) {
 		v.Notes[0].Text != "the test passed on a copy" || v.Notes[0].Seq == 0 || v.Notes[0].At.IsZero() {
 		t.Fatalf("notes = %+v", v.Notes)
 	}
-	if len(v.Asks) != 3 {
-		t.Fatalf("asks = %+v, want 3", v.Asks)
+	if len(v.Asks) != 4 {
+		t.Fatalf("asks = %+v, want 4", v.Asks)
 	}
 	first := v.Asks[0]
 	if first.Ask != open || first.To != "mckean" || first.Asker != "yardmaster" || first.Since.IsZero() ||
@@ -646,6 +660,16 @@ func TestBeadWhole(t *testing.T) {
 	if third := v.Asks[2]; third.Ask != sev || !third.Several || third.Recommend != 1 || !slices.Equal(third.Recommended, []int{1, 3}) ||
 		third.State != "answered" || third.Option != 1 || !slices.Equal(third.Picks, []int{1, 3}) {
 		t.Fatalf("several ask = %+v, want Several, Recommend 1, Recommended [1 3], Option 1, Picks [1 3]", third)
+	}
+
+	if fourth := v.Asks[3]; fourth.Ask != pictured || len(fourth.Files) != 1 || fourth.Files[0].Kind() != "image" || fourth.Files[0].Name != "before.png" ||
+		fourth.Options[0].File != nil || fourth.Options[1].File == nil || !fourth.Options[1].File.IsText() || fourth.Options[1].File.Name != "draft.txt" ||
+		first.Files != nil || first.Options[1].File != nil {
+		t.Fatalf("ask with files = %+v, want the context file and the second option's as refs, and none on the ask without", fourth)
+	}
+	if j := string(mustJSON(t, v.Asks[3])); !strings.Contains(j, `"files":[{"hash":"`+before.Hash+`","type":"image/png"`) ||
+		!strings.Contains(j, `"file":{"hash":"`+draft.Hash+`","type":"text/plain; charset=utf-8"`) {
+		t.Fatalf("the ask with files is %s, want the refs under files and file", j)
 	}
 
 	// The raw form stands nowhere in the view.
@@ -681,7 +705,7 @@ func TestBeadWhole(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(v.Asks) != 3 || len(v.Notes) != 1 || strings.Contains(string(mustJSON(t, v)), "{oops") {
+	if len(v.Asks) != 4 || len(v.Notes) != 1 || strings.Contains(string(mustJSON(t, v)), "{oops") {
 		t.Fatalf("a corrupt ask stands in the view: %+v %+v", v.Asks, v.Notes)
 	}
 	if len(v.Moves) != 0 || v.Now == nil || v.Now.Session != nil || v.Now.Activity == nil || v.Now.Activity.Kind != "noted" {

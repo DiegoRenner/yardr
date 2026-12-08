@@ -342,7 +342,7 @@ Mail was queued for one of a linked yard: the conversation with `<data.to>@<data
 
 ```json
 {
-  "seq": 199,
+  "seq": 201,
   "kind": "mail",
   "actor": "jo",
   "data": {
@@ -370,7 +370,7 @@ A user or a crew member acknowledged its mail: either everything through `data.t
 
 ```json
 {
-  "seq": 201,
+  "seq": 203,
   "kind": "mail_read",
   "data": {
     "reader": "jo",
@@ -393,13 +393,13 @@ A crew member acknowledged its inbox through at least one non-mail delivery, suc
 
 ```json
 {
-  "seq": 336,
+  "seq": 338,
   "kind": "inbox_read",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 334
+    "through": 336
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -421,13 +421,13 @@ The yard typed an inbox line into a crew member's pane and advanced its notified
 
 ```json
 {
-  "seq": 335,
+  "seq": 337,
   "kind": "inbox_shown",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 334
+    "through": 336
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -571,7 +571,7 @@ A user acknowledged their notifications, in this client or another.
 
 ```json
 {
-  "seq": 203,
+  "seq": 205,
   "kind": "notifications_read",
   "data": {
     "reader": "jo",
@@ -1562,7 +1562,7 @@ POST /call/Head
 {}
 
 {
-  "result": 196
+  "result": 198
 }
 ```
 
@@ -2131,7 +2131,7 @@ POST /call/Conversation
       "as": "jo"
     },
     {
-      "seq": 197,
+      "seq": 199,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2140,7 +2140,7 @@ POST /call/Conversation
       "on": "Line · footplate · default · review"
     },
     {
-      "seq": 198,
+      "seq": 200,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2166,7 +2166,7 @@ POST /call/Conversation
 {
   "result": [
     {
-      "seq": 197,
+      "seq": 199,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2175,7 +2175,7 @@ POST /call/Conversation
       "on": "Line · footplate · default · review"
     },
     {
-      "seq": 198,
+      "seq": 200,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2202,7 +2202,7 @@ POST /call/Conversation
 {
   "result": [
     {
-      "seq": 199,
+      "seq": 201,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "clerk@north",
@@ -2822,6 +2822,19 @@ POST /call/UserAsks
       }
     ],
     "decided": [
+      {
+        "bead": "yd-links",
+        "bead_title": "Move the links",
+        "topic": "topic:linear-out",
+        "ask": 70,
+        "question": "Which look should the page have?",
+        "asker": "yardmaster",
+        "since": "2026-10-08T09:30:00Z",
+        "turn": 1,
+        "state": "answered",
+        "option": 1,
+        "option_label": "Dark"
+      },
       {
         "bead": "yd-links",
         "bead_title": "Move the links",
@@ -4082,7 +4095,7 @@ POST /call/Cards
 | `[].actions[].label` | string | a label for its button |
 | `[].actions[].moves` | array, may be absent | on `move`, the moves the caller makes, one of which the write names |
 
-An ask's card carries its blocks as [`Bead`](#bead) tells the ask: `context`, `options` with `recommend` and `why`, and `several` and `recommended` where it takes several picks (each recommended option is marked in the `pick` action's `options` too), `about`, `secret`, `run`, `ran`, `depot_push` and `identity` (whose `held` count stands at `held` too), with `weight`, `weighty`, `strong` and `fields`, the inputs an approval takes, and `decision`, what was done with an ask that is not open, with `picks` and `pick_labels` where it was answered with several. A preview's carries its row as `app`. An action carries what its write takes: `options`, numbered as the pick names them, `fields`, `moves`, `requires_words`, `requires_weighed` (send `weighed` once the person passed the weight) and `operator_only`. A question another yard asked stands among them with no action: it is answered by its own calls. Read it again on the events of the calls it is made of.
+An ask's card carries its blocks as [`Bead`](#bead) tells the ask: `context`, `options` with `recommend` and `why` (an option's `file` is its picture or text as a ref, as `Bead` tells it), `files`, the ask's context files as refs, and `several` and `recommended` where it takes several picks (each recommended option is marked in the `pick` action's `options` too, with its `file`), `about`, `secret`, `run`, `ran`, `depot_push` and `identity` (whose `held` count stands at `held` too), with `weight`, `weighty`, `strong` and `fields`, the inputs an approval takes, and `decision`, what was done with an ask that is not open, with `picks` and `pick_labels` where it was answered with several. A preview's carries its row as `app`. An action carries what its write takes: `options`, numbered as the pick names them, `fields`, `moves`, `requires_words`, `requires_weighed` (send `weighed` once the person passed the weight) and `operator_only`. A question another yard asked stands among them with no action: it is answered by its own calls. Read it again on the events of the calls it is made of.
 
 ### `GetCard`
 
@@ -4434,6 +4447,51 @@ POST /call/Bead
         "several": true,
         "recommended": [1, 3],
         "picks": [1, 3],
+        "turn": 1
+      },
+      {
+        "ask": 70,
+        "to": "jo",
+        "asker": "yardmaster",
+        "since": "2026-10-08T09:30:00Z",
+        "question": "Which look should the page have?",
+        "context": ["the page before the change is attached."],
+        "options": [
+          {
+            "label": "Dark",
+            "consequence": "it keeps the page's colours",
+            "file": {
+              "hash": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+              "type": "image/png",
+              "bytes": 70,
+              "name": "dark.png"
+            }
+          },
+          {
+            "label": "Light",
+            "consequence": "it matches the docs",
+            "file": {
+              "hash": "28b3a7a3166221d7c8fe0f67e316b2e956cea665f38c63e485b94040b25a998a",
+              "type": "text/plain; charset=utf-8",
+              "bytes": 32,
+              "name": "light.txt"
+            }
+          },
+          {
+            "label": "You decide",
+            "consequence": "leave it to yardmaster"
+          }
+        ],
+        "files": [
+          {
+            "hash": "497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581",
+            "type": "image/png",
+            "bytes": 70,
+            "name": "before.png"
+          }
+        ],
+        "state": "answered",
+        "option": 1,
         "turn": 1
       }
     ],
@@ -5358,6 +5416,8 @@ POST /call/Bead
 | `asks[].options` | array | the options in order, `you decide` last, except on a card the yard puts for a stage, which offers its own options alone (one put before still ends in it); none wants words |
 | `asks[].options[].label` | string | the option's label |
 | `asks[].options[].consequence` | string | what picking it does, in a line |
+| `asks[].options[].file` | object, may be absent | the picture or text the option carries (`yardr bead ask --option-file`), as the yard holds it: `hash`, `type`, `bytes` and `name`, as `notes[].files[]` has them. `GET /blobs/<hash>` answers the bytes, and `GET /blobs/<hash>/<name>` under its name. Draw it by `type`: `image/png` and `image/jpeg` a picture, `text/plain; charset=utf-8` a text to show, any other type, `text/html` included, a link to open. Read a text's first 64 KiB, as the web card does. A client that does not know the field draws the label and the line alone, which stay the option's own words; absent on an option with none, and on `you decide` |
+| `asks[].files` | array, may be absent | the ask's context files, a before and an after (`yardr bead ask --file`), each as `asks[].options[].file`; absent on an ask with none. Files stay in the yard that asks: a question another yard asked carries none |
 | `asks[].recommend` | number, may be absent | the recommended option's number; absent when nothing is recommended |
 | `asks[].why` | string, may be absent | why the recommended option, in a line; absent with `recommend`; one why for every recommended option of an ask that takes several |
 | `asks[].several` | bool, may be absent | `true` on an ask that takes one or more picks (`yardr bead ask --several`): draw a box for each option and answer with `picks`. A client that does not know it draws the ask as a plain one and answers with one pick, which is valid; absent on any other ask |
@@ -6038,7 +6098,7 @@ POST /call/TakeBead
   "result": {
     "by": "jo",
     "at": "2026-10-08T09:30:00Z",
-    "card": 71,
+    "card": 73,
     "branch": "yard/yd-footer",
     "base": "b8511cd6cf399a9f27b1a36f54e15464cf5f4bdb",
     "remote": "forge.example/acme/web"
@@ -6055,7 +6115,7 @@ POST /call/TakeBead
     "by": "jo",
     "via": "laptop",
     "at": "2026-10-08T09:30:00Z",
-    "card": 72,
+    "card": 74,
     "earlier": true,
     "repeat": true,
     "branch": "yard/yd-header",
@@ -7044,7 +7104,7 @@ POST /call/MailExchange
         ]
       },
       {
-        "seq": 246,
+        "seq": 248,
         "at": "2026-10-08T09:30:00Z",
         "from": "jo",
         "to": "yardmaster",
@@ -9012,7 +9072,7 @@ POST /call/UninviteTeammate
 {
   "result": {
     "bead": "yd-uninvite",
-    "ask": 94
+    "ask": 96
   }
 }
 ```
@@ -9665,7 +9725,7 @@ Reads the messages a mapping card holds: the bodies of the deliveries of a sende
 
 ```
 POST /call/IdentityHeldPayloads
-{"bead":"yd-held","ask":95,"actor":"jo"}
+{"bead":"yd-held","ask":97,"actor":"jo"}
 
 {
   "result": ["{\"channel\":\"C1\",\"sender\":\"U222\",\"text\":\"Is the shed still free on Monday?\"}"]
@@ -10182,7 +10242,7 @@ POST /call/Limits
       }
     ],
     "unmapped": ["grok", "codex"],
-    "head": 332
+    "head": 334
   }
 }
 ```
@@ -10230,7 +10290,7 @@ POST /call/Limits
     ],
     "sources": [],
     "unmapped": [],
-    "head": 332
+    "head": 334
   }
 }
 ```
@@ -10273,7 +10333,7 @@ POST /call/Limits
       }
     ],
     "unmapped": [],
-    "head": 332
+    "head": 334
   }
 }
 ```

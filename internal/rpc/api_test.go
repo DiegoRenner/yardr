@@ -621,7 +621,7 @@ var apiCalls = []apiCall{
 			{"[].actions[].label", "string", "a label for its button"},
 			{"[].actions[].moves", "array?", "on `move`, the moves the caller makes, one of which the write names"},
 		},
-		after: "An ask's card carries its blocks as [`Bead`](#bead) tells the ask: `context`, `options` with `recommend` and `why`, and `several` and `recommended` where it takes several picks (each recommended option is marked in the `pick` action's `options` too), `about`, `secret`, `run`, `ran`, `depot_push` and `identity` (whose `held` count stands at `held` too), with `weight`, `weighty`, `strong` and `fields`, the inputs an approval takes, and `decision`, what was done with an ask that is not open, with `picks` and `pick_labels` where it was answered with several. A preview's carries its row as `app`. An action carries what its write takes: `options`, numbered as the pick names them, `fields`, `moves`, `requires_words`, `requires_weighed` (send `weighed` once the person passed the weight) and `operator_only`. A question another yard asked stands among them with no action: it is answered by its own calls. Read it again on the events of the calls it is made of.",
+		after: "An ask's card carries its blocks as [`Bead`](#bead) tells the ask: `context`, `options` with `recommend` and `why` (an option's `file` is its picture or text as a ref, as `Bead` tells it), `files`, the ask's context files as refs, and `several` and `recommended` where it takes several picks (each recommended option is marked in the `pick` action's `options` too, with its `file`), `about`, `secret`, `run`, `ran`, `depot_push` and `identity` (whose `held` count stands at `held` too), with `weight`, `weighty`, `strong` and `fields`, the inputs an approval takes, and `decision`, what was done with an ask that is not open, with `picks` and `pick_labels` where it was answered with several. A preview's carries its row as `app`. An action carries what its write takes: `options`, numbered as the pick names them, `fields`, `moves`, `requires_words`, `requires_weighed` (send `weighed` once the person passed the weight) and `operator_only`. A question another yard asked stands among them with no action: it is answered by its own calls. Read it again on the events of the calls it is made of.",
 	},
 	{
 		method: "GetCard",
@@ -717,6 +717,8 @@ var apiCalls = []apiCall{
 			{"asks[].options", "array", "the options in order, `you decide` last, except on a card the yard puts for a stage, which offers its own options alone (one put before still ends in it); none wants words"},
 			{"asks[].options[].label", "string", "the option's label"},
 			{"asks[].options[].consequence", "string", "what picking it does, in a line"},
+			{"asks[].options[].file", "object?", "the picture or text the option carries (`yardr bead ask --option-file`), as the yard holds it: `hash`, `type`, `bytes` and `name`, as `notes[].files[]` has them. `GET /blobs/<hash>` answers the bytes, and `GET /blobs/<hash>/<name>` under its name. Draw it by `type`: `image/png` and `image/jpeg` a picture, `text/plain; charset=utf-8` a text to show, any other type, `text/html` included, a link to open. Read a text's first 64 KiB, as the web card does. A client that does not know the field draws the label and the line alone, which stay the option's own words; absent on an option with none, and on `you decide`"},
+			{"asks[].files", "array?", "the ask's context files, a before and an after (`yardr bead ask --file`), each as `asks[].options[].file`; absent on an ask with none. Files stay in the yard that asks: a question another yard asked carries none"},
 			{"asks[].recommend", "number?", "the recommended option's number; absent when nothing is recommended"},
 			{"asks[].why", "string?", "why the recommended option, in a line; absent with `recommend`; one why for every recommended option of an ask that takes several"},
 			{"asks[].several", "bool?", "`true` on an ask that takes one or more picks (`yardr bead ask --several`): draw a box for each option and answer with `picks`. A client that does not know it draws the ask as a plain one and answers with one pick, which is valid; absent on any other ask"},
@@ -2999,6 +3001,17 @@ calls:
 			{Label: "The stale comment", Consequence: "left for its own change"}, {Label: "The slow test", Consequence: "fixed here"}},
 		Several: true, Recommended: []int{1, 3}, Why: "both sit in the code this change touches"})
 	answer(links.ID, store.Answer{Ask: findings, Picks: []int{3, 1}})
+	// An ask with files, answered: a picture as context and a file on each
+	// option, a picture and a text, so that the bead and the card have the refs
+	// that tell them. Last again, for the seqs above.
+	draft, err := st.PutBlob(ctx, []byte("the first draft\nof the paragraph"))
+	must(err)
+	looks := ask(links.ID, store.Ask{Question: "Which look should the page have?", To: "jo",
+		Context: []string{"the page before the change is attached."},
+		Files:   []store.BlobRef{{Hash: shed.Hash, Name: "before.png"}},
+		Options: []store.AskOption{{Label: "Dark", Consequence: "it keeps the page's colours", File: &store.BlobRef{Hash: shed.Hash, Name: "dark.png"}},
+			{Label: "Light", Consequence: "it matches the docs", File: &store.BlobRef{Hash: draft.Hash, Name: "light.txt"}}}})
+	answer(links.ID, store.Answer{Ask: looks, Option: 1})
 	return st, d.Token
 }
 

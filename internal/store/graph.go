@@ -816,8 +816,8 @@ type Note struct {
 	NotifyLive bool `json:"notify_live,omitempty"`
 	// Files are the files the note carries, as PutBlob answered them, in
 	// the order the note was written with them; nil on a note without
-	// any. Only a plain note written with files has any (yardr bead note
-	// --file, or AddNote over the wire).
+	// any. Only a plain note written with files (yardr bead note --file,
+	// or AddNote over the wire) and an ask with any (askfiles.go) have any.
 	Files []BlobRef `json:"files,omitempty"`
 	// Session is the crew session that wrote a journal, handoff or ask
 	// note: the user of a conversation session, "" for the line session
@@ -1159,7 +1159,7 @@ func (w *wtx) addNotedSession(row *beadRow, kind, text, actor, session string) (
 // addNotedNotify is addNoted that names the session a plain note is for:
 // the daemon tells it once, when idle. notify is "" for no session, and
 // for any kind but a plain note. files are the files the note carries, as
-// PutBlob answered them, and only a plain note has any.
+// PutBlob answered them, and only a plain note and an ask are given any.
 func (w *wtx) addNotedNotify(row *beadRow, kind, text, actor, notify string, files []BlobRef) (*Note, error) {
 	return w.addNotedNotifySession(row, kind, text, actor, notify, files, "")
 }
@@ -1168,7 +1168,7 @@ func (w *wtx) addNotedNotify(row *beadRow, kind, text, actor, notify string, fil
 // session that wrote it (addNoteSession).
 func (w *wtx) addNotedNotifySession(row *beadRow, kind, text, actor, notify string, files []BlobRef, session string) (*Note, error) {
 	if kind != NoteNote {
-		notify, files = "", nil
+		notify = ""
 	}
 	if kind != NoteJournal && kind != NoteHandoff && kind != NoteAsk {
 		session = ""

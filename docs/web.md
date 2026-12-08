@@ -1251,7 +1251,8 @@ have is not drawn.
 | about | away from the bead's page: the bead's id as a link, its title, `in <stage>` and its first `topic:` label where it has one. On its page the page is that line |
 | held messages | `Held messages · N`, each payload as text in a file block |
 | says, context | `<asker> says:` on a run card, then the context lines |
-| options | numbered rows, each with its consequence. The recommended one is framed, `recommended` at the row's right and its why under the option, inside the frame. Where the view acts and a pick would not be refused, the rows are a choice (below); otherwise they are rows to read, and the recommended one stands framed. An ask that takes several picks says `Pick one or more` above them and frames every recommended option. |
+| files | the ask's context files, a before and an after (`yardr bead ask --file`): a picture is shown, a plain text is shown whole up to its first 64 KiB, any other file is a link. Each opens whole at its blob's address in a tab of its own |
+| options | numbered rows, each with its consequence, and its file where it has one (`yardr bead ask --option-file`, below). The recommended one is framed, `recommended` at the row's right and its why under the option, inside the frame. Where the view acts and a pick would not be refused, the rows are a choice (below); otherwise they are rows to read, and the recommended one stands framed. An ask that takes several picks says `Pick one or more` above them and frames every recommended option. |
 | blocks | a secret's, run's and mapping's lines of text and its command: the same sentences as on its bead's page |
 | about the beads | `About:` the beads the ask concerns, each with its stage |
 | answer row | a run card's value fields and `Approve` (or `Approve in <yard>`), the words field with the one answer button `Answer: <n> · <label>` where an option can be chosen and `Send as a note` (`Answer` where there are no options), a secret's fields and `Give in <yard>`, `Ask about this` to `/talk?with=<asker>`, `Put aside` and `Decline` |
@@ -1297,6 +1298,27 @@ note` where there are options. `Put aside` posts `action=later` and `Decline` po
 `action=decline`. The chosen option rides along with every button of the form, so the
 handler reads an action before the option: Put aside, Decline and a giving do what they
 say, and the chosen option answers only where no action says otherwise.
+
+An option may carry a file, a picture or a longer text to pick between, and it stands inside the
+option's label, so the radio or the box answers as it does for an option without one and the form
+posts what it always posted. What the yard knows of a file by its bytes decides how it is drawn:
+
+- **Pictures** (`image/png`, `image/jpeg`): where every option the asker wrote has one, the options
+  are **tiles** (`wv-opts--tiles`), each its picture with the number and label under it, as many
+  across as fit and one at a phone's width, the chosen or ticked one framed as any option is. A tap
+  on the picture opens it whole, a link to the blob in a tab of its own so what is chosen or typed
+  in the card stays. The `You decide` the yard adds has no picture and takes the grid's whole width.
+- **Texts** (`text/plain; charset=utf-8`): where any option carries one, the options are laid side by
+  side (`wv-opts--texts`) at the desk's width and one under the other at a phone's, each text the
+  first 64 KiB of the file as letters only, with a link to the whole where it was cut.
+- **Any other file**, a page among them, is a link on its row, never run in the card. So is a text
+  the yard can no longer read.
+- Where options mix pictures, links and options without a file, and none carries text, they stay
+  rows and each file stands under its label. If any option carries readable text, the text layout
+  takes precedence and the other options keep their own picture or link inside their labels.
+
+A view that acts as no one draws the same, the options as rows to read. A card of several picks
+draws the files in the boxes' labels as well.
 
 A card with options draws its words field on a line of its own above its buttons. On a
 phone's width the answer button has a line of its own as well, and the other buttons stand

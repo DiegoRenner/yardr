@@ -61,6 +61,16 @@ func pinClockFixed(t *testing.T, at time.Time) {
 	t.Cleanup(func() { clock = time.Now })
 }
 
+// blob puts text in the yard as a blob and answers its ref, for a file of an ask.
+func (y *askYard) blob(t *testing.T, text string) BlobRef {
+	t.Helper()
+	ref, err := y.PutBlob(y.ctx, []byte(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return *ref
+}
+
 func (y *askYard) ask(t *testing.T, ask Ask, actor string) uint64 {
 	t.Helper()
 	seq, err := y.AddAsk(y.ctx, y.bead, ask, actor)
@@ -180,6 +190,46 @@ func TestAddAsk(t *testing.T) {
 		}
 	}
 
+	// An ask may carry files: context for the whole question, and a file on an
+	// option, of any kind. The ask holds each as the ref the yard has for it,
+	// what the writer sent beside the hash and the name never kept, and its
+	// note carries the same refs, the context first and then each option's in
+	// order: what the web serves and a prune keeps.
+	png, draft, doc := y.blob(t, "\x89PNG\r\n\x1a\n the old page"), y.blob(t, "the first draft\nof the paragraph"), y.blob(t, "%PDF-1.4 the report")
+	filed := linksAsk()
+	filed.Files = []BlobRef{{Hash: png.Hash, Name: "before.png", Type: "text/html; charset=utf-8", Bytes: 1}}
+	filed.Options[0].File = &BlobRef{Hash: draft.Hash, Name: "draft.txt"}
+	filed.Options[1].File = &BlobRef{Hash: doc.Hash}
+	fseq := y.ask(t, filed, "yardmaster")
+	if filed.Files[0].Type != "text/html; charset=utf-8" || filed.Options[0].File.Type != "" {
+		t.Errorf("AddAsk changed what its caller sent: %+v", filed)
+	}
+	notes, err = y.Notes(y.ctx, y.bead)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fnote := notes[len(notes)-1]
+	wantRefs := []BlobRef{
+		{Hash: png.Hash, Type: "image/png", Bytes: png.Bytes, Name: "before.png"},
+		{Hash: draft.Hash, Type: "text/plain; charset=utf-8", Bytes: draft.Bytes, Name: "draft.txt"},
+		{Hash: doc.Hash, Type: "application/pdf", Bytes: doc.Bytes},
+	}
+	if fnote.Seq != fseq || !slices.Equal(fnote.Files, wantRefs) {
+		t.Errorf("the ask's note carries %+v, want %+v", fnote.Files, wantRefs)
+	}
+	stored, err := ParseAsk(fnote)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(stored.Files, wantRefs[:1]) || stored.Options[0].File == nil || *stored.Options[0].File != wantRefs[1] ||
+		stored.Options[1].File == nil || *stored.Options[1].File != wantRefs[2] || stored.Options[2].File != nil {
+		t.Errorf("the ask holds files %+v, options %+v, want the refs the yard has, none on You decide", stored.Files, stored.Options)
+	}
+	if !draft.IsText() || png.IsText() || doc.IsText() || wantRefs[1].Kind() != "file" {
+		t.Errorf("IsText: draft %v, png %v, doc %v: only plain text is text, and it is a file to Kind", draft.IsText(), png.IsText(), doc.IsText())
+	}
+
+	files := []BlobRef{{Hash: png.Hash, Name: "x.png"}}
 	bad := []struct {
 		name string
 		ask  Ask
@@ -215,13 +265,24 @@ func TestAddAsk(t *testing.T) {
 		{"recommended without why", func() Ask { a := severalAsk(); a.Why = ""; return a }(), "needs --why"},
 		{"recommended without several", func() Ask { a := severalAsk(); a.Several = false; return a }(), "takes one pick"},
 		{"recommend beside another first", func() Ask { a := severalAsk(); a.Recommend = 3; return a }(), "not the first of the recommended options"},
+		// Files: refused where the ask has no card to hold them, or they would
+		// not come with it, and where the yard cannot carry them, each saying why.
+		{"files on a secret ask", Ask{Question: "q?", To: "mckean", Context: []string{"why"}, Secret: &AskSecret{Source: "crm"}, Files: files}, "a secret ask takes no --file"},
+		{"files on a run ask", Ask{Question: "q?", To: "mckean", Context: []string{"why"}, Run: &AskRun{Argv: []string{"peer", "allow", "north"}}, Files: files}, "a run ask takes no --file"},
+		{"files on a depot-push ask", Ask{Question: "q?", To: "mckean", Context: []string{"why"}, DepotPush: &AskDepotPush{Depot: "yard"}, Files: files}, "a depot-push ask takes no --file"},
+		{"files with a move", func() Ask { a := linksAsk(); a.Move = []string{"done", "done"}; a.Files = files; return a }(), "take no --move"},
+		{"files to another yard", func() Ask { a := linksAsk(); a.To = "ada@north"; a.Options[0].File = &files[0]; return a }(), "stay in the yard that asks"},
+		{"too many files", func() Ask { a := linksAsk(); a.Files = slices.Repeat(files, MaxNoteFiles+1); return a }(), "an ask carries at most 64 files, not 65"},
+		{"a name no letter carries", func() Ask { a := linksAsk(); a.Files = []BlobRef{{Hash: png.Hash, Name: "../a.png"}}; return a }(), "a file's name holds no / or \\"},
+		{"a file the yard does not hold", func() Ask { a := linksAsk(); a.Options[1].File = &BlobRef{Hash: strings.Repeat("0", 64)}; return a }(), "option 2's file: file " + strings.Repeat("0", 64)},
+		{"a context file the yard does not hold", func() Ask { a := linksAsk(); a.Files = []BlobRef{{Hash: "not a hash"}}; return a }(), "--file 1: file"},
 	}
 	for _, c := range bad {
 		if _, err := y.AddAsk(y.ctx, y.bead, c.ask, "yardmaster"); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: err = %v, want %q", c.name, err, c.want)
 		}
 	}
-	if notes, _ := y.Notes(y.ctx, y.bead); len(notes) != 3 {
+	if notes, _ := y.Notes(y.ctx, y.bead); len(notes) != 4 {
 		t.Fatalf("a refused ask left notes: %+v", notes)
 	}
 }
@@ -662,6 +723,31 @@ func TestAskLines(t *testing.T) {
 	ys.answer(t, Answer{Ask: sseq, Option: 2}, "mckean")
 	if want := "mckean picked 2 (was 1, 3 until " + ys.now.Local().Format("15:04") + ") (The stale comment)"; !strings.Contains(strings.Join(ys.resolved(t)[0].Lines(testCatalogue()), "\n"), want) {
 		t.Errorf("the pick after a list reads without %q", want)
+	}
+
+	// An option with a file ends its line with the file's name, quoted where it
+	// holds a parenthesis, or the first 8 of its hash where it has none; the
+	// recommended mark stands after it. The context files are named on the
+	// ask's marked line (NoteBlocksMarked), not here, and You decide has none.
+	named, bare := y.blob(t, "\x89PNG\r\n\x1a\n one"), y.blob(t, "two")
+	filed := linksAsk()
+	filed.Files = []BlobRef{{Hash: bare.Hash, Name: "context.txt"}}
+	filed.Options[0].File = &BlobRef{Hash: named.Hash, Name: "a (1).png"}
+	filed.Options[1].File = &BlobRef{Hash: bare.Hash}
+	y.ask(t, filed, "yardmaster")
+	rs := y.resolved(t)
+	text = strings.Join(rs[len(rs)-1].Lines(testCatalogue()), "\n")
+	for _, want := range []string{
+		`1. Move them now - all 64 links point at the new source tonight (file: "a (1).png") (recommended: the test passed`,
+		"2. After Friday - keep the old source until the release is out (file: " + bare.Hash[:8] + ")\n",
+		"3. You decide - leave it to yardmaster",
+	} {
+		if !strings.Contains(text+"\n", want) {
+			t.Errorf("the ask with files reads without %q:\n%s", want, text)
+		}
+	}
+	if strings.Contains(text, "context.txt") || strings.Contains(text, named.Hash) {
+		t.Errorf("the lines name a context file or a path, which the marked line alone does:\n%s", text)
 	}
 
 	// Open, aside and declined read as such, with the return time.

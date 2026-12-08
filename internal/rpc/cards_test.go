@@ -256,6 +256,78 @@ func TestActCardWritesFromTheCardItRead(t *testing.T) {
 			t.Fatalf("the card after one number = %+v", c.Decision)
 		}
 	})
+	// An ask with files: the card carries the context files as refs and each
+	// option's file on the option, in the card and in the pick's options, with
+	// the type the bytes say, so a client draws a picture or a text without
+	// fetching it first; an option with none carries none.
+	t.Run("files", func(t *testing.T) {
+		ctx := context.Background()
+		put := func(data string) *store.BlobRef {
+			t.Helper()
+			ref, err := y.st.PutBlob(ctx, []byte(data))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return ref
+		}
+		before, dark, draft := put("\x89PNG\r\n\x1a\n before"), put("\x89PNG\r\n\x1a\n dark"), put("the first draft")
+		seq, err := y.st.AddAsk(ctx, y.bead, store.Ask{Question: "Which one?", To: "jo", Context: []string{"two of them."},
+			Files: []store.BlobRef{{Hash: before.Hash, Name: "before.png"}},
+			Options: []store.AskOption{
+				{Label: "Dark", Consequence: "it keeps the colours", File: &store.BlobRef{Hash: dark.Hash, Name: "dark.png"}},
+				{Label: "Draft", Consequence: "words instead", File: &store.BlobRef{Hash: draft.Hash, Name: "draft.txt"}},
+				{Label: "Neither", Consequence: "no file"},
+			}}, "yardmaster")
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, err := getCard(y.c, fmt.Sprintf("ask:%s:%d", y.bead, seq), "jo")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(c.Files) != 1 || c.Files[0].Hash != before.Hash || c.Files[0].Type != "image/png" || c.Files[0].Name != "before.png" || c.Files[0].Bytes != before.Bytes {
+			t.Errorf("the card's context files = %+v, want the image as a ref", c.Files)
+		}
+		if f := c.Options[0].File; f == nil || f.Hash != dark.Hash || f.Kind() != "image" || c.Options[1].File == nil || !c.Options[1].File.IsText() || c.Options[2].File != nil || c.Options[3].File != nil {
+			t.Errorf("the card's options carry %+v, want an image, a text and none", c.Options)
+		}
+		var pick []cards.CardOption
+		for _, a := range c.Actions {
+			if a.Action == "pick" {
+				pick = a.Options
+			}
+		}
+		if len(pick) != 4 || pick[0].File == nil || pick[0].File.Name != "dark.png" || pick[1].File == nil || pick[1].File.Name != "draft.txt" || pick[2].File != nil || pick[3].File != nil {
+			t.Errorf("the pick's options carry %+v, want the files of the first two", pick)
+		}
+		// A client that does not know the fields reads what it always read: the
+		// numbered options with their labels and lines, and answers one by its
+		// number, the files an extra it never draws.
+		raw, err := json.Marshal(c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var old struct {
+			Options []struct{ Label, Consequence string }
+			Actions []struct {
+				Action  string
+				Options []struct {
+					Number             int
+					Label, Consequence string
+				}
+			}
+		}
+		if err := json.Unmarshal(raw, &old); err != nil || len(old.Options) != 4 || old.Options[0].Label != "Dark" || old.Options[1].Consequence != "words instead" {
+			t.Fatalf("a client that ignores the files reads %+v, %v", old, err)
+		}
+		if got := old.Actions[0]; got.Action != "pick" || len(got.Options) != 4 || got.Options[1].Number != 2 || got.Options[1].Label != "Draft" {
+			t.Errorf("the pick as that client reads it = %+v", got)
+		}
+		res, err := act(cards.CardAction{ID: c.ID, Action: "pick", Turn: intp(0), Option: 2})
+		if err != nil || res.State != "answered" {
+			t.Errorf("the pick of option 2 by its number = %+v, %v", res, err)
+		}
+	})
 	t.Run("defer between read and take-back", func(t *testing.T) {
 		ctx := context.Background()
 		src := cards.Source{Store: y.st, Allow: func(ctx context.Context, st *store.Store, name string) error {

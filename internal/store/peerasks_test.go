@@ -256,7 +256,9 @@ func TestPeerAskReceive(t *testing.T) {
 	if got := y.take(t, askMsg("a0", valid)); got[0].Refused != store.RefusedKind {
 		t.Fatalf("an ask over a link that takes none = %+v", got)
 	}
-	y.allow(t, store.PeerAllow{Receive: []string{"ask"}, Expose: []string{"mckean"}})
+	// The table of refusals below is longer than the hour's default of mail
+	// (store.PeerMailLimit), and the rate is TestPeerAskRateLimit's to test.
+	y.allow(t, store.PeerAllow{Receive: []string{"ask"}, Expose: []string{"mckean"}, MailLimit: 2 * store.PeerMailLimit})
 
 	// Taken, and the same id twice taken once: the second is dropped,
 	// even with a body that would otherwise be refused.
@@ -362,6 +364,14 @@ func TestPeerAskReceive(t *testing.T) {
 		{with("r24", func(b *askBody) { b.Ask.Several, b.Ask.Move = true, []string{"done", "changes", ""} }), store.RefusedNotAsk},
 		{with("r25", func(b *askBody) {
 			b.Ask.Several, b.Ask.Options, b.Ask.Recommend, b.Ask.Why = true, b.Ask.Options[2:], 0, ""
+		}), store.RefusedNotAsk},
+		// Files stay in the yard that asks: a link carries no blobs with an ask,
+		// so one that names a file, as context or on an option, is no ask here.
+		{with("r26", func(b *askBody) {
+			b.Ask.Files = []store.BlobRef{{Hash: strings.Repeat("a", 64), Type: "image/png", Bytes: 9, Name: "before.png"}}
+		}), store.RefusedNotAsk},
+		{with("r27", func(b *askBody) {
+			b.Ask.Options[0].File = &store.BlobRef{Hash: strings.Repeat("b", 64), Type: "text/plain; charset=utf-8", Bytes: 9}
 		}), store.RefusedNotAsk},
 	}
 	for _, r := range refusals {

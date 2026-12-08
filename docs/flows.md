@@ -993,6 +993,32 @@ there are two or more, so that whatever reads a pick still reads one. A pick nam
 a number past the options, `You decide` beside another pick and a list for an ask that
 takes one are refused. A stage's own `## Ask` card stays one pick.
 
+An ask may carry files, for a question that is answered by looking: pictures or longer
+texts to pick between, or a before and an after. `yardr bead ask --option-file <n>=<path>`
+gives option `n` a file and `--file <path>` gives the whole question one as context; each
+is repeatable, `--option-file` once for an option, and both go beside `-` with the labeled
+lines, since they name paths and no prose. The files are put in the yard as a note's are
+(`yardr bead note --file`) and stay with the ask's own note, the context first and then each
+option's in the order of the options, so the yard keeps and serves them as it does any
+note's: a prune keeps a blob the ask names, `yardr bead files <id>` lists them, and the web
+serves each at `/blobs/<hash>`. The type is what the bytes say and the limits are a note's:
+`blob_max_bytes` for each file and 64 files at most for one ask. Any file is carried: an
+image (PNG, JPEG) and plain UTF-8 text are shown on the web card, any other file, a page
+included, as a link ([web.md](web.md#the-ask-card)). prime, review and `yardr bead show` end
+an option's line with its file's name, `(file: dark.png)`, the first 8 of its hash where it
+has none, and give every file's path on a marked line under the ask, so an agent can read it
+with what it reads any file with; `yardr chat` names the file on the option's line. The label
+must still say what the option is, since a client that does not know the field (footplate,
+the phones, the local and the hosted MCP) shows the label and the line alone.
+
+Files are refused on a secret, run or depot-push ask, with `--move` (the card of moves at
+decide quotes the question in words and would lose them, so an ask with files is never taken
+over by it, and stands beside the bead as an ask that takes several does), and with
+`--to <person>@<peer>`: the files stay in the yard that asks, since a link carries no blobs
+with an ask. A copy sent by [reach](peers.md#reach-a-users-asks-are-also-sent-to-the-name) to
+a trusted name of another yard goes without them and shows each option's label and line alone.
+A stage's own `## Ask` card has none.
+
 A bead's agent that sends its bead to decide with a question of options says,
 with `yardr bead ask --move <name>` beside each `--option`, where picking that
 option sends the bead: a stage or an outcome the card of moves offers from the

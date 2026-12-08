@@ -86,6 +86,10 @@ type Card struct {
 	Options   []store.AskOption `json:"options,omitempty"`
 	Recommend int               `json:"recommend,omitempty"`
 	Why       string            `json:"why,omitempty"`
+	// Files are the ask's context files, a before and an after, as refs
+	// (hash, type, bytes, name): the bytes are at GET /blobs/<hash>, and the
+	// type says how to draw one. An option's own file is on the option.
+	Files []store.BlobRef `json:"files,omitempty"`
 	// Several says the ask takes one or more picks, and Recommended is every
 	// recommended option when there are two or more (Recommend is the first):
 	// each is also marked in the pick action's options.
@@ -117,12 +121,15 @@ type CardField struct {
 	Optional  bool   `json:"optional,omitempty"`
 }
 
-// CardOption is one option of a pick, numbered as the write names it.
+// CardOption is one option of a pick, numbered as the write names it. File is
+// the picture or text the option carries, as a ref, absent on an option with
+// none.
 type CardOption struct {
-	Number      int    `json:"number"`
-	Label       string `json:"label"`
-	Consequence string `json:"consequence"`
-	Recommended bool   `json:"recommended,omitempty"`
+	Number      int            `json:"number"`
+	Label       string         `json:"label"`
+	Consequence string         `json:"consequence"`
+	Recommended bool           `json:"recommended,omitempty"`
+	File        *store.BlobRef `json:"file,omitempty"`
 }
 
 // CardActionSpec is one thing the caller may do with a card.

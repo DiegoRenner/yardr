@@ -301,7 +301,7 @@ func (r *reader) askCard(bead string, seq uint64) (*Card, error) {
 		ID: "ask:" + v.ID + ":" + strconv.FormatUint(seq, 10), Kind: askKind(a, r.storedAsk(v.ID, seq)), State: a.State, Turn: a.Turn,
 		Bead: v.ID, BeadTitle: v.Title, Topic: v.Topic, Stage: v.Stage,
 		Ask: seq, To: a.To, Asker: a.Asker, Since: a.Since, Title: a.Question, Context: a.Context,
-		Weight: a.Weight, Options: a.Options, Recommend: a.Recommend, Why: a.Why, Several: a.Several, Recommended: a.Recommended, About: a.About,
+		Weight: a.Weight, Options: a.Options, Files: a.Files, Recommend: a.Recommend, Why: a.Why, Several: a.Several, Recommended: a.Recommended, About: a.About,
 		Secret: a.Secret, Concealed: a.Concealed, Run: a.Run, Ran: a.Ran,
 		DepotPush: a.DepotPush, Identity: a.Identity,
 	}
@@ -469,7 +469,7 @@ func (r *reader) fresh() *reader {
 func cardOptions(c *Card) []CardOption {
 	out := make([]CardOption, 0, len(c.Options))
 	for i, o := range c.Options {
-		out = append(out, CardOption{Number: i + 1, Label: o.Label, Consequence: o.Consequence, Recommended: c.Recommend == i+1 || slices.Contains(c.Recommended, i+1)})
+		out = append(out, CardOption{Number: i + 1, Label: o.Label, Consequence: o.Consequence, Recommended: c.Recommend == i+1 || slices.Contains(c.Recommended, i+1), File: o.File})
 	}
 	return out
 }

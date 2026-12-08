@@ -544,7 +544,8 @@ type BeadAsk struct {
 	Since    time.Time   `json:"since"`
 	Question string      `json:"question"`
 	Context  []string    `json:"context"`
-	Options  []AskOption `json:"options"` // none wants words
+	Options  []AskOption `json:"options"`         // none wants words; an option's file is a ref on it
+	Files    []BlobRef   `json:"files,omitempty"` // the context files, as refs
 	// Recommend is the recommended option's number, with why in a line;
 	// both absent when nothing is recommended.
 	Recommend int         `json:"recommend,omitempty"`
@@ -725,7 +726,7 @@ func (s *Store) Bead(ctx context.Context, id string, viewer ...string) (*BeadVie
 		}
 		a := BeadAsk{
 			Ask: r.Note.Seq, To: r.Ask.To, Asker: r.Note.Author, Since: r.Note.At, Turn: r.Turn(),
-			Question: r.Ask.Question, Context: r.Ask.Context, Options: r.Ask.Options,
+			Question: r.Ask.Question, Context: r.Ask.Context, Options: r.Ask.Options, Files: r.Ask.Files,
 			Recommend: r.Ask.Recommend, Why: r.Ask.Why, SeveralAsked: r.Ask.severalAsked(nil), State: r.State.String(), Secret: r.Ask.asked(s.cat), Concealed: r.Ask.concealed(), Run: r.Ask.proposed(), Identity: r.Ask.identityAsked(), DepotPush: r.Ask.depotPushAsked(), Weight: r.Ask.Weight, ShowsCode: r.Ask.ShowsCode,
 		}
 		if a.Options == nil {

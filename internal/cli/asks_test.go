@@ -3,8 +3,13 @@ package cli
 import (
 	"context"
 	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -19,7 +24,15 @@ import (
 // askYard is a store with one bead and mckean as the operator.
 func askYard(t *testing.T) (store.API, context.Context, string) {
 	t.Helper()
-	st := storetest.New(t)
+	st, _, ctx, id := askYardWithStore(t)
+	return st, ctx, id
+}
+
+// askYardWithStore also returns the owning store when a test must inspect its
+// blobs directly, while CLI calls still go through the configured API.
+func askYardWithStore(t *testing.T) (store.API, *store.Store, context.Context, string) {
+	t.Helper()
+	st, owned := storetest.NewOwned(t)
 	ctx := context.Background()
 	if err := st.SetSetting(ctx, "operator", "mckean", "me"); err != nil {
 		t.Fatal(err)
@@ -28,7 +41,7 @@ func askYard(t *testing.T) (store.API, context.Context, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return st, ctx, b.ID
+	return st, owned, ctx, b.ID
 }
 
 func askArgs(id string) []string {
@@ -154,6 +167,168 @@ func TestBeadAsk(t *testing.T) {
 		t.Parallel()
 		testBeadAskMove(t)
 	})
+	t.Run("files", func(t *testing.T) {
+		t.Parallel()
+		testBeadAskFiles(t)
+	})
+}
+
+// bead ask --option-file <n>=<path> gives option n a file and --file <path>
+// gives the question one as context: each is put in the yard as a note's file
+// is, and the ask's note carries them, the context first and then each
+// option's in the order of the options, however the flags were given. They go
+// beside - with the labeled lines and with --new, and each refusal names what
+// to change and leaves no note. An image, a text and another file are all
+// carried; the size, the count and a name are the yard's limits.
+func testBeadAskFiles(t *testing.T) {
+	t.Helper()
+	st, owned, ctx, id := askYardWithStore(t)
+	a := &app{st: st, actor: "yardmaster"}
+	dir := t.TempDir()
+	write := func(name, data string) string {
+		t.Helper()
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	dark, light := write("dark.png", "\x89PNG\r\n\x1a\n dark"), write("light.png", "\x89PNG\r\n\x1a\n light")
+	before, report := write("before.txt", "the page before\nthe change"), write("report.pdf", "%PDF-1.4 the report")
+	two := []string{"ask", id, "Which of the two?", "--context", "The shot before is attached.", "--option", "Dark: it keeps the page's colours", "--option", "Light: it matches the docs"}
+	stored := func() []store.Note {
+		t.Helper()
+		notes, err := st.Notes(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return notes
+	}
+
+	out, err := run(t, a.beadCmd(), append(slices.Clone(two), "--option-file", "2="+light, "--option-file", "1="+dark, "--file", before)...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"1. Dark - it keeps the page's colours (file: dark.png)", "2. Light - it matches the docs (file: light.png)\n", "3. You decide - leave it to yardmaster\n"} {
+		if !strings.Contains(out+"\n", want) {
+			t.Errorf("the ask printed no %q:\n%s", want, out)
+		}
+	}
+	notes := stored()
+	if len(notes) != 1 {
+		t.Fatalf("notes = %+v", notes)
+	}
+	var names, types []string
+	for _, f := range notes[0].Files {
+		names, types = append(names, f.Name), append(types, f.Type)
+	}
+	if !slices.Equal(names, []string{"before.txt", "dark.png", "light.png"}) ||
+		!slices.Equal(types, []string{"text/plain; charset=utf-8", "image/png", "image/png"}) {
+		t.Fatalf("the note carries %q of types %q, want the context first, then the options' in order", names, types)
+	}
+	ask, err := store.ParseAsk(notes[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ask.Files) != 1 || ask.Files[0].Name != "before.txt" || ask.Options[0].File == nil || ask.Options[0].File.Name != "dark.png" ||
+		ask.Options[1].File == nil || ask.Options[1].File.Name != "light.png" || ask.Options[2].File != nil {
+		t.Fatalf("the ask holds %+v", ask)
+	}
+	// bead files lists them as it lists a note's, in the note's order.
+	out, err = run(t, a.beadCmd(), "files", id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []string
+	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
+		f := strings.Fields(line)
+		rows = append(rows, f[0]+" "+f[1]+" "+f[2])
+	}
+	seq := strconv.FormatUint(notes[0].Seq, 10)
+	if want := []string{seq + " 1 file", seq + " 2 image", seq + " 3 image"}; !slices.Equal(rows, want) {
+		t.Fatalf("bead files = %q, want %q:\n%s", rows, want, out)
+	}
+
+	// Beside - the files name paths, not prose, and go with the labeled lines.
+	c := a.beadCmd()
+	c.SetIn(strings.NewReader("Q: Which report?\nC: The report is a PDF.\nO: This one: the file\nO: The other: none\n"))
+	if _, err := run(t, c, "ask", id, "-", "--option-file", "1="+report); err != nil {
+		t.Fatal(err)
+	}
+	last := stored()[1]
+	if ask, _ := store.ParseAsk(last); ask.Options[0].File == nil || ask.Options[0].File.Kind() != "file" || ask.Options[0].File.IsText() || len(last.Files) != 1 {
+		t.Fatalf("an option's file from stdin: %+v", last)
+	}
+	// --new makes the bead with the ask and its files in one write.
+	out, err = run(t, a.beadCmd(), "ask", "--new", "Which shot?", "--context", "Two shots.", "--option", "A: the dark one", "--option-file", "1="+dark, "--file", light)
+	if err != nil || !strings.Contains(out, "1. A - the dark one (file: dark.png)") {
+		t.Fatalf("--new with files (%v):\n%s", err, out)
+	}
+
+	// The refusals, each leaving no note and no new bead.
+	n := len(stored())
+	ghost := filepath.Join(dir, "ghost.png")
+	for _, c := range []struct {
+		name string
+		args []string
+		want string
+	}{
+		{"no number", append(slices.Clone(two), "--option-file", dark), "want <n>=<path>"},
+		{"no path", append(slices.Clone(two), "--option-file", "1="), "want <n>=<path>"},
+		{"a number that is no number", append(slices.Clone(two), "--option-file", "x="+dark), "want <n>=<path>"},
+		{"an option the ask has not", append(slices.Clone(two), "--option-file", "3="+dark), "the ask has options 1..2"},
+		{"option zero", append(slices.Clone(two), "--option-file", "0="+dark), "the ask has options 1..2"},
+		{"no options", []string{"ask", id, "Which?", "--context", "why.", "--option-file", "1=" + dark}, "the ask has no --option to give a file to"},
+		{"two files for an option", append(slices.Clone(two), "--option-file", "1="+dark, "--option-file", "1="+light), "option 1 has a file already"},
+		{"a file that is not there", append(slices.Clone(two), "--file", ghost), "ghost.png"},
+		{"files with a move", append(slices.Clone(two), "--move", "new", "--move", "backlog", "--file", before), "take no --move"},
+		{"files to another yard", append(slices.Clone(two), "--to", "ada@north", "--option-file", "1="+dark), "stay in the yard that asks"},
+		{"files on a secret ask", []string{"ask", id, "The key?", "--context", "why.", "--secret", "crm", "--file", before}, "a secret ask takes no --file"},
+		{"files with take-back", []string{"ask", "--take-back", id, "1", "-", "--file", before}, "nothing of a question: not --file"},
+	} {
+		if _, err := run(t, a.beadCmd(), c.args...); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: err = %v, want %q", c.name, err, c.want)
+		}
+	}
+	if got := len(stored()); got != n {
+		t.Fatalf("a refused ask left %d notes, had %d", got-n, n)
+	}
+	// A file beside a secret ask is refused before it reaches PutBlob: the
+	// question cannot take it, and it must not stay in the yard as an orphan.
+	secretData := "a private credential attachment"
+	secretFile := write("secret-attachment.txt", secretData)
+	if _, err := run(t, a.beadCmd(), "ask", id, "The key?", "--context", "why.", "--secret", "crm", "--file", secretFile); err == nil || !strings.Contains(err.Error(), "a secret ask takes no --file") {
+		t.Fatalf("a file with a secret ask: %v", err)
+	}
+	secretHash := sha256.Sum256([]byte(secretData))
+	if _, err := owned.Blob(hex.EncodeToString(secretHash[:])); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("the refused secret attachment reached the yard: %v", err)
+	}
+
+	// The limits are a note's: the size the yard's setting allows for a blob,
+	// the count, and the name a letter may carry.
+	if err := st.SetSetting(ctx, store.BlobMaxSetting, "16", "mckean"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := run(t, a.beadCmd(), append(slices.Clone(two), "--file", report)...); err == nil || !strings.Contains(err.Error(), "over the yard's limit of 16") {
+		t.Errorf("a file over blob_max_bytes: %v", err)
+	}
+	if err := st.SetSetting(ctx, store.BlobMaxSetting, "", "mckean"); err != nil {
+		t.Fatal(err)
+	}
+	many := slices.Clone(two)
+	for range store.MaxNoteFiles + 1 {
+		many = append(many, "--file", before)
+	}
+	if _, err := run(t, a.beadCmd(), many...); err == nil || !strings.Contains(err.Error(), "an ask carries at most 64 files, not 65") {
+		t.Errorf("65 files: %v", err)
+	}
+	if _, err := run(t, a.beadCmd(), append(slices.Clone(two), "--file", write("bad\x07name.png", "x"))...); err == nil || !strings.Contains(err.Error(), "a file's name holds no control character") {
+		t.Errorf("a name with a control character: %v", err)
+	}
+	if got := len(stored()); got != n {
+		t.Fatalf("a refused ask left %d notes, had %d", got-n, n)
+	}
 }
 
 // bead ask refuses an ask with no context, an option with no consequence,

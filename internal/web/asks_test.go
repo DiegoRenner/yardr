@@ -1536,4 +1536,191 @@ func TestAskPage(t *testing.T) {
 			t.Errorf("GET %s: %d, want 404", gone, r.status)
 		}
 	}
+	t.Run("files", testAskCardFiles)
+}
+
+// An ask's files are drawn by what their bytes say, each option's inside the
+// label of its row, so the pick is the label's as ever and works with one pick
+// and with boxes. Pictures are tiles when every option has one, and the
+// context files stand above the options; texts stand side by side, each the
+// first 64 KiB with a link to the whole; any other file, a page included, is a
+// link on its row, and a mixed set without text is rows. The overview's card and the bead's
+// page draw the same, and the view that acts as no one draws them as rows to read.
+func testAskCardFiles(t *testing.T) {
+	t.Parallel()
+	f := blobFixture(t)
+	ctx := context.Background()
+	put := func(data string) *store.BlobRef {
+		t.Helper()
+		ref, err := f.st.PutBlob(ctx, []byte(data))
+		must(t, err)
+		return ref
+	}
+	png := func(name string) string { return "\x89PNG\r\n\x1a\n a picture of the " + name }
+	// labelOf is the label of the nth option on the card, whole.
+	labelOf := func(card string, n int) string {
+		t.Helper()
+		re := regexp.MustCompile(`(?s)<label class="wv-opt[^"]*" for="option-[^"]*-` + strconv.Itoa(n) + `">(.*?)</label>`)
+		m := re.FindStringSubmatch(card)
+		if m == nil {
+			t.Fatalf("the card has no label for option %d:\n%s", n, card)
+		}
+		return m[1]
+	}
+	url := func(ref *store.BlobRef, name string) string { return "/blobs/" + ref.Hash + "/" + name }
+	picture := func(ref *store.BlobRef, name string) string {
+		return `<a class="wv-ask__pic" href="` + url(ref, name) + `" target="_blank" rel="noopener" hx-boost="false"><img src="` + url(ref, name) + `" alt="` + name + `"></a><span class="wv-ask__fname">` + name + `</span>`
+	}
+
+	// Three pictures to choose between, a before and an after as context, and a
+	// text among the context files whose markup and control characters are
+	// drawn as letters.
+	dark, light, grey := put(png("dark")), put(png("light")), put(png("grey"))
+	before, after := put(png("before")), put(png("after"))
+	findings := put("the findings\n<b>raw</b> & \x1b[31m red \u202e flipped")
+	b, seq := actYard(t, f, store.Ask{
+		Question: "Which of the three looks right?", Context: []string{"The shots before and after are attached."},
+		Files: []store.BlobRef{{Hash: before.Hash, Name: "before.png"}, {Hash: after.Hash, Name: "after.png"}, {Hash: findings.Hash, Name: "findings.txt"}},
+		Options: []store.AskOption{
+			{Label: "Dark", Consequence: "it keeps the page's colours", File: &store.BlobRef{Hash: dark.Hash, Name: "dark.png"}},
+			{Label: "Light", Consequence: "it matches the docs", File: &store.BlobRef{Hash: light.Hash, Name: "light.png"}},
+			{Label: "Grey", Consequence: "it matches neither", File: &store.BlobRef{Hash: grey.Hash, Name: "grey.png"}},
+		},
+		Recommend: 1, Why: "it is the one the team uses",
+	})
+	must(t, f.st.SetSetting(ctx, "operator", "jo", "jo"))
+	acting := f.as(t, "jo")
+	body := acting.get("/beads/" + b.ID).body
+	card := squash(oneCard(t, body))
+	if !strings.Contains(card, `<ol class="wv-opts wv-opts--tiles" id="options-`+b.ID+`-`+strconv.FormatUint(seq, 10)+`" hx-preserve="true">`) {
+		t.Errorf("the options are not tiles:\n%s", card)
+	}
+	for n, c := range []struct {
+		ref  *store.BlobRef
+		name string
+	}{{dark, "dark.png"}, {light, "light.png"}, {grey, "grey.png"}} {
+		if label := labelOf(card, n+1); !strings.HasSuffix(label, `<span class="wv-opt__file">`+picture(c.ref, c.name)+`</span>`) {
+			t.Errorf("option %d's picture is not the last part of its label: %s", n+1, label)
+		}
+	}
+	// The yard's own You decide has no picture and takes the grid's width.
+	if got := strings.Count(card, `<li class="wv-opts__plain">`); got != 1 || strings.Contains(labelOf(card, 4), "wv-opt__file") {
+		t.Errorf("You decide is drawn with %d plain rows, want 1 with no file: %s", got, labelOf(card, 4))
+	}
+	if got := strings.Count(card, `type="radio" name="option"`); got != 4 {
+		t.Errorf("the card has %d radios, want the 4 of its options", got)
+	}
+	// The context files stand above the options: the two pictures, then the
+	// text as letters, escaped, the escape and the direction mark gone.
+	files := card[strings.Index(card, `<ul class="wv-ask__files">`):strings.Index(card, `<ol class="wv-opts`)]
+	if !strings.Contains(files, picture(before, "before.png")+`</li><li>`+picture(after, "after.png")) ||
+		!strings.Contains(files, `<span class="wv-ask__fname">findings.txt</span><span class="wv-ask__txt">the findings`) ||
+		!strings.Contains(body, "the findings\n&lt;b&gt;raw&lt;/b&gt; &amp; [31m red  flipped</span>") {
+		t.Errorf("the context files are drawn as\n%s", files)
+	}
+	// The pictures are served, and the form answers as it did: the radio of
+	// option 2 posts it.
+	if r := f.get(url(dark, "dark.png")); r.status != http.StatusOK || r.header.Get("Content-Type") != "image/png" {
+		t.Errorf("the picture is served as %d %q", r.status, r.header.Get("Content-Type"))
+	}
+	form := answerForm(t, body)
+	r := acting.postForm("/beads/"+b.ID, formPosted(t, form, nil, "2", buttonWhere(t, form, isAnswer)), "Origin", acting.ts.URL)
+	if v, err := f.st.Bead(ctx, b.ID); err != nil || r.status != http.StatusSeeOther || v.Asks[0].State != "answered" || v.Asks[0].Option != 2 {
+		t.Errorf("the pick of option 2: status %d, %+v, %v", r.status, v.Asks, err)
+	}
+
+	// The overview draws the same card, read from the wait's reason.
+	other, otherSeq := actYard2(t, f, "another door", store.Ask{
+		Question: "Which one?", Options: []store.AskOption{{Label: "Dark", Consequence: "it keeps the colours", File: &store.BlobRef{Hash: dark.Hash, Name: "dark.png"}}},
+	})
+	home := squash(oneCard(t, acting.get("/").body))
+	if !strings.Contains(home, `<ol class="wv-opts wv-opts--tiles" id="options-`+other.ID+`-`+strconv.FormatUint(otherSeq, 10)) || !strings.Contains(labelOf(home, 1), picture(dark, "dark.png")) {
+		t.Errorf("the overview's card has no tiles:\n%s", home)
+	}
+
+	// A view that acts as no one draws the same card as rows to read: no radio,
+	// and each picture stands in its row.
+	ro := squash(oneCard(t, f.get("/").body))
+	if strings.Contains(ro, `type="radio"`) || !strings.Contains(ro, `<ol class="wv-opts wv-opts--tiles">`) ||
+		!strings.Contains(ro, `<div class="wv-opt"><span class="wv-opt__n">1</span>`) || !strings.Contains(ro, picture(dark, "dark.png")) {
+		t.Errorf("the read-only card does not show the picture in its row:\n%s", ro)
+	}
+
+	// Two texts side by side, the second longer than 64 KiB: the card shows
+	// the first 64 KiB of it, and a link to the whole where it was cut. A
+	// picture on another option keeps its file inside the label and the text
+	// layout takes precedence.
+	short, long := "the first draft\nof the paragraph", strings.Repeat("0123456789\n", 7000)
+	a, b2 := put(short), put(long)
+	tb, _ := actYard2(t, f, "two drafts", store.Ask{
+		Question: "Which draft?", Context: []string{"Two drafts of the paragraph."},
+		Options: []store.AskOption{
+			{Label: "The first", Consequence: "it is short", File: &store.BlobRef{Hash: a.Hash, Name: "first.txt"}},
+			{Label: "The second", Consequence: "it is long", File: &store.BlobRef{Hash: b2.Hash, Name: "second.txt"}},
+			{Label: "The screenshot", Consequence: "a picture", File: &store.BlobRef{Hash: dark.Hash, Name: "dark.png"}},
+		},
+	})
+	texts := acting.get("/beads/" + tb.ID).body
+	tcard := squash(oneCard(t, texts))
+	if !strings.Contains(tcard, `<ol class="wv-opts wv-opts--texts" id="options-`) ||
+		!strings.Contains(texts, `<span class="wv-ask__fname">first.txt</span><span class="wv-ask__txt">`+short+`</span>`) ||
+		!strings.Contains(texts, `<span class="wv-ask__fname">second.txt</span><span class="wv-ask__txt">`+long[:64<<10]+`</span>`) ||
+		strings.Contains(texts, long[:64<<10]+"0") {
+		t.Errorf("the texts are not side by side, whole and cut at 64 KiB:\n%s", tcard[:min(len(tcard), 3000)])
+	}
+	if !strings.Contains(labelOf(tcard, 3), picture(dark, "dark.png")) {
+		t.Errorf("the picture beside the texts has no file in its label: %s", labelOf(tcard, 3))
+	}
+	const cut = `Only the first 64 KiB is shown: open the whole file`
+	if got := strings.Count(tcard, cut); got != 1 || !strings.Contains(labelOf(tcard, 2), `<a class="wv-note__file" href="`+url(b2, "second.txt")+`" target="_blank" rel="noopener" hx-boost="false">`+cut+`</a>`) {
+		t.Errorf("the link to the whole text stands %d times, want once on the second option: %s", got, labelOf(tcard, 2)[:200])
+	}
+
+	// An ask that takes several is boxes, the files inside their labels.
+	sb, _ := actYard2(t, f, "several shots", store.Ask{
+		Question: "Which of these are good?", Several: true, Recommended: []int{1, 2}, Why: "both are sharp",
+		Options: []store.AskOption{
+			{Label: "Dark", Consequence: "sharp", File: &store.BlobRef{Hash: dark.Hash, Name: "dark.png"}},
+			{Label: "Light", Consequence: "sharp", File: &store.BlobRef{Hash: light.Hash, Name: "light.png"}},
+		},
+	})
+	scard := squash(oneCard(t, acting.get("/beads/"+sb.ID).body))
+	if got := strings.Count(scard, `type="checkbox" name="option"`); got != 3 || !strings.Contains(scard, "wv-opts--tiles") ||
+		!strings.Contains(labelOf(scard, 2), picture(light, "light.png")) || strings.Count(scard, ` checked>`) != 2 {
+		t.Errorf("the several card has %d boxes (want 3, two ticked) with tiles:\n%s", got, scard)
+	}
+
+	// Another file, a page among them, is a link on its row; a picture beside
+	// options with none leaves the set as rows, the picture under its label.
+	report, page := put("%PDF-1.4 the report"), put("<!DOCTYPE html><html><body>a page</body></html>")
+	rb, _ := actYard2(t, f, "a report", store.Ask{
+		Question: "Which one?", Context: []string{"Three ways."},
+		Options: []store.AskOption{
+			{Label: "The report", Consequence: "a pdf", File: &store.BlobRef{Hash: report.Hash, Name: "report.pdf"}},
+			{Label: "The page", Consequence: "html, never run here", File: &store.BlobRef{Hash: page.Hash, Name: "page.html"}},
+			{Label: "The shot", Consequence: "a picture", File: &store.BlobRef{Hash: light.Hash, Name: "light.png"}},
+			{Label: "Neither", Consequence: "no file"},
+		},
+	})
+	rcard := squash(oneCard(t, acting.get("/beads/"+rb.ID).body))
+	link := func(ref *store.BlobRef, name string) string {
+		return `<a class="wv-note__file" href="` + url(ref, name) + `" target="_blank" rel="noopener" hx-boost="false">` + name + `</a>`
+	}
+	if !strings.Contains(rcard, `<ol class="wv-opts" id="options-`) || strings.Contains(rcard, "wv-opts--") || strings.Contains(rcard, "wv-opts__plain") ||
+		!strings.Contains(labelOf(rcard, 1), link(report, "report.pdf")) || !strings.Contains(labelOf(rcard, 2), link(page, "page.html")) ||
+		!strings.Contains(labelOf(rcard, 3), picture(light, "light.png")) || strings.Contains(labelOf(rcard, 4), "wv-opt__file") {
+		t.Errorf("the mixed card is not rows with a link on a row's file and a picture under its label:\n%s", rcard)
+	}
+
+	// A text the yard can no longer read is a link on its row, as any other file
+	// is, and the card stands and answers as it did.
+	lost := put("a draft that is lost")
+	gb, _ := actYard2(t, f, "a lost draft", store.Ask{
+		Question: "Which draft?", Options: []store.AskOption{{Label: "The lost one", Consequence: "it was deleted", File: &store.BlobRef{Hash: lost.Hash, Name: "lost.txt"}}},
+	})
+	must(t, os.Remove(filepath.Join(f.home, store.BlobsDir, lost.Hash)))
+	gcard := squash(oneCard(t, acting.get("/beads/"+gb.ID).body))
+	if strings.Contains(gcard, "wv-ask__txt") || !strings.Contains(labelOf(gcard, 1), link(lost, "lost.txt")) || !strings.Contains(gcard, `type="radio" name="option"`) {
+		t.Errorf("a text the yard cannot read is not a link on a card that answers:\n%s", gcard)
+	}
 }

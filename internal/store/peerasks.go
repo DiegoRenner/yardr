@@ -381,7 +381,7 @@ func validAsk(to string, a Ask) bool {
 	// A stage's card offers its own options alone, with no You decide (stageAsk).
 	case len(a.Options) > 0 && a.Stage == "" && a.Options[len(a.Options)-1].Label != YouDecide:
 		return false
-	case !validSeveral(a):
+	case !validSeveral(a) || a.hasFiles():
 		return false
 	case !utf8.ValidString(a.Why):
 		return false

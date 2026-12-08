@@ -17,7 +17,7 @@ import (
 
 func (a *app) newBeadAskCmd() *cobra.Command {
 	var askTo, askWhy string
-	var askContext, askOptions, askMoves, askAbout []string
+	var askContext, askOptions, askMoves, askAbout, askFile, askOptionFile []string
 	var askNew, askSeveral bool
 	var askRecommend string
 	var askBead store.NewBead
@@ -106,6 +106,20 @@ for all of them; without --several an ask has one recommended option and
 one pick. The person answers with a list of numbers (yardr bead answer
 <id> <ask> 1,3), or one number, which is valid too. "You decide" is a pick
 of its own, never beside another.
+
+--option-file <n>=<path> gives option n a file, a picture or a longer text to
+pick between, and --file <path> gives the whole question a file as context, a
+before and an after. Each is repeatable, --option-file once for an option, and
+they go beside - with the labeled lines. The files are put in the yard as a
+note's are (yardr bead note --file) and stay with the ask: the type is what the
+bytes say, and an ask carries 64 files at most, each under the yard's
+blob_max_bytes. The web card shows pictures as a gallery, plain texts side by
+side and any other file as a link. The label must still say what the option is,
+since a client that does not know the field shows the label and the line alone.
+prime, review and bead show give each file's path, so an agent can read it.
+Files are refused on a secret, run or depot-push ask, with --move, and with
+--to <person>@<peer>: they stay in the yard that asks, and a copy sent by reach
+to a trusted name of another yard goes without them.
 
 --move <name>, one for each --option in the order written or none, is for a
 question that goes to decide with its bead (yardr bead done <id> --outcome
@@ -392,6 +406,12 @@ what the person asked does, and this is the asker's own.`,
   O: The slow test: fixed here
   W: both are in the code the change already touches
   ASK
+  yardr bead ask yardr-n8ta - --option-file 1=dark.png --option-file 2=light.png --file before.png <<'ASK'
+  Q: Which of the two looks right?
+  C: The shot before the change is attached to the question.
+  O: The dark one: it keeps the page's own colours
+  O: The light one: it matches the docs
+  ASK
   yardr bead ask yardr-n8ta - --move new --move backlog <<'ASK'
   Q: Ship it, or drop it?
   C: The export ignores the locale setting.
@@ -639,6 +659,9 @@ what the person asked does, and this is the asker's own.`,
 					return err
 				}
 			}
+			if err := askFiles(c.Context(), st, &q, askFile, askOptionFile); err != nil {
+				return err
+			}
 			var seq uint64
 			if askNew {
 				nb := askBead
@@ -796,6 +819,8 @@ what the person asked does, and this is the asker's own.`,
 	ask.Flags().StringArrayVar(&askMoves, "move", nil, "where picking an option sends the bead at decide, one for each --option in the order written or none (repeatable)")
 	ask.Flags().StringVar(&askRecommend, "recommend", "", "the recommended option's number, or with --several a list of them as 1,3, with --why")
 	ask.Flags().BoolVar(&askSeveral, "several", false, "the answer is one or more of the options, picked as a list: yardr bead answer <id> <ask> 1,3")
+	ask.Flags().StringArrayVar(&askOptionFile, "option-file", nil, "a file for an option, \"<n>=<path>\": a picture or a longer text to pick between (repeatable, once for an option; the label must still say what it is)")
+	ask.Flags().StringArrayVar(&askFile, "file", nil, "a file as context for the whole question, a before and an after (repeatable)")
 	ask.Flags().StringVar(&askWhy, "why", "", "why the recommended option, in a line (W: on stdin)")
 	ask.Flags().StringSliceVar(&askAbout, "about", nil, "the other beads the question is about")
 	ask.Flags().StringVar(&askSecret, "secret", "", "ask for the credential of this declared source: answered with a value typed unseen, never with words")

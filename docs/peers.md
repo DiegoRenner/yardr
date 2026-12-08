@@ -897,6 +897,11 @@ reach: mckean@airy -> mckean: every ask for mckean is also sent there, the ask w
 yardr peer allow airy --no-reach mckean@airy
 ```
 
+An ask with files (`yardr bead ask --option-file`, `--file`) stands here whole and goes
+to the name without them, each option showing its label and its line alone, since the
+files stay in the yard that asks; a yard that receives an ask which names a file refuses it
+as no ask.
+
 **What it does.** From then on every ask for that user
 (`yardr bead ask <id> - --to mckean`, which is the default for the
 operator) is queued for that name as well, in the write that stores it. The
@@ -1585,7 +1590,9 @@ ask is stored on the bead as any ask is, with `To: mckean@north`, and in
 the same write one message of kind `ask` is queued for the peer: the bead's
 handle, title, topic and stage, its body cut at 16 KB saying so, the ask's
 seq, asker and since, the ask's JSON whole, and each about-bead as id,
-title and stage. It stands in one decisions queue: north's. Who decides is
+title and stage. It stands in one decisions queue: north's. A link carries
+no blobs with an ask, so an ask to `<person>@<peer>` takes no
+`--option-file` and no `--file`: the files stay in the yard that asks. Who decides is
 the writer, per ask, and there is no setting for where the person is. A
 writer who means the person and not the place writes `--to mckean`: where
 the operator gave [reach](#reach-a-users-asks-are-also-sent-to-the-name),

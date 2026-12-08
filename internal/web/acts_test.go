@@ -63,6 +63,22 @@ func actYard(t *testing.T, f *fixture, ask store.Ask) (*store.Bead, uint64) {
 	return b, seq
 }
 
+// actYard2 is actYard for one more bead of a yard that has its user and its
+// depot already: a bead of the title with the ask, put to jo.
+func actYard2(t *testing.T, f *fixture, title string, ask store.Ask) (*store.Bead, uint64) {
+	t.Helper()
+	ctx := context.Background()
+	b, err := f.st.CreateBead(ctx, store.NewBead{Title: title, Stage: "new", Depot: "home"}, "jo")
+	must(t, err)
+	ask.To = "jo"
+	if len(ask.Context) == 0 {
+		ask.Context = []string{"A question."}
+	}
+	seq, err := f.st.AddAsk(ctx, b.ID, ask, "yardmaster")
+	must(t, err)
+	return b, seq
+}
+
 // formPosted is what a browser posts from an ask card's form (answerForm)
 // when the person types the words of typed into its fields, ticks the options
 // choose names where it is not "" (one number, or a list of them for the

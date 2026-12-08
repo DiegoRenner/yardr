@@ -17,7 +17,11 @@
        chosen at a time and the recommended one from the start, and the card's
        one answer button posts it; an ask that takes several makes them boxes,
        any number ticked and every recommended one from the start; where the
-       view does not act, or a pick would be refused, they are rows to read. */ -}}
+       view does not act, or a pick would be refused, they are rows to read.
+       An ask may carry files (store.Ask): its context files stand above the
+       options, and an option's own stands inside its row's label, so the pick
+       is the label's as ever. Pictures are tiles when every option has one,
+       texts stand side by side, and any other file is a link. */ -}}
 {{define "ask"}}
 <article class="wv-ask" id="{{.ID}}">
   <p class="wv-ask__head"><span class="wv-dot wv-dot--wait"></span><span>{{.Asker}} asks you</span><span class="wv-ask__age">ask {{.Ask}} · {{.Age}} ago</span></p>
@@ -62,6 +66,16 @@
     {{- end}}
   </ul>
   {{- end}}
+  {{- /* The ask's own files, a before and an after, each opened whole at its
+         blob's address in a tab of its own, so what is chosen or typed in
+         the card stays. */}}
+  {{- with .Files}}
+  <ul class="wv-ask__files">
+    {{- range .}}
+    <li>{{template "askfile" .}}</li>
+    {{- end}}
+  </ul>
+  {{- end}}
   {{- /* The answer's form runs from the options to the answer row, so the
          radios of the options are its own. It posts to the bead's handler and, on its
          bead's page, puts the page's answer in the stage in place; away from
@@ -97,9 +111,12 @@
   {{- if and .Several .Form .Picks}}
   <p class="wv-ask__text">Pick one or more</p>
   {{- end}}
-  <ol class="wv-opts"{{if and .Form .Picks}} id="{{.OptionsID}}" hx-preserve="true"{{end}}>
+  {{- /* How the options lie, by their files (AskCard.Layout): a row with no
+         file in a grid of tiles or texts takes the grid's whole width. */}}
+  {{- $layout := .Layout}}
+  <ol class="wv-opts{{with $layout}} wv-opts--{{.}}{{end}}"{{if and .Form .Picks}} id="{{.OptionsID}}" hx-preserve="true"{{end}}>
     {{- range .OptionRows}}
-    <li>
+    <li{{if and $layout (not .File)}} class="wv-opts__plain"{{end}}>
       {{- if and $.Form $.Picks}}
       <input class="wv-opt__in" type="{{if .Several}}checkbox{{else}}radio{{end}}" name="option" id="{{$.OptionID .N}}" value="{{.N}}" data-answer="{{.Answer}}"{{if .Alone}} data-alone="true"{{end}}{{if .Chosen}} checked{{end}}><label class="wv-opt{{if .Rec}} wv-opt--rec{{end}}" for="{{$.OptionID .N}}">{{template "option" .}}</label>
       {{- else}}
@@ -226,7 +243,11 @@
 {{- /* An option: its number, its label and, where it has one, what choosing
        it does. The recommended one carries its mark at the row's right and
        its why under the option, inside the row's frame. */}}
-{{define "option"}}{{if .Several}}<span class="wv-opt__box" aria-hidden="true"></span>{{end}}<span class="wv-opt__n">{{.N}}</span><span class="wv-opt__b"><span class="wv-opt__t">{{.Label}}</span>{{with .Consequence}}<span class="wv-opt__c">{{.}}</span>{{end}}{{with .Why}}<span class="wv-opt__why"><span class="wv-opt__k">why</span> {{.}}</span>{{end}}</span>{{if .Rec}}<span class="wv-opt__tag">recommended</span>{{end}}{{end}}
+{{define "option"}}{{if .Several}}<span class="wv-opt__box" aria-hidden="true"></span>{{end}}<span class="wv-opt__n">{{.N}}</span><span class="wv-opt__b"><span class="wv-opt__t">{{.Label}}</span>{{with .Consequence}}<span class="wv-opt__c">{{.}}</span>{{end}}{{with .Why}}<span class="wv-opt__why"><span class="wv-opt__k">why</span> {{.}}</span>{{end}}</span>{{if .Rec}}<span class="wv-opt__tag">recommended</span>{{end}}{{with .File}}<span class="wv-opt__file">{{template "askfile" .}}</span>{{end}}{{end}}
+{{- /* A file of an ask, by what its bytes say (askFile): a picture, a plain
+       text shown whole up to 64 KiB with a link to the rest, or a link. Only
+       phrasing content, since an option's file stands inside its label. */}}
+{{define "askfile"}}{{if eq .Kind "image"}}<a class="wv-ask__pic" href="{{at .URL}}" target="_blank" rel="noopener" hx-boost="false"><img src="{{at .URL}}" alt="{{.Name}}"></a><span class="wv-ask__fname">{{.Name}}</span>{{else if eq .Kind "text"}}<span class="wv-ask__fname">{{.Name}}</span><span class="wv-ask__txt">{{.Text}}</span>{{if .Cut}}<a class="wv-note__file" href="{{at .URL}}" target="_blank" rel="noopener" hx-boost="false">Only the first 64 KiB is shown: open the whole file</a>{{end}}{{else}}<a class="wv-note__file" href="{{at .URL}}" target="_blank" rel="noopener" hx-boost="false">{{.Name}}</a>{{end}}{{end}}
 {{- /* A form's default button. The answer's form says why it stands first.
        It carries the action it is given, or is disabled where it is given
        none, which makes Enter submit nothing. */}}

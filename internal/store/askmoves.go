@@ -131,8 +131,9 @@ func handQuestion(notes []Note) *ResolvedAsk {
 		return nil
 	}
 	a := found.Ask
-	// A several ask moves nothing, and its picks are not a card's one move.
-	if a.Secret != nil || a.Run != nil || a.DepotPush != nil || a.Identity != nil || a.Several {
+	// A several ask moves nothing, and its picks are not a card's one move; an
+	// ask with files would lose them on a card that quotes it in words.
+	if a.Secret != nil || a.Run != nil || a.DepotPush != nil || a.Identity != nil || a.Several || a.hasFiles() {
 		return nil
 	}
 	return found

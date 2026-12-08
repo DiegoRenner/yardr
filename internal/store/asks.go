@@ -56,8 +56,9 @@ const LaterFor = 24 * time.Hour
 // AskOption is one option of an ask: its label and its consequence in a
 // line each.
 type AskOption struct {
-	Label       string `json:"label"`
-	Consequence string `json:"consequence"`
+	Label       string   `json:"label"`
+	Consequence string   `json:"consequence"`
+	File        *BlobRef `json:"file,omitempty"` // a picture or text to pick between (askfiles.go)
 }
 
 // Ask is the JSON of a note of kind ask: one question as data.
@@ -82,6 +83,8 @@ type Ask struct {
 	// are two or more; Recommend is then the first of them, and Why is for all.
 	Several     bool  `json:"several,omitempty"`
 	Recommended []int `json:"recommended,omitempty"`
+	// Files are context for the whole question, a before and an after (askfiles.go).
+	Files []BlobRef `json:"files,omitempty"`
 	// About names the other beads the question is about, by handle; the
 	// ask lives on the one bead.
 	About []string `json:"about,omitempty"`
@@ -341,10 +344,7 @@ func (s *Store) newAsk(ctx context.Context, ask Ask, actor string) (func(w *wtx,
 			return nil, fmt.Errorf("option %d: yardr adds %q itself, to every ask with options: leave it out", i+1, YouDecide)
 		}
 	}
-	if err := askMovesShape(&ask); err != nil {
-		return nil, err
-	}
-	if err := askSeveralShape(&ask); err != nil {
+	if err := s.askShape(&ask); err != nil {
 		return nil, err
 	}
 	// yardr adds YouDecide itself, in the write below, naming the actor
@@ -502,7 +502,7 @@ func (s *Store) newAsk(ctx context.Context, ask Ask, actor string) (func(w *wtx,
 		if err != nil {
 			return 0, err
 		}
-		n, err := w.addNotedSession(row, NoteAsk, string(text), actor, session)
+		n, err := w.addNotedNotifySession(row, NoteAsk, string(text), actor, "", ask.fileRefs(), session)
 		if err != nil {
 			return 0, err
 		}
@@ -525,7 +525,7 @@ func (s *Store) newAsk(ctx context.Context, ask Ask, actor string) (func(w *wtx,
 		// queue puts the ask in the outbox for name at p, as that yard
 		// reads it: addressed name@peer.
 		queue := func(p *Peer, name string) (*PeerOut, error) {
-			sent := ask
+			sent := ask.withoutFiles()
 			sent.To = name + "@" + p.Name
 			body, err := json.Marshal(peerAsk{
 				V: PeerAskVersion, To: name, From: actor,
@@ -1470,10 +1470,10 @@ func blocks(cat Catalogue, notes []Note, now time.Time, home string, mark func(s
 			continue
 		}
 		if r, ok := byAsk[n.Seq]; ok {
-			// An ask carries no files; its question, context and
-			// answers are the writers' words, shown as letters only,
-			// so none forges the marked line a note's files stand on.
-			out = append(out, NoteLetters(strings.Join(r.lines(cat, mark), "\n")))
+			// Its question, context and answers are the writers' words,
+			// shown as letters only, so none forges the marked line its
+			// files stand on, as a note's do.
+			out = append(out, r.block(cat, home, mark))
 			continue
 		}
 		if n.Kind == NoteAnswer {

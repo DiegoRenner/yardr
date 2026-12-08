@@ -103,6 +103,14 @@ type BlobRef struct {
 // IsPage is whether the blob is a page: HTML, as the bytes say.
 func (f BlobRef) IsPage() bool { return f.Type == blobPage }
 
+// blobText is the type of a text a card may show whole: plain UTF-8, as the
+// bytes say. Any other text (another encoding, XML) is a file to open.
+const blobText = "text/plain; charset=utf-8"
+
+// IsText is whether the blob is plain UTF-8 text, as the bytes say. Kind
+// counts it a file; an ask's card shows it where a file is only a link.
+func (f BlobRef) IsText() bool { return f.Type == blobText }
+
 // Kind is the blob's kind, as its bytes say: "image" for a PNG or a
 // JPEG, "page" for HTML, "file" for everything else.
 func (f BlobRef) Kind() string {
@@ -209,13 +217,22 @@ func FileWords(home string, f BlobRef) string {
 	if f.NotTaken != "" {
 		words = "not taken: " + f.NotTaken
 	}
-	if name := Letters(f.Name); name != "" {
-		if strings.ContainsAny(name, `()"`) {
-			name = strconv.Quote(name)
-		}
+	if name := nameWords(f.Name); name != "" {
 		words += " (" + name + ")"
 	}
 	return words
+}
+
+// nameWords is a file's name as a line of words says it, as letters only and
+// quoted where it holds a parenthesis or a quote, so that what a sender names
+// a file never closes the parentheses it stands in and reads as another path.
+// "" for a file with no name.
+func nameWords(name string) string {
+	name = Letters(name)
+	if strings.ContainsAny(name, `()"`) {
+		return strconv.Quote(name)
+	}
+	return name
 }
 
 // filesNoun counts the files by kind, images first, then pages, then

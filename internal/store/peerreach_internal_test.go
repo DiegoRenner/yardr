@@ -289,6 +289,33 @@ func TestAskCopiedByReach(t *testing.T) {
 	if got := AskReach(ps, "mckean", "yardmaster"); len(got) != 2 || got[0].Address() != "mckean@north" || got[1].Address() != "mckean@south" {
 		t.Fatalf("AskReach = %+v", got)
 	}
+
+	// An ask with files stands here whole and is copied without them: a link
+	// carries no blobs with an ask, so the copy shows label and line alone,
+	// and is still an ask the other yard takes (validAsk refuses one with files).
+	pic, err := y.PutBlob(y.ctx, []byte("\x89PNG\r\n\x1a\n the old page"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	filed := linksAsk()
+	filed.Files = []BlobRef{{Hash: pic.Hash, Name: "before.png"}}
+	filed.Options[0].File = &BlobRef{Hash: pic.Hash, Name: "after.png"}
+	seq, err := y.AddAsk(y.ctx, bead, filed, "yardmaster")
+	if err != nil {
+		t.Fatal(err)
+	}
+	notes, _ = y.Notes(y.ctx, bead)
+	if a, err := ParseAsk(notes[len(notes)-1]); err != nil || notes[len(notes)-1].Seq != seq || len(a.Files) != 1 || a.Options[0].File == nil || len(notes[len(notes)-1].Files) != 2 {
+		t.Fatalf("the stored ask lost its files: %+v, %v", a, err)
+	}
+	out, _ = y.PeerOutbox(y.ctx, "north", 0)
+	if err := json.Unmarshal(out[len(out)-1].Body, &sent); err != nil || sent.Seq != seq || sent.Ask.hasFiles() || sent.Ask.Options[0].File != nil ||
+		sent.Ask.Options[0].Label != "Move them now" || !validAsk(sent.To, sent.Ask) {
+		t.Fatalf("the copy of an ask with files: %+v, %v", sent, err)
+	}
+	if a, _ := ParseAsk(notes[len(notes)-1]); a.Options[0].File == nil {
+		t.Fatalf("sending the copy took the file off the ask that stands here")
+	}
 }
 
 // The answer of a name with reach lands on the ask for the user as a note

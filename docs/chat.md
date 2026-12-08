@@ -200,7 +200,9 @@ questions for you: the asks on the yard's open beads that they wrote and
 that name you (`yardr bead ask --help`). Each reads as numbered text, as
 in `prime --bead`: the question, its context, its numbered options with
 the recommendation marked, and its state: open, answered (with the pick),
-put aside (until when), declined, taken back (by whom and why). An ask with
+put aside (until when), declined, taken back (by whom and why). An option with a file ends
+its line with the file's name, `(file: dark.png)`: a terminal shows no picture, and the name
+says which option's it is. An ask with
 no options reads "words wanted". An ask that takes several picks says "pick one or more:"
 above its options, marks each recommended one, and reads its answer as every pick ("ada
 picked 1, 3 (a label; another)"). An answer from another yard says whose word it is, as mail

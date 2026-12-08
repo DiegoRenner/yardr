@@ -331,7 +331,7 @@ a.wv-sh__count:hover { color: var(--ink); }
 .wv-ctx { margin: 6px 0 12px; color: var(--dim); }
 .wv-ctx li { margin-bottom: 4px; padding-left: 12px; border-left: 2px solid var(--hairline-strong); overflow-wrap: anywhere; }
 .wv-opts { display: flex; flex-direction: column; gap: 6px; }
-.wv-opt { display: flex; gap: 12px; width: 100%; padding: 7px 12px; text-align: left; background: var(--ground); color: var(--ink); border: 1px solid var(--hairline-strong); border-radius: var(--radius-md); font: inherit; cursor: pointer; }
+.wv-opt { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 12px; width: 100%; padding: 7px 12px; text-align: left; background: var(--ground); color: var(--ink); border: 1px solid var(--hairline-strong); border-radius: var(--radius-md); font: inherit; cursor: pointer; }
 label.wv-opt:hover { border-color: var(--border-hover); }
 /* An option that can be chosen is the label of a radio that stands before it.
    The radio is out of sight and in the tab order, and its row shows the choice
@@ -360,6 +360,27 @@ div.wv-opt--rec { border-color: var(--accent); }
 .wv-opt__tag { flex: none; font: 400 12px/20px var(--sans); color: var(--text-accent); }
 .wv-opt__why { margin-top: 2px; font: 400 12px/16px var(--sans); color: var(--dim); overflow-wrap: anywhere; }
 .wv-opt__k { color: var(--text-accent); }
+/* An ask's files (store.Ask.Files, AskOption.File). An option's file is a part
+   of its label, so it takes a line of its own under the label and wraps the
+   row; in a grid of tiles it stands first, above the number and the label.
+   A picture is a link to the whole, a text a block of its first 64 KiB. */
+.wv-opt__file { display: flex; flex: 1 0 100%; flex-direction: column; gap: 4px; order: 9; min-width: 0; }
+.wv-ask__files { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px; margin: 6px 0 12px; }
+.wv-ask__files > li { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.wv-ask__pic { display: block; }
+.wv-ask__pic img { display: block; max-width: 100%; max-height: 28em; height: auto; margin: 0 auto; background: var(--surface-sunken); border-radius: var(--radius-sm); }
+.wv-ask__fname { font: 400 12px/16px var(--mono); color: var(--dim); overflow-wrap: anywhere; }
+.wv-ask__txt { display: block; padding: 10px 12px; background: var(--code-ground); border-radius: var(--radius-md); font: 400 12.5px/18px var(--mono); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Tiles where every option is a picture, texts side by side where one is a
+   text: a grid of as many columns as fit, one at a phone's width. A row with
+   no file, You decide among them, takes the whole width. */
+.wv-opts--tiles, .wv-opts--texts { display: grid; gap: 8px; }
+.wv-opts--tiles { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.wv-opts--texts { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.wv-opts--tiles > li, .wv-opts--texts > li { display: flex; min-width: 0; }
+.wv-opts > .wv-opts__plain { grid-column: 1 / -1; }
+.wv-opts--tiles .wv-opt__file { order: -1; }
+.wv-opts--tiles .wv-ask__pic img { width: 100%; max-height: none; aspect-ratio: 16 / 10; object-fit: contain; }
 .wv-ask__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 /* A card with options has its words on a line of their own above the buttons,
    as footplate's card has them, so the answer button's long name and Send as a
