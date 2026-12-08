@@ -91,8 +91,8 @@ label a bot puts (a workflow that sorts or sizes pull requests) is no yes and
 moves nothing. The other way is the card: a pull request waiting in `triage` is
 a card in Decide, where the maintainers already decide, which names the head it
 would accept (the short commit, who pushed it and when, and how large the
-change is) and offers `accepted` and `dropped`; Later and Decline leave it. One
-pick of `accepted` records the head the card showed as `accepted_head` and
+change is) and offers `accepted` and `dropped`; Put aside and Decline leave it.
+One pick of `accepted` records the head the card showed as `accepted_head` and
 moves the bead to `review` in the same step, and `dropped` closes the bead and
 leaves the pull request on GitHub as it is. Words written with an `accepted`
 pick are the reviewer's to answer: they are part of its brief, as information

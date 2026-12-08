@@ -33,7 +33,7 @@ label, see
 A bead's asks read as numbered text among its notes, each with its state
 (open, answered with the pick, put aside until when, declined, taken back
 by its asker with why); answers fold into their ask. `yardr bead answer <id> <ask> <n> [words]` answers
-one (`--help` for words, Later and Decline). A secret ask reads `a secret:
+one (`--help` for words, Put aside and Decline). A secret ask reads `a secret:
 <names>, for the source <source> (<where its calls go>)` and, once given,
 `<user> gave <names>`; it is answered with `yardr bead answer <id> <ask>
 --secret`, typed unseen. A run ask shows the command its approval runs,
@@ -51,7 +51,7 @@ move actions under it. Answering moves the bead: a pick or words that fire
 an outcome, or a pick of a stage on a card of the stage's moves, move it in the
 same write. Moving it by hand takes the ask back
 when the ask is open or put aside; answered and declined asks stay as
-history. Later puts the question aside, Decline ends it, and the bead waits
+history. Put aside sets the question aside, Decline ends it, and the bead waits
 to be moved by hand. Only the stage's members may answer, with the operator
 allowed when the yard used the fallback addressee. If the stage has no listed
 members, the usual rule applies and anyone may answer; other non-members are

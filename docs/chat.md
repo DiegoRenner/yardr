@@ -758,7 +758,7 @@ conversation that still waits for its value; where all were given, it gives
 the newest again, which replaces a mistyped key. Where the conversation
 shows no secret ask it says `nothing to give: <name> asks you for no
 secret`. It is the key for a secret ask; a pick, words and the approval of
-a command are [`ctrl+r`](#answering-a-question)'s, and Later and Decline are
+a command are [`ctrl+r`](#answering-a-question)'s, and Put aside and Decline are
 the terminal's.
 
 A question that is about no bead is asked with `yardr bead ask --new -`, the

@@ -51,7 +51,7 @@ how large the change is, as the delivery of that push told it; nothing of the
 pull request is fetched or run to draw it. One pick says yes: it records that
 commit as `accepted_head` and sends the bead to `review` in the same step.
 Another closes the bead and leaves the pull request on GitHub as it is: close
-it there too if it should end. Later and Decline leave the bead here.
+it there too if it should end. Put aside and Decline leave the bead here.
 
 The yes is of the head shown. A push while the card waits makes a fresh stay
 here: the card of the old head is taken back and one of the new head is put.
@@ -79,6 +79,6 @@ accepts: accepted
 context:
 - Judge the person and the code on GitHub first, as this stage's text says; nothing of the pull request has been fetched, built or run.
 - The yes is of the head shown. A push after this card was put makes a fresh card of the new head, and a pick of this one is then refused.
-- Later and Decline leave the bead here; the label accepted on the pull request still says yes, as it did.
+- Put aside and Decline leave the bead here; the label accepted on the pull request still says yes, as it did.
 accepted: The bead goes to review, with the head shown recorded as accepted_head, the commit the yard reads and tests.
 dropped: The bead closes. The pull request on GitHub is left as it is: close it there to end it.

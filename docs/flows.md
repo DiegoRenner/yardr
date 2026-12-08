@@ -871,7 +871,7 @@ backlog: The bead goes back to be reshaped by the yardmaster.
   outcome the words fire, default `done`; `move: none` records the words and
   moves nothing, for a stage with no outcomes.
 - `check` asks "has X been done?": `move:` names the outcome Done fires
-  (default `done`). There is no explicit Not-yet option: Later, the existing
+  (default `done`). There is no explicit Not-yet option: Put aside, the existing
   action, is the not-yet.
 - `accepts: <outcome>`, on a `choice` alone, is for a stage whose beads are
   pull requests: the card shows the head the bead tracks, and picking that
@@ -961,8 +961,8 @@ from a linked yard is held to the same. It is refused whole, with nothing
 recorded and the answer rolled back, when the pull request has another head
 than the card showed (a push came after the card was put) or the card showed
 none: the yes is of the commit the person saw. Any other option takes no head,
-and leaving is Later or Decline. A card of an old head goes by the rules of any
-stage ask: where a move makes the stay again, as the contributors line's
+and leaving is Put aside or Decline. A card of an old head goes by the rules
+of any stage ask: where a move makes the stay again, as the contributors line's
 `pushed` outcome does for a push in `triage`, the old card is taken back and a
 card of the new head is put. No bead's agent may write `accepted_head`; a
 maintainer's pick is theirs.
@@ -1050,7 +1050,7 @@ ask: the bead enters as today, and the yard logs one `bad_template`
 event naming the stage and the error. Prime and review show the error
 where the ask would stand; the bead still moves by hand.
 
-An answer on a stage ask is its members' to give: a pick, words, Later or
+An answer on a stage ask is its members' to give: a pick, words, Put aside or
 Decline from anyone else is refused whole, with the membership reason. A
 name the links trust as a member answers as them, and where the yard put
 the ask to the operator as fallback, the operator answers it. A pick or
@@ -1060,8 +1060,8 @@ the answer's words stay on the answer note, so the move carries no
 separate note. A pick of a stage on a `moves` card advances the bead there in
 the same write, as `yardr bead advance` does. Words with `move: none` record
 without moving, and so does a pick of the `You decide` that a card put before
-the yard dropped it from stage cards still holds. Later puts the ask aside and
-Decline ends it; the bead waits as today in both cases, and the yard never
+the yard dropped it from stage cards still holds. Put aside sets the ask aside
+and Decline ends it; the bead waits as today in both cases, and the yard never
 re-asks on its own.
 Several members resolve as first answer wins: the winner's move takes the
 other members' open asks back. A stage ask takes picks only for the stay
@@ -1407,7 +1407,7 @@ in `approved` and `in-pr` is not reached. The details are
 in [line.md](line.md#trains).
 
 `in-pr` is the first stage with an ask template (above): a check, "Is the
-PR merged?", whose Done reports `done`, moving the train to `land`. Later
+PR merged?", whose Done reports `done`, moving the train to `land`. Put aside
 is the not-yet, and reporting by hand takes the ask back.
 
 How beads actually move through these stages is in [line.md](line.md).

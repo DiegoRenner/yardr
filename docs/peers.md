@@ -1656,9 +1656,9 @@ kept-but-dead questions are worse than mail, which is only history.
 **Answering.** `AnswerAsk`, `DeferAsk` and `DeclineAsk` on a `bead@peer`
 queue the answer home instead of writing a note: one message of kind `ask`
 whose `re` is the ask message's id, with the bead and the ask's seq as the
-asking yard has them, the pick, words, Later or Decline, and who answered.
+asking yard has them, the pick, words, Put aside or Decline, and who answered.
 The question is among the person's decided from then on, as this yard knows
-it: a newer pick stands, Later is 24 hours by this yard's clock (the
+it: a newer pick stands, Put aside is 24 hours by this yard's clock (the
 asker's next note does not cross, so it brings nothing back here), and
 Decline ends it. Three rules are the link's own:
 
@@ -1724,7 +1724,7 @@ send back an answer given to it.
 | `ask_declined` | the ask was declined: it takes no further answer |
 | `ask_taken_back` | the ask was taken back by whoever asked it: it takes no further answer |
 | `ask_answered` | the ask was answered with words, or has a pick and this is no newer pick |
-| `not_ask` | no answer, more than one of a pick, words, Later and Decline, an option the ask has not, or words alone on an ask with options |
+| `not_ask` | no answer, more than one of a pick, words, Put aside and Decline, an option the ask has not, or words alone on an ask with options |
 | `too_large` | words over mail's 16 KB |
 
 `kind_not_allowed`, `rate_limited` and `version` are as for the question:
