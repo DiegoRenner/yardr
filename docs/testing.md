@@ -334,6 +334,20 @@ from less than the branch changed shows in its line, and not only in a
 landing that finds what the run missed. A landing with no comparable base
 runs the whole suite and says `(no comparable base)` there.
 
+CI's `test` job runs `YARDR_LANDING=1 sh .yardr/test` on a one-commit
+checkout, so its `origin/main` is `HEAD` and it runs the whole suite under
+`-race` on every push, 10 to 17 minutes on a runner's four cores. A job that
+runs past its `timeout-minutes` is cancelled and keeps no log, so the step
+sets `YARDR_TEST_DEADLINE=1500`, 25 of the job's 30 minutes (ci.yml and
+release.yml, held to it by a case of `TestYardTestBudgets`). A run still going
+then says which gate step it was in, the load, the memory and disk, every
+process it started with its age and size, and the five largest of the machine.
+Each go test binary among them is sent SIGQUIT, so that it prints its
+goroutines, and go test prints them when its packages end. The run is given a
+minute to end by itself, runs no failed package again, and is then stopped
+with the test line `fail` and status 124. `.yardr/test`'s header has the rest. A run
+without the variable has no deadline, as a builder's and a landing's have none.
+
 R5. The landing runs the incremental selection -- today's package pick --
 plus always the six black-box suites (contrib/assembly, contrib/peer,
 contrib/deploy, contrib/server-yard, contrib/isolated-yard,

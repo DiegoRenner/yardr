@@ -55,9 +55,10 @@ jobs:
       # vet, go test -race over every package, and the store/dispatch/bdp
       # suites again through the unix-socket client. It is the whole suite
       # here because the checkout has no base to compare with. Running the
-      # script itself keeps CI and the landing from drifting apart.
+      # script itself keeps CI and the landing from drifting apart. It ends
+      # itself at 25 of the job's 30 minutes, with its log (ci.yml says why).
       - name: depot tests (.yardr/test, as for a landing)
-        run: YARDR_LANDING=1 sh .yardr/test
+        run: YARDR_TEST_DEADLINE=1500 YARDR_LANDING=1 sh .yardr/test
 
   # What that run leaves out: the plain (non-race) build, and every package,
   # not just three, through the unix-socket client. The same steps as ci.yml's

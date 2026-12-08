@@ -120,6 +120,22 @@
 # YARDR_TEST_PLAN=1 says what the run would test and stops: no gofmt, vet,
 # build or test. The test of this script runs it so (yardtest_test.go).
 #
+# YARDR_TEST_DEADLINE=<seconds> ends a run that is still going when that many
+# seconds have passed since it started, and says what it was doing. CI sets it
+# a few minutes under its job's limit (ci.yml, release.yml): a job that outgrows
+# its limit is cancelled, and its log is lost with it, so the step ends itself
+# first and leaves one. At the deadline the run prints its current gate step,
+# load, memory and disk, and the processes it started (pid, parent, age, memory,
+# command), sends SIGQUIT to each go test binary among them, and to each that
+# starts while the run lasts, so that it prints its goroutines, and gives the run a minute
+# (YARDR_TEST_DEADLINE_GRACE seconds, for the gate's own tests) to end by itself,
+# which it does once the binary that hung was all that was left:
+# go test prints the dumps when its packages end, and the leg prints go test's
+# output. What failed is not run again (a second run would meet the same end).
+# A run still going after the minute is stopped, and ends with the test line
+# `fail` and status 124. Without the variable a run has no deadline
+# (deadlinewatch).
+#
 # `sh .yardr/test sizes [path]` is no run of the gate: it reports how much room
 # each Go file has under its ceiling (the filesizes table below), in the seconds
 # a find and a wc take, and exits 0 whatever it finds. A listed file has none, a
@@ -147,6 +163,11 @@ unset YARDR_HOOK_ADDR YARDR_EVENT_RETENTION YARDR_HOOK_PAYLOAD_RETENTION YARDR_P
 # core's line ceilings is the step's to give too (mainceilings): one the run was
 # started with would hold every test of it to a page that is not its base's.
 unset YARDR_TEST_LOAD YARDR_CEILINGS_PAGE
+# The deadline is the run's own, read once and not handed on: a gate that a
+# test of this run starts is a run of its own, with none of this one's.
+deadline=$YARDR_TEST_DEADLINE
+deadlinegrace=${YARDR_TEST_DEADLINE_GRACE:-60}
+unset YARDR_TEST_DEADLINE YARDR_TEST_DEADLINE_GRACE
 # Every go command of the run, and the go the tests start (the black-box
 # suites build the binary), builds with -trimpath. Without it a package's
 # directory goes into the ID of each action that builds it, and so into the ID
@@ -192,6 +213,13 @@ compared=
 tmp=
 beside=
 beside_counts=
+# deadline_pid is the watchdog of a run with a deadline, deadline_file the file
+# it writes when the deadline has passed, and deadline_stage_file its current
+# step (deadlinewatch); all three are the main run's, and empty in what it
+# starts.
+deadline_pid=
+deadline_file=
+deadline_stage_file=
 finish() {
   rc=$?
   # A signal the traps below caught: the run did not pass, whatever the
@@ -201,6 +229,9 @@ finish() {
   [ -z "$tmp" ] || [ ! -d "$tmp" ] || rm -rf "$tmp"
   [ -z "$beside" ] || [ ! -e "$beside" ] || rm -f "$beside"
   [ -z "$beside_counts" ] || [ ! -e "$beside_counts" ] || rm -f "$beside_counts"
+  [ -z "$deadline_pid" ] || kill "$deadline_pid" 2>/dev/null || true
+  [ -z "$deadline_file" ] || [ ! -e "$deadline_file" ] || rm -f "$deadline_file"
+  [ -z "$deadline_stage_file" ] || [ ! -e "$deadline_stage_file" ] || rm -f "$deadline_stage_file"
   # No line for a plan, which stops before the steps, or for exit 2, which is
   # "could not run": the base is not there, and nothing ran.
   if [ -z "$YARDR_TEST_PLAN" ] && [ "$rc" != 2 ]; then
@@ -241,14 +272,35 @@ onint() {
   trap - TERM
   exit 130
 }
+# ondeadline ends the run when its watchdog has stopped what the run waits for
+# (deadlinewatch). It makes no group kill as onterm does: the watchdog stopped
+# the run's processes by pid, and the group is not the run's alone where CI
+# starts it.
+ondeadline() {
+  killed=124
+  trap - USR2
+  exit 124
+}
 trap 'onterm' TERM
 trap 'onint' INT
+trap 'ondeadline' USR2
 # took says how long a step ($2) took, in whole seconds since $1 (date +%s).
 took() { echo "test: $2 took $(($(date +%s) - $1)) s"; }
 # listed says how long choosing the packages took, where they were chosen
 # (pick).
 listing=
 listed() { [ -z "$listing" ] || echo "$listing"; }
+# deadlinehit says whether the run's deadline has passed: deadlinewatch writes
+# the file the run named in YARDR_TEST_DEADLINE_HIT, which the race leg's worker
+# and every go step the run starts inherit.
+deadlinehit() { [ -n "$YARDR_TEST_DEADLINE_HIT" ] && [ -s "$YARDR_TEST_DEADLINE_HIT" ]; }
+# gatephase records the current gate step for the deadline report. The value is
+# a command or a named check, not output from a test or the machine.
+gatephase() {
+  if [ -n "$deadline_stage_file" ]; then
+    printf '%s\n' "$*" >"$deadline_stage_file" 2>/dev/null || true
+  fi
+}
 # again runs a go step, and once more when it failed because a file of Go's
 # build cache was gone. Seen on 7 Oct 2026 at 00:46 (yardr-n1v5's landing)
 # and at about 00:50 (yardr-k4ky's review): go vet said "could not import ...
@@ -827,6 +879,9 @@ splitflag() {
   return 0
 }
 again() {
+  if [ -n "${deadline_stage_file-}" ]; then
+    printf '%s\n' "$*" >"$deadline_stage_file" 2>/dev/null || true
+  fi
   # A split flag is a fault in this script, not in the code under test, so the
   # whole run stops: exit, not return, which a caller's || rc=$? would take for
   # a failed step. It stops before the first run and before the mktemp lines
@@ -933,7 +988,13 @@ again() {
   if [ "$rc" != 0 ] && grep -a -q 'WARNING: DATA RACE' "$log"; then
     raced=1
   fi
-  if [ "$rc" != 0 ] && [ "$raced" = 0 ] && grep -a -q 'go-build/.*: no such file or directory' "$log"; then
+  # A run past its deadline is being ended (deadlinewatch), and what failed
+  # in it failed at that end: a second run of it would meet the same one.
+  late=
+  if [ "$rc" != 0 ] && deadlinehit; then
+    late=1
+  fi
+  if [ "$rc" != 0 ] && [ "$raced" = 0 ] && [ -z "$late" ] && grep -a -q 'go-build/.*: no such file or directory' "$log"; then
     echo "test: the Go build cache lost a file under us; running again" >&2
     rc=0
     # shellcheck disable=SC2086
@@ -954,7 +1015,9 @@ again() {
         pkgs=$(grep -a -E '^FAIL[[:space:]]+[^[:space:]]+' "$log" | awk '{print $2}' | sort -u || true)
         if [ -n "$pkgs" ]; then
           pkgs_line=$(printf '%s\n' "$pkgs" | tr '\n' ' ' | sed 's/ $//' || true)
-          if [ "$raced" = 1 ]; then
+          if [ -n "$late" ]; then
+            echo "test: not running the failed packages again: the deadline has passed; failed packages: $pkgs_line" >&2
+          elif [ "$raced" = 1 ]; then
             # Go prints each failed package's buffered output before its
             # FAIL line. Use that boundary so an unrelated failed package
             # is not attributed to the race in the same run.
@@ -2053,6 +2116,7 @@ contrib/isolated-yard/down_test.go 300000 non-elapsing: the sleeper process wait
 # newline in -v. It says how many allow-listed sleeps the tree holds, so
 # the re-measure can count the real-clock debt.
 sleepbudget() {
+  gatephase "sleep budgets"
   t0=$(date +%s)
   st=0
   allow=$(mktemp)
@@ -2171,6 +2235,7 @@ internal/store/users.go 1197 user records and operator words
 # test, the run warns of each file with fewer than 50 lines of room under its
 # ceiling (filesizeview), so the file is known before a change takes it over.
 filesizebudget() {
+  gatephase "file size budgets"
   t0=$(date +%s)
   st=0
   allow=$(mktemp)
@@ -2250,6 +2315,7 @@ filesizebudget() {
 # the flag (splitflag). The page is the run's own file and is removed when the
 # step ends.
 mainceilings() {
+  gatephase "core package ceilings"
   [ -n "$from" ] || return 0
   [ "$(git rev-parse "$base")" != "$from" ] || return 0
   if git diff --quiet "$from" "$base" -- docs/contracts/core.md; then
@@ -2372,6 +2438,7 @@ internal/store/yardrsource.go editWatches bUsers 1 skip writes subscriptions alo
 # size budget does, since a write added in a leaf package still owes its
 # family a decision.
 tellsitebudget() {
+  gatephase "store write sites"
   t0=$(date +%s)
   st=0
   allow=$(mktemp)
@@ -2679,6 +2746,7 @@ filesizewarnings() {
 # two parts, so this step does not carry the literal it looks for. The match
 # is case-sensitive: the product's own lowercase markers stay green.
 nomarkers() {
+  gatephase "redaction marker scan"
   t0=$(date +%s)
   marker='[''REDACTED]'
   out=
@@ -2712,6 +2780,7 @@ nomarkers() {
 # nothing. A failure prints the test's output, which names the file and the line
 # and never the word.
 nohostnames() {
+  gatephase "host name scan"
   t0=$(date +%s)
   rc=0
   out=$(go test -count=1 -run '^TestNoFileNamesAMachineHost$' . 2>&1) || rc=$?
@@ -2723,6 +2792,7 @@ nohostnames() {
   fi
 }
 formatted() {
+  gatephase "gofmt -l ."
   t0=$(date +%s)
   out=$(gofmt -l .)
   took "$t0" "gofmt -l ."
@@ -2746,6 +2816,7 @@ formatted() {
 # function's name, as its neighbours' do: shellcheck reads a comment that
 # begins with its own name as a directive, and fails this very script on it.
 shellchecked() {
+  gatephase "shellcheck"
   t0=$(date +%s)
   if ! command -v shellcheck >/dev/null 2>&1; then
     echo "test: shellcheck is not installed, and CI runs it: brew install shellcheck, sudo apt-get install -y shellcheck, or see https://github.com/koalaman/shellcheck#installing"
@@ -2816,6 +2887,7 @@ addblackbox() {
 # are added: none of the six is one of the four, so adding them first
 # would not change it, and judging it first keeps the line honest.
 whole() {
+  gatephase "preparing the landing test run"
   if [ "$2" = selection ]; then
     echo "test: YARDR_LANDING is set, and $1: the selection plus the six black-box suites (contrib/assembly, contrib/peer, contrib/deploy, contrib/server-yard, contrib/isolated-yard, contrib/release)"
   else
@@ -3027,6 +3099,138 @@ if [ "$1" = "--hold" ]; then
   wait $! || rc=$?
   exit "$rc"
 fi
+# The watchdog of a run with a deadline is this script run again as
+# `--watch-deadline <the run's pid> <when it started> <its seconds> <its grace>`:
+# a process of its own, so that what it lists of the run is the run's and not
+# itself, and that a hang in the run's shell cannot stop it. While the run lasts
+# it looks at the clock once a second, and when the run ends it is stopped by
+# finish. The header says what it does at the deadline.
+# deadlineps prints the processes the run started that are still alive, one a
+# line, by pid: the descendants of the run's shell ($1) except those of the
+# process that asks ($2), whose own ps and awk are not the run's. The fields are
+# separated by tabs: pid, parent, age, memory in MiB and command.
+deadlineps() {
+  ps -A -o pid= -o ppid= -o etime= -o rss= -o args= 2>/dev/null | awk -v root="$1" -v self="$2" '
+    {
+      pid = $1; parent[pid] = $2; age[pid] = $3; kib[pid] = $4
+      $1 = $2 = $3 = $4 = ""
+      sub(/^ +/, "")
+      cmd[pid] = $0
+      order[++n] = pid
+    }
+    END {
+      seen[root] = 1
+      do {
+        grew = 0
+        for (i = 1; i <= n; i++) {
+          p = order[i]
+          if (p != self && !(p in seen) && (parent[p] in seen)) { seen[p] = 1; grew = 1 }
+        }
+      } while (grew)
+      for (i = 1; i <= n; i++) {
+        p = order[i]
+        if (p != root && (p in seen)) printf "%s\t%s\t%s\t%d\t%s\n", p, parent[p], age[p], kib[p] / 1024, cmd[p]
+      }
+    }' || true
+}
+# deadlinereport says what the run was doing when its deadline passed: how long
+# it had gone on, the load, the disk and the memory, the processes it started,
+# the gate step it was in, and the five largest processes of the machine,
+# which is where a run that used the machine's memory up shows. Those are named
+# by program, not by command line: they are not all the run's, and a command
+# line can hold what a log must not. On stderr, as the watchdog's other lines
+# are, and each part may be missing where the machine has no /proc or no ps.
+deadlinereport() {
+  echo "test: deadline: the run has gone on for $(($(date +%s) - started)) s, past its deadline of $deadline s: it is ended unless it ends by itself within $deadlinegrace s" >&2
+  stage=$(cat "$stage_file" 2>/dev/null || true)
+  echo "test: deadline: current gate step: ${stage:-unknown}" >&2
+  echo "test: deadline: $(machineload || echo 'load unknown')" >&2
+  if [ -r /proc/meminfo ]; then
+    awk '
+      /^(MemTotal|MemAvailable|SwapTotal|SwapFree):/ { gib[$1] = $2 / 1048576 }
+      END { printf "test: deadline: memory: %.1f GiB available of %.1f, swap %.1f GiB free of %.1f\n", gib["MemAvailable:"], gib["MemTotal:"], gib["SwapFree:"], gib["SwapTotal:"] }
+    ' /proc/meminfo >&2 || true
+  fi
+  # df of the places the run writes to, and not diskstate, which asks go where
+  # they are: a go command is one more thing for a machine at its limit to run.
+  echo "test: deadline: disk, where the run writes and where it is:" >&2
+  df -Pk "${TMPDIR:-/tmp}" . 2>/dev/null | sed 's/^/  /' >&2 || true
+  echo "test: deadline: still running, as pid, parent, age, MiB and command:" >&2
+  deadlineps "$main" $$ | awk -F'\t' '
+    NR <= 80 { printf "  %7s %7s %11s %6s  %.160s\n", $1, $2, $3, $4, $5 }
+    END { if (NR > 80) printf "  and %d more\n", NR - 80 }
+  ' >&2 || true
+  echo "test: deadline: the largest processes of the machine, by program, in MiB:" >&2
+  ps -A -o rss= -o pid= -o comm= 2>/dev/null | sort -rn | sed -n 1,5p | awk '
+    { rss = $1; pid = $2; $1 = $2 = ""; printf "  %6d  pid %s  %.120s\n", rss / 1024, pid, substr($0, 3) }
+  ' >&2 || true
+}
+# deadlinebinaries prints the pids of the go test binaries among the run's
+# processes. One is a process whose program, the first word of its command, is
+# named *.test; the compiler and linker, which have such a name among their
+# arguments, are not.
+deadlinebinaries() {
+  deadlineps "$main" $$ | awk -F'\t' '$5 ~ /^[^ ]*\.test( |$)/ { print $1 }'
+}
+# nap is sleep with no output: the watchdog is stopped by finish while one runs,
+# which leaves it to end by itself, and one that held the step's output open
+# would hold the step open with it.
+nap() { sleep "$1" >/dev/null 2>&1; }
+# deadlinequit sends SIGQUIT once to each go test binary of the run, which Go
+# answers by printing every goroutine's stack and exiting. go test prints a
+# binary's output when its package ends, and so prints this.
+deadlinequit() {
+  for p in $(deadlinebinaries); do
+    case " $quit " in *" $p "*) continue ;; esac
+    quit="$quit $p"
+    if kill -QUIT "$p" 2>/dev/null; then
+      echo "test: deadline: SIGQUIT to pid $p, a go test binary: its goroutines follow where go test prints its output" >&2
+    fi
+  done
+}
+# deadlinewatch is the watchdog: the run's shell ($1), when it started ($2), its
+# deadline ($3), its grace ($4) in seconds and its current-step file ($5). It
+# returns when the run has ended or when it has stopped it.
+deadlinewatch() {
+  main=$1 started=$2 deadline=$3 deadlinegrace=$4 stage_file=$5 quit=
+  while [ $(($(date +%s) - started)) -lt "$deadline" ]; do
+    kill -0 "$main" 2>/dev/null || return 0
+    nap 1
+  done
+  # The mark goes first: the run reads it to give up the reruns it would make
+  # of what the quit below fails (deadlinehit).
+  echo passed >"$YARDR_TEST_DEADLINE_HIT"
+  deadlinereport
+  waiting=0
+  while [ "$waiting" -lt "$deadlinegrace" ]; do
+    kill -0 "$main" 2>/dev/null || return 0
+    deadlinequit
+    nap 1
+    waiting=$((waiting + 1))
+  done
+  echo "test: deadline: the run is still going $deadlinegrace s after its deadline: stopping it" >&2
+  # The processes first, by pid, which is what the run waits on, then the run:
+  # its USR2 trap (ondeadline) ends it with the test line `fail` as soon as
+  # the step it waited on has returned. What is left five seconds on is killed.
+  pids=$(deadlineps "$main" $$ | cut -f1)
+  # shellcheck disable=SC2086
+  [ -z "$pids" ] || kill -TERM $pids 2>/dev/null
+  kill -USR2 "$main" 2>/dev/null
+  nap 5
+  pids=$(deadlineps "$main" $$ | cut -f1)
+  # shellcheck disable=SC2086
+  [ -z "$pids" ] || kill -KILL $pids 2>/dev/null
+  kill -KILL "$main" 2>/dev/null
+  return 0
+}
+if [ "$1" = "--watch-deadline" ]; then
+  # Nothing here may end the process before it has said what it means to: no
+  # set -e, and none of the run's traps.
+  set +e
+  trap - EXIT TERM INT USR2
+  deadlinewatch "$2" "$3" "$4" "$5" "$6"
+  exit 0
+fi
 # The report of how much room the Go files have under their ceilings
 # (filesizeview), and with no path the core packages under theirs
 # (packagesizeview). It is no gate run, and it comes ahead of all that one does:
@@ -3107,6 +3311,31 @@ diskfloor() {
   exit 2
 }
 diskfloor
+# A run with a deadline (YARDR_TEST_DEADLINE, read at the top) starts its
+# watchdog here, before the first step, and names it a file to write once the
+# deadline has passed, which the steps and the race leg's worker read from
+# their environment (deadlinehit). A plan stops before its steps and has none. A
+# value that is no number of seconds is said, and the run goes on without a
+# deadline, since a typo that failed the run would fail it for what is no
+# fault of the change; one inherited from outside is not this run's.
+unset YARDR_TEST_DEADLINE_HIT
+if [ -n "$deadline" ] && [ "$deadline" != 0 ] && [ -z "$YARDR_TEST_PLAN" ]; then
+  case $deadline in
+    *[!0-9]*)
+      echo "test: YARDR_TEST_DEADLINE=$deadline is no number of seconds: the run has no deadline" >&2
+      ;;
+    *)
+      deadline_file=$(mktemp)
+      deadline_stage_file=$(mktemp)
+      gatephase "selecting packages"
+      YARDR_TEST_DEADLINE_HIT=$deadline_file
+      export YARDR_TEST_DEADLINE_HIT
+      case $deadlinegrace in '' | *[!0-9]*) deadlinegrace=60 ;; esac
+      sh "$0" --watch-deadline "$$" "$started" "$deadline" "$deadlinegrace" "$deadline_stage_file" &
+      deadline_pid=$!
+      ;;
+  esac
+fi
 # The mark that lets conformance/bdp's test run its script (the header says
 # when) is the run's to give and never the caller's: one the run was started
 # with would run the script in every whole suite. So it starts empty, ahead of
@@ -3291,6 +3520,7 @@ conformance/                   conformance/bdp
 '
 built() {
   [ -z "$YARDR_TEST_PLAN" ] || return 0
+  gatephase "preparing the build checks"
   filesizewarnings
   formatted
   shellchecked
@@ -3352,6 +3582,7 @@ fi
 # not know and how many more there are, embedded the first changed file a
 # package embeds.
 pick() {
+gatephase "selecting packages"
 tmp=$(mktemp -d)
 printf '%s\n' "$reads" >"$tmp/reads"
 printf '%s\n' "$changed" >"$tmp/changed"

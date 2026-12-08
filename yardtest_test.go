@@ -356,7 +356,7 @@ func scriptEnv() []string {
 func scriptEnvFrom(environ []string) []string {
 	env := slices.DeleteFunc(slices.Clone(environ), func(kv string) bool {
 		k, _, _ := strings.Cut(kv, "=")
-		return slices.Contains([]string{"YARDR_BASE", "YARDR_LANDING", "YARDR_TEST_PLAN", "YARDR_TEST_RPC", "GOOS", "GOFLAGS", "YARDR_RACE_HELD", "YARDR_R1_STRICT", "YARDR_QUIET_RUN", "YARDR_CONFORMANCE", "YARDR_TEST_LOAD", "YARDR_TEST_BEADS", "YARDR_HOME", "YARDR_BEAD", "YARDR_DEPOT", "YARDR_ACTOR", "YARDR_SESSION", "GITHUB_ACTIONS"}, k)
+		return slices.Contains([]string{"YARDR_BASE", "YARDR_LANDING", "YARDR_TEST_PLAN", "YARDR_TEST_RPC", "GOOS", "GOFLAGS", "YARDR_RACE_HELD", "YARDR_R1_STRICT", "YARDR_QUIET_RUN", "YARDR_CONFORMANCE", "YARDR_TEST_LOAD", "YARDR_TEST_BEADS", "YARDR_HOME", "YARDR_BEAD", "YARDR_DEPOT", "YARDR_ACTOR", "YARDR_SESSION", "GITHUB_ACTIONS", "YARDR_TEST_DEADLINE", "YARDR_TEST_DEADLINE_GRACE", "YARDR_TEST_DEADLINE_HIT"}, k)
 	})
 	return append(env, "YARDR_TEST_LOADAVG=1.5", "YARDR_TEST_CORES=10", "YARDR_TEST_FLOOR_GIB=0", "YARDR_HOME="+noYardHome)
 }
@@ -392,9 +392,10 @@ type ciStep struct {
 }
 
 type ciJob struct {
-	If     string   `yaml:"if"`
-	RunsOn string   `yaml:"runs-on"`
-	Steps  []ciStep `yaml:"steps"`
+	If             string   `yaml:"if"`
+	RunsOn         string   `yaml:"runs-on"`
+	TimeoutMinutes int      `yaml:"timeout-minutes"`
+	Steps          []ciStep `yaml:"steps"`
 }
 
 // ciWorkflow is the part of a CI workflow (.github/workflows/ci.yml and
@@ -4327,7 +4328,17 @@ func TestDiskkeepFloorIsTheGatesFloor(t *testing.T) {
 // no line at all, so a test line is only required to say `fail` when one is
 // printed. Cleanup on signal death is the EXIT trap's, which dash skips, so
 // unlike its neighbours this test asserts nothing is left behind. Each row
-// signals its own process group, so the two run in parallel.
+// signals its own process group, so the rows run in parallel.
+//
+// The deadline row is a run that nothing signals: YARDR_TEST_DEADLINE ends it
+// by itself, which CI relies on to keep a log when a step runs past its job's
+// limit. Its go test step starts a stand-in for a test binary that would sleep
+// 30 s, and the run must end well before that: the binary is sent SIGQUIT,
+// as Go answers by printing its goroutines, and the package it left failed is
+// not run again, for the run is past its deadline. The stuck row is a run that
+// does not end after the deadline, its step a sleep that is no test binary: the
+// watchdog stops it when the grace is over, with the status 124 and the test
+// line `fail`, and leaves no process of the run behind.
 func TestYardTestKilledGatePrintsNoPass(t *testing.T) {
 	t.Parallel()
 	script := gateScript(t)
@@ -4360,19 +4371,34 @@ func TestYardTestKilledGatePrintsNoPass(t *testing.T) {
 	}{
 		{"TERM", true, -1},
 		{"INT", false, 130},
+		{"deadline", false, 1},
+		{"stuck", false, 124},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			// The fake go answers the selection's list. For TERM it holds
 			// its test step at a marker; for INT it signals the gate shell
-			// and exits so the shell handles INT after the command returns.
+			// and exits so the shell handles INT after the command returns;
+			// for the deadline it runs hang.test, which is sleep under the
+			// name of a test binary, and fails the package it was ended in
+			// as go test does, saying how hang.test ended.
 			goFake := "#!/bin/sh\n" + hostScanPasses +
 				"if [ \"$1\" = list ]; then\n" + list.String() +
 				"elif [ \"$1\" = test ]; then\n" +
 				"  : >\"$FAKE/started\"\n" +
-				"  if [ \"$SIGNAL\" = INT ]; then kill -INT \"$(cat \"$FAKE/gate.pid\")\"; else sleep 30; fi\n" +
+				"  echo run >>\"$FAKE/test.runs\"\n" +
+				"  if [ \"$SIGNAL\" = INT ]; then kill -INT \"$(cat \"$FAKE/gate.pid\")\"\n" +
+				"  elif [ \"$SIGNAL\" = deadline ]; then\n" +
+				"    \"$FAKE/hang.test\" 30; echo $? >\"$FAKE/quit.status\"\n" +
+				"    printf 'FAIL\\tm.test/m/a\\t0.1s\\n'; exit 1\n" +
+				"  elif [ \"$SIGNAL\" = stuck ]; then\n" +
+				"    sleep 30 & echo $! >\"$FAKE/sleep.pid\"; wait $!\n" +
+				"  else sleep 30; fi\n" +
 				"fi\n"
 			fake, tmp := fakeBins(t, map[string]string{"go": goFake})
+			if err := os.Symlink(needTool(t, "sleep"), filepath.Join(fake, "hang.test")); err != nil {
+				t.Fatal(err)
+			}
 			// A branch that changed one package's .go file: a plain run tests
 			// that package, and asks go for the list of them.
 			dir, base := gateRepo(t, map[string]string{"go.mod": "module m.test/m\n", "a/a.go": "package a\n"})
@@ -4383,6 +4409,16 @@ func TestYardTestKilledGatePrintsNoPass(t *testing.T) {
 			// the go test it holds, and nothing else.
 			cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 			cmd.Env = boxEnv(fake, tmp, "YARDR_BASE="+base, "SIGNAL="+c.name, "YARDR_RACE_HELD=1")
+			// The deadline is given in whole seconds, scaled to the machine: a run
+			// that reaches its test step later than that is a deadline the
+			// run was late for, which the load makes of a short one.
+			deadline := int(testload.Scale(3*time.Second) / time.Second)
+			if c.name == "deadline" || c.name == "stuck" {
+				cmd.Env = append(cmd.Env, "YARDR_TEST_DEADLINE="+strconv.Itoa(deadline))
+			}
+			if c.name == "stuck" {
+				cmd.Env = append(cmd.Env, "YARDR_TEST_DEADLINE_GRACE=2")
+			}
 			var stdout, stderr strings.Builder
 			cmd.Stdout, cmd.Stderr = &stdout, &stderr
 			if err := cmd.Start(); err != nil {
@@ -4427,7 +4463,20 @@ func TestYardTestKilledGatePrintsNoPass(t *testing.T) {
 					t.Fatalf("TERM the run's process group: %v", err)
 				}
 			}
-			<-done
+			// The fuse is the deadline's own to keep: a run that outlives it
+			// outlives the stand-in's 30 s too, and fails below on what it saw.
+			pollUntil(t, 60*time.Second, 50*time.Millisecond, func(time.Time) bool {
+				select {
+				case <-done:
+					return true
+				default:
+					return false
+				}
+			}, func(scaled time.Duration) {
+				_ = syscall.Kill(-pgid, syscall.SIGKILL)
+				<-done
+				t.Fatalf("the run was still going after %v, output:\n%s%s", scaled, stdout.String(), stderr.String())
+			})
 			out := stdout.String() + stderr.String()
 			if runErr == nil {
 				t.Errorf("a killed gate exited 0, want non-zero")
@@ -4446,10 +4495,117 @@ func TestYardTestKilledGatePrintsNoPass(t *testing.T) {
 					t.Errorf("a killed gate's test line %q, want fail", line)
 				}
 			}
+			if c.name == "deadline" {
+				wantRun(t, out, exitCode(t, runErr), 1,
+					"test: deadline: the run has gone on for",
+					"past its deadline of "+strconv.Itoa(deadline)+" s",
+					"test: deadline: current gate step: go test",
+					"test: deadline: still running, as pid, parent, age, MiB and command:",
+					"SIGQUIT to pid",
+					"test: not running the failed packages again: the deadline has passed",
+					": fail,")
+				// hang.test ended by SIGQUIT, which a shell reports as 128+3, and
+				// the test step ran once.
+				if got := fakeLog(fake, "quit.status"); got != "131" {
+					t.Errorf("hang.test ended with %q, want 131: SIGQUIT, which a Go test binary answers with its goroutines", got)
+				}
+				if got := strings.Count(fakeLog(fake, "test.runs"), "run"); got != 1 {
+					t.Errorf("the test step ran %d times, want once: a run past its deadline runs no failed package again", got)
+				}
+			}
+			if c.name == "stuck" {
+				wantRun(t, out, exitCode(t, runErr), 124,
+					"past its deadline of "+strconv.Itoa(deadline)+" s",
+					"test: deadline: the run is still going 2 s after its deadline: stopping it",
+					": fail,")
+				if strings.Contains(out, "SIGQUIT to pid") {
+					t.Errorf("a step that is no test binary was sent SIGQUIT")
+				}
+				pid, err := strconv.Atoi(fakeLog(fake, "sleep.pid"))
+				if err != nil {
+					t.Fatalf("the stuck step did not record its sleep: %v", err)
+				}
+				pollUntil(t, 10*time.Second, 20*time.Millisecond, func(time.Time) bool { return !testload.Running(pid) },
+					func(time.Duration) { t.Errorf("the step's sleep, pid %d, is still running after the run ended", pid) })
+			}
 			if t.Failed() {
 				t.Logf("output:\n%s", out)
 			}
 		})
+	}
+	t.Run("deadline process list", testYardTestDeadlineListsTheRunsProcesses)
+}
+
+// A run's deadline lists the processes the run started, and asks the go test
+// binaries among them for their goroutines: deadlineps and deadlinebinaries are
+// cut out of the script and run against a real tree. The tree is a shell that
+// starts hang.test (sleep under a test binary's name), a plain sleep, and a
+// shell that has a *.test name only as an argument, as the linker has the name
+// of the binary it writes: the first is a test binary and the others are not.
+// A sleep the test starts apart from the tree is no part of it, and neither is
+// the shell that asks, nor the ps it runs.
+func testYardTestDeadlineListsTheRunsProcesses(t *testing.T) {
+	t.Parallel()
+	script := gateScript(t)
+	dir := t.TempDir()
+	hang := filepath.Join(dir, "hang.test")
+	if err := os.Symlink(needTool(t, "sleep"), hang); err != nil {
+		t.Fatal(err)
+	}
+	// The run: its shell, and under it the three above. The last has two
+	// commands, so that the shell runs a child and keeps its own words.
+	run := exec.Command("sh", "-c", `"$0" 30 & sleep 30 & sh -c 'sleep 30; :' linked.test & wait`, hang)
+	run.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	if err := run.Start(); err != nil {
+		t.Fatal(err)
+	}
+	outsider := exec.Command("sleep", "30")
+	if err := outsider.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = syscall.Kill(-run.Process.Pid, syscall.SIGKILL)
+		_ = outsider.Process.Kill()
+		_ = run.Wait()
+		_ = outsider.Wait()
+	})
+	funcs := scriptFunc(t, script, "deadlineps") + scriptFunc(t, script, "deadlinebinaries")
+	// The tree takes a moment to stand: ask until all four are there.
+	var tree, binaries []string
+	pollUntil(t, 20*time.Second, 50*time.Millisecond, func(time.Time) bool {
+		out, err := exec.Command("sh", "-c", funcs+"main=$1\ndeadlineps \"$1\" $$\necho ---\ndeadlinebinaries", "sh", strconv.Itoa(run.Process.Pid)).Output()
+		if err != nil {
+			t.Fatalf("the functions: %v", err)
+		}
+		listed, bins, _ := strings.Cut(string(out), "---\n")
+		tree = strings.Split(strings.TrimSpace(listed), "\n")
+		binaries = strings.Fields(bins)
+		return len(tree) >= 4
+	}, func(time.Duration) {
+		t.Fatalf("the run's processes never numbered four: %q", tree)
+	})
+	var hangPid string
+	for _, line := range tree {
+		f := strings.Split(line, "\t")
+		if len(f) != 5 {
+			t.Errorf("line %q has %d fields, want pid, parent, age, MiB and command", line, len(f))
+			continue
+		}
+		if f[0] == strconv.Itoa(run.Process.Pid) || f[0] == strconv.Itoa(outsider.Process.Pid) {
+			t.Errorf("line %q names the run's own shell or a process outside it", line)
+		}
+		if f[4] == hang+" 30" {
+			hangPid = f[0]
+		}
+	}
+	if len(tree) != 4 {
+		t.Errorf("the tree has %d processes, want the run's four (hang.test, sleep, a shell, its sleep): %q", len(tree), tree)
+	}
+	if hangPid == "" {
+		t.Fatalf("no line names %s: %q", hang+" 30", tree)
+	}
+	if len(binaries) != 1 || binaries[0] != hangPid {
+		t.Errorf("test binaries %q, want only hang.test's pid %s: a *.test argument is no test binary", binaries, hangPid)
 	}
 }
 
@@ -7762,6 +7918,44 @@ func TestYardTestBudgets(t *testing.T) {
 		slices.Sort(legs)
 		if want := []string{"test-macos", "test-macos-plain", "test-macos-rpc"}; !slices.Equal(legs, want) {
 			t.Errorf("ci-macos.yml has the macOS jobs %q, want %q: a status check is named by its job", legs, want)
+		}
+	})
+
+	// A job that runs past its timeout-minutes is cancelled, and a cancelled job
+	// keeps no log, so the gate's own step ends itself first, saying what it was
+	// doing (YARDR_TEST_DEADLINE, the header of .yardr/test). The deadline
+	// leaves the job the minute the run is given to end by itself, the seconds
+	// to stop it, and the job's own steps after it. ci.yml and release.yml have
+	// the same job, and keep to the same number.
+	t.Run("the gate's step in ci.yml and release.yml ends itself before its job's limit", func(t *testing.T) {
+		t.Parallel()
+		set := regexp.MustCompile(`\bYARDR_TEST_DEADLINE=([0-9]+)\b`)
+		var deadlines []int
+		for _, file := range []string{"ci.yml", "release.yml"} {
+			job := workflowYML(t, file).Jobs["test"]
+			steps := 0
+			for _, step := range job.Steps {
+				if !strings.Contains(step.Run, "sh "+yardTest) {
+					continue
+				}
+				steps++
+				m := set.FindStringSubmatch(step.Run)
+				if m == nil {
+					t.Errorf("%s: the test job's step %q sets no YARDR_TEST_DEADLINE: a run past the job's limit leaves no log", file, step.Run)
+					continue
+				}
+				seconds, _ := strconv.Atoi(m[1])
+				deadlines = append(deadlines, seconds)
+				if limit := job.TimeoutMinutes * 60; seconds+120 > limit {
+					t.Errorf("%s: the gate's deadline of %d s leaves under two minutes before the job's %d s: the run is given a minute to end after it", file, seconds, limit)
+				}
+			}
+			if steps != 1 {
+				t.Errorf("%s: the test job has %d steps that run the gate, want one", file, steps)
+			}
+		}
+		if len(deadlines) == 2 && deadlines[0] != deadlines[1] {
+			t.Errorf("ci.yml's deadline is %d s and release.yml's %d s: the two jobs are kept in step", deadlines[0], deadlines[1])
 		}
 	})
 
