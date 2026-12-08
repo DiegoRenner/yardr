@@ -189,18 +189,24 @@ func (y *approveYard) secretEnv() string {
 	return env
 }
 
-// askedState is the ask's state as the bead's page reads it for user.
-func (y *approveYard) askedState(beadID string, seq uint64, user string) string {
+// asked is the ask as the bead's page reads it for user.
+func (y *approveYard) asked(beadID string, seq uint64, user string) store.BeadAsk {
 	y.t.Helper()
 	v, err := y.st.Bead(context.Background(), beadID, user)
 	must(y.t, err)
 	for _, a := range v.Asks {
 		if a.Ask == seq {
-			return a.State
+			return a
 		}
 	}
 	y.t.Fatalf("bead %s has no ask %d", beadID, seq)
-	return ""
+	return store.BeadAsk{}
+}
+
+// askedState is the ask's state as the bead's page reads it for user.
+func (y *approveYard) askedState(beadID string, seq uint64, user string) string {
+	y.t.Helper()
+	return y.asked(beadID, seq, user).State
 }
 
 // witness is the newest witness any event claims, "" where none does.
@@ -896,6 +902,23 @@ func TestWebMappingPickUnderAFreshSignIn(t *testing.T) {
 		if strings.Contains(body, `name="option"`) || !strings.Contains(body, noGateLine) {
 			t.Errorf("%s off a hosted yard offers a mapping pick, or lacks the no-gate line:\n%s", s.name, body)
 		}
+	}
+	// Two options posted to the card are no pick of a card that takes one, and
+	// the page refuses them itself, before it chooses the sign-in a pick takes:
+	// no challenge is made, nobody is mapped and the ask is as it was. A pick of
+	// one takes the sign-in, below.
+	turn := y.asked(bID, seq, "jo").Turn
+	list := y.pickForm(bID, seq, pick, "")
+	list.Add("option", strconv.Itoa(y.pickOf(bID, seq, "jo")))
+	want := "ask " + strconv.FormatUint(seq, 10) + " takes one pick, and 2 options were chosen: only an ask asked with --several takes more"
+	if r := y.post("/beads/"+bID, tok, list); r.status != http.StatusOK || r.header.Get("Location") != "" || !strings.Contains(r.body, want) {
+		t.Fatalf("POST two options: %d, location %q, want the page again with %q:\n%s", r.status, r.header.Get("Location"), want, r.body)
+	}
+	if a := y.asked(bID, seq, "jo"); a.State != "open" || a.Turn != turn {
+		t.Fatalf("two options left the ask %s at turn %d, want it open at turn %d", a.State, a.Turn, turn)
+	}
+	if u, err := y.st.GetUser(ctx, "sam"); err != nil || u.IsIn("talk", "U777") {
+		t.Fatalf("two options mapped the sender: %+v, %v", u, err)
 	}
 	r := y.post("/beads/"+bID, tok, y.pickForm(bID, seq, pick, ""))
 	if r.status != http.StatusSeeOther {

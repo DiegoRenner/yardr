@@ -715,7 +715,7 @@ func TestBeadAnswerPost(t *testing.T) {
 	f4, _ := talkFixture(t, "jo")
 	plain := pickAsk()
 	plain.Recommend, plain.Why = 0, ""
-	b4, _ := actYard(t, f4, plain)
+	b4, seq4 := actYard(t, f4, plain)
 	form4 := answerForm(t, f4.get("/beads/"+b4.ID).body)
 	if strings.Contains(form4, " checked") || !strings.Contains(form4, answerButton("Answer")) {
 		t.Fatalf("the card that recommends none draws an option chosen, or its button reads another word:\n%s", form4)
@@ -732,6 +732,22 @@ func TestBeadAnswerPost(t *testing.T) {
 		if v, _ := f4.st.Bead(context.Background(), b4.ID); v.Asks[0].State != "open" {
 			t.Fatalf("a post with no option (words %q) left the ask %s, want it open", typed, v.Asks[0].State)
 		}
+	}
+	// Two options ticked on a card that takes one are no post of its form, whose
+	// options are one group of radios: the page refuses the list itself, before
+	// the yard is asked, and the ask stays open with its turn as it was.
+	v, _ = f4.st.Bead(context.Background(), b4.ID)
+	turn := v.Asks[0].Turn
+	list := formPosted(t, form4, url.Values{"words": {"both"}}, "1,2", buttonWhere(t, form4, isAnswer))
+	if !slices.Equal(list["option"], []string{"1", "2"}) {
+		t.Fatalf("two options ticked post %v", list)
+	}
+	want := "ask " + strconv.FormatUint(seq4, 10) + " takes one pick, and 2 options were chosen: only an ask asked with --several takes more"
+	if r = f4.postForm("/beads/"+b4.ID, list, "Origin", f4.ts.URL); r.status != http.StatusOK || !strings.Contains(r.body, want) {
+		t.Fatalf("two options on a card that takes one: status %d, want the page again with %q:\n%s", r.status, want, r.body)
+	}
+	if v, _ = f4.st.Bead(context.Background(), b4.ID); v.Asks[0].State != "open" || v.Asks[0].Turn != turn {
+		t.Fatalf("two options left the ask %s at turn %d, want it open at turn %d", v.Asks[0].State, v.Asks[0].Turn, turn)
 	}
 	chosen := formPosted(t, form4, nil, "2", buttonWhere(t, form4, isAnswer))
 	if r = f4.postForm("/beads/"+b4.ID, chosen, "Origin", f4.ts.URL); r.status != http.StatusSeeOther {

@@ -228,8 +228,17 @@ func (s *Server) beadAnswer(w http.ResponseWriter, r *http.Request, b *store.Bea
 				return
 			}
 		}
+		// A list is for an ask that takes several. The yard refuses one on an
+		// ask that takes one as well, but the gate below reads Option, which a
+		// list leaves at 0, so a weighty mapping card's list would go past its
+		// fresh sign-in and the yard alone would say no. The page says it first,
+		// before any write or sign-in.
+		if len(picks) > 1 && !asks[i].Several {
+			s.beadAgain(w, r, b.ID, fmt.Sprintf("ask %d takes one pick, and %d options were chosen: only an ask asked with --several takes more", seq, len(picks)))
+			return
+		}
 		// One pick is an Option, as the store keeps it; the store sorts and
-		// checks a list, and refuses one an ask that takes one has not.
+		// checks the list of an ask that takes several.
 		if len(picks) == 1 {
 			answer.Option = picks[0]
 		} else {
@@ -241,6 +250,8 @@ func (s *Server) beadAnswer(w http.ResponseWriter, r *http.Request, b *store.Bea
 		s.beadAgain(w, r, b.ID, "pick an option, answer with words, put it aside, or decline it")
 		return
 	}
+	// A list that got here is for an ask that takes several, which a mapping
+	// ask never does, so on a mapping card Option alone says there is a pick.
 	if answer.Option != 0 && asks[i].Identity != nil && store.Weighty(asks[i].Weight) && s.holdsGate(ctx) {
 		s.beadAnswerMapping(w, r, b, asks[i], answer, rev)
 		return

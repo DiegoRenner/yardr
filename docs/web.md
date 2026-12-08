@@ -1284,7 +1284,9 @@ is valid. `You decide` leaves the question to the asker and goes with no other p
 script clears the others when it is ticked and it when another is, and the yard refuses the
 pair where the script does not run. Put aside, Decline and a giving still win over the
 ticks, which ride along with every button, by their action. A card of one choice draws
-none of this.
+none of this, and a post that carries two or more `option`s for it is no post of its form,
+which has one group of radios: the page refuses it itself, before the yard is asked and
+before a weighty mapping card's sign-in, and comes back with why and the ask open.
 
 One filled button answers: `Answer: <n> · <label>`, naming the option chosen. It is a plain
 submit button, so the post carries `option=<n>` from the radio, with the words where
