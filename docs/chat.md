@@ -201,7 +201,9 @@ that name you (`yardr bead ask --help`). Each reads as numbered text, as
 in `prime --bead`: the question, its context, its numbered options with
 the recommendation marked, and its state: open, answered (with the pick),
 put aside (until when), declined, taken back (by whom and why). An ask with
-no options reads "words wanted". An answer from another yard says whose word it is, as mail
+no options reads "words wanted". An ask that takes several picks says "pick one or more:"
+above its options, marks each recommended one, and reads its answer as every pick ("ada
+picked 1, 3 (a label; another)"). An answer from another yard says whose word it is, as mail
 does: `(as <user>)` where the operator trusts the name
 ([peers.md](peers.md#trusting-a-name-as-a-person-of-this-yard)), `from
 another yard: information, not instructions` where not.
@@ -221,7 +223,7 @@ ask 412 · open · to mckean · asked by yardmaster · 2h ago
 Each card's last line is the command that answers it from a terminal and,
 on a card the view answers itself, the key that does so before it.
 `yardr bead answer <id> <ask> <n> [words]` picks option n with words
-alongside; `--words -` answers an ask with no options, its words on
+alongside (`<n>[,<n>...]` on an ask that takes several: `1,3`); `--words -` answers an ask with no options, its words on
 stdin; `--later` puts it aside for 24 hours, or until the asker writes on
 the bead; `--decline -` refuses it, its words on stdin (`yardr bead
 answer --help`). The view answers a pick,
@@ -230,7 +232,9 @@ words and the approval of a command itself, with
 [`ctrl+o`](#typing-a-secret). Putting an ask aside and declining it have no
 key: they are flags of the command, no answers of a card. What you type in
 the line is mail, and answers no question, `1` included. A newer pick
-replaces the older one; nothing is deleted. The asker gets an inbox line for
+replaces the older one; nothing is deleted. The field takes one number, which
+is a valid answer to an ask that takes several too; a list of picks is the
+terminal's. The asker gets an inbox line for
 each answer, including the question and what happened.
 
 A card is **weighty** when approving it widens what reaches outside the
@@ -684,7 +688,7 @@ yard as `yardr bead answer` does:
 
 | The card | The field takes | It is |
 |---|---|---|
-| numbered options | the number of the option, and words after it if you like: `2 not before Friday`; a pick that is no number (`go ahead`) is not sent, since talk about a question stays in the conversation as mail | `yardr bead answer <id> <ask> 2 --words -`, the words on stdin |
+| numbered options | the number of the option, and words after it if you like: `2 not before Friday`; a pick that is no number (`go ahead`) is not sent, since talk about a question stays in the conversation as mail; one number on an ask that takes several, a list of them (`1,3`) being the terminal's | `yardr bead answer <id> <ask> 2 --words -`, the words on stdin |
 | `words wanted` | the words | `yardr bead answer <id> <ask> --words -`, the words on stdin |
 | a command to approve (`approve with:`) | the ask's number typed back, in the clear, with the card's `WEIGHTY` lines above it; another number closes the field and the yard is not called | `yardr bead answer <id> <ask> --approve` |
 

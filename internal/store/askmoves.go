@@ -131,7 +131,8 @@ func handQuestion(notes []Note) *ResolvedAsk {
 		return nil
 	}
 	a := found.Ask
-	if a.Secret != nil || a.Run != nil || a.DepotPush != nil || a.Identity != nil {
+	// A several ask moves nothing, and its picks are not a card's one move.
+	if a.Secret != nil || a.Run != nil || a.DepotPush != nil || a.Identity != nil || a.Several {
 		return nil
 	}
 	return found

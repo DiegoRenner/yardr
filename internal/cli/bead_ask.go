@@ -18,8 +18,8 @@ import (
 func (a *app) newBeadAskCmd() *cobra.Command {
 	var askTo, askWhy string
 	var askContext, askOptions, askMoves, askAbout []string
-	var askRecommend int
-	var askNew bool
+	var askNew, askSeveral bool
+	var askRecommend string
 	var askBead store.NewBead
 	var askSecret, askForUser, askForCrew, askAs, askRun, askRunTest, askRunRole, askSecretLogin, askSecretHook, askHookSource string
 	var askRunFlow string
@@ -98,6 +98,14 @@ on every option, so the card is never empty; both are refused without.
 --to defaults to the yard's operator. --recommend names an option's
 number with --why saying why in a line; without them no option is
 marked.
+
+--several makes an ask whose answer is one or more of its options, for
+"which of these get fixed" and the like. It needs options and takes no
+--move. --recommend then names one option or several, as 1,3, with one why
+for all of them; without --several an ask has one recommended option and
+one pick. The person answers with a list of numbers (yardr bead answer
+<id> <ask> 1,3), or one number, which is valid too. "You decide" is a pick
+of its own, never beside another.
 
 --move <name>, one for each --option in the order written or none, is for a
 question that goes to decide with its bead (yardr bead done <id> --outcome
@@ -376,6 +384,14 @@ what the person asked does, and this is the asker's own.`,
   O: After Friday: keep the old source until the release is out
   W: the test passed; waiting only risks Friday's rush
   ASK
+  yardr bead ask yardr-n8ta - --several --recommend 1,3 <<'ASK'
+  Q: Which of the findings get fixed in this change?
+  C: The review found three; the first and the third sit in the code this change touches.
+  O: The race in the queue: fixed here, with a test
+  O: The stale comment: left for its own change
+  O: The slow test: fixed here
+  W: both are in the code the change already touches
+  ASK
   yardr bead ask yardr-n8ta - --move new --move backlog <<'ASK'
   Q: Ship it, or drop it?
   C: The export ignores the locale setting.
@@ -595,9 +611,13 @@ what the person asked does, and this is the asker's own.`,
 				}
 				options = append(options, store.AskOption{Label: label, Consequence: consequence})
 			}
+			recommend, recommended, err := recommendArg(askRecommend)
+			if err != nil {
+				return err
+			}
 			q := store.Ask{
-				Question: question, To: who, Context: askContext,
-				Options: options, Move: askMoves, Recommend: askRecommend, Why: askWhy, About: askAbout,
+				Question: question, To: who, Context: askContext, Several: askSeveral,
+				Options: options, Move: askMoves, Recommend: recommend, Recommended: recommended, Why: askWhy, About: askAbout,
 			}
 			if c.Flags().Changed("secret") {
 				q.Secret = &store.AskSecret{Source: askSecret, Env: askEnv, User: askForUser, Crew: askForCrew, As: askAs}
@@ -774,7 +794,8 @@ what the person asked does, and this is the asker's own.`,
 	ask.Flags().StringArrayVar(&askContext, "context", nil, "what the question is about, a line (repeatable; write two to five, at least one; C: on stdin)")
 	ask.Flags().StringArrayVar(&askOptions, "option", nil, "an option as \"<label>: <consequence>\" (repeatable; none wants words; O: on stdin)")
 	ask.Flags().StringArrayVar(&askMoves, "move", nil, "where picking an option sends the bead at decide, one for each --option in the order written or none (repeatable)")
-	ask.Flags().IntVar(&askRecommend, "recommend", 0, "the recommended option's number, with --why")
+	ask.Flags().StringVar(&askRecommend, "recommend", "", "the recommended option's number, or with --several a list of them as 1,3, with --why")
+	ask.Flags().BoolVar(&askSeveral, "several", false, "the answer is one or more of the options, picked as a list: yardr bead answer <id> <ask> 1,3")
 	ask.Flags().StringVar(&askWhy, "why", "", "why the recommended option, in a line (W: on stdin)")
 	ask.Flags().StringSliceVar(&askAbout, "about", nil, "the other beads the question is about")
 	ask.Flags().StringVar(&askSecret, "secret", "", "ask for the credential of this declared source: answered with a value typed unseen, never with words")

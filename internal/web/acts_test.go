@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -63,12 +64,13 @@ func actYard(t *testing.T, f *fixture, ask store.Ask) (*store.Bead, uint64) {
 }
 
 // formPosted is what a browser posts from an ask card's form (answerForm)
-// when the person types the words of typed into its fields, ticks the option
-// choose where it is not "", and presses button: the form's hidden inputs, its
-// text fields, the one radio of the options that stands checked and the
-// button's own name and value. The option chosen rides along with every
-// button of the form, Put aside and Decline included, so a post made from it
-// is the post a real page makes.
+// when the person types the words of typed into its fields, ticks the options
+// choose names where it is not "" (one number, or a list of them for the
+// boxes of an ask that takes several: "1,3"), and presses button: the form's
+// hidden inputs, its text fields, the radio or the boxes of the options that
+// stand checked and the button's own name and value. The options chosen ride
+// along with every button of the form, Put aside and Decline included, so a
+// post made from it is the post a real page makes.
 func formPosted(t *testing.T, form string, typed url.Values, choose string, button map[string]string) url.Values {
 	t.Helper()
 	out := url.Values{}
@@ -80,10 +82,10 @@ func formPosted(t *testing.T, form string, typed url.Values, choose string, butt
 		switch strings.ToLower(in["type"]) {
 		case "hidden":
 			out.Add(name, in["value"])
-		case "radio":
+		case "radio", "checkbox":
 			_, checked := in["checked"]
 			if choose != "" {
-				checked = in["value"] == choose
+				checked = slices.Contains(strings.Split(choose, ","), in["value"])
 			}
 			if checked {
 				out.Add(name, in["value"])
@@ -722,6 +724,148 @@ func TestBeadAnswerPost(t *testing.T) {
 	if v, _ := f4.st.Bead(context.Background(), b4.ID); v.Asks[0].State != "answered" || v.Asks[0].Option != 2 {
 		t.Errorf("the option ticked: the ask is %+v, want option 2", v.Asks[0])
 	}
+	t.Run("several picks", testBeadSeveralPost)
+}
+
+// severalAsk is a question whose answer is one or more of its three options,
+// the first and the third recommended.
+func severalAsk() store.Ask {
+	return store.Ask{
+		Question: "Which of the findings get fixed?",
+		To:       "mckean",
+		Context:  []string{"The review found three."},
+		Options: []store.AskOption{
+			{Label: "The race", Consequence: "fixed here, with a test"},
+			{Label: "The stale comment", Consequence: "left for its own change"},
+			{Label: "The slow test", Consequence: "fixed here"},
+		},
+		Several: true, Recommended: []int{1, 3}, Why: "both sit in the changed code",
+	}
+}
+
+// An ask that takes several is drawn with a box for each option instead of a
+// radio, each recommended one ticked and framed with its why, and one answer
+// button that names the numbers ticked; You decide is the one box that goes
+// with no other, which the script keeps and the yard refuses. A list posted
+// lands as the view's user with every pick; one box ticked is one pick, valid.
+// Put aside and Decline answer nothing though the boxes are ticked and ride
+// along with them, since a button's action wins over the ticks, and a list
+// the yard refuses leaves the ask open with the page drawn again and why.
+func testBeadSeveralPost(t *testing.T) {
+	f, _ := talkFixture(t, "jo")
+	b, seq := actYard(t, f, severalAsk())
+	page := f.get("/beads/" + b.ID).body
+	form := answerForm(t, page)
+	id := func(n int) string { return optionID(b.ID, seq, n) }
+	box := func(n int, label string, checked, alone bool) string {
+		attrs := ""
+		if alone {
+			attrs += ` data-alone="true"`
+		}
+		if checked {
+			attrs += " checked"
+		}
+		return `<input class="wv-opt__in" type="checkbox" name="option" id="` + id(n) + `" value="` + strconv.Itoa(n) + `" data-answer="Answer: ` + strconv.Itoa(n) + ` · ` + label + `"` + attrs + `>`
+	}
+	for _, want := range []string{
+		`<p class="wv-ask__text">Pick one or more</p>`,
+		box(1, "The race", true, false), box(2, "The stale comment", false, false), box(3, "The slow test", true, false), box(4, "You decide", false, true),
+		`<span class="wv-opt__box" aria-hidden="true"></span><span class="wv-opt__n">1</span>`,
+		`<span class="wv-opt__why"><span class="wv-opt__k">why</span> both sit in the changed code</span>`,
+		answerButton("Answer: 1, 3"),
+	} {
+		if !strings.Contains(squash(page), want) {
+			t.Errorf("the several card lacks %q:\n%s", want, squash(form))
+		}
+	}
+	if strings.Contains(form, `type="radio"`) {
+		t.Errorf("the several card draws a radio:\n%s", form)
+	}
+	if n := strings.Count(squash(form), `wv-opt__tag">recommended`); n != 2 {
+		t.Errorf("the several card marks %d options recommended, want 2", n)
+	}
+	// A card of one choice draws no box and no line of the kind.
+	f1, _ := talkFixture(t, "jo")
+	b1, _ := actYard(t, f1, pickAsk())
+	if one := f1.get("/beads/" + b1.ID).body; strings.Contains(one, "wv-opt__box") || strings.Contains(one, "Pick one or more") || strings.Contains(one, `type="checkbox"`) {
+		t.Errorf("a card of one choice draws what a several card does:\n%s", one)
+	}
+	// The script keeps the button's words with the boxes, and You decide with no other.
+	js := string(readAsset(t, "yard.js"))
+	for _, want := range []string{`input[type="checkbox"][name="option"]`, `dataset.alone`, `join(", ")`} {
+		if !strings.Contains(js, want) {
+			t.Errorf("yard.js has no %s for the boxes of a several card", want)
+		}
+	}
+
+	// Put aside and Decline answer nothing though the two recommended boxes
+	// ride along, ticked, with every button.
+	ride := formPosted(t, form, nil, "", buttonWhere(t, form, valued("later")))
+	if got := ride["option"]; !slices.Equal(got, []string{"1", "3"}) || ride.Get("action") != "later" {
+		t.Fatalf("Put aside posts %v, want both ticked boxes riding along with later", ride)
+	}
+	if r := f.postForm("/beads/"+b.ID, ride, "Origin", f.ts.URL); r.status != http.StatusSeeOther {
+		t.Fatalf("put aside: status %d:\n%s", r.status, r.body)
+	}
+	if v, _ := f.st.Bead(context.Background(), b.ID); v.Asks[0].State != "put aside" || v.Asks[0].Option != 0 || v.Asks[0].Picks != nil {
+		t.Fatalf("put aside answered the ticks: %+v", v.Asks[0])
+	}
+	f2, _ := talkFixture(t, "jo")
+	b2, _ := actYard(t, f2, severalAsk())
+	form2 := answerForm(t, f2.get("/beads/"+b2.ID).body)
+	dec := formPosted(t, form2, url.Values{"words": {"not mine"}}, "2,3", buttonWhere(t, form2, valued("decline")))
+	if !slices.Equal(dec["option"], []string{"2", "3"}) {
+		t.Fatalf("Decline posts %v, want the ticked boxes riding along", dec)
+	}
+	if r := f2.postForm("/beads/"+b2.ID, dec, "Origin", f2.ts.URL); r.status != http.StatusSeeOther {
+		t.Fatalf("decline: status %d:\n%s", r.status, r.body)
+	}
+	if v, _ := f2.st.Bead(context.Background(), b2.ID); v.Asks[0].State != "declined" || v.Asks[0].Words != "not mine" || v.Asks[0].Option != 0 || v.Asks[0].Picks != nil {
+		t.Fatalf("decline answered the ticks: %+v", v.Asks[0])
+	}
+
+	// A list through the answer button lands with every pick and the words.
+	f3, _ := talkFixture(t, "jo")
+	b3, _ := actYard(t, f3, severalAsk())
+	form3 := answerForm(t, f3.get("/beads/"+b3.ID).body)
+	for _, bad := range []string{"1,4", "4,2"} {
+		refused := f3.postForm("/beads/"+b3.ID, formPosted(t, form3, nil, bad, buttonWhere(t, form3, isAnswer)), "Origin", f3.ts.URL)
+		if refused.status != http.StatusOK || !strings.Contains(refused.body, "leaves the question to its asker") {
+			t.Fatalf("You decide ticked beside another (%s): status %d, want the page again with why:\n%s", bad, refused.status, refused.body)
+		}
+		if v, _ := f3.st.Bead(context.Background(), b3.ID); v.Asks[0].State != "open" {
+			t.Fatalf("a refused list left the ask %s", v.Asks[0].State)
+		}
+	}
+	both := formPosted(t, form3, url.Values{"words": {"both, please"}}, "", buttonWhere(t, form3, isAnswer))
+	if !slices.Equal(both["option"], []string{"1", "3"}) || both.Has("action") {
+		t.Fatalf("the answer button posts %v, want the two recommended boxes and no action", both)
+	}
+	if r := f3.postForm("/beads/"+b3.ID, both, "Origin", f3.ts.URL); r.status != http.StatusSeeOther {
+		t.Fatalf("the list: status %d:\n%s", r.status, r.body)
+	}
+	v, err := f3.st.Bead(context.Background(), b3.ID)
+	must(t, err)
+	if a := v.Asks[0]; a.State != "answered" || a.Option != 1 || !slices.Equal(a.Picks, []int{1, 3}) || a.Words != "both, please" {
+		t.Fatalf("the list: %+v, want Option 1, Picks [1 3] and the words", a)
+	}
+	if notes, _ := f3.st.Notes(context.Background(), b3.ID); notes[len(notes)-1].Author != "jo" {
+		t.Errorf("the answer is %s's, want jo's", notes[len(notes)-1].Author)
+	}
+	// One box ticked is one pick, valid, stored as an option alone.
+	f4, _ := talkFixture(t, "jo")
+	b4, _ := actYard(t, f4, severalAsk())
+	form4 := answerForm(t, f4.get("/beads/"+b4.ID).body)
+	one := formPosted(t, form4, nil, "2", buttonWhere(t, form4, isAnswer))
+	if !slices.Equal(one["option"], []string{"2"}) {
+		t.Fatalf("one box ticked posts %v", one)
+	}
+	if r := f4.postForm("/beads/"+b4.ID, one, "Origin", f4.ts.URL); r.status != http.StatusSeeOther {
+		t.Fatalf("one box: status %d:\n%s", r.status, r.body)
+	}
+	if v, _ = f4.st.Bead(context.Background(), b4.ID); v.Asks[0].Option != 2 || v.Asks[0].Picks != nil || v.Asks[0].State != "answered" {
+		t.Fatalf("one box ticked: %+v", v.Asks[0])
+	}
 }
 
 // A move through the bead's form sends the bead on with the note as the
@@ -974,6 +1118,34 @@ func TestNeedsAnswerButtons(t *testing.T) {
 	v, _ := f.st.Bead(ctx, b.ID)
 	if v.Asks[0].State != "answered" {
 		t.Error("the needs answer did not land")
+	}
+	// An ask that takes several stands in the overview as boxes as it does on
+	// its bead's page, the recommended ones ticked and named on the one button,
+	// and the overview's form answers with every box ticked.
+	b3, err := f.st.CreateBead(ctx, store.NewBead{Title: "a window", Stage: "new", Depot: "home"}, "jo")
+	must(t, err)
+	several := severalAsk()
+	several.To = "jo"
+	seq3, err := f.st.AddAsk(ctx, b3.ID, several, "yardmaster")
+	must(t, err)
+	for _, target := range []string{"/", "/line"} {
+		body := squash(f.get(target).body)
+		for _, want := range []string{
+			`type="checkbox" name="option" id="` + optionID(b3.ID, seq3, 1) + `" value="1" data-answer="Answer: 1 · The race" checked>`,
+			`type="checkbox" name="option" id="` + optionID(b3.ID, seq3, 2) + `" value="2" data-answer="Answer: 2 · The stale comment">`,
+			answerButton("Answer: 1, 3"),
+		} {
+			if !strings.Contains(body, want) {
+				t.Errorf("%s lacks %q for the several card", target, want)
+			}
+		}
+	}
+	r = f.postForm("/beads/"+b3.ID, url.Values{"rev": {revOf(t, f, b3.ID)}, "ask": {strconv.FormatUint(seq3, 10)}, "option": {"1", "3"}}, "Origin", f.ts.URL)
+	if r.status != http.StatusSeeOther {
+		t.Fatalf("the several answer from the overview: status %d:\n%s", r.status, r.body)
+	}
+	if v, _ = f.st.Bead(ctx, b3.ID); v.Asks[0].State != "answered" || !slices.Equal(v.Asks[0].Picks, []int{1, 3}) {
+		t.Errorf("the several answer from the overview: %+v", v.Asks[0])
 	}
 	// Without --as the rows only link.
 	f2 := newFixture(t)

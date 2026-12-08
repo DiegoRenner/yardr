@@ -301,7 +301,7 @@ func (r *reader) askCard(bead string, seq uint64) (*Card, error) {
 		ID: "ask:" + v.ID + ":" + strconv.FormatUint(seq, 10), Kind: askKind(a, r.storedAsk(v.ID, seq)), State: a.State, Turn: a.Turn,
 		Bead: v.ID, BeadTitle: v.Title, Topic: v.Topic, Stage: v.Stage,
 		Ask: seq, To: a.To, Asker: a.Asker, Since: a.Since, Title: a.Question, Context: a.Context,
-		Weight: a.Weight, Options: a.Options, Recommend: a.Recommend, Why: a.Why, About: a.About,
+		Weight: a.Weight, Options: a.Options, Recommend: a.Recommend, Why: a.Why, Several: a.Several, Recommended: a.Recommended, About: a.About,
 		Secret: a.Secret, Concealed: a.Concealed, Run: a.Run, Ran: a.Ran,
 		DepotPush: a.DepotPush, Identity: a.Identity,
 	}
@@ -318,10 +318,15 @@ func (r *reader) askCard(bead string, seq uint64) (*Card, error) {
 		c.State = "carrying"
 	}
 	if a.State != store.AskOpen.String() {
-		c.Decision = &CardDecision{Option: a.Option, Words: a.Words, By: a.By, ReturnAt: a.ReturnAt,
+		c.Decision = &CardDecision{Option: a.Option, Picks: a.Picks, Words: a.Words, By: a.By, ReturnAt: a.ReturnAt,
 			PicksBefore: a.PicksBefore, Given: a.Given, Delivered: a.Delivered}
 		if a.Option >= 1 && a.Option <= len(a.Options) {
 			c.Decision.OptionLabel = a.Options[a.Option-1].Label
+		}
+		for _, n := range a.Picks {
+			if n >= 1 && n <= len(a.Options) {
+				c.Decision.PickLabels = append(c.Decision.PickLabels, a.Options[n-1].Label)
+			}
 		}
 	}
 	c.Actions = r.askActions(c)
@@ -464,7 +469,7 @@ func (r *reader) fresh() *reader {
 func cardOptions(c *Card) []CardOption {
 	out := make([]CardOption, 0, len(c.Options))
 	for i, o := range c.Options {
-		out = append(out, CardOption{Number: i + 1, Label: o.Label, Consequence: o.Consequence, Recommended: c.Recommend == i+1})
+		out = append(out, CardOption{Number: i + 1, Label: o.Label, Consequence: o.Consequence, Recommended: c.Recommend == i+1 || slices.Contains(c.Recommended, i+1)})
 	}
 	return out
 }

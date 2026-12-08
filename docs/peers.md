@@ -1657,7 +1657,10 @@ kept-but-dead questions are worse than mail, which is only history.
 queue the answer home instead of writing a note: one message of kind `ask`
 whose `re` is the ask message's id, with the bead and the ask's seq as the
 asking yard has them, the pick, words, Put aside or Decline, and who answered.
-The question is among the person's decided from then on, as this yard knows
+A question that takes several picks (`several` in the ask's JSON, whole with its
+`recommended` options) is answered with `picks`, every pick in card order, and
+`option` the first of them, so a yard of an older build reads one option, which
+is a valid answer to it. The question is among the person's decided from then on, as this yard knows
 it: a newer pick stands, Put aside is 24 hours by this yard's clock (the
 asker's next note does not cross, so it brings nothing back here), and
 Decline ends it. Three rules are the link's own:
@@ -1724,7 +1727,7 @@ send back an answer given to it.
 | `ask_declined` | the ask was declined: it takes no further answer |
 | `ask_taken_back` | the ask was taken back by whoever asked it: it takes no further answer |
 | `ask_answered` | the ask was answered with words, or has a pick and this is no newer pick |
-| `not_ask` | no answer, more than one of a pick, words, Put aside and Decline, an option the ask has not, or words alone on an ask with options |
+| `not_ask` | no answer, more than one of a pick, words, Put aside and Decline, an option the ask has not, words alone on an ask with options, or more than one pick on an ask that takes one (a pick named twice and `You decide` beside another are refused on an ask that takes several) |
 | `too_large` | words over mail's 16 KB |
 
 `kind_not_allowed`, `rate_limited` and `version` are as for the question:

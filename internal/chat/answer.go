@@ -33,7 +33,7 @@ import (
 // pick or words, and ApproveAsk the approval of a run ask, which AnswerAsk
 // refuses: the two calls yardr bead answer makes, on the yard's own socket.
 type AnswerStore interface {
-	AnswerAsk(ctx context.Context, id string, ask uint64, option int, words, actor string, weighed bool) error
+	AnswerAsk(ctx context.Context, id string, ask uint64, option int, words, actor string, weighed bool, picks []int) error
 	ApproveAsk(ctx context.Context, id string, ask uint64, actor string, weighed bool, values map[string]string) (*store.AskApproved, error)
 }
 
@@ -319,7 +319,7 @@ func (m *Model) answerWith(r store.ResolvedAsk, option int, words string) tea.Cm
 	m.answering = nil
 	st, ctx, me := m.opt.Answers, m.ctx, m.opt.Me
 	return func() tea.Msg {
-		if err := st.AnswerAsk(ctx, r.Note.Bead, r.Note.Seq, option, words, me, false); err != nil {
+		if err := st.AnswerAsk(ctx, r.Note.Bead, r.Note.Seq, option, words, me, false, nil); err != nil {
 			return gaveMsg{text: err.Error(), bad: true}
 		}
 		if option == 0 {

@@ -1899,7 +1899,7 @@ func TestUserReadsHeldMessages(t *testing.T) {
 
 	// Answered, the card holds nothing to read: the messages are hook events,
 	// which its answer names.
-	if err := st.AnswerAsk(ctx, bead, askSeq, pickOf(t, st, bead, store.MappingLetIn), "", "jo", false); err != nil {
+	if err := st.AnswerAsk(ctx, bead, askSeq, pickOf(t, st, bead, store.MappingLetIn), "", "jo", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	if got := reasonOf(t, h, token, "IdentityHeldPayloads", args); !strings.Contains(got, "not found") || strings.Contains(got, "HELD-ONE") {

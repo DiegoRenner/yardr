@@ -460,6 +460,9 @@ func (s *Service) WhatWaitsForMe(ctx context.Context) (*Result, error) {
 			if card.Recommend >= 1 && card.Recommend <= len(card.Options) {
 				q["recommended"] = card.Recommend
 			}
+			if card.Several {
+				q["several"], q["recommended_choices"] = true, recommendedChoices(*card)
+			}
 		} else {
 			// The row alone, where the card cannot be read: the
 			// question and who asked it, in the row's words.
@@ -492,6 +495,7 @@ type AnswerInput struct {
 	Work     string
 	Question uint64
 	Pick     int
+	Picks    []int
 	Words    string
 	Approve  bool
 	PutAside bool
@@ -518,8 +522,8 @@ func (s *Service) Answer(ctx context.Context, in AnswerInput, weighed bool) (*Re
 	if in.Work == "" || in.Question == 0 {
 		return nil, fmt.Errorf("say which question: its work name and its number, from what_waits_for_me")
 	}
-	if in.Pick < 0 {
-		return nil, fmt.Errorf("choice: say its number, from the question's choices")
+	if in.Pick < 0 || (in.Pick > 0 && len(in.Picks) > 0) {
+		return nil, fmt.Errorf("choice: say its number, from the question's choices, in pick for one or in picks for several, not both")
 	}
 	ctx = s.ctx(ctx)
 	view, err := s.Yard.Bead(ctx, in.Work, s.User)
@@ -547,7 +551,7 @@ func (s *Service) Answer(ctx context.Context, in AnswerInput, weighed bool) (*Re
 	}
 	switch {
 	case in.PutAside:
-		if in.Pick > 0 || in.Approve || in.Decline || in.Words != "" {
+		if in.picked() || in.Approve || in.Decline || in.Words != "" {
 			return nil, fmt.Errorf("putting a question aside takes nothing with it: no pick, no words, no approval")
 		}
 		if err := s.Yard.DeferAsk(ctx, in.Work, in.Question, s.User); err != nil {
@@ -555,7 +559,7 @@ func (s *Service) Answer(ctx context.Context, in AnswerInput, weighed bool) (*Re
 		}
 		return answered(fmt.Sprintf("Put aside: question %d on %q. It comes back in a day, or sooner if the asker writes on it again.", in.Question, view.Title), "put aside")
 	case in.Decline:
-		if in.Pick > 0 || in.Approve {
+		if in.picked() || in.Approve {
 			return nil, fmt.Errorf("declining takes no pick and no approval: it ends the question, with your reason in words if you gave one")
 		}
 		if err := s.Yard.DeclineAsk(ctx, in.Work, in.Question, in.Words, s.User); err != nil {
@@ -573,7 +577,7 @@ func (s *Service) Answer(ctx context.Context, in AnswerInput, weighed bool) (*Re
 		if !in.Approve {
 			return nil, fmt.Errorf("question %d proposes a command, and is answered by approving it, putting it aside, or declining it: no pick and no words alone", in.Question)
 		}
-		if in.Pick > 0 || in.Words != "" {
+		if in.picked() || in.Words != "" {
 			return nil, fmt.Errorf("approving question %d takes nothing with it: no pick and no words", in.Question)
 		}
 		if ask.Run != nil && store.IsDevicePairRun(ask.Run.Argv) {
@@ -597,22 +601,23 @@ func (s *Service) Answer(ctx context.Context, in AnswerInput, weighed bool) (*Re
 	switch {
 	case in.Approve:
 		return nil, fmt.Errorf("question %d proposes no command to approve: pick a choice, give words, put it aside, or decline it", in.Question)
-	case in.Pick > 0:
-		if in.Pick > len(ask.Options) {
-			return nil, fmt.Errorf("choice %d: question %d has %s", in.Pick, in.Question, countWords(len(ask.Options), "choice"))
+	case in.picked():
+		picks := in.numbers()
+		if last := slices.Max(picks); last > len(ask.Options) {
+			return nil, fmt.Errorf("choice %d: question %d has %s", last, in.Question, countWords(len(ask.Options), "choice"))
 		}
 		if len(ask.Weight) > 0 && !weighed {
 			return &Result{Weighed: &WeighedPrompt{Number: in.Question, Message: weighedMessage(*ask, view.Title)}}, nil
 		}
-		if err := s.Yard.AnswerAsk(ctx, in.Work, in.Question, in.Pick, in.Words, s.User, weighed); err != nil {
+		if err := s.Yard.AnswerAsk(ctx, in.Work, in.Question, in.Pick, in.Words, s.User, weighed, in.Picks); err != nil {
 			return nil, err
 		}
-		return answered(fmt.Sprintf("Answered: you picked %q on question %d (%q).", ask.Options[in.Pick-1].Label, in.Question, view.Title), "answered")
+		return answered(fmt.Sprintf("Answered: you picked %s on question %d (%q).", pickedChoices(*ask, picks), in.Question, view.Title), "answered")
 	case in.Words != "":
 		if len(ask.Options) > 0 {
 			return nil, fmt.Errorf("question %d has choices: pick one by number (words can go with the pick)", in.Question)
 		}
-		if err := s.Yard.AnswerAsk(ctx, in.Work, in.Question, 0, in.Words, s.User, false); err != nil {
+		if err := s.Yard.AnswerAsk(ctx, in.Work, in.Question, 0, in.Words, s.User, false, nil); err != nil {
 			return nil, err
 		}
 		return answered(fmt.Sprintf("Answered: your words are on question %d (%q).", in.Question, view.Title), "answered")

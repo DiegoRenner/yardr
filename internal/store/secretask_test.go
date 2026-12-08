@@ -768,9 +768,9 @@ func TestSecretAskTakesNoWords(t *testing.T) {
 		do   func() error
 		want string
 	}{
-		{"words", func() error { return y.AnswerAsk(y.ctx, y.bead, seq, 0, typed, "mckean", false) }, takes},
-		{"a pick", func() error { return y.AnswerAsk(y.ctx, y.bead, seq, 1, "", "mckean", false) }, takes},
-		{"a pick with words", func() error { return y.AnswerAsk(y.ctx, y.bead, seq, 1, typed, "mckean", false) }, takes},
+		{"words", func() error { return y.AnswerAsk(y.ctx, y.bead, seq, 0, typed, "mckean", false, nil) }, takes},
+		{"a pick", func() error { return y.AnswerAsk(y.ctx, y.bead, seq, 1, "", "mckean", false, nil) }, takes},
+		{"a pick with words", func() error { return y.AnswerAsk(y.ctx, y.bead, seq, 1, typed, "mckean", false, nil) }, takes},
 		{"a decline with words", func() error { return y.DeclineAsk(y.ctx, y.bead, seq, typed, "mckean") }, "declining it takes no words"},
 		{"a forged giving", func() error {
 			return y.AddAnswer(y.ctx, y.bead, Answer{Ask: seq, Given: []string{"CRM_TOKEN"}}, "mckean")

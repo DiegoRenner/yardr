@@ -223,12 +223,12 @@ func (w *wtx) guard(ctx context.Context, e answerExpect, row *beadRow, notes []N
 // has taken another answer since. On a mapping card held is the Held its
 // caller read, and a card that holds another count is refused so too,
 // before anything it holds is delivered; on any other ask held is ignored.
-func (s *Store) AnswerAskExpected(ctx context.Context, id string, ask uint64, turn, option int, words, actor string, weighed bool, held int) error {
+func (s *Store) AnswerAskExpected(ctx context.Context, id string, ask uint64, turn, option int, words, actor string, weighed bool, held int, picks []int) error {
 	expect, err := expectTurnHeld(turn, held)
 	if err != nil {
 		return err
 	}
-	return s.addAnswer(ctx, id, Answer{Ask: ask, Option: option, Words: words}, actor, expect, weighed)
+	return s.answerPicked(ctx, id, ask, option, picks, words, actor, expect, weighed)
 }
 
 // DeferAskExpected is DeferAsk drawn from the ask at turn, refused as

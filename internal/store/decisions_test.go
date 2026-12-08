@@ -607,6 +607,10 @@ func TestBeadWhole(t *testing.T) {
 	picked := y.askOn(t, links, linksAsk(), "yardmaster")
 	y.answerOn(t, links, Answer{Ask: picked, Option: 2, Words: "after friday"}, "mckean")
 	_ = open
+	// An ask that takes several, answered with two: the bead says so, with
+	// every recommended option and every pick beside Option.
+	sev := y.askOn(t, links, severalAsk(), "yardmaster")
+	y.answerOn(t, links, Answer{Ask: sev, Picks: []int{3, 1}}, "mckean")
 
 	v, err := y.Store.Bead(y.ctx, links)
 	if err != nil {
@@ -620,8 +624,8 @@ func TestBeadWhole(t *testing.T) {
 		v.Notes[0].Text != "the test passed on a copy" || v.Notes[0].Seq == 0 || v.Notes[0].At.IsZero() {
 		t.Fatalf("notes = %+v", v.Notes)
 	}
-	if len(v.Asks) != 2 {
-		t.Fatalf("asks = %+v, want 2", v.Asks)
+	if len(v.Asks) != 3 {
+		t.Fatalf("asks = %+v, want 3", v.Asks)
 	}
 	first := v.Asks[0]
 	if first.Ask != open || first.To != "mckean" || first.Asker != "yardmaster" || first.Since.IsZero() ||
@@ -635,8 +639,13 @@ func TestBeadWhole(t *testing.T) {
 		t.Fatalf("about = %+v", first.About)
 	}
 	second := v.Asks[1]
-	if second.Ask != picked || second.State != "answered" || second.Option != 2 || second.Words != "after friday" {
+	if second.Ask != picked || second.State != "answered" || second.Option != 2 || second.Words != "after friday" ||
+		second.Several || second.Recommended != nil || second.Picks != nil {
 		t.Fatalf("answered ask = %+v", second)
+	}
+	if third := v.Asks[2]; third.Ask != sev || !third.Several || third.Recommend != 1 || !slices.Equal(third.Recommended, []int{1, 3}) ||
+		third.State != "answered" || third.Option != 1 || !slices.Equal(third.Picks, []int{1, 3}) {
+		t.Fatalf("several ask = %+v, want Several, Recommend 1, Recommended [1 3], Option 1, Picks [1 3]", third)
 	}
 
 	// The raw form stands nowhere in the view.
@@ -672,7 +681,7 @@ func TestBeadWhole(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(v.Asks) != 2 || len(v.Notes) != 1 || strings.Contains(string(mustJSON(t, v)), "{oops") {
+	if len(v.Asks) != 3 || len(v.Notes) != 1 || strings.Contains(string(mustJSON(t, v)), "{oops") {
 		t.Fatalf("a corrupt ask stands in the view: %+v %+v", v.Asks, v.Notes)
 	}
 	if len(v.Moves) != 0 || v.Now == nil || v.Now.Session != nil || v.Now.Activity == nil || v.Now.Activity.Kind != "noted" {
@@ -686,6 +695,20 @@ func TestBeadWhole(t *testing.T) {
 		if o.Question == "{oops" {
 			t.Fatalf("a corrupt ask stands in the queue: %+v", q.Open)
 		}
+	}
+	// The decided row of the several ask names every pick with its label, as
+	// the row has no options to read them from.
+	i := slices.IndexFunc(q.Decided, func(d DecidedAsk) bool { return d.Ask == sev })
+	if i < 0 {
+		t.Fatalf("the several ask is not among the decided: %+v", q.Decided)
+	}
+	if d := q.Decided[i]; !d.Several || !slices.Equal(d.Recommended, []int{1, 3}) || d.Option != 1 || d.OptionLabel != "The race in the queue" ||
+		!slices.Equal(d.Picks, []int{1, 3}) || !slices.Equal(d.PickLabels, []string{"The race in the queue", "The slow test"}) {
+		t.Fatalf("decided several ask = %+v", d)
+	}
+	// On the wire the three fields stand beside option, as one object.
+	if raw := string(mustJSON(t, q.Decided[i])); !strings.Contains(raw, `"several":true`) || !strings.Contains(raw, `"recommended":[1,3]`) || !strings.Contains(raw, `"picks":[1,3]`) {
+		t.Fatalf("the decided row's JSON = %s", raw)
 	}
 
 	if _, err := y.Store.Bead(y.ctx, "nope"); !errors.Is(err, ErrNotFound) {
@@ -739,7 +762,7 @@ func TestDecisionsWrites(t *testing.T) {
 	w.Options, w.Recommend, w.Why = nil, 0, ""
 	worded := y.ask(t, w, "yardmaster")
 
-	if err := y.Store.AnswerAsk(y.ctx, y.bead, opt, 2, "after friday", "mckean", false); err != nil {
+	if err := y.Store.AnswerAsk(y.ctx, y.bead, opt, 2, "after friday", "mckean", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	if r := y.resolved(t)[0]; r.State != AskAnswered || r.Current.Answer.Option != 2 ||
@@ -747,14 +770,14 @@ func TestDecisionsWrites(t *testing.T) {
 		t.Fatalf("pick = %+v", r)
 	}
 	// A newer pick supersedes; every pick stays a note.
-	if err := y.Store.AnswerAsk(y.ctx, y.bead, opt, 1, "", "mckean", false); err != nil {
+	if err := y.Store.AnswerAsk(y.ctx, y.bead, opt, 1, "", "mckean", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	if r := y.resolved(t)[0]; r.Current.Answer.Option != 1 || len(r.Answers) != 2 {
 		t.Fatalf("repicked = %+v", r)
 	}
 
-	if err := y.Store.AnswerAsk(y.ctx, y.bead, worded, 0, "warmly", "mckean", false); err != nil {
+	if err := y.Store.AnswerAsk(y.ctx, y.bead, worded, 0, "warmly", "mckean", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	if r := y.resolved(t)[1]; r.State != AskAnswered || r.Current.Answer.Words != "warmly" {
@@ -769,13 +792,13 @@ func TestDecisionsWrites(t *testing.T) {
 		want string
 	}{
 		{"words alone on an ask with options", func() error {
-			return y.Store.AnswerAsk(y.ctx, y.bead, freshOpt, 0, "a thought", "mckean", false)
+			return y.Store.AnswerAsk(y.ctx, y.bead, freshOpt, 0, "a thought", "mckean", false, nil)
 		}, "leave the ask open"},
 		{"a pick on an ask with no options", func() error {
-			return y.Store.AnswerAsk(y.ctx, y.bead, fresh, 1, "", "mckean", false)
+			return y.Store.AnswerAsk(y.ctx, y.bead, fresh, 1, "", "mckean", false, nil)
 		}, "wants words"},
 		{"words again on an answered ask", func() error {
-			return y.Store.AnswerAsk(y.ctx, y.bead, worded, 0, "twice", "mckean", false)
+			return y.Store.AnswerAsk(y.ctx, y.bead, worded, 0, "twice", "mckean", false, nil)
 		}, "is answered already"},
 		{"declining without words", func() error {
 			return y.Store.DeclineAsk(y.ctx, y.bead, opt, "", "mckean")
@@ -802,7 +825,7 @@ func TestDecisionsWrites(t *testing.T) {
 	if r := y.resolved(t)[5]; r.State != AskDeclined {
 		t.Fatalf("declined = %+v", r)
 	}
-	if err := y.Store.AnswerAsk(y.ctx, y.bead, refused, 1, "", "mckean", false); err == nil ||
+	if err := y.Store.AnswerAsk(y.ctx, y.bead, refused, 1, "", "mckean", false, nil); err == nil ||
 		!strings.Contains(err.Error(), "was declined") {
 		t.Fatalf("answering a declined ask = %v", err)
 	}
@@ -833,7 +856,7 @@ func TestJournalAnswerRefusedAfterItsSeatLeft(t *testing.T) {
 		t.Fatal(err)
 	}
 	card := y.askOn(t, r.Journal, linksAsk(), "yard")
-	if err := y.Store.AnswerAsk(y.ctx, r.Journal, card, 1, "", "mckean", false); err == nil ||
+	if err := y.Store.AnswerAsk(y.ctx, r.Journal, card, 1, "", "mckean", false, nil); err == nil ||
 		!strings.Contains(err.Error(), "left its login screen") {
 		t.Fatalf("answering the yard's card with no seat at the screen = %v, want the seat-left refusal", err)
 	}
@@ -850,7 +873,7 @@ func TestJournalAnswerRefusedAfterItsSeatLeft(t *testing.T) {
 	// Another writer's card on the journal answers whatever the screens
 	// read: only the yard's login cards wait on a seat.
 	other := y.askOn(t, r.Journal, linksAsk(), "yardmaster")
-	if err := y.Store.AnswerAsk(y.ctx, r.Journal, other, 1, "", "mckean", false); err != nil {
+	if err := y.Store.AnswerAsk(y.ctx, r.Journal, other, 1, "", "mckean", false, nil); err != nil {
 		t.Fatalf("answering another writer's card with no seat = %v, want it taken", err)
 	}
 	// The card the yard puts for a session blocked at a dialog is its ask on
@@ -858,7 +881,7 @@ func TestJournalAnswerRefusedAfterItsSeatLeft(t *testing.T) {
 	dialog := linksAsk()
 	dialog.Question = "yardmaster" + BlockedDialogQuestion
 	blocked := y.askOn(t, r.Journal, dialog, "yard")
-	if err := y.Store.AnswerAsk(y.ctx, r.Journal, blocked, 1, "", "mckean", false); err != nil {
+	if err := y.Store.AnswerAsk(y.ctx, r.Journal, blocked, 1, "", "mckean", false, nil); err != nil {
 		t.Fatalf("answering the yard's blocked-dialog card with no seat at the screen = %v, want it taken", err)
 	}
 	// The refused card stands open: seating the line session takes the
@@ -866,7 +889,7 @@ func TestJournalAnswerRefusedAfterItsSeatLeft(t *testing.T) {
 	if err := y.Store.SetCrewHandle(y.ctx, "yardmaster", map[string]any{"agent": "ym", HarnessLoginKey: "Select login method:"}); err != nil {
 		t.Fatal(err)
 	}
-	if err := y.Store.AnswerAsk(y.ctx, r.Journal, card, 1, "", "mckean", false); err != nil {
+	if err := y.Store.AnswerAsk(y.ctx, r.Journal, card, 1, "", "mckean", false, nil); err != nil {
 		t.Fatalf("answering the yard's card with the line seated = %v, want it taken", err)
 	}
 	// A conversation seated while the line stands takes it too: the check
@@ -878,7 +901,7 @@ func TestJournalAnswerRefusedAfterItsSeatLeft(t *testing.T) {
 		t.Fatal(err)
 	}
 	seated := y.askOn(t, r.Journal, linksAsk(), "yard")
-	if err := y.Store.AnswerAsk(y.ctx, r.Journal, seated, 1, "", "mckean", false); err != nil {
+	if err := y.Store.AnswerAsk(y.ctx, r.Journal, seated, 1, "", "mckean", false, nil); err != nil {
 		t.Fatalf("answering the yard's card with a conversation seated = %v, want it taken", err)
 	}
 	// Both gone again: refused once more.
@@ -886,7 +909,7 @@ func TestJournalAnswerRefusedAfterItsSeatLeft(t *testing.T) {
 		t.Fatal(err)
 	}
 	gone := y.askOn(t, r.Journal, linksAsk(), "yard")
-	if err := y.Store.AnswerAsk(y.ctx, r.Journal, gone, 1, "", "mckean", false); err == nil ||
+	if err := y.Store.AnswerAsk(y.ctx, r.Journal, gone, 1, "", "mckean", false, nil); err == nil ||
 		!strings.Contains(err.Error(), "takes the card back") {
 		t.Fatalf("answering the yard's card after both seats left = %v, want the seat-left refusal", err)
 	}
@@ -894,7 +917,7 @@ func TestJournalAnswerRefusedAfterItsSeatLeft(t *testing.T) {
 	if err := y.Store.DeleteCrew(y.ctx, "yardmaster", "", "mckean"); err != nil {
 		t.Fatal(err)
 	}
-	if err := y.Store.AnswerAsk(y.ctx, r.Journal, orphaned, 1, "", "mckean", false); err == nil ||
+	if err := y.Store.AnswerAsk(y.ctx, r.Journal, orphaned, 1, "", "mckean", false, nil); err == nil ||
 		!strings.Contains(err.Error(), "takes the card back") {
 		t.Fatalf("answering the yard's card after its crew member was deleted = %v, want the seat-left refusal", err)
 	}

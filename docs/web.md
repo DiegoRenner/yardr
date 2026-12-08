@@ -1251,7 +1251,7 @@ have is not drawn.
 | about | away from the bead's page: the bead's id as a link, its title, `in <stage>` and its first `topic:` label where it has one. On its page the page is that line |
 | held messages | `Held messages · N`, each payload as text in a file block |
 | says, context | `<asker> says:` on a run card, then the context lines |
-| options | numbered rows, each with its consequence. The recommended one is framed, `recommended` at the row's right and its why under the option, inside the frame. Where the view acts and a pick would not be refused, the rows are a choice (below); otherwise they are rows to read, and the recommended one stands framed |
+| options | numbered rows, each with its consequence. The recommended one is framed, `recommended` at the row's right and its why under the option, inside the frame. Where the view acts and a pick would not be refused, the rows are a choice (below); otherwise they are rows to read, and the recommended one stands framed. An ask that takes several picks says `Pick one or more` above them and frames every recommended option. |
 | blocks | a secret's, run's and mapping's lines of text and its command: the same sentences as on its bead's page |
 | about the beads | `About:` the beads the ask concerns, each with its stage |
 | answer row | a run card's value fields and `Approve` (or `Approve in <yard>`), the words field with the one answer button `Answer: <n> · <label>` where an option can be chosen and `Send as a note` (`Answer` where there are no options), a secret's fields and `Give in <yard>`, `Ask about this` to `/talk?with=<asker>`, `Put aside` and `Decline` |
@@ -1272,6 +1272,18 @@ is where the ask recommends none. The chosen row is outlined in the accent, and 
 recommended one carries `recommended` at its right and its why under the option, inside its
 frame, in the light and the dark look alike (the frame and the words name the stylesheet's
 tokens). Where the options are rows to read, the recommended one is the framed row.
+
+An ask that takes several picks (`yardr bead ask --several`, `several` on the ask) draws the
+same rows as boxes to tick: checkboxes of one name, `option`, each with a box drawn before
+its number, so a row reads as one of several. Every recommended option is ticked when the
+card is drawn, each with its why under it, and the answer button names the numbers ticked,
+`Answer: 1, 3`, and takes no click while none is. The post carries an `option` for each
+box ticked, and the handler answers with them as a list; one box ticked is one pick, which
+is valid. `You decide` leaves the question to the asker and goes with no other pick: the
+script clears the others when it is ticked and it when another is, and the yard refuses the
+pair where the script does not run. Put aside, Decline and a giving still win over the
+ticks, which ride along with every button, by their action. A card of one choice draws
+none of this.
 
 One filled button answers: `Answer: <n> · <label>`, naming the option chosen. It is a plain
 submit button, so the post carries `option=<n>` from the radio, with the words where

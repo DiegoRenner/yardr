@@ -1667,6 +1667,19 @@ func TestStageAskMovesYieldToAHandAsk(t *testing.T) {
 		t.Fatalf("two asks open on arrival: %q, want only %q", got, want)
 	}
 
+	// A question that takes several picks is not taken over: its picks are no
+	// one move of the card, so it stands as it is and no card is put beside it.
+	id = newBead("asked several")
+	several := ask
+	several.Several = true
+	if _, err := y.api.AddAsk(y.ctx, id, several, "jo"); err != nil {
+		t.Fatal(err)
+	}
+	y.toDecide(t, id)
+	if got, want := states(id), []string{"Hidden or deleted?: open"}; !slices.Equal(got, want) {
+		t.Fatalf("a question that takes several on arrival: %q, want only %q", got, want)
+	}
+
 	// The one question of options that stands on arrival is taken over by the
 	// card of moves, which quotes it (askmoves.go) since it named no moves: the
 	// question is taken back naming the card, so the person is asked once and

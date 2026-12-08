@@ -195,7 +195,7 @@ func TestFootQueuedWithAsk(t *testing.T) {
 	if a := rows[0].Ask; a == nil || a.Bead != bead || a.Ask != first || a.Question != "Move the links now?" || a.Asker != "yardmaster" {
 		t.Fatalf("the ask = %+v", rows[0].Ask)
 	}
-	if err := y.AnswerAsk(y.ctx, bead, first, 1, "", "ada", false); err != nil {
+	if err := y.AnswerAsk(y.ctx, bead, first, 1, "", "ada", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	if rows := y.due(t); len(rows) != 0 {

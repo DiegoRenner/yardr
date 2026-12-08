@@ -115,6 +115,11 @@ type Reason struct {
 	// when it says nothing or recommends nothing: what the card names
 	// under the option. HTML-only, as the recommendation is.
 	RecommendWhy string `json:"-"`
+	// Several is whether the ask takes one or more picks, and Recommended
+	// every recommended option when there are two or more. HTML-only, as the
+	// recommendation is.
+	Several     bool  `json:"-"`
+	Recommended []int `json:"-"`
 	// Context is an ask's context lines, each folded to one line, whole:
 	// what the ask's detail shows, where Note joins and shortens them
 	// for the JSON. Nil on any other reason. HTML-only, as the
@@ -604,7 +609,8 @@ func askReason(r store.ResolvedAsk) Reason {
 	}
 	out := Reason{Kind: "ask", Text: store.WithoutWeightMark(store.OneLine(r.Ask.Question)), Note: short(strings.Join(context, "\n")),
 		Context: context, Ask: r.Note.Seq, Asker: r.Note.Author, Since: r.Note.At, To: r.Ask.To,
-		Options: r.Ask.Options, Weight: r.Ask.Weight, Identity: r.Ask.Identity, ShowsCode: r.Ask.ShowsCode}
+		Options: r.Ask.Options, Weight: r.Ask.Weight, Identity: r.Ask.Identity, ShowsCode: r.Ask.ShowsCode,
+		Several: r.Ask.Several, Recommended: r.Ask.Recommended}
 	switch {
 	case r.Ask.Run != nil:
 		// The yard's own, and never shortened: the command as it would run.

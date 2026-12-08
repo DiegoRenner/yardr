@@ -1052,6 +1052,22 @@ func choicesAsk(to string) store.Ask {
 	}
 }
 
+// choicesSeveral is a question that takes one or more of its three choices,
+// the first and the third recommended.
+func choicesSeveral(to string) store.Ask {
+	return store.Ask{
+		Question: "Which of the findings get fixed?",
+		To:       to,
+		Context:  []string{"The review found three."},
+		Options: []store.AskOption{
+			{Label: "The race", Consequence: "fixed here, with a test"},
+			{Label: "The stale comment", Consequence: "left for its own change"},
+			{Label: "The slow test", Consequence: "fixed here"},
+		},
+		Several: true, Recommended: []int{1, 3}, Why: "both sit in the changed code",
+	}
+}
+
 func TestAnswerForms(t *testing.T) {
 	y := newYard(t)
 	y.depot(t, "yardr")
@@ -1071,6 +1087,46 @@ func TestAnswerForms(t *testing.T) {
 	q, err := y.st.UserAsks(y.ctx, "ada", "ada")
 	if err != nil || len(q.Open) != 0 || len(q.Decided) != 1 || q.Decided[0].Option != 1 {
 		t.Fatalf("after the pick: %+v, %v", q, err)
+	}
+
+	// A question that takes several is answered with picks, and the answer
+	// names every one; one number as picks is valid too; a list the question
+	// does not take, a number outside its choices and both forms at once are
+	// refused in plain words, and the question stays open.
+	beadS := y.work(t, "Fix the findings", "yardr", "ada")
+	seqS := y.ask(t, beadS, choicesSeveral("ada"))
+	for _, bad := range []struct {
+		in   mcp.AnswerInput
+		want string
+	}{
+		{mcp.AnswerInput{Work: beadS, Question: seqS, Pick: 1, Picks: []int{1, 3}}, "in pick for one or in picks for several, not both"},
+		{mcp.AnswerInput{Work: beadS, Question: seqS, Picks: []int{1, 9}}, "choice 9: question"},
+		{mcp.AnswerInput{Work: beadS, Question: seqS, Picks: []int{1, 4}}, "leaves the question to its asker"},
+		{mcp.AnswerInput{Work: bead, Question: seq, Picks: []int{1, 2}}, "was already dealt with"},
+		{mcp.AnswerInput{Work: beadS, Question: seqS, PutAside: true, Picks: []int{1, 3}}, "nothing with it"},
+	} {
+		if _, err := s.Answer(y.ctx, bad.in, false); err == nil || !strings.Contains(err.Error(), bad.want) {
+			t.Errorf("%+v: err = %v, want %q", bad.in, err, bad.want)
+		}
+	}
+	res, err = s.Answer(y.ctx, mcp.AnswerInput{Work: beadS, Question: seqS, Picks: []int{3, 1}, Words: "both"}, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain(t, res.Text)
+	if !strings.Contains(res.Text, `you picked "The race" and "The slow test" on question`) || res.Structured["state"] != "answered" {
+		t.Fatalf("the list's answer = %q %v, want every pick named", res.Text, res.Structured)
+	}
+	q, err = y.st.UserAsks(y.ctx, "ada", "ada")
+	if i := slices.IndexFunc(q.Decided, func(d store.DecidedAsk) bool { return d.Ask == seqS }); err != nil || i < 0 ||
+		!slices.Equal(q.Decided[i].Picks, []int{1, 3}) || q.Decided[i].Option != 1 {
+		t.Fatalf("after the list: %+v, %v", q, err)
+	}
+	beadS2 := y.work(t, "Fix one finding", "yardr", "ada")
+	seqS2 := y.ask(t, beadS2, choicesSeveral("ada"))
+	if res, err = s.Answer(y.ctx, mcp.AnswerInput{Work: beadS2, Question: seqS2, Picks: []int{2}}, false); err != nil ||
+		!strings.Contains(res.Text, `you picked "The stale comment" on question`) {
+		t.Fatalf("one number as picks = %v, %v", res, err)
 	}
 
 	// Words alone on a question with choices is refused, in plain words.
@@ -1294,6 +1350,29 @@ func TestWhatWaitsForMe(t *testing.T) {
 	}
 	if _, ok := qs[0]["question_text"]; ok {
 		t.Fatalf("the structured result duplicates question text without its outside mark: %+v", qs[0])
+	}
+	if _, ok := qs[0]["several"]; ok {
+		t.Errorf("a question that takes one choice says it takes several: %+v", qs[0])
+	}
+
+	// A question that takes several says so, in its words and as data, with
+	// every recommended choice, so a client answers it with picks.
+	beadS := y.work(t, "Fix the findings", "yardr", "ada")
+	seqS := y.ask(t, beadS, choicesSeveral("ada"))
+	res, err = svc(y, "").WhatWaitsForMe(y.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain(t, res.Text)
+	for _, want := range []string{"takes one or more choices: answer with their numbers as picks", "Recommended: 1 and 3, both sit in the changed code."} {
+		if !strings.Contains(res.Text, want) {
+			t.Errorf("the waiting list lacks %q:\n%s", want, res.Text)
+		}
+	}
+	qs, _ = res.Structured["questions"].([]map[string]any)
+	i := slices.IndexFunc(qs, func(q map[string]any) bool { return q["question"] == seqS && q["work"] == beadS })
+	if i < 0 || qs[i]["several"] != true || !slices.Equal(qs[i]["recommended_choices"].([]int), []int{1, 3}) || qs[i]["recommended"] != 1 {
+		t.Errorf("the structured several question = %+v", qs)
 	}
 }
 

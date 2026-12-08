@@ -430,7 +430,7 @@ func TestChannelIsSilentOtherwise(t *testing.T) {
 	if err := y.st.AddNote(y.ctx, fresh, "Started.", "yardmaster"); err != nil {
 		t.Fatal(err)
 	}
-	if err := y.st.AnswerAsk(y.ctx, waiting, asked, 1, "", "ada", false); err != nil {
+	if err := y.st.AnswerAsk(y.ctx, waiting, asked, 1, "", "ada", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	// A question to someone else, one the person wrote to themselves, mail to

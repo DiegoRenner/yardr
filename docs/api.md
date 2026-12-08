@@ -197,7 +197,7 @@ A turn sent to the unguarded call, which has none:
 POST /call/AnswerAsk
 {"bead":"yd-links","ask":3,"turn":1,"option":2,"actor":"jo"}
 
-{"error":{"code":"error","message":"argument \"turn\": AnswerAsk has none of that name (it takes bead, ask, option, words, actor, weighed)"}}
+{"error":{"code":"error","message":"argument \"turn\": AnswerAsk has none of that name (it takes bead, ask, option, words, actor, weighed, picks)"}}
 ```
 
 A project that names no depot (nothing is filed, and the refusal lists the person's projects):
@@ -342,7 +342,7 @@ Mail was queued for one of a linked yard: the conversation with `<data.to>@<data
 
 ```json
 {
-  "seq": 197,
+  "seq": 199,
   "kind": "mail",
   "actor": "jo",
   "data": {
@@ -370,7 +370,7 @@ A user or a crew member acknowledged its mail: either everything through `data.t
 
 ```json
 {
-  "seq": 199,
+  "seq": 201,
   "kind": "mail_read",
   "data": {
     "reader": "jo",
@@ -393,13 +393,13 @@ A crew member acknowledged its inbox through at least one non-mail delivery, suc
 
 ```json
 {
-  "seq": 334,
+  "seq": 336,
   "kind": "inbox_read",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 332
+    "through": 334
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -421,13 +421,13 @@ The yard typed an inbox line into a crew member's pane and advanced its notified
 
 ```json
 {
-  "seq": 333,
+  "seq": 335,
   "kind": "inbox_shown",
   "actor": "signalman",
   "data": {
     "reader": "signalman",
     "session": "",
-    "through": 332
+    "through": 334
   },
   "at": "2026-10-08T09:30:00Z"
 }
@@ -571,7 +571,7 @@ A user acknowledged their notifications, in this client or another.
 
 ```json
 {
-  "seq": 201,
+  "seq": 203,
   "kind": "notifications_read",
   "data": {
     "reader": "jo",
@@ -1562,7 +1562,7 @@ POST /call/Head
 {}
 
 {
-  "result": 194
+  "result": 196
 }
 ```
 
@@ -2131,7 +2131,7 @@ POST /call/Conversation
       "as": "jo"
     },
     {
-      "seq": 195,
+      "seq": 197,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2140,7 +2140,7 @@ POST /call/Conversation
       "on": "Line · footplate · default · review"
     },
     {
-      "seq": 196,
+      "seq": 198,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2166,7 +2166,7 @@ POST /call/Conversation
 {
   "result": [
     {
-      "seq": 195,
+      "seq": 197,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2175,7 +2175,7 @@ POST /call/Conversation
       "on": "Line · footplate · default · review"
     },
     {
-      "seq": 196,
+      "seq": 198,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "yardmaster",
@@ -2202,7 +2202,7 @@ POST /call/Conversation
 {
   "result": [
     {
-      "seq": 197,
+      "seq": 199,
       "at": "2026-10-08T09:30:00Z",
       "from": "jo",
       "to": "clerk@north",
@@ -2727,6 +2727,16 @@ POST /call/UserAsks
         ]
       },
       {
+        "bead": "yd-links",
+        "bead_title": "Move the links",
+        "topic": "topic:linear-out",
+        "ask": 54,
+        "question": "Can the note wait?",
+        "asker": "yardmaster",
+        "since": "2026-10-08T09:30:00Z",
+        "turn": 1
+      },
+      {
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
@@ -2813,6 +2823,23 @@ POST /call/UserAsks
     ],
     "decided": [
       {
+        "bead": "yd-links",
+        "bead_title": "Move the links",
+        "topic": "topic:linear-out",
+        "ask": 68,
+        "question": "Which of the findings get fixed in this change?",
+        "asker": "yardmaster",
+        "since": "2026-10-08T09:30:00Z",
+        "turn": 1,
+        "state": "answered",
+        "option": 1,
+        "option_label": "The race in the queue",
+        "several": true,
+        "recommended": [1, 3],
+        "picks": [1, 3],
+        "pick_labels": ["The race in the queue", "The slow test"]
+      },
+      {
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
@@ -2891,18 +2918,6 @@ POST /call/UserAsks
             "line": "widens who the yard listens to: a new user, rhea, whose answers and approvals the yard takes"
           }
         ]
-      },
-      {
-        "bead": "yd-links",
-        "bead_title": "Move the links",
-        "topic": "topic:linear-out",
-        "ask": 54,
-        "question": "Can the note wait?",
-        "asker": "yardmaster",
-        "since": "2026-10-08T09:30:00Z",
-        "turn": 1,
-        "state": "put aside",
-        "return_at": "2026-10-08T09:30:00Z"
       },
       {
         "bead": "yd-greet",
@@ -3322,6 +3337,10 @@ POST /call/UserAsks
 | `decided[].state` | string | `answered`, `put aside`, `declined` or `taken back`. A later build may add a state: one a client does not know is still not open, and is shown by its word |
 | `decided[].option` | number, may be absent | the picked option's number; absent on a words answer, an aside ask, a declined one and one taken back |
 | `decided[].option_label` | string, may be absent | the picked option's label; absent with `option` |
+| `decided[].several` | bool, may be absent | `true` on an ask that took one or more picks, as `asks[].several` of [`Bead`](#bead); absent on any other ask |
+| `decided[].recommended` | array of number, may be absent | every option the asker recommended, in card order, when there were two or more, as `asks[].recommended` of [`Bead`](#bead); absent otherwise |
+| `decided[].picks` | array of number, may be absent | every option picked, in card order, when there are two or more; `option` is the first. Absent for one pick |
+| `decided[].pick_labels` | array of string, may be absent | the labels of `picks`, in the same order, since a decided row carries no options; absent with `picks` |
 | `decided[].words` | string, may be absent | what went with the pick, the words answer, or why the question is declined or taken back; for a question another yard asked that ended there, how it ended; for one put aside there, `put aside in <peer>'s yard until <when>`; absent when there are none |
 | `decided[].by` | string, may be absent | who took the ask back, its asker or the operator: it reads "taken back by `<by>`: `<words>`", and is no answer of the person. Absent on every other state, and on a question another yard took back, whose `words` say where |
 | `decided[].return_at` | time, may be absent | when a put-aside ask comes back, here or in the yard that asked it; absent otherwise |
@@ -3694,6 +3713,16 @@ POST /call/UserOpenAsks
         ]
       },
       {
+        "bead": "yd-links",
+        "bead_title": "Move the links",
+        "topic": "topic:linear-out",
+        "ask": 54,
+        "question": "Can the note wait?",
+        "asker": "yardmaster",
+        "since": "2026-10-08T09:30:00Z",
+        "turn": 1
+      },
+      {
         "bead": "yd-crm",
         "bead_title": "Read the CRM",
         "topic": "",
@@ -4053,7 +4082,7 @@ POST /call/Cards
 | `[].actions[].label` | string | a label for its button |
 | `[].actions[].moves` | array, may be absent | on `move`, the moves the caller makes, one of which the write names |
 
-An ask's card carries its blocks as [`Bead`](#bead) tells the ask: `context`, `options` with `recommend` and `why`, `about`, `secret`, `run`, `ran`, `depot_push` and `identity` (whose `held` count stands at `held` too), with `weight`, `weighty`, `strong` and `fields`, the inputs an approval takes, and `decision`, what was done with an ask that is not open. A preview's carries its row as `app`. An action carries what its write takes: `options`, numbered as the pick names them, `fields`, `moves`, `requires_words`, `requires_weighed` (send `weighed` once the person passed the weight) and `operator_only`. A question another yard asked stands among them with no action: it is answered by its own calls. Read it again on the events of the calls it is made of.
+An ask's card carries its blocks as [`Bead`](#bead) tells the ask: `context`, `options` with `recommend` and `why`, and `several` and `recommended` where it takes several picks (each recommended option is marked in the `pick` action's `options` too), `about`, `secret`, `run`, `ran`, `depot_push` and `identity` (whose `held` count stands at `held` too), with `weight`, `weighty`, `strong` and `fields`, the inputs an approval takes, and `decision`, what was done with an ask that is not open, with `picks` and `pick_labels` where it was answered with several. A preview's carries its row as `app`. An action carries what its write takes: `options`, numbered as the pick names them, `fields`, `moves`, `requires_words`, `requires_weighed` (send `weighed` once the person passed the weight) and `operator_only`. A question another yard asked stands among them with no action: it is answered by its own calls. Read it again on the events of the calls it is made of.
 
 ### `GetCard`
 
@@ -4370,8 +4399,41 @@ POST /call/Bead
         "question": "Can the note wait?",
         "context": ["It can be read tomorrow."],
         "options": [],
-        "state": "put aside",
-        "return_at": "2026-10-08T09:30:00Z",
+        "state": "open",
+        "turn": 1
+      },
+      {
+        "ask": 68,
+        "to": "jo",
+        "asker": "yardmaster",
+        "since": "2026-10-08T09:30:00Z",
+        "question": "Which of the findings get fixed in this change?",
+        "context": ["the review found three."],
+        "options": [
+          {
+            "label": "The race in the queue",
+            "consequence": "fixed here, with a test"
+          },
+          {
+            "label": "The stale comment",
+            "consequence": "left for its own change"
+          },
+          {
+            "label": "The slow test",
+            "consequence": "fixed here"
+          },
+          {
+            "label": "You decide",
+            "consequence": "leave it to yardmaster"
+          }
+        ],
+        "recommend": 1,
+        "why": "both sit in the code this change touches",
+        "state": "answered",
+        "option": 1,
+        "several": true,
+        "recommended": [1, 3],
+        "picks": [1, 3],
         "turn": 1
       }
     ],
@@ -5297,7 +5359,10 @@ POST /call/Bead
 | `asks[].options[].label` | string | the option's label |
 | `asks[].options[].consequence` | string | what picking it does, in a line |
 | `asks[].recommend` | number, may be absent | the recommended option's number; absent when nothing is recommended |
-| `asks[].why` | string, may be absent | why the recommended option, in a line; absent with `recommend` |
+| `asks[].why` | string, may be absent | why the recommended option, in a line; absent with `recommend`; one why for every recommended option of an ask that takes several |
+| `asks[].several` | bool, may be absent | `true` on an ask that takes one or more picks (`yardr bead ask --several`): draw a box for each option and answer with `picks`. A client that does not know it draws the ask as a plain one and answers with one pick, which is valid; absent on any other ask |
+| `asks[].recommended` | array of number, may be absent | every recommended option's number, in card order, when there are two or more; `recommend` is the first of them. Absent for one recommended option or none |
+| `asks[].picks` | array of number, may be absent | every option the current answer picked, in card order, when there are two or more; `option` is the first. Absent for one pick and for no answer |
 | `asks[].about` | array, may be absent | the other beads the question is about; absent when there are none |
 | `asks[].about[].id` | string | the bead's handle |
 | `asks[].about[].title` | string | the bead's title |
@@ -5639,14 +5704,6 @@ POST /call/Flows
     ],
     "unassigned": [
       {
-        "bead": "yd-crm",
-        "title": "Read the CRM",
-        "expected": "—",
-        "remark": "",
-        "tone": "none",
-        "working": false
-      },
-      {
         "bead": "yd-links",
         "title": "Move the links",
         "expected": "—",
@@ -5658,6 +5715,14 @@ POST /call/Flows
         "kind": "claude",
         "model": "opus",
         "entered_stage_at": "2026-10-08T09:30:00Z"
+      },
+      {
+        "bead": "yd-crm",
+        "title": "Read the CRM",
+        "expected": "—",
+        "remark": "",
+        "tone": "none",
+        "working": false
       },
       {
         "bead": "yd-siding",
@@ -5849,14 +5914,6 @@ POST /call/Flows
     ],
     "unassigned": [
       {
-        "bead": "yd-crm",
-        "title": "Read the CRM",
-        "expected": "—",
-        "remark": "",
-        "tone": "none",
-        "working": false
-      },
-      {
         "bead": "yd-links",
         "title": "Move the links",
         "expected": "—",
@@ -5868,6 +5925,14 @@ POST /call/Flows
         "kind": "claude",
         "model": "opus",
         "entered_stage_at": "2026-10-08T09:30:00Z"
+      },
+      {
+        "bead": "yd-crm",
+        "title": "Read the CRM",
+        "expected": "—",
+        "remark": "",
+        "tone": "none",
+        "working": false
       },
       {
         "bead": "yd-siding",
@@ -5973,7 +6038,7 @@ POST /call/TakeBead
   "result": {
     "by": "jo",
     "at": "2026-10-08T09:30:00Z",
-    "card": 69,
+    "card": 71,
     "branch": "yard/yd-footer",
     "base": "b8511cd6cf399a9f27b1a36f54e15464cf5f4bdb",
     "remote": "forge.example/acme/web"
@@ -5990,7 +6055,7 @@ POST /call/TakeBead
     "by": "jo",
     "via": "laptop",
     "at": "2026-10-08T09:30:00Z",
-    "card": 70,
+    "card": 72,
     "earlier": true,
     "repeat": true,
     "branch": "yard/yd-header",
@@ -6016,7 +6081,7 @@ The answer carries none of the bead's words: read them with [`Bead`](#bead). Ove
 
 ### `AnswerAsk`
 
-Answers an ask: picks an option with words alongside, or answers an ask with no options with words. It is what `yardr bead answer` does with an option or `--words`: words alone on an ask with options are refused, and go as a plain note instead. On a `bead@peer`, a question another yard asked, the answer is queued home for that yard instead of written as a note: only the person the question is for may give it, the link must carry `ask` out, and words alone on an ask with options are refused with the address to mail the asker at. A pick on a mapping ask (an ask of `Bead` with `identity`) that writes a user's identity, a user's pick or someone new's, is a weighty approval: the call is refused unless it says `weighed` ([weighty cards](#weighty-cards)), and the ask stays open. Nobody and you decide write no identity; let in once writes none either, but it answers its ask, delivers what the card held as `outside` and closes the card, so the sender's next message offers a fresh card, and no other answer asks for the word. The call returns no data; its answer is then a `noted` event in the stream.
+Answers an ask: picks an option with words alongside, or answers an ask with no options with words. An ask that takes several picks (`several` on the ask, `yardr bead ask --several`) is answered with `picks`, the numbers of the options picked in any order, or with `option` for one of them: the yard keeps them in card order, `option` the first and `picks` every one when there are two or more. A pick named twice, a number outside the options, `you decide` beside another pick and two picks or more on an ask that takes one are refused, and `option` with `picks` is refused. It is what `yardr bead answer` does with an option, a list `1,3` or `--words`: words alone on an ask with options are refused, and go as a plain note instead. On a `bead@peer`, a question another yard asked, the answer is queued home for that yard instead of written as a note: only the person the question is for may give it, the link must carry `ask` out, and words alone on an ask with options are refused with the address to mail the asker at. A pick on a mapping ask (an ask of `Bead` with `identity`) that writes a user's identity, a user's pick or someone new's, is a weighty approval: the call is refused unless it says `weighed` ([weighty cards](#weighty-cards)), and the ask stays open. Nobody and you decide write no identity; let in once writes none either, but it answers its ask, delivers what the card held as `outside` and closes the card, so the sender's next message offers a fresh card, and no other answer asks for the word. The call returns no data; its answer is then a `noted` event in the stream.
 
 | argument | type | |
 |---|---|---|
@@ -6026,6 +6091,7 @@ Answers an ask: picks an option with words alongside, or answers an ask with no 
 | `words` | string | what goes with the pick, or the answer; left out, the pick stands alone |
 | `actor` | string | who answers: the user's name |
 | `weighed` | bool | `true` for a pick that writes a user's identity on a mapping ask, once the person has seen the card's weight and passed the client's gate; left out, `false`, and every other answer takes it so |
+| `picks` | array of number | the picked options' numbers, as the bead shows them, for an ask that takes several; one number is valid there too, and means `option`. Not with `option`; left out, none, and the call is what it was before there were picks |
 
 ```
 POST /call/AnswerAsk
@@ -6083,6 +6149,7 @@ POST /call/DeclineAsk
 | `actor` | string | who answers: the user's name |
 | `weighed` | bool | as `AnswerAsk`'s |
 | `held` | number | on a mapping ask, the count of held deliveries the client read (`held` of the ask's `identity`); a card that holds another count is refused with `conflict`, before anything it holds is delivered or dropped. Ignored on any other ask; left out, `0` |
+| `picks` | array of number | as `AnswerAsk`'s |
 
 ```
 POST /call/AnswerAskExpected
@@ -6977,7 +7044,7 @@ POST /call/MailExchange
         ]
       },
       {
-        "seq": 244,
+        "seq": 246,
         "at": "2026-10-08T09:30:00Z",
         "from": "jo",
         "to": "yardmaster",
@@ -7018,7 +7085,7 @@ Makes one action a card of [`Cards`](#cards) offers, through the write of this p
 
 | argument | type | |
 |---|---|---|
-| `req` | object | the action: `id` and `action`; `turn` on an ask, with `held` on a mapping card's `pick` and `decline` (refused on any other card), and `revision` on a move or a preview, as the card was read; then what the write takes: `option` (`pick`), `words` (`words`, and a `decline`'s and a `take_back`'s reason), `values` (`approve`, `give_secret`), `outcome`, `to` and `note` (`move`), and `weighed` (`pick`, `words`, `approve`, `give_secret`). A field the action does not take is refused, a zero one too; a field no action has is refused without being named |
+| `req` | object | the action: `id` and `action`; `turn` on an ask, with `held` on a mapping card's `pick` and `decline` (refused on any other card), and `revision` on a move or a preview, as the card was read; then what the write takes: `option` or `picks` (`pick`: `picks` for a card that is `several`, not beside `option`), `words` (`words`, and a `decline`'s and a `take_back`'s reason), `values` (`approve`, `give_secret`), `outcome`, `to` and `note` (`move`), and `weighed` (`pick`, `words`, `approve`, `give_secret`). A field the action does not take is refused, a zero one too; a field no action has is refused without being named |
 | `actor` | string | who acts |
 
 ```
@@ -8945,7 +9012,7 @@ POST /call/UninviteTeammate
 {
   "result": {
     "bead": "yd-uninvite",
-    "ask": 92
+    "ask": 94
   }
 }
 ```
@@ -9598,7 +9665,7 @@ Reads the messages a mapping card holds: the bodies of the deliveries of a sende
 
 ```
 POST /call/IdentityHeldPayloads
-{"bead":"yd-held","ask":93,"actor":"jo"}
+{"bead":"yd-held","ask":95,"actor":"jo"}
 
 {
   "result": ["{\"channel\":\"C1\",\"sender\":\"U222\",\"text\":\"Is the shed still free on Monday?\"}"]
@@ -10115,7 +10182,7 @@ POST /call/Limits
       }
     ],
     "unmapped": ["grok", "codex"],
-    "head": 330
+    "head": 332
   }
 }
 ```
@@ -10163,7 +10230,7 @@ POST /call/Limits
     ],
     "sources": [],
     "unmapped": [],
-    "head": 330
+    "head": 332
   }
 }
 ```
@@ -10206,7 +10273,7 @@ POST /call/Limits
       }
     ],
     "unmapped": [],
-    "head": 330
+    "head": 332
   }
 }
 ```

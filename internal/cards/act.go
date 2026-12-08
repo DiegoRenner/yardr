@@ -94,7 +94,7 @@ func (s Source) ActCard(ctx context.Context, req CardAction, actor string) (*Car
 	res := &CardActionResult{ID: c.ID, Action: req.Action}
 	switch req.Action {
 	case "pick", "words":
-		err = s.Store.AnswerAskExpected(ctx, c.Bead, c.Ask, turn, req.Option, req.Words, actor, req.Weighed, held)
+		err = s.Store.AnswerAskExpected(ctx, c.Bead, c.Ask, turn, req.Option, req.Words, actor, req.Weighed, held, req.Picks)
 	case "defer":
 		err = s.Store.DeferAskExpected(ctx, c.Bead, c.Ask, turn, actor)
 	case "decline":

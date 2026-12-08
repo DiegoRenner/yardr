@@ -103,6 +103,22 @@ func linksAsk() Ask {
 	}
 }
 
+// severalAsk is a question answered by one or more of its three options,
+// the first and the third recommended: the findings of a review.
+func severalAsk() Ask {
+	return Ask{
+		Question: "Which of the findings get fixed in this change?",
+		To:       "mckean",
+		Context:  []string{"The review found three; the first and the third sit in the code this change touches."},
+		Options: []AskOption{
+			{Label: "The race in the queue", Consequence: "fixed here, with a test"},
+			{Label: "The stale comment", Consequence: "left for its own change"},
+			{Label: "The slow test", Consequence: "fixed here"},
+		},
+		Several: true, Recommended: []int{1, 3}, Why: "both sit in the code this change touches",
+	}
+}
+
 // An ask is stored with yardr's own option last, and refused without
 // context, without a consequence, or naming You decide itself.
 func TestAddAsk(t *testing.T) {
@@ -138,6 +154,32 @@ func TestAddAsk(t *testing.T) {
 		t.Fatalf("ask = %+v", got)
 	}
 
+	// An ask that takes several picks keeps its recommended options in card
+	// order, whatever order they were written in, with Recommend the first
+	// of them, so a reader of Recommend alone still marks one. One recommended
+	// option is Recommend alone, as on any ask.
+	wrote := severalAsk()
+	wrote.Recommended = []int{3, 1}
+	sev, err := y.AddAsk(y.ctx, y.bead, wrote, "yardmaster")
+	if err != nil {
+		t.Fatal(err)
+	}
+	one := severalAsk()
+	one.Recommended, one.Recommend = nil, 2
+	oneSeq := y.ask(t, one, "yardmaster")
+	for _, c := range y.resolved(t) {
+		switch c.Note.Seq {
+		case sev:
+			if a := c.Ask; !a.Several || a.Recommend != 1 || !slices.Equal(a.Recommended, []int{1, 3}) || len(a.Options) != 4 {
+				t.Errorf("the several ask is stored as %+v, want Several, Recommend 1, Recommended [1 3], You decide added", a)
+			}
+		case oneSeq:
+			if a := c.Ask; !a.Several || a.Recommend != 2 || a.Recommended != nil {
+				t.Errorf("one recommended on a several ask is stored as %+v, want Recommend 2 alone", a)
+			}
+		}
+	}
+
 	bad := []struct {
 		name string
 		ask  Ask
@@ -160,13 +202,26 @@ func TestAddAsk(t *testing.T) {
 		{"why without recommend", func() Ask { a := linksAsk(); a.Recommend = 0; return a }(), "--recommend"},
 		{"recommend past the end", func() Ask { a := linksAsk(); a.Recommend = 3; return a }(), "1..2"},
 		{"recommend with no options", Ask{Question: "q?", To: "mckean", Context: []string{"why"}, Recommend: 1, Why: "x"}, "no options"},
+		// Several: options are required, and each refusal says why.
+		{"several with no options", Ask{Question: "q?", To: "mckean", Context: []string{"why"}, Several: true}, "--several needs options"},
+		{"several with a move", func() Ask { a := severalAsk(); a.Move = []string{"done", "done", "done"}; return a }(), "--several takes no --move"},
+		{"several secret", Ask{Question: "q?", To: "mckean", Context: []string{"why"}, Several: true, Secret: &AskSecret{Source: "crm"}}, "a secret ask takes no --several"},
+		{"several run", Ask{Question: "q?", To: "mckean", Context: []string{"why"}, Several: true, Run: &AskRun{Argv: []string{"peer", "allow", "north"}}}, "a run ask takes no --several"},
+		{"several depot push", Ask{Question: "q?", To: "mckean", Context: []string{"why"}, Several: true, DepotPush: &AskDepotPush{Depot: "yard"}}, "a depot-push ask takes no --several"},
+		// The recommended options are checked as one is: in 1..n, once each,
+		// one why for all, never the yard's You decide.
+		{"recommended past the end", func() Ask { a := severalAsk(); a.Recommended = []int{1, 4}; return a }(), "1..3"},
+		{"recommended twice", func() Ask { a := severalAsk(); a.Recommended = []int{3, 3}; return a }(), "named twice"},
+		{"recommended without why", func() Ask { a := severalAsk(); a.Why = ""; return a }(), "needs --why"},
+		{"recommended without several", func() Ask { a := severalAsk(); a.Several = false; return a }(), "takes one pick"},
+		{"recommend beside another first", func() Ask { a := severalAsk(); a.Recommend = 3; return a }(), "not the first of the recommended options"},
 	}
 	for _, c := range bad {
 		if _, err := y.AddAsk(y.ctx, y.bead, c.ask, "yardmaster"); err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: err = %v, want %q", c.name, err, c.want)
 		}
 	}
-	if notes, _ := y.Notes(y.ctx, y.bead); len(notes) != 1 {
+	if notes, _ := y.Notes(y.ctx, y.bead); len(notes) != 3 {
 		t.Fatalf("a refused ask left notes: %+v", notes)
 	}
 }
@@ -264,6 +319,67 @@ func TestAnswerPick(t *testing.T) {
 	if err := y.AddAnswer(y.ctx, y.bead, Answer{Ask: plain, Option: 1}, "mckean"); err == nil ||
 		!strings.Contains(err.Error(), "is not an ask") {
 		t.Fatalf("a plain note as the ask: err = %v", err)
+	}
+
+	// An ask that takes several picks is answered with a list, stored with
+	// Option the first and Picks every one in card order, whatever order they
+	// were given in. One pick is valid on it, stored as Option alone as on any
+	// ask, and a newer answer replaces the older as a newer pick does.
+	sev := y.ask(t, severalAsk(), "yardmaster")
+	current := func() Answer {
+		t.Helper()
+		for _, r := range y.resolved(t) {
+			if r.Note.Seq == sev {
+				return r.Current.Answer
+			}
+		}
+		t.Fatal("the several ask is gone")
+		return Answer{}
+	}
+	y.answer(t, Answer{Ask: sev, Picks: []int{3, 1}, Words: "both"}, "mckean")
+	if got := current(); got.Option != 1 || !slices.Equal(got.Picks, []int{1, 3}) || got.Words != "both" {
+		t.Fatalf("picks 3 and 1 are stored as %+v, want Option 1, Picks [1 3]", got)
+	}
+	y.now = y.now.Add(time.Hour)
+	y.answer(t, Answer{Ask: sev, Picks: []int{2}}, "mckean")
+	if got := current(); got.Option != 2 || got.Picks != nil {
+		t.Fatalf("one pick sent as a list is stored as %+v, want Option 2 alone", got)
+	}
+	y.answer(t, Answer{Ask: sev, Option: 3}, "mckean")
+	if got := current(); got.Option != 3 || got.Picks != nil {
+		t.Fatalf("one pick on a several ask is stored as %+v, want Option 3 alone", got)
+	}
+	// The refusals of a list, each with its reason, and nothing written.
+	before := len(y.resolved(t)[1].Answers)
+	for _, c := range []struct {
+		name string
+		ans  Answer
+		want string
+	}{
+		{"a pick named twice", Answer{Ask: sev, Picks: []int{1, 1}}, "pick 1 is named twice"},
+		{"a pick below 1", Answer{Ask: sev, Picks: []int{0, 2}}, "pick 0 is no option"},
+		{"a pick past the end", Answer{Ask: sev, Picks: []int{1, 5}}, "options 1..4"},
+		{"You decide beside another", Answer{Ask: sev, Picks: []int{1, 4}}, "leaves the question to its asker"},
+		{"an option that is not the first of the picks", Answer{Ask: sev, Option: 2, Picks: []int{1, 3}}, "option 2 is not the first of picks 1, 3"},
+		{"several on an ask that takes one", Answer{Ask: seq, Picks: []int{1, 2}}, "takes one pick"},
+		{"several put aside", Answer{Ask: sev, Later: true, Picks: []int{1, 3}}, "one of the four"},
+	} {
+		if err := y.AddAnswer(y.ctx, y.bead, c.ans, "mckean"); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%s: err = %v, want %q", c.name, err, c.want)
+		}
+	}
+	// The call that carries a list says which of the two it means.
+	if err := y.AnswerAsk(y.ctx, y.bead, sev, 1, "", "mckean", false, []int{1, 3}); err == nil || !strings.Contains(err.Error(), "an option or picks, not both") {
+		t.Errorf("an option beside picks: err = %v", err)
+	}
+	if after := len(y.resolved(t)[1].Answers); after != before {
+		t.Errorf("a refused list wrote %d answers", after-before)
+	}
+	if err := y.AnswerAsk(y.ctx, y.bead, sev, 0, "", "mckean", false, []int{1, 3}); err != nil {
+		t.Fatalf("a list through AnswerAsk: %v", err)
+	}
+	if got := current(); got.Option != 1 || !slices.Equal(got.Picks, []int{1, 3}) {
+		t.Fatalf("AnswerAsk's picks are stored as %+v", got)
 	}
 }
 
@@ -442,10 +558,10 @@ func TestAnswerIsTheAddresseesAndTheOperators(t *testing.T) {
 	if r := y.state(t, bead, seq); r.State != AskOpen || len(r.Answers) != 0 {
 		t.Fatalf("a refused answer wrote: %v, %+v", r.State, r.Answers)
 	}
-	if err := y.AnswerAsk(y.ctx, bead, seq, 1, "", "mckean", false); err != nil {
+	if err := y.AnswerAsk(y.ctx, bead, seq, 1, "", "mckean", false, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := y.AnswerAsk(y.ctx, bead, seq, 2, "", "jo", false); err != nil {
+	if err := y.AnswerAsk(y.ctx, bead, seq, 2, "", "jo", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	r := y.state(t, bead, seq)
@@ -510,6 +626,42 @@ func TestAskLines(t *testing.T) {
 		if strings.Contains(text, raw) {
 			t.Errorf("the rendering shows raw JSON %q:\n%s", raw, text)
 		}
+	}
+	if strings.Contains(text, "pick one or more") || strings.Contains(text, "[,<n>...]") {
+		t.Errorf("an ask that takes one pick reads as one that takes several:\n%s", text)
+	}
+
+	// An ask that takes several says so above its options, marks every
+	// recommended one, and reads an answer as every pick with its labels; a
+	// newer answer names the picks it replaces, a list as it names one.
+	pinClockFixed(t, askNow)
+	ys := newAskYard(t)
+	pinClock(t, &ys.now)
+	sseq := ys.ask(t, severalAsk(), "yardmaster")
+	text = strings.Join(ys.resolved(t)[0].Lines(testCatalogue()), "\n")
+	for _, want := range []string{
+		"pick one or more:",
+		"1. The race in the queue - fixed here, with a test (recommended: both sit in the code this change touches)",
+		"2. The stale comment - left for its own change\n",
+		"3. The slow test - fixed here (recommended: both sit in the code this change touches)",
+		"4. You decide - leave it to yardmaster",
+		"answer with: yardr bead answer " + ys.bead + " 1 <n>[,<n>...] [words]",
+	} {
+		if !strings.Contains(text+"\n", want) {
+			t.Errorf("the several ask reads without %q:\n%s", want, text)
+		}
+	}
+	ys.answer(t, Answer{Ask: sseq, Option: 2}, "mckean")
+	ys.now = ys.now.Add(time.Hour)
+	ys.answer(t, Answer{Ask: sseq, Picks: []int{3, 1}, Words: "both"}, "mckean")
+	text = strings.Join(ys.resolved(t)[0].Lines(testCatalogue()), "\n")
+	if want := "mckean picked 1, 3 (was 2 until " + ys.now.Local().Format("15:04") + ") (The race in the queue; The slow test): both"; !strings.Contains(text, want) {
+		t.Errorf("the several answer reads without %q:\n%s", want, text)
+	}
+	ys.now = ys.now.Add(time.Hour)
+	ys.answer(t, Answer{Ask: sseq, Option: 2}, "mckean")
+	if want := "mckean picked 2 (was 1, 3 until " + ys.now.Local().Format("15:04") + ") (The stale comment)"; !strings.Contains(strings.Join(ys.resolved(t)[0].Lines(testCatalogue()), "\n"), want) {
+		t.Errorf("the pick after a list reads without %q", want)
 	}
 
 	// Open, aside and declined read as such, with the return time.

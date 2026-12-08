@@ -83,6 +83,23 @@ func TestAnswerDeliversToAsker(t *testing.T) {
 		}
 	}
 
+	// An ask that takes several is answered in one line that names every
+	// pick, and a change from a list names the list it replaces.
+	sev := y.ask(t, severalAsk(), "yardmaster")
+	y.answer(t, Answer{Ask: sev, Picks: []int{3, 1}}, "mckean")
+	line, _ = lastAnswer(t, y).Data["answer"].(string)
+	if want := "mckean picked 1, 3 (The race in the queue; The slow test) on " + y.bead; !strings.Contains(line, want) {
+		t.Errorf("the several pick reads without %q:\n%s", want, line)
+	}
+	y.tick(time.Hour)
+	y.answer(t, Answer{Ask: sev, Option: 2}, "mckean")
+	line, _ = lastAnswer(t, y).Data["answer"].(string)
+	for _, want := range []string{"mckean changed the pick", "was 1, 3 (The race in the queue; The slow test)", "now 2 (The stale comment)"} {
+		if !strings.Contains(line, want) {
+			t.Errorf("the change from a list has no %q:\n%s", want, line)
+		}
+	}
+
 	// Later: put aside until when.
 	laterAsk := y.ask(t, linksAsk(), "yardmaster")
 	y.answer(t, Answer{Ask: laterAsk, Later: true}, "mckean")

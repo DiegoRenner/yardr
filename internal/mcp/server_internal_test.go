@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -51,6 +52,10 @@ func TestToolArgumentNumbersRequireWholePositiveNumbers(t *testing.T) {
 		{"fractional choice", map[string]any{"work": "yd-1", "question": json.Number("7"), "pick": json.Number("1.9")}},
 		{"zero choice", map[string]any{"work": "yd-1", "question": json.Number("7"), "pick": json.Number("0")}},
 		{"negative choice", map[string]any{"work": "yd-1", "question": json.Number("7"), "pick": json.Number("-1")}},
+		{"fractional pick in picks", map[string]any{"work": "yd-1", "question": json.Number("7"), "picks": []any{json.Number("1"), json.Number("2.5")}}},
+		{"zero pick in picks", map[string]any{"work": "yd-1", "question": json.Number("7"), "picks": []any{json.Number("0"), json.Number("2")}}},
+		{"text in picks", map[string]any{"work": "yd-1", "question": json.Number("7"), "picks": []any{"1", "2"}}},
+		{"picks that is no list", map[string]any{"work": "yd-1", "question": json.Number("7"), "picks": json.Number("2")}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if _, err := answerInput(tc.args); err == nil {
@@ -62,6 +67,14 @@ func TestToolArgumentNumbersRequireWholePositiveNumbers(t *testing.T) {
 		"work": "yd-1", "question": json.Number("7"), "pick": json.Number("2"),
 	}); err != nil {
 		t.Fatalf("a whole positive question and choice: %v", err)
+	}
+	if in, err := answerInput(map[string]any{
+		"work": "yd-1", "question": json.Number("7"), "picks": []any{json.Number("3"), json.Number("1")},
+	}); err != nil || !slices.Equal(in.Picks, []int{3, 1}) || in.Pick != 0 {
+		t.Fatalf("a list of picks = %+v, %v", in, err)
+	}
+	if in, err := answerInput(map[string]any{"work": "yd-1", "question": json.Number("7"), "picks": nil}); err != nil || in.Picks != nil {
+		t.Fatalf("a null list of picks = %+v, %v", in, err)
 	}
 
 	if n, err := recentArg(map[string]any{}); err != nil || n != 0 {

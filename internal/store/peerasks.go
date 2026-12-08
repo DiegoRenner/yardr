@@ -109,6 +109,9 @@ type peerAnswer struct {
 	Words   string `json:"words,omitempty"`
 	Later   bool   `json:"later,omitempty"`
 	Decline bool   `json:"decline,omitempty"`
+	// Picks is every pick of an ask that takes several, in card order, with
+	// Option the first of them: a yard of an older build reads that one.
+	Picks   []int  `json:"picks,omitempty"`
 	Settled string `json:"settled,omitempty"`
 	// ReturnAt is when an aside comes back, on a settle that says
 	// SettledAside; absent on any other settle.
@@ -378,13 +381,7 @@ func validAsk(to string, a Ask) bool {
 	// A stage's card offers its own options alone, with no You decide (stageAsk).
 	case len(a.Options) > 0 && a.Stage == "" && a.Options[len(a.Options)-1].Label != YouDecide:
 		return false
-	case a.Recommend < 0 || a.Recommend > len(a.Options):
-		return false
-	case a.Recommend != 0 && a.Options[a.Recommend-1].Label == YouDecide:
-		return false
-	case a.Recommend != 0 && strings.TrimSpace(a.Why) == "":
-		return false
-	case a.Recommend == 0 && strings.TrimSpace(a.Why) != "":
+	case !validSeveral(a):
 		return false
 	case !utf8.ValidString(a.Why):
 		return false
@@ -533,7 +530,7 @@ func (w *wtx) takeAnswer(p *Peer, m PeerMessage, extra map[string]any, tk *takin
 	} else if a.Settled != "" {
 		return w.takeSettle(p, m, a)
 	}
-	ans := Answer{Ask: a.Seq, Option: a.Option, Words: a.Words, Later: a.Later, Decline: a.Decline}
+	ans := Answer{Ask: a.Seq, Option: a.Option, Picks: a.Picks, Words: a.Words, Later: a.Later, Decline: a.Decline}
 	var row *beadRow
 	var text []byte
 	var reach bool
@@ -831,7 +828,7 @@ func (s *Store) answerForeign(ctx context.Context, bead, peer string, ans Answer
 		}
 		body, err := json.Marshal(peerAnswer{
 			V: PeerAskVersion, To: rec.From, From: actor, Bead: rec.Bead, Seq: rec.Seq,
-			Option: ans.Option, Words: ans.Words, Later: ans.Later, Decline: ans.Decline,
+			Option: ans.Option, Picks: ans.Picks, Words: ans.Words, Later: ans.Later, Decline: ans.Decline,
 		})
 		if err != nil {
 			return err
@@ -1067,7 +1064,7 @@ func answerWords(a Answer, ask Ask) string {
 	case a.Later:
 		return "putting it aside"
 	case a.Option >= 1 && a.Option <= len(ask.Options):
-		return fmt.Sprintf("your pick of %d (%s)", a.Option, ask.Options[a.Option-1].Label)
+		return "your pick of " + ask.pickWords(pickNumbers(a))
 	}
 	return "your answer"
 }

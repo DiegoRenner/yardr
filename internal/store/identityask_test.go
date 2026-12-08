@@ -40,7 +40,7 @@ func ignoreTalk(t *testing.T, y *askYard, sender string) {
 	if card == nil {
 		t.Fatalf("no card for %s", sender)
 	}
-	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pickFor(t, y, card.Bead, MappingNobody), "", "mckean", false); err != nil {
+	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pickFor(t, y, card.Bead, MappingNobody), "", "mckean", false, nil); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -327,7 +327,7 @@ func TestPairingCardIsNotAnsweredFromABeadsPane(t *testing.T) {
 	pane := store.WithCaller(ctx, me2)
 	for _, actor := range []string{"jo", sess.ID} {
 		for _, words := range []string{last, wrong} {
-			if err := s.AnswerAsk(pane, card.Bead, card.Ask, 0, words, actor, false); err == nil || strings.Contains(err.Error(), "digits") {
+			if err := s.AnswerAsk(pane, card.Bead, card.Ask, 0, words, actor, false, nil); err == nil || strings.Contains(err.Error(), "digits") {
 				t.Errorf("%q from a bead's pane as %s = %v: want the pane refused, not the digits judged", words, actor, err)
 			}
 		}
@@ -337,10 +337,10 @@ func TestPairingCardIsNotAnsweredFromABeadsPane(t *testing.T) {
 	}
 	// Not one try was spent: five wrong ones from the operator are still
 	// needed to end it, and the right ones before them are taken.
-	if err := s.AnswerAsk(ctx, card.Bead, card.Ask, 0, wrong, "jo", false); err == nil || !strings.Contains(err.Error(), "4 tries are left") {
+	if err := s.AnswerAsk(ctx, card.Bead, card.Ask, 0, wrong, "jo", false, nil); err == nil || !strings.Contains(err.Error(), "4 tries are left") {
 		t.Fatalf("the first wrong try after the agent's answers = %v: want four left", err)
 	}
-	if err := s.AnswerAsk(ctx, card.Bead, card.Ask, 0, last, "jo", false); err != nil {
+	if err := s.AnswerAsk(ctx, card.Bead, card.Ask, 0, last, "jo", false, nil); err != nil {
 		t.Fatalf("the operator's digits = %v", err)
 	}
 }

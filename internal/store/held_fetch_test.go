@@ -56,7 +56,7 @@ func TestHeldFilesFetchRegisteredDuringWrites(t *testing.T) {
 	}
 	card := heldCardOf(t, y, "U777")
 	pick := pickFor(t, y, card.Bead, "ada")
-	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pick, "", "mckean", true); err != nil {
+	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pick, "", "mckean", true, nil); err != nil {
 		t.Fatal(err)
 	}
 	mu.Lock()

@@ -73,7 +73,7 @@ func TestYardShowsADeviceCodeOnItsCard(t *testing.T) {
 	must(t, err)
 
 	passUntil(t, d, "an ask how to log in", func() bool { return len(openAsks(t, s)) == 1 })
-	must(t, s.AnswerAsk(ctx, r.Journal, openAsks(t, s)[0].Note.Seq, 1, "", "op", false))
+	must(t, s.AnswerAsk(ctx, r.Journal, openAsks(t, s)[0].Note.Seq, 1, "", "op", false, nil))
 	passUntil(t, d, "the code card", func() bool {
 		a := openAsks(t, s)
 		return len(a) == 1 && a[0].Ask.ShowsCode
@@ -112,7 +112,7 @@ func TestYardShowsADeviceCodeOnItsCard(t *testing.T) {
 			t.Errorf("the code card is %v with %+v, want it taken back as the login went on", a.State, a.Current)
 		}
 	}
-	must(t, s.AnswerAsk(ctx, r.Journal, openAsks(t, s)[0].Note.Seq, 2, "", "op", false))
+	must(t, s.AnswerAsk(ctx, r.Journal, openAsks(t, s)[0].Note.Seq, 2, "", "op", false, nil))
 	passUntil(t, d, "the login told as made", func() bool {
 		_, ev := kindCount(t, s, r.Journal, "login_led")
 		return ev.Data["step"] == "logged_in"
@@ -164,7 +164,7 @@ func TestLedLoginWhoseCodeTheServerForgotStartsAgain(t *testing.T) {
 
 	passUntil(t, d, "an ask how to log in", func() bool { return len(openAsks(t, s)) == 1 })
 	pick := openAsks(t, s)[0]
-	must(t, s.AnswerAsk(ctx, r.Journal, pick.Note.Seq, 1, "", "op", false))
+	must(t, s.AnswerAsk(ctx, r.Journal, pick.Note.Seq, 1, "", "op", false, nil))
 	passUntil(t, d, "the login's end told", func() bool {
 		_, ev := kindCount(t, s, r.Journal, "login_led")
 		return ev.Data["step"] == "failed"
@@ -191,7 +191,7 @@ func TestLedCodeCardDoesNotOutliveTheDaemon(t *testing.T) {
 	r, err := s.GetCrew(ctx, "yardmaster")
 	must(t, err)
 	passUntilContext(t, leadCtx, d, "an ask how to log in", func() bool { return len(openAsks(t, s)) == 1 })
-	must(t, s.AnswerAsk(ctx, r.Journal, openAsks(t, s)[0].Note.Seq, 1, "", "op", false))
+	must(t, s.AnswerAsk(ctx, r.Journal, openAsks(t, s)[0].Note.Seq, 1, "", "op", false, nil))
 	passUntilContext(t, leadCtx, d, "the code card", func() bool {
 		a := openAsks(t, s)
 		return len(a) == 1 && a[0].Ask.ShowsCode

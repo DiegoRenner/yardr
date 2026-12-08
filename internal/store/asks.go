@@ -77,6 +77,11 @@ type Ask struct {
 	// 0 for no recommendation; Why says why in a line.
 	Recommend int    `json:"recommend,omitempty"`
 	Why       string `json:"why,omitempty"`
+	// Several makes the ask take one or more picks (askseveral.go).
+	// Recommended holds every recommended option, in card order, when there
+	// are two or more; Recommend is then the first of them, and Why is for all.
+	Several     bool  `json:"several,omitempty"`
+	Recommended []int `json:"recommended,omitempty"`
 	// About names the other beads the question is about, by handle; the
 	// ask lives on the one bead.
 	About []string `json:"about,omitempty"`
@@ -154,8 +159,10 @@ type Ask struct {
 type Answer struct {
 	// Ask is the ask note's seq.
 	Ask uint64 `json:"ask"`
-	// Option is the picked option's number, 1-based, 0 for none.
-	Option int `json:"option,omitempty"`
+	// Option is the picked option's number, 1-based, 0 for none; with several
+	// picks it is the first, and Picks holds every one in card order.
+	Option int   `json:"option,omitempty"`
+	Picks  []int `json:"picks,omitempty"`
 	// Words go with a pick, answer an ask with no options, or say why a
 	// question is declined or taken back.
 	Words string `json:"words,omitempty"`
@@ -223,6 +230,11 @@ func ParseAnswer(n Note) (Answer, error) {
 // leads to offers, checked here against the bead's flow (checkAskMoves). The
 // ask moves nothing itself; when the bead arrives in that stage its card takes
 // the question over and fires them (askmoves.go). AskNew takes none.
+//
+// An ask with Several is answered by one or more of its options, a list of
+// picks (askseveral.go): it needs options, and takes no Move and none of
+// the secret, run and depot-push kinds. Its Recommended holds every
+// recommended option, with one Why for all.
 //
 // A To of <person>@<peer> asks a person of a linked yard: in the same
 // write that stores the ask, the yard queues one message of kind ask for
@@ -332,17 +344,9 @@ func (s *Store) newAsk(ctx context.Context, ask Ask, actor string) (func(w *wtx,
 	if err := askMovesShape(&ask); err != nil {
 		return nil, err
 	}
-	switch {
-	case ask.Recommend != 0 && len(ask.Options) == 0:
-		return nil, fmt.Errorf("--recommend %d: the ask has no options to recommend", ask.Recommend)
-	case ask.Recommend < 0 || ask.Recommend > len(ask.Options):
-		return nil, fmt.Errorf("--recommend %d: the ask has options 1..%d", ask.Recommend, len(ask.Options))
-	case ask.Recommend != 0 && strings.TrimSpace(ask.Why) == "":
-		return nil, fmt.Errorf("--recommend %d needs --why: why this option, in a line", ask.Recommend)
-	case ask.Recommend == 0 && strings.TrimSpace(ask.Why) != "":
-		return nil, fmt.Errorf("--why needs --recommend: which option it is for")
+	if err := askSeveralShape(&ask); err != nil {
+		return nil, err
 	}
-	ask.Why = strings.TrimSpace(ask.Why)
 	// yardr adds YouDecide itself, in the write below, naming the actor
 	// the pane bears out: the option says who is left to decide.
 	var about []string
@@ -867,6 +871,9 @@ func answerShape(id string, ans *Answer) error {
 	if ans.Ask == 0 {
 		return fmt.Errorf("an answer needs the ask: yardr bead answer %s <ask> <n> [words]", id)
 	}
+	if err := picksShape(ans); err != nil {
+		return err
+	}
 	// Exactly one of a pick, words alone, Later and Decline.
 	kinds := boolCount(ans.Option != 0) + boolCount(ans.Later) + boolCount(ans.Decline)
 	if kinds == 0 && ans.Words == "" {
@@ -965,11 +972,11 @@ func answerable(id string, notes []Note, ans Answer, at time.Time, actor string,
 			return RefusedAskAnswered, fmt.Errorf("ask %d is answered already: a newer pick replaces it, nothing else", ans.Ask)
 		}
 	}
-	switch {
+	switch err := askPicked(ask, ans); {
 	case ans.Option != 0 && len(ask.Options) == 0:
 		return "", fmt.Errorf("ask %d wants words: answer with yardr bead answer %s %d --words - with the words on stdin", ans.Ask, id, ans.Ask)
-	case ans.Option != 0 && (ans.Option < 1 || ans.Option > len(ask.Options)):
-		return "", fmt.Errorf("ask %d has options 1..%d", ans.Ask, len(ask.Options))
+	case err != nil:
+		return "", err
 	case ans.Option == 0 && !ans.Later && !ans.Decline && len(ask.Options) > 0:
 		return "", fmt.Errorf("ask %d has options: words alone go as yardr bead note %s - with the words on stdin and leave the ask open; pick one with yardr bead answer %s %d <n>",
 			ans.Ask, id, id, ans.Ask)
@@ -1343,13 +1350,7 @@ func (r ResolvedAsk) lines(cat Catalogue, mark func(string) string) []string {
 	case len(r.Ask.Options) == 0:
 		out = append(out, "  words wanted: answer with words")
 	default:
-		for i, o := range r.Ask.Options {
-			line := fmt.Sprintf("  %d. %s - %s", i+1, OneLine(o.Label), OneLine(o.Consequence))
-			if i+1 == r.Ask.Recommend {
-				line += fmt.Sprintf(" (recommended: %s)", OneLine(r.Ask.Why))
-			}
-			out = append(out, line)
-		}
+		out = append(out, r.Ask.optionLines()...)
 	}
 	if len(r.Ask.About) > 0 {
 		out = append(out, "  about "+OneLine(strings.Join(r.Ask.About, ", ")))
@@ -1399,29 +1400,7 @@ func (r ResolvedAsk) lines(cat Catalogue, mark func(string) string) []string {
 		case len(r.Ask.Options) == 0:
 			out = append(out, fmt.Sprintf("  %s answered: %s", by, strings.ReplaceAll(NoteLetters(c.Answer.Words), "\n", "\n        ")))
 		default:
-			prev := 0
-			for _, a := range r.Answers {
-				if a.Note.Seq == c.Note.Seq {
-					break
-				}
-				// Only the immediately current answer is replaced. A later
-				// answer puts the ask aside, so a pick after it is not a
-				// change to the pick that preceded it.
-				prev = a.Answer.Option
-			}
-			was := ""
-			if prev != 0 {
-				was = fmt.Sprintf(" (was %d until %s)", prev, c.Note.At.Local().Format("15:04"))
-			}
-			label := ""
-			if c.Answer.Option >= 1 && c.Answer.Option <= len(r.Ask.Options) {
-				label = " (" + OneLine(r.Ask.Options[c.Answer.Option-1].Label) + ")"
-			}
-			line := fmt.Sprintf("  %s picked %d%s%s", by, c.Answer.Option, was, label)
-			if c.Answer.Words != "" {
-				line += ": " + strings.ReplaceAll(NoteLetters(c.Answer.Words), "\n", "\n        ")
-			}
-			out = append(out, line)
+			out = append(out, r.pickedLine(by))
 		}
 	case AskAside:
 		out = append(out, fmt.Sprintf("  back sooner if %s writes", OneLine(r.Note.Author)))
@@ -1444,7 +1423,7 @@ func (r ResolvedAsk) lines(cat Catalogue, mark func(string) string) []string {
 	case len(r.Ask.Options) == 0:
 		out = append(out, fmt.Sprintf("  answer with: yardr bead answer %s %d --words - with the words on stdin", r.Note.Bead, r.Note.Seq))
 	default:
-		out = append(out, fmt.Sprintf("  answer with: yardr bead answer %s %d <n> [words]", r.Note.Bead, r.Note.Seq))
+		out = append(out, fmt.Sprintf("  answer with: yardr bead answer %s %d %s [words]", r.Note.Bead, r.Note.Seq, r.Ask.answerArg()))
 	}
 	return out
 }

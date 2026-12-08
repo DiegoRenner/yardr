@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -293,8 +294,11 @@ func questionText(a store.BeadAsk, beadTitle string, now time.Time) string {
 		for i, o := range a.Options {
 			fmt.Fprintf(&b, "  %d. %s: %s\n", i+1, o.Label, o.Consequence)
 		}
-		if a.Recommend >= 1 && a.Recommend <= len(a.Options) {
-			fmt.Fprintf(&b, "Recommended: %d, %s.\n", a.Recommend, a.Why)
+		if a.Several {
+			b.WriteString("This one takes one or more choices: answer with their numbers as picks.\n")
+		}
+		if rec := recommendedChoices(a); len(rec) > 0 {
+			fmt.Fprintf(&b, "Recommended: %s, %s.\n", numberWords(rec), a.Why)
 		}
 	default:
 		b.WriteString("This one wants your words.\n")
@@ -333,4 +337,59 @@ func weighedMessage(a store.BeadAsk, beadTitle string) string {
 	b.WriteString(questionText(a, beadTitle, time.Now()) + "\n")
 	fmt.Fprintf(&b, "If you approve this, type the question's number back: %d. Nothing is approved until you do.", a.Ask)
 	return b.String()
+}
+
+// picked reports whether the answer picks choices, one or several.
+func (in AnswerInput) picked() bool { return in.Pick > 0 || len(in.Picks) > 0 }
+
+// numbers are the choices the answer picks, in the card's order as the
+// yard keeps them: pick, or picks.
+func (in AnswerInput) numbers() []int {
+	if in.Pick > 0 {
+		return []int{in.Pick}
+	}
+	picks := slices.Clone(in.Picks)
+	slices.Sort(picks)
+	return picks
+}
+
+// recommendedChoices are the numbers of the choices the asker recommends:
+// every one where the question takes several, else the one, none for no
+// recommendation.
+func recommendedChoices(a store.BeadAsk) []int {
+	switch {
+	case len(a.Recommended) > 0:
+		return a.Recommended
+	case a.Recommend >= 1 && a.Recommend <= len(a.Options):
+		return []int{a.Recommend}
+	}
+	return nil
+}
+
+// numberWords says numbers as a person reads them: "1", "1 and 3",
+// "1, 3 and 4".
+func numberWords(nums []int) string {
+	words := make([]string, len(nums))
+	for i, n := range nums {
+		words[i] = strconv.Itoa(n)
+	}
+	return joinAnd(words)
+}
+
+// pickedChoices names the choices picked by their labels, quoted, as a
+// person says them: "a", or "a" and "b".
+func pickedChoices(a store.BeadAsk, picks []int) string {
+	var labels []string
+	for _, n := range picks {
+		labels = append(labels, fmt.Sprintf("%q", a.Options[n-1].Label))
+	}
+	return joinAnd(labels)
+}
+
+// joinAnd joins words with commas and a last "and".
+func joinAnd(words []string) string {
+	if len(words) < 2 {
+		return strings.Join(words, "")
+	}
+	return strings.Join(words[:len(words)-1], ", ") + " and " + words[len(words)-1]
 }

@@ -446,7 +446,7 @@ func (s *Server) pickFreshMapping(w http.ResponseWriter, r *http.Request, state 
 		s.beadAgain(w, r, id, fmt.Sprintf("bead %s is at revision %s, not %s; read it again", b.ID, b.Revision, revOrNone(ch.rev)))
 		return
 	}
-	if err := s.st.AnswerAskExpected(store.WithFreshWitness(ctx, user, auth), id, ch.ask, ch.turn, ch.option, ch.words, user, true, ch.held); err != nil {
+	if err := s.st.AnswerAskExpected(store.WithFreshWitness(ctx, user, auth), id, ch.ask, ch.turn, ch.option, ch.words, user, true, ch.held, nil); err != nil {
 		s.beadAgain(w, r, id, err.Error())
 		return
 	}

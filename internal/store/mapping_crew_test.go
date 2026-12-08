@@ -104,11 +104,11 @@ func TestMappingCardOffersLinkedCrew(t *testing.T) {
 			t.Fatalf("the older card weighs %+v, want %+v", got, want)
 		}
 	}
-	if err := y.AnswerAsk(y.ctx, older.Bead, older.Ask, pickFor(t, y, older.Bead, "ada"), "", "mckean", true); err != nil {
+	if err := y.AnswerAsk(y.ctx, older.Bead, older.Ask, pickFor(t, y, older.Bead, "ada"), "", "mckean", true, nil); err != nil {
 		t.Fatal(err)
 	}
 	wantCardClosed(t, y, older.Bead, "U111 is ada in talk")
-	if err := y.AnswerAsk(y.ctx, olderToo.Bead, olderToo.Ask, pickFor(t, y, olderToo.Bead, MappingNobody), "", "mckean", false); err != nil {
+	if err := y.AnswerAsk(y.ctx, olderToo.Bead, olderToo.Ask, pickFor(t, y, olderToo.Bead, MappingNobody), "", "mckean", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	wantCardClosed(t, y, olderToo.Bead, "U112 is ignored in talk")
@@ -126,10 +126,10 @@ func TestMappingCrewPickMapsThePeerIdentity(t *testing.T) {
 	holdTalk(t, y, "U999", "second")
 	pick := pickFor(t, y, card.Bead, "mayor@north")
 
-	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pick, "", "mckean", false); err == nil || !strings.Contains(err.Error(), "weighed") {
+	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pick, "", "mckean", false, nil); err == nil || !strings.Contains(err.Error(), "weighed") {
 		t.Fatalf("a crew pick without its person's word = %v, want it refused as weighty", err)
 	}
-	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pick, "", "ada", true); err == nil {
+	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pick, "", "ada", true, nil); err == nil {
 		t.Fatal("ada picked who a sender is")
 	}
 	wantCardOpen(t, y, card.Bead)
@@ -137,7 +137,7 @@ func TestMappingCrewPickMapsThePeerIdentity(t *testing.T) {
 		t.Fatalf("the refused picks left %d held, want 2", got)
 	}
 
-	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pick, "", "mckean", true); err != nil {
+	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pick, "", "mckean", true, nil); err != nil {
 		t.Fatal(err)
 	}
 	if got, want := y.peerOf(t, "north").Identities, []PeerIdentity{{Source: "talk", ID: "U999", Crew: "mayor"}}; !slices.Equal(got, want) {
@@ -172,12 +172,12 @@ func TestMappingCrewPickMapsThePeerIdentity(t *testing.T) {
 	// The picks after the crew are told by their labels: let in once delivers
 	// as outside, and nobody ignores, neither a weighty pick.
 	letIn := holdTalk(t, y, "U888", "let in")
-	if err := y.AnswerAsk(y.ctx, letIn.Bead, letIn.Ask, pickFor(t, y, letIn.Bead, MappingLetIn), "", "mckean", false); err != nil {
+	if err := y.AnswerAsk(y.ctx, letIn.Bead, letIn.Ask, pickFor(t, y, letIn.Bead, MappingLetIn), "", "mckean", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	wantCardClosed(t, y, letIn.Bead, "let in once by mckean")
 	nobody := claimCard(t, y, "U777")
-	if err := y.AnswerAsk(y.ctx, nobody.Bead, nobody.Ask, pickFor(t, y, nobody.Bead, MappingNobody), "", "mckean", false); err != nil {
+	if err := y.AnswerAsk(y.ctx, nobody.Bead, nobody.Ask, pickFor(t, y, nobody.Bead, MappingNobody), "", "mckean", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	wantCardClosed(t, y, nobody.Bead, "U777 is ignored in talk")
@@ -197,7 +197,7 @@ func TestMappingCrewPickThroughThePeersReachIsRefused(t *testing.T) {
 	pick := pickFor(t, y, card.Bead, "mayor@north")
 
 	want := fmt.Sprintf("ask %d: this approval arrived through the reach of north (a name of north taken as mckean), and a peer must not say who its own crew is here. Approve it from this yard, in a terminal here or in footplate paired with this yard directly. Nothing ran, and the ask stays open", card.Ask)
-	if err := y.AnswerAsk(WithReach(y.ctx, "north"), card.Bead, card.Ask, pick, "", "mckean", true); err == nil || !strings.Contains(err.Error(), want) {
+	if err := y.AnswerAsk(WithReach(y.ctx, "north"), card.Bead, card.Ask, pick, "", "mckean", true, nil); err == nil || !strings.Contains(err.Error(), want) {
 		t.Fatalf("a crew pick through north's reach = %v, want %q", err, want)
 	}
 	wantCardOpen(t, y, card.Bead)
@@ -211,7 +211,7 @@ func TestMappingCrewPickThroughThePeersReachIsRefused(t *testing.T) {
 		t.Fatalf("the refused pick left %d held and delivered %v", got, hookSeqs(t, y))
 	}
 
-	if err := y.AnswerAsk(WithReach(y.ctx, "east"), card.Bead, card.Ask, pick, "", "mckean", true); err != nil {
+	if err := y.AnswerAsk(WithReach(y.ctx, "east"), card.Bead, card.Ask, pick, "", "mckean", true, nil); err != nil {
 		t.Fatalf("a crew pick of north's through east's reach = %v", err)
 	}
 	wantCardClosed(t, y, card.Bead, "U999 is mayor@north in talk")
@@ -246,7 +246,7 @@ func TestMappingCrewPickIsStaleWhenWhatWasOfferedIsNot(t *testing.T) {
 		"names scribe@east, who is no crew member east exposes to this yard now: the card is from before that changed",
 		"was written when U4 in talk was unmapped, and it names ada already: the card is from before that changed",
 	} {
-		if err := y.AnswerAsk(y.ctx, cards[i].Bead, cards[i].Ask, picks[i], "", "mckean", true); err == nil || !strings.Contains(err.Error(), want) {
+		if err := y.AnswerAsk(y.ctx, cards[i].Bead, cards[i].Ask, picks[i], "", "mckean", true, nil); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("the crew pick on the card for U%d = %v, want %q", i+1, err, want)
 		}
 		wantCardOpen(t, y, cards[i].Bead)

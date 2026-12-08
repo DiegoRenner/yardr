@@ -25,6 +25,7 @@ kind answer naming who picked which option; a newer pick supersedes the
 older one for display, and every pick stays as a note. Nothing is deleted.
 
   yardr bead answer <id> <ask> <n> [words]      pick option n with words alongside
+  yardr bead answer <id> <ask> 1,3 [words]      pick several, for an ask that takes them (--several)
   yardr bead answer <id> <ask> --words -        answer an ask with no options, the words on stdin
   yardr bead answer <id> <ask> --later             put it aside for 24 hours
   yardr bead answer <id> <ask> --decline -      refuse to decide it, the words on stdin
@@ -33,7 +34,10 @@ older one for display, and every pick stays as a note. Nothing is deleted.
   yardr bead answer <id> <ask> --approve --value <name>=<value>   approve it giving the values the card asks for
 
 <ask> is the ask note's seq, as prime, review and chat print it. <n> counts
-the ask's options as shown, "You decide" last where it has one.
+the ask's options as shown, "You decide" last where it has one. An ask that
+takes several picks (yardr bead ask --several) is answered with their numbers
+as a list, 1,3, in any order; one number is valid too. A pick named twice,
+"You decide" beside another, and a list for an ask that takes one are refused.
 
 Words alone on an ask with options are refused. They go as a plain note
 (yardr bead note) and leave the ask open. Talk about the question stays
@@ -218,12 +222,12 @@ options go as mail to the asker instead (yardr mail <asker>@<peer>).`,
 			}
 			ans := store.Answer{Ask: askSeq}
 			if len(args) >= 3 {
-				n, err := strconv.Atoi(args[2])
-				if err != nil || n < 1 {
-					return fmt.Errorf("%q is not an option number: yardr bead answer %s %d <n> [words], or --words, --later, --decline",
+				n, picks, err := pickArg(args[2])
+				if err != nil {
+					return fmt.Errorf("%q is not an option number: yardr bead answer %s %d <n>[,<n>...] [words], or --words, --later, --decline",
 						args[2], id, askSeq)
 				}
-				ans.Option = n
+				ans.Option, ans.Picks = n, picks
 				ans.Words = ansWords
 				if len(args) == 4 {
 					if ansWords != "" {
@@ -248,7 +252,7 @@ options go as mail to the asker instead (yardr mail <asker>@<peer>).`,
 					ans.Words = ansDecline
 				}
 			}
-			if ans.Option != 0 {
+			if ans.Option != 0 || len(ans.Picks) > 0 {
 				// A mapping pick that writes the sender's identity as a user
 				// or a crew member of a linked yard is weighty: it takes its
 				// person's word that the weight was seen, which here is the
@@ -260,7 +264,7 @@ options go as mail to the asker instead (yardr mail <asker>@<peer>).`,
 						return err
 					}
 				}
-				if err := st.AnswerAsk(c.Context(), id, askSeq, ans.Option, ans.Words, a.who(), weighed); err != nil {
+				if err := st.AnswerAsk(c.Context(), id, askSeq, ans.Option, ans.Words, a.who(), weighed, ans.Picks); err != nil {
 					return err
 				}
 			} else if err := st.AddAnswer(c.Context(), id, ans, a.who()); err != nil {
@@ -278,4 +282,35 @@ options go as mail to the asker instead (yardr mail <asker>@<peer>).`,
 	answer.Flags().StringArrayVar(&ansValue, "value", nil, "with --approve: <name>=<value> the approval gives in the clear, one the card asks for (repeatable)")
 	answer.Flags().BoolVar(&ansSecret, "secret", false, "give the secret a secret ask asks for: typed unseen at a terminal, after its card's gate")
 	return answer
+}
+
+// pickArg reads the <n> of yardr bead answer: one option's number, or a list
+// of them, 1,3, for an ask that takes several. A list of one is no list, and
+// a number named twice is the store's to refuse, with the ask's own words.
+func pickArg(arg string) (option int, picks []int, err error) {
+	parts := strings.Split(arg, ",")
+	for _, part := range parts {
+		n, err := strconv.Atoi(strings.TrimSpace(part))
+		if err != nil || n < 1 {
+			return 0, nil, fmt.Errorf("%q is no option number", part)
+		}
+		picks = append(picks, n)
+	}
+	if len(picks) == 1 {
+		return picks[0], nil, nil
+	}
+	return 0, picks, nil
+}
+
+// recommendArg reads --recommend: one option's number as Ask.Recommend, a
+// list of them, 1,3, as Ask.Recommended, and 0 or nothing for none.
+func recommendArg(arg string) (recommend int, recommended []int, err error) {
+	if strings.TrimSpace(arg) == "" || strings.TrimSpace(arg) == "0" {
+		return 0, nil, nil
+	}
+	recommend, recommended, err = pickArg(arg)
+	if err != nil {
+		return 0, nil, fmt.Errorf("--recommend %q: want an option's number, or numbers with commas for --several, as 1,3", arg)
+	}
+	return recommend, recommended, nil
 }

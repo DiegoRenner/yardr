@@ -764,10 +764,10 @@ func TestAskAnswerRoutedToAsker(t *testing.T) {
 	if got[halSeq] != "hal" || got[lineSeq] != "" {
 		t.Errorf("ask sessions = %v, want hal's tagged and the line's not", got)
 	}
-	if err := s.AnswerAsk(ctx, b.ID, halSeq, 0, "this one", "hal", false); err != nil {
+	if err := s.AnswerAsk(ctx, b.ID, halSeq, 0, "this one", "hal", false, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.AnswerAsk(ctx, b.ID, lineSeq, 0, "that one", "jo", false); err != nil {
+	if err := s.AnswerAsk(ctx, b.ID, lineSeq, 0, "that one", "jo", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	hal, err := s.InboxFor(ctx, "yardmaster", "hal", 10)
@@ -822,7 +822,7 @@ func TestWriterAsksListsAsksOnJournalAndMemory(t *testing.T) {
 		return seq
 	}
 	onPlain, onJournal, answered, onMemory := ask(plain.ID), ask(crew.Journal), ask(crew.Journal), ask(mem.ID)
-	if err := s.AnswerAsk(ctx, crew.Journal, answered, 0, "this one", "jo", false); err != nil {
+	if err := s.AnswerAsk(ctx, crew.Journal, answered, 0, "this one", "jo", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	want := map[string]uint64{plain.ID: onPlain, crew.Journal: onJournal, mem.ID: onMemory}

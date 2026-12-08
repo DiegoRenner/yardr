@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -198,6 +200,42 @@ func TestPeerAnswerLands(t *testing.T) {
 	}
 	if len(y.state(t, bead, seq).Answers) != 3 {
 		t.Fatal("a refused answer left a note")
+	}
+
+	// An ask that takes several is answered home with every pick, Option the
+	// first of them; a yard of an older build sends back one option, which is
+	// valid; a list for an ask that takes one is refused as no answer to it.
+	sev := severalAsk()
+	sev.To = "mckean@north"
+	sbead, sseq := y.asked(t, sev)
+	if got := y.take(t, y.answer(peerAnswer{From: "mckean", Bead: sbead, Seq: sseq, Option: 1, Picks: []int{1, 3}, Words: "both"})); got.Refused != "" {
+		t.Fatalf("a list sent home = %+v", got)
+	}
+	r = y.state(t, sbead, sseq)
+	if a := r.Current.Answer; r.State != AskAnswered || a.Option != 1 || !slices.Equal(a.Picks, []int{1, 3}) || a.Words != "both" {
+		t.Fatalf("after the list: %+v", r.Current)
+	}
+	if lines := strings.Join(r.Lines(testCatalogue()), "\n"); !strings.Contains(lines, "mckean@north picked 1, 3 (The race in the queue; The slow test): both") {
+		t.Fatalf("lines:\n%s", lines)
+	}
+	if got := y.take(t, y.answer(peerAnswer{From: "mckean", Bead: sbead, Seq: sseq, Option: 2})); got.Refused != "" {
+		t.Fatalf("one option from a yard of an older build = %+v", got)
+	}
+	if a := y.state(t, sbead, sseq).Current.Answer; a.Option != 2 || a.Picks != nil {
+		t.Fatalf("after the one option: %+v", a)
+	}
+	for name, a := range map[string]peerAnswer{
+		"a list for an ask that takes one": {From: "mckean", Bead: bead, Seq: seq, Option: 1, Picks: []int{1, 2}},
+		"a pick named twice":               {From: "mckean", Bead: sbead, Seq: sseq, Picks: []int{1, 1}},
+		"You decide beside another":        {From: "mckean", Bead: sbead, Seq: sseq, Picks: []int{1, 4}},
+		"a pick past the end":              {From: "mckean", Bead: sbead, Seq: sseq, Picks: []int{3, 9}},
+	} {
+		if got := y.take(t, y.answer(a)); got.Refused != RefusedNotAsk {
+			t.Errorf("%s = %+v, want %s", name, got, RefusedNotAsk)
+		}
+	}
+	if n := len(y.state(t, sbead, sseq).Answers); n != 2 {
+		t.Fatalf("a refused list left notes: %d answers, want 2", n)
 	}
 }
 
@@ -478,6 +516,7 @@ func TestForeignAskAnswered(t *testing.T) {
 		"another person": {"yd-links@north", Answer{Ask: 3, Option: 1}, "jo", "ask 3 on yd-links@north is for mckean: north takes no one else's answer to it"},
 		"words alone":    {"yd-links@north", Answer{Ask: 3, Words: "hm"}, "mckean", `words for the asker go as mail, yardr mail yardmaster@north - with the words on stdin`},
 		"no such option": {"yd-links@north", Answer{Ask: 3, Option: 9}, "mckean", "ask 3 has options 1..3"},
+		"a list for one": {"yd-links@north", Answer{Ask: 3, Picks: []int{1, 2}}, "mckean", "ask 3 takes one pick"},
 		"no such ask":    {"yd-links@north", Answer{Ask: 4, Option: 1}, "mckean", "bead yd-links@north has no ask 4"},
 		"no such bead":   {"yd-other@north", Answer{Ask: 3, Option: 1}, "mckean", "no question from north stands on it"},
 		"no such yard":   {"yd-links@nowhere", Answer{Ask: 3, Option: 1}, "mckean", "nowhere"},
@@ -490,7 +529,7 @@ func TestForeignAskAnswered(t *testing.T) {
 	if _, err := y.AllowPeer(y.ctx, "north", PeerAllow{NoSend: []string{PeerAsk}}, "jo"); err != nil {
 		t.Fatal(err)
 	}
-	if err := y.AnswerAsk(y.ctx, "yd-links@north", 3, 1, "", "mckean", false); err == nil || !strings.Contains(err.Error(), "yardr peer allow north --send ask") {
+	if err := y.AnswerAsk(y.ctx, "yd-links@north", 3, 1, "", "mckean", false, nil); err == nil || !strings.Contains(err.Error(), "yardr peer allow north --send ask") {
 		t.Fatalf("an answer over a link that carries no ask out = %v", err)
 	}
 	if out, _ := y.outbox(t); len(out) != 0 {
@@ -509,7 +548,7 @@ func TestForeignAskAnswered(t *testing.T) {
 	}
 	out, as := y.outbox(t)
 	if len(out) != 1 || out[0].Kind != PeerAsk || out[0].Re != "a1" ||
-		as[0] != (peerAnswer{V: PeerAskVersion, To: "yardmaster", From: "mckean", Bead: "yd-links", Seq: 3, Later: true}) {
+		!reflect.DeepEqual(as[0], peerAnswer{V: PeerAskVersion, To: "yardmaster", From: "mckean", Bead: "yd-links", Seq: 3, Later: true}) {
 		t.Fatalf("the Later queued = %+v %+v", out, as)
 	}
 	q := y.queue(t)
@@ -527,7 +566,7 @@ func TestForeignAskAnswered(t *testing.T) {
 	}
 
 	// A pick with words, then a newer pick: the newest stands.
-	if err := y.AnswerAsk(y.ctx, "yd-links@north", 3, 1, "tonight", "mckean", false); err != nil {
+	if err := y.AnswerAsk(y.ctx, "yd-links@north", 3, 1, "tonight", "mckean", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	y.now = y.now.Add(time.Minute)
@@ -561,6 +600,40 @@ func TestForeignAskAnswered(t *testing.T) {
 	}
 	if noted != 3 {
 		t.Fatalf("noted events by the person = %d, want 3", noted)
+	}
+
+	// A question north asks that takes several comes in whole, and its answer
+	// goes home with every pick beside Option, the first; one pick goes as
+	// Option alone, and a list for a question that takes one is refused.
+	sev := severalAsk()
+	sev.Recommend = 1
+	sevBody, _ := json.Marshal(peerAsk{V: PeerAskVersion, To: "mckean", From: "yardmaster", Bead: "yd-links", Title: "Move the links",
+		Stage: "build", Seq: 4, Since: y.now.Add(-time.Hour), Ask: func() Ask {
+			a := sev
+			a.To = "mckean@south"
+			a.Options = append(slices.Clone(a.Options), AskOption{Label: YouDecide, Consequence: "leave it to yardmaster"})
+			return a
+		}()})
+	if got := y.take(t, PeerMessage{ID: "a2", Kind: PeerAsk, Body: sevBody}); got.Refused != "" {
+		t.Fatalf("the foreign ask that takes several = %+v", got)
+	}
+	if v, err := y.Bead(y.ctx, "yd-links@north"); err != nil || !v.Asks[1].Several || !slices.Equal(v.Asks[1].Recommended, []int{1, 3}) {
+		t.Fatalf("the foreign bead = %+v, %v", v, err)
+	}
+	if err := y.AnswerAsk(y.ctx, "yd-links@north", 4, 0, "both", "mckean", false, []int{3, 1}); err != nil {
+		t.Fatal(err)
+	}
+	if err := y.AnswerAsk(y.ctx, "yd-links@north", 4, 2, "", "mckean", false, nil); err != nil {
+		t.Fatal(err)
+	}
+	out, as = y.outbox(t)
+	if n := len(as); n != 5 || out[3].Re != "a2" || as[3].Option != 1 || !slices.Equal(as[3].Picks, []int{1, 3}) || as[3].Words != "both" ||
+		out[4].Re != "a2" || as[4].Option != 2 || as[4].Picks != nil {
+		t.Fatalf("the answers to the question that takes several = %+v", as)
+	}
+	q = y.queue(t)
+	if i := slices.IndexFunc(q.Decided, func(d DecidedAsk) bool { return d.Ask == 4 }); len(q.Decided) != 2 || i < 0 || q.Decided[i].Option != 2 || q.Decided[i].Picks != nil {
+		t.Fatalf("after the answers: %+v", q.Decided)
 	}
 
 	pinClockFixed(t, homeNow)
@@ -598,7 +671,7 @@ func TestForeignAskDeclined(t *testing.T) {
 	if q := y.queue(t); len(q.Open) != 0 || len(q.Decided) != 1 || q.Decided[0].State != "declined" || q.Decided[0].Words != "not mine" {
 		t.Fatalf("after Decline: %+v", q)
 	}
-	if err := y.AnswerAsk(y.ctx, "yd-links@north", 3, 1, "", "mckean", false); err == nil || !strings.Contains(err.Error(), "was declined") {
+	if err := y.AnswerAsk(y.ctx, "yd-links@north", 3, 1, "", "mckean", false, nil); err == nil || !strings.Contains(err.Error(), "was declined") {
 		t.Fatalf("a pick on a declined foreign ask = %v", err)
 	}
 	if out, _ := y.outbox(t); len(out) != 1 {
@@ -611,10 +684,10 @@ func TestForeignAskWords(t *testing.T) {
 	t.Parallel()
 	y := newHomeYard(t)
 	y.foreign(t, "a1", Ask{Question: "What tone?", Context: []string{"the greeting."}})
-	if err := y.AnswerAsk(y.ctx, "yd-links@north", 3, 1, "", "mckean", false); err == nil || !strings.Contains(err.Error(), "wants words") {
+	if err := y.AnswerAsk(y.ctx, "yd-links@north", 3, 1, "", "mckean", false, nil); err == nil || !strings.Contains(err.Error(), "wants words") {
 		t.Fatalf("a pick on a foreign ask that wants words = %v", err)
 	}
-	if err := y.AnswerAsk(y.ctx, "yd-links@north", 3, 0, "warmly", "mckean", false); err != nil {
+	if err := y.AnswerAsk(y.ctx, "yd-links@north", 3, 0, "warmly", "mckean", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	if _, as := y.outbox(t); len(as) != 1 || as[0].Words != "warmly" || as[0].Option != 0 {
@@ -623,10 +696,10 @@ func TestForeignAskWords(t *testing.T) {
 	if q := y.queue(t); len(q.Decided) != 1 || q.Decided[0].State != "answered" || q.Decided[0].Words != "warmly" {
 		t.Fatalf("after words: %+v", q)
 	}
-	if err := y.AnswerAsk(y.ctx, "yd-links@north", 3, 0, "or coolly", "mckean", false); err == nil || !strings.Contains(err.Error(), "answered already") {
+	if err := y.AnswerAsk(y.ctx, "yd-links@north", 3, 0, "or coolly", "mckean", false, nil); err == nil || !strings.Contains(err.Error(), "answered already") {
 		t.Fatalf("words twice = %v", err)
 	}
-	if err := y.AnswerAsk(y.ctx, "yd-links@north", 3, 0, strings.Repeat("w", MaxPeerMailBytes+1), "mckean", false); err == nil {
+	if err := y.AnswerAsk(y.ctx, "yd-links@north", 3, 0, strings.Repeat("w", MaxPeerMailBytes+1), "mckean", false, nil); err == nil {
 		t.Fatal("words over what crosses were taken")
 	}
 }
@@ -645,7 +718,7 @@ func TestForeignAnswerGivenUp(t *testing.T) {
 	y.foreign(t, "a1", linksAsk())
 	pick := func(n int) PeerOut {
 		t.Helper()
-		if err := y.AnswerAsk(y.ctx, "yd-links@north", 3, n, "", "mckean", false); err != nil {
+		if err := y.AnswerAsk(y.ctx, "yd-links@north", 3, n, "", "mckean", false, nil); err != nil {
 			t.Fatal(err)
 		}
 		out, _ := y.outbox(t)
@@ -705,7 +778,7 @@ func TestForeignAnswerGivenUp(t *testing.T) {
 	if len(mail) != 3 || !strings.HasSuffix(mail[2], "did not land: it was declined in north's yard. It takes no further answer.") {
 		t.Fatalf("mail = %q", mail)
 	}
-	if err := y.AnswerAsk(y.ctx, "yd-links@north", 3, 1, "", "mckean", false); err == nil ||
+	if err := y.AnswerAsk(y.ctx, "yd-links@north", 3, 1, "", "mckean", false, nil); err == nil ||
 		!strings.Contains(err.Error(), "takes no further answer: it was declined in north's yard") {
 		t.Fatalf("a pick on a marked foreign ask = %v", err)
 	}

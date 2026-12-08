@@ -15,8 +15,9 @@
        an operator once the window holds the gate (Picks): a fresh sign-in
        comes first for each. Where the view acts the options are a choice, one
        chosen at a time and the recommended one from the start, and the card's
-       one answer button posts it; where it does not, or a pick would be
-       refused, they are rows to read. */ -}}
+       one answer button posts it; an ask that takes several makes them boxes,
+       any number ticked and every recommended one from the start; where the
+       view does not act, or a pick would be refused, they are rows to read. */ -}}
 {{define "ask"}}
 <article class="wv-ask" id="{{.ID}}">
   <p class="wv-ask__head"><span class="wv-dot wv-dot--wait"></span><span>{{.Asker}} asks you</span><span class="wv-ask__age">ask {{.Ask}} · {{.Age}} ago</span></p>
@@ -82,18 +83,25 @@
   {{- /* Where the options can be chosen they are radios of one group named
          option, the recommended one checked, so the post carries the chosen
          one without script, and each row is the label of its radio: a click
-         chooses and posts nothing. The list is kept by a read of the page
+         chooses and posts nothing. An ask that takes several has boxes of
+         the same name instead, each recommended one ticked, and the post
+         carries every one ticked; You decide goes with no other pick, which
+         the script keeps (data-alone) and the yard refuses where it does not
+         run. The list is kept by a read of the page
          again (hx-preserve) as the words field is, or the choice would snap
          back to the recommended option at each event of the yard. Where they
          cannot be chosen they are rows to read. The recommended option is the
          one the card marks, in its own frame: the word at the row's right and
          its why under the option. */}}
   {{- if .Options}}
+  {{- if and .Several .Form .Picks}}
+  <p class="wv-ask__text">Pick one or more</p>
+  {{- end}}
   <ol class="wv-opts"{{if and .Form .Picks}} id="{{.OptionsID}}" hx-preserve="true"{{end}}>
     {{- range .OptionRows}}
     <li>
       {{- if and $.Form $.Picks}}
-      <input class="wv-opt__in" type="radio" name="option" id="{{$.OptionID .N}}" value="{{.N}}" data-answer="{{.Answer}}"{{if .Chosen}} checked{{end}}><label class="wv-opt{{if .Rec}} wv-opt--rec{{end}}" for="{{$.OptionID .N}}">{{template "option" .}}</label>
+      <input class="wv-opt__in" type="{{if .Several}}checkbox{{else}}radio{{end}}" name="option" id="{{$.OptionID .N}}" value="{{.N}}" data-answer="{{.Answer}}"{{if .Alone}} data-alone="true"{{end}}{{if .Chosen}} checked{{end}}><label class="wv-opt{{if .Rec}} wv-opt--rec{{end}}" for="{{$.OptionID .N}}">{{template "option" .}}</label>
       {{- else}}
       <div class="wv-opt{{if .Rec}} wv-opt--rec{{end}}">{{template "option" .}}</div>
       {{- end}}
@@ -104,7 +112,7 @@
   {{- /* A view that acts as no one draws no form, and says how to answer,
          so a first page with a question does not leave its reader stuck. */}}
   {{- if .ReadOnly}}
-  <p class="wv-ask__text">This view reads only. To answer here: <code>yardr settings set web_as &lt;you&gt;</code>, then <code>yardr web stop &amp;&amp; yardr web start</code>. Or in a terminal: <code>yardr bead answer {{.Bead}} {{.Ask}} &lt;n&gt;</code>.</p>
+  <p class="wv-ask__text">This view reads only. To answer here: <code>yardr settings set web_as &lt;you&gt;</code>, then <code>yardr web stop &amp;&amp; yardr web start</code>. Or in a terminal: <code>yardr bead answer {{.Bead}} {{.Ask}} &lt;n&gt;{{if .Several}}[,&lt;n&gt;...]{{end}}</code>.</p>
   {{- end}}
   {{- with .Secret}}
   <p class="wv-ask__text">{{.Line}}</p>
@@ -218,7 +226,7 @@
 {{- /* An option: its number, its label and, where it has one, what choosing
        it does. The recommended one carries its mark at the row's right and
        its why under the option, inside the row's frame. */}}
-{{define "option"}}<span class="wv-opt__n">{{.N}}</span><span class="wv-opt__b"><span class="wv-opt__t">{{.Label}}</span>{{with .Consequence}}<span class="wv-opt__c">{{.}}</span>{{end}}{{with .Why}}<span class="wv-opt__why"><span class="wv-opt__k">why</span> {{.}}</span>{{end}}</span>{{if .Rec}}<span class="wv-opt__tag">recommended</span>{{end}}{{end}}
+{{define "option"}}{{if .Several}}<span class="wv-opt__box" aria-hidden="true"></span>{{end}}<span class="wv-opt__n">{{.N}}</span><span class="wv-opt__b"><span class="wv-opt__t">{{.Label}}</span>{{with .Consequence}}<span class="wv-opt__c">{{.}}</span>{{end}}{{with .Why}}<span class="wv-opt__why"><span class="wv-opt__k">why</span> {{.}}</span>{{end}}</span>{{if .Rec}}<span class="wv-opt__tag">recommended</span>{{end}}{{end}}
 {{- /* A form's default button. The answer's form says why it stands first.
        It carries the action it is given, or is disabled where it is given
        none, which makes Enter submit nothing. */}}

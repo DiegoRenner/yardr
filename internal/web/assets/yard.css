@@ -344,6 +344,12 @@ label.wv-opt:hover { border-color: var(--border-hover); }
    to read with no radio and no pointer, and the recommended one stands framed. */
 div.wv-opt { cursor: default; }
 div.wv-opt--rec { border-color: var(--accent); }
+/* A box to tick, before the number of an option of an ask that takes several:
+   it fills with the accent when ticked, so a row reads as one of several and
+   not as the one choice of a radio row. */
+.wv-opt__box { flex: none; box-sizing: border-box; width: 16px; height: 16px; margin-top: 2px; border: 1px solid var(--hairline-strong); border-radius: var(--radius-sm); }
+.wv-opt__in:checked + .wv-opt .wv-opt__box { background: var(--accent); border-color: var(--accent); }
+.wv-opt__in:checked + .wv-opt .wv-opt__box::after { content: ""; display: block; box-sizing: border-box; width: 5px; height: 9px; margin: 0 0 0 4px; border: solid var(--ground); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .wv-opt__n { flex: none; width: 14px; font: 600 14px/20px var(--mono); color: var(--dim); }
 .wv-opt--rec .wv-opt__n { color: var(--text-accent); }
 .wv-opt__b { display: flex; flex: 1; flex-direction: column; min-width: 0; }

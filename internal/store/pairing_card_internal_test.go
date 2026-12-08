@@ -145,7 +145,7 @@ func TestPairingCardConfirms(t *testing.T) {
 	// The shape is refused and not counted: the whole check, the three on
 	// the card and a word are no answer to it.
 	for _, words := range []string{tr.Check(), shown + want, "abc", "12", ""} {
-		if err := h.AnswerAsk(h.ctx, bead, seq, 0, words, "jo", false); err == nil {
+		if err := h.AnswerAsk(h.ctx, bead, seq, 0, words, "jo", false, nil); err == nil {
 			t.Fatalf("the card took %q", words)
 		}
 	}
@@ -169,7 +169,7 @@ func TestPairingCardConfirms(t *testing.T) {
 	if ps, _ := h.Peers(h.ctx); len(ps) != 0 {
 		t.Fatalf("peers before the digits = %+v", ps)
 	}
-	if err := h.AnswerAsk(h.ctx, bead, seq, 0, want[:1]+" "+want[1:], "jo", false); err != nil {
+	if err := h.AnswerAsk(h.ctx, bead, seq, 0, want[:1]+" "+want[1:], "jo", false, nil); err != nil {
 		t.Fatalf("the right digits, spaced = %v", err)
 	}
 	if out, _ := h.PairConfirmed(h.ctx, tr.Session(), true); out.State != Confirmed {
@@ -527,7 +527,7 @@ func TestPairCallConfirms(t *testing.T) {
 	// The shape is refused and not counted: the whole check, the three on
 	// the card and a word are no answer to it.
 	for _, words := range []string{tr.Check(), want + shown, "abc", "12", ""} {
-		if err := y.join.AnswerAsk(y.ctx, bead, seq, 0, words, "jo", false); err == nil {
+		if err := y.join.AnswerAsk(y.ctx, bead, seq, 0, words, "jo", false, nil); err == nil {
 			t.Fatalf("the card took %q", words)
 		}
 	}
@@ -545,7 +545,7 @@ func TestPairCallConfirms(t *testing.T) {
 	if ps, _ := y.join.Peers(y.ctx); len(ps) != 0 {
 		t.Fatalf("peers before the digits = %+v", ps)
 	}
-	if err := y.join.AnswerAsk(y.ctx, bead, seq, 0, want[:1]+" "+want[1:], "jo", false); err != nil {
+	if err := y.join.AnswerAsk(y.ctx, bead, seq, 0, want[:1]+" "+want[1:], "jo", false, nil); err != nil {
 		t.Fatalf("the right digits, spaced = %v", err)
 	}
 	if len(told) != 1 || !told[0] {
@@ -639,7 +639,7 @@ func TestPairCallWrongDigitsEndIt(t *testing.T) {
 	tr, _ := y.register(t)
 	bead, seq, _ := y.card(t)
 	for try := 1; try <= MaxCheckTries; try++ {
-		err := y.join.AnswerAsk(y.ctx, bead, seq, 0, wrongFirst(tr), "jo", false)
+		err := y.join.AnswerAsk(y.ctx, bead, seq, 0, wrongFirst(tr), "jo", false, nil)
 		if err == nil || !strings.Contains(err.Error(), "not the first three digits") {
 			t.Fatalf("try %d = %v", try, err)
 		}
@@ -653,7 +653,7 @@ func TestPairCallWrongDigitsEndIt(t *testing.T) {
 	if out, _ := y.host.PairConfirmed(y.ctx, tr.Session(), true); out.State != Ended || out.Reason != PeerDeclined {
 		t.Fatalf("the host's pairing = %+v", out)
 	}
-	err := y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false)
+	err := y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false, nil)
 	if err == nil || !strings.Contains(err.Error(), "wrong tries at the digits ended the pairing") {
 		t.Fatalf("the right digits after the fifth = %v: want the card refused naming why it ended", err)
 	}
@@ -722,7 +722,7 @@ func TestPairCallClose(t *testing.T) {
 	if out, _ := y.host.PairConfirmed(y.ctx, tr.Session(), true); out.State != Ended || out.Reason != PeerDeclined {
 		t.Fatalf("the host's pairing = %+v", out)
 	}
-	if err := y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false); err == nil || !strings.Contains(err.Error(), "taken back by yard") {
+	if err := y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false, nil); err == nil || !strings.Contains(err.Error(), "taken back by yard") {
 		t.Fatalf("an answer after the close = %v", err)
 	}
 	if err := y.join.PairCallClose(y.ctx, reg.ID, "jo"); !errors.Is(err, ErrNotFound) {
@@ -739,7 +739,7 @@ func TestPairCallClose(t *testing.T) {
 	y.at = y.at.Add(pairCooldown + time.Minute)
 	tr, _ = y.register(t)
 	bead, seq, _ = y.card(t)
-	if err := y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false); err == nil || !strings.Contains(err.Error(), "carries a card's answer") {
+	if err := y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false, nil); err == nil || !strings.Contains(err.Error(), "carries a card's answer") {
 		t.Fatalf("verified digits with no server = %v", err)
 	}
 	if q, _ := y.join.UserAsks(y.ctx, "jo", "jo", "jo"); len(q.Open) != 1 {
@@ -793,7 +793,7 @@ func TestPairCallLapses(t *testing.T) {
 	tr, reg := y.register(t)
 	bead, seq, _ := y.card(t)
 	y.at = y.at.Add(CardTTL)
-	err := y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false)
+	err := y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false, nil)
 	if err == nil || !strings.Contains(err.Error(), "lapsed at "+reg.Expires.Local().Format("15:04")) || !strings.Contains(err.Error(), "ask the other yard's operator for a new code") {
 		t.Fatalf("an answer after the hour = %v: want the lapse and the new code to ask for", err)
 	}
@@ -820,7 +820,7 @@ func TestPairCallLapses(t *testing.T) {
 	y.join.pair.mu.Lock()
 	delete(y.join.pair.calls, reg.ID)
 	y.join.pair.mu.Unlock()
-	err = y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false)
+	err = y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false, nil)
 	if err == nil || !strings.Contains(err.Error(), "a call lives in the yard's server memory") || !strings.Contains(err.Error(), "Ask the other yard's operator for a new code") {
 		t.Fatalf("an answer after a restart = %v", err)
 	}
@@ -885,10 +885,10 @@ func TestPairCallIsAnsweredByThePerson(t *testing.T) {
 	for _, actor := range []string{"jo", "yardmaster"} {
 		// The pane names its crew member whatever actor is given, so the ask's
 		// own rule refuses it before the card is read.
-		if err := y.join.AnswerAsk(pane, bead, seq, 0, first(tr), actor, false); err == nil || !strings.Contains(err.Error(), "this is yardmaster") {
+		if err := y.join.AnswerAsk(pane, bead, seq, 0, first(tr), actor, false, nil); err == nil || !strings.Contains(err.Error(), "this is yardmaster") {
 			t.Errorf("the right digits from the yardmaster's pane as %s = %v", actor, err)
 		}
-		if err := y.join.AnswerAsk(pane, bead, seq, 0, wrongFirst(tr), actor, false); err == nil || strings.Contains(err.Error(), "digits") {
+		if err := y.join.AnswerAsk(pane, bead, seq, 0, wrongFirst(tr), actor, false, nil); err == nil || strings.Contains(err.Error(), "digits") {
 			t.Errorf("wrong digits from the yardmaster's pane as %s = %v: want the pane refused, not counted", actor, err)
 		}
 		if err := y.join.DeclineAsk(pane, bead, seq, "no", actor); err == nil {
@@ -896,10 +896,10 @@ func TestPairCallIsAnsweredByThePerson(t *testing.T) {
 		}
 	}
 	reached := WithReach(y.ctx, "airy")
-	if err := y.join.AnswerAsk(reached, bead, seq, 0, first(tr), "jo", false); err == nil || !strings.Contains(err.Error(), "reach of airy") {
+	if err := y.join.AnswerAsk(reached, bead, seq, 0, first(tr), "jo", false, nil); err == nil || !strings.Contains(err.Error(), "reach of airy") {
 		t.Errorf("the right digits through a peer's reach = %v", err)
 	}
-	if err := y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "ada", false); err == nil || !strings.Contains(err.Error(), "ask") {
+	if err := y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "ada", false, nil); err == nil || !strings.Contains(err.Error(), "ask") {
 		t.Errorf("the right digits from a member who is not the operator = %v", err)
 	}
 	y.join.pair.mu.Lock()
@@ -915,7 +915,7 @@ func TestPairCallIsAnsweredByThePerson(t *testing.T) {
 	if _, err := y.host.PairAnswer(y.ctx, "", true, "jo"); err != nil {
 		t.Fatal(err)
 	}
-	if err := y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false); err != nil {
+	if err := y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false, nil); err != nil {
 		t.Fatalf("the operator's digits = %v", err)
 	}
 	if ps, _ := y.join.Peers(y.ctx); len(ps) != 1 {
@@ -938,7 +938,7 @@ func TestPairCallVerifiedAfterHostEnded(t *testing.T) {
 	if _, err := y.host.PairAnswer(y.ctx, "", false, "jo"); err != nil {
 		t.Fatal(err)
 	}
-	err := y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false)
+	err := y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false, nil)
 	if err == nil || !strings.Contains(err.Error(), "north's operator declined") || !strings.Contains(err.Error(), "nothing was saved on either yard") {
 		t.Fatalf("the digits after the host declined = %v", err)
 	}
@@ -962,7 +962,7 @@ func TestPairCallVerifiedAfterHostEnded(t *testing.T) {
 	tr, _ = y.register(t)
 	bead, seq, _ = y.card(t)
 	y.at = y.at.Add(ConfirmTTL + time.Minute)
-	err = y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false)
+	err = y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false, nil)
 	if err == nil || !strings.Contains(err.Error(), "did not both confirm in time") {
 		t.Fatalf("the digits after the host's time ran out = %v", err)
 	}
@@ -983,7 +983,7 @@ func TestPairCallVerifiedAfterHostEnded(t *testing.T) {
 	y.join.SetPairCallSender(func(context.Context, string, Transcript, bool) (*PairingOutcome, error) {
 		return nil, errors.New("no yard there")
 	})
-	err = y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false)
+	err = y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false, nil)
 	if err == nil || !strings.Contains(err.Error(), "asking north how the pairing stands") || !strings.Contains(err.Error(), "This yard saved nothing") ||
 		!strings.Contains(err.Error(), "`yardr peer rm` with the name it shows for this yard") {
 		t.Fatalf("the digits with no host to tell = %v", err)
@@ -1016,7 +1016,7 @@ func TestPairCallVerifiedAfterHostEnded(t *testing.T) {
 	never.at = time.Now().Truncate(time.Microsecond).Add(-CardTTL + 2*time.Second)
 	tr, _ = never.register(t)
 	bead, seq, _ = never.card(t)
-	err = never.join.AnswerAsk(never.ctx, bead, seq, 0, first(tr), "jo", false)
+	err = never.join.AnswerAsk(never.ctx, bead, seq, 0, first(tr), "jo", false, nil)
 	if err == nil || !strings.Contains(err.Error(), "did not confirm within 60 minutes of the call") {
 		t.Fatalf("the digits with a host that never answers = %v", err)
 	}
@@ -1104,7 +1104,7 @@ func TestPairCallClipsTheOtherYardsReason(t *testing.T) {
 	})
 	tr, _ := y.register(t)
 	bead, seq, _ := y.card(t)
-	err := y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false)
+	err := y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false, nil)
 	if err == nil {
 		t.Fatal("the digits with a hostile reason ended silently")
 	}
@@ -1199,7 +1199,7 @@ func TestPairCallWaitsForTheHost(t *testing.T) {
 	bead, seq, _ := y.card(t)
 	done := make(chan error, 1)
 	go func() {
-		done <- y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false)
+		done <- y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false, nil)
 	}()
 	select {
 	case <-yesSent:
@@ -1242,7 +1242,7 @@ func TestPairingCardWrongDigitsEndIt(t *testing.T) {
 	}
 	bead, seq, _ := h.card(t)
 	for try := 1; try <= MaxCheckTries; try++ {
-		err := h.AnswerAsk(h.ctx, bead, seq, 0, wrongDigits3(tr), "jo", false)
+		err := h.AnswerAsk(h.ctx, bead, seq, 0, wrongDigits3(tr), "jo", false, nil)
 		if err == nil || !strings.Contains(err.Error(), "not the last three digits") {
 			t.Fatalf("try %d = %v", try, err)
 		}
@@ -1257,7 +1257,7 @@ func TestPairingCardWrongDigitsEndIt(t *testing.T) {
 	if out, _ := h.PairConfirmed(h.ctx, tr.Session(), true); out.State != Ended || out.Reason != WrongCheck {
 		t.Fatalf("the caller is told %+v", out)
 	}
-	err = h.AnswerAsk(h.ctx, bead, seq, 0, typed(tr), "jo", false)
+	err = h.AnswerAsk(h.ctx, bead, seq, 0, typed(tr), "jo", false, nil)
 	if err == nil || !strings.Contains(err.Error(), "wrong tries at the digits ended the pairing") {
 		t.Fatalf("the right digits after the fifth = %v: want the card refused naming why it ended", err)
 	}
@@ -1322,7 +1322,7 @@ func TestPairingCardDecline(t *testing.T) {
 	if p, err := h.PairAnswer(h.ctx, "", false, "jo"); err != nil || p.State != PairEnded || p.Reason != Declined {
 		t.Fatalf("a terminal's no = %+v, %v", p, err)
 	}
-	if err := h.AnswerAsk(h.ctx, bead, seq, 0, typed(tr), "jo", false); err == nil || !strings.Contains(err.Error(), "taken back by yard: declined") {
+	if err := h.AnswerAsk(h.ctx, bead, seq, 0, typed(tr), "jo", false, nil); err == nil || !strings.Contains(err.Error(), "taken back by yard: declined") {
 		t.Fatalf("an answer to the card of a pairing declined in a terminal = %v", err)
 	}
 	if b, _ := h.GetBead(h.ctx, bead); b.Status != "closed" {
@@ -1349,7 +1349,7 @@ func TestPairingCardLapses(t *testing.T) {
 	}
 	bead, seq, _ := h.card(t)
 	h.at = h.at.Add(CardTTL)
-	err = h.AnswerAsk(h.ctx, bead, seq, 0, typed(tr), "jo", false)
+	err = h.AnswerAsk(h.ctx, bead, seq, 0, typed(tr), "jo", false, nil)
 	if err == nil || !strings.Contains(err.Error(), "lapsed at "+opened.Expires.Local().Format("15:04")) || !strings.Contains(err.Error(), "yardr peer pair --card --name laptop") {
 		t.Fatalf("an answer after the hour = %v: want the lapse and the command to open another", err)
 	}
@@ -1375,7 +1375,7 @@ func TestPairingCardLapses(t *testing.T) {
 	}
 	bead, seq, _ = h.card(t)
 	h.pair.cur = nil
-	err = h.AnswerAsk(h.ctx, bead, seq, 0, typed(tr), "jo", false)
+	err = h.AnswerAsk(h.ctx, bead, seq, 0, typed(tr), "jo", false, nil)
 	if err == nil || !strings.Contains(err.Error(), "that pairing is gone") || !strings.Contains(err.Error(), "yardr peer pair --card") {
 		t.Fatalf("an answer after a restart = %v", err)
 	}
@@ -1472,7 +1472,7 @@ func TestPairingCardCoolsDown(t *testing.T) {
 	if out, err := h.PairConfirmed(h.ctx, tr.Session(), true); err != nil || out.State != Waiting {
 		t.Fatalf("the caller's yes = %+v, %v", out, err)
 	}
-	if err := h.AnswerAsk(h.ctx, bead, seq, 0, typed(tr), "jo", false); err != nil {
+	if err := h.AnswerAsk(h.ctx, bead, seq, 0, typed(tr), "jo", false, nil); err != nil {
 		t.Fatalf("the right digits = %v", err)
 	}
 	if p, _ := h.GetPairing(h.ctx, opened.ID); p.State != PairDone {
@@ -1571,7 +1571,7 @@ func TestPairCallCoolsDown(t *testing.T) {
 	if _, err := y.host.PairAnswer(y.ctx, "", true, "jo"); err != nil {
 		t.Fatal(err)
 	}
-	if err := y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false); err != nil {
+	if err := y.join.AnswerAsk(y.ctx, bead, seq, 0, first(tr), "jo", false, nil); err != nil {
 		t.Fatalf("the right digits past the cooldown = %v", err)
 	}
 	if ps, _ := y.join.Peers(y.ctx); len(ps) != 1 || ps[0].Name != "north" {
@@ -1676,10 +1676,10 @@ func TestPairingCardIsAnsweredByThePerson(t *testing.T) {
 	for _, actor := range []string{"jo", "yardmaster"} {
 		// The pane names its crew member whatever actor is given, so the ask's
 		// own rule refuses it before the card is read.
-		if err := h.AnswerAsk(pane, bead, seq, 0, typed(tr), actor, false); err == nil || !strings.Contains(err.Error(), "this is yardmaster") {
+		if err := h.AnswerAsk(pane, bead, seq, 0, typed(tr), actor, false, nil); err == nil || !strings.Contains(err.Error(), "this is yardmaster") {
 			t.Errorf("the right digits from the yardmaster's pane as %s = %v", actor, err)
 		}
-		if err := h.AnswerAsk(pane, bead, seq, 0, wrongDigits3(tr), actor, false); err == nil || strings.Contains(err.Error(), "digits") {
+		if err := h.AnswerAsk(pane, bead, seq, 0, wrongDigits3(tr), actor, false, nil); err == nil || strings.Contains(err.Error(), "digits") {
 			t.Errorf("wrong digits from the yardmaster's pane as %s = %v: want the pane refused, not counted", actor, err)
 		}
 		if err := h.DeclineAsk(pane, bead, seq, "no", actor); err == nil {
@@ -1687,16 +1687,16 @@ func TestPairingCardIsAnsweredByThePerson(t *testing.T) {
 		}
 	}
 	reached := WithReach(h.ctx, "airy")
-	if err := h.AnswerAsk(reached, bead, seq, 0, typed(tr), "jo", false); err == nil || !strings.Contains(err.Error(), "reach of airy") {
+	if err := h.AnswerAsk(reached, bead, seq, 0, typed(tr), "jo", false, nil); err == nil || !strings.Contains(err.Error(), "reach of airy") {
 		t.Errorf("the right digits through a peer's reach = %v", err)
 	}
-	if err := h.AnswerAsk(h.ctx, bead, seq, 0, typed(tr), "ada", false); err == nil || !strings.Contains(err.Error(), "ask") {
+	if err := h.AnswerAsk(h.ctx, bead, seq, 0, typed(tr), "ada", false, nil); err == nil || !strings.Contains(err.Error(), "ask") {
 		t.Errorf("the right digits from a member who is not the operator = %v", err)
 	}
 	if h.pair.cur.card.tries != 0 || h.pair.cur.State != PairCalled || h.pair.cur.Confirmed {
 		t.Fatalf("refused answers changed the pairing: %+v (%d tries)", h.pair.cur.Pairing, h.pair.cur.card.tries)
 	}
-	if err := h.AnswerAsk(h.ctx, bead, seq, 0, typed(tr), "jo", false); err != nil {
+	if err := h.AnswerAsk(h.ctx, bead, seq, 0, typed(tr), "jo", false, nil); err != nil {
 		t.Fatalf("the operator's digits = %v", err)
 	}
 	if !h.pair.cur.Confirmed {

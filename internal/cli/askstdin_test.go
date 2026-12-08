@@ -169,6 +169,21 @@ func testBeadAskStdin(t *testing.T) {
 		t.Fatalf("the flow set ask carries %+v, %v", flowAskRun, err)
 	}
 
+	// --several and a list for --recommend go beside -, as --recommend does:
+	// the one W: line is the why of every option it names.
+	out, err = ask("Q: Which findings get fixed?\nC: The review found three.\nO: The race: fixed here\nO: The stale comment: left alone\nO: The slow test: fixed here\nW: both sit in the changed code\n",
+		id, "-", "--several", "--recommend", "1,3")
+	if err != nil {
+		t.Fatalf("a several ask on stdin: %v", err)
+	}
+	if strings.Count(out, "(recommended: both sit in the changed code)") != 2 || !strings.Contains(out, "pick one or more:") {
+		t.Errorf("the several ask on stdin printed:\n%s", out)
+	}
+	got = notes()
+	if last := got[len(got)-1].Text; !strings.Contains(last, `"several":true`) || !strings.Contains(last, `"recommended":[1,3]`) || !strings.Contains(last, `"recommend":1`) {
+		t.Errorf("the several ask on stdin is stored as %s", last)
+	}
+
 	flowPath := filepath.Join(t.TempDir(), "code.flow")
 	const flowText = "in -> work\nwork -> done\ndone terminal\n"
 	if err := os.WriteFile(flowPath, []byte(flowText), 0o600); err != nil {

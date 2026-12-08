@@ -213,7 +213,7 @@ func TestClaimIdentityPickWritesIdentity(t *testing.T) {
 	// Only the operator picks who a sender is, and a refusal leaves the
 	// card's bead open.
 	pick := pickFor(t, y, open.Bead, "ada")
-	if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, pick, "", "ada", false); err == nil {
+	if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, pick, "", "ada", false, nil); err == nil {
 		t.Fatal("ada picked who a sender is")
 	}
 	// A put-aside is the operator's too: anyone else's is refused, guarded
@@ -227,10 +227,10 @@ func TestClaimIdentityPickWritesIdentity(t *testing.T) {
 	wantCardOpen(t, y, open.Bead)
 	// The guarded pick at the card's own turn is held to the same rules:
 	// the operator's alone, and with the person's word on its weight.
-	if err := y.AnswerAskExpected(y.ctx, open.Bead, open.Ask, open.Turn, pick, "", "ada", true, open.Identity.Held); err == nil || errors.Is(err, ErrConflict) {
+	if err := y.AnswerAskExpected(y.ctx, open.Bead, open.Ask, open.Turn, pick, "", "ada", true, open.Identity.Held, nil); err == nil || errors.Is(err, ErrConflict) {
 		t.Fatalf("ada's guarded pick of who a sender is = %v", err)
 	}
-	if err := y.AnswerAskExpected(y.ctx, open.Bead, open.Ask, open.Turn, pick, "", "mckean", false, open.Identity.Held); err == nil || !strings.Contains(err.Error(), "weighed") {
+	if err := y.AnswerAskExpected(y.ctx, open.Bead, open.Ask, open.Turn, pick, "", "mckean", false, open.Identity.Held, nil); err == nil || !strings.Contains(err.Error(), "weighed") {
 		t.Fatalf("the operator's guarded pick without its weight = %v", err)
 	}
 	wantCardOpen(t, y, open.Bead)
@@ -240,7 +240,7 @@ func TestClaimIdentityPickWritesIdentity(t *testing.T) {
 	if err := y.DeferAsk(y.ctx, open.Bead, open.Ask, "mckean"); err != nil {
 		t.Fatal(err)
 	}
-	if err := y.AnswerAskExpected(y.ctx, open.Bead, open.Ask, open.Turn, pick, "", "ada", true, open.Identity.Held); err == nil || errors.Is(err, ErrConflict) || strings.Contains(err.Error(), "at turn") {
+	if err := y.AnswerAskExpected(y.ctx, open.Bead, open.Ask, open.Turn, pick, "", "ada", true, open.Identity.Held, nil); err == nil || errors.Is(err, ErrConflict) || strings.Contains(err.Error(), "at turn") {
 		t.Fatalf("ada's guarded pick from a stale read = %v, want her refusal and no turn", err)
 	}
 	// Her put-aside and her words alone from the same stale read are refused
@@ -248,10 +248,10 @@ func TestClaimIdentityPickWritesIdentity(t *testing.T) {
 	if err := y.DeferAskExpected(y.ctx, open.Bead, open.Ask, open.Turn, "ada"); err == nil || errors.Is(err, ErrConflict) || strings.Contains(err.Error(), "at turn") {
 		t.Fatalf("ada's guarded put-aside from a stale read = %v, want her refusal and no turn", err)
 	}
-	if err := y.AnswerAskExpected(y.ctx, open.Bead, open.Ask, open.Turn, 0, "a thought", "ada", false, open.Identity.Held); err == nil || errors.Is(err, ErrConflict) || strings.Contains(err.Error(), "at turn") {
+	if err := y.AnswerAskExpected(y.ctx, open.Bead, open.Ask, open.Turn, 0, "a thought", "ada", false, open.Identity.Held, nil); err == nil || errors.Is(err, ErrConflict) || strings.Contains(err.Error(), "at turn") {
 		t.Fatalf("ada's guarded words alone from a stale read = %v, want her refusal and no turn", err)
 	}
-	if err := y.AnswerAskExpected(y.ctx, open.Bead, open.Ask, open.Turn, pick, "", "mckean", true, open.Identity.Held); !errors.Is(err, ErrConflict) {
+	if err := y.AnswerAskExpected(y.ctx, open.Bead, open.Ask, open.Turn, pick, "", "mckean", true, open.Identity.Held, nil); !errors.Is(err, ErrConflict) {
 		t.Fatalf("the operator's guarded pick from the same stale read = %v, want a conflict", err)
 	}
 	// Only the yard names what a pick released: an answer that arrives naming
@@ -260,7 +260,7 @@ func TestClaimIdentityPickWritesIdentity(t *testing.T) {
 		t.Fatalf("a pick that names the events it released = %v, want it refused", err)
 	}
 	wantCardOpen(t, y, open.Bead)
-	if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, pick, "", "mckean", true); err != nil {
+	if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, pick, "", "mckean", true, nil); err != nil {
 		t.Fatal(err)
 	}
 	u, err := y.GetUser(y.ctx, "ada")
@@ -321,7 +321,7 @@ func TestClaimIdentityStaleDeclineAndRefusals(t *testing.T) {
 	}
 	mapBehindTheCards(t, y, "bo", "talk", Identity{ID: "U777"})
 	pick := pickFor(t, y, open.Bead, "ada")
-	if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, pick, "", "mckean", true); err == nil || !strings.Contains(err.Error(), "names bo already") {
+	if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, pick, "", "mckean", true, nil); err == nil || !strings.Contains(err.Error(), "names bo already") {
 		t.Fatalf("a stale pick = %v, want a stale refusal", err)
 	}
 	if u, err := y.GetUser(y.ctx, "ada"); err != nil || u.IsIn("talk", "U777") {
@@ -361,7 +361,7 @@ func TestClaimIdentityStaleDeclineAndRefusals(t *testing.T) {
 	}
 	wantCardOpen(t, y, again.Bead)
 	wantCardClosed(t, y, declined.Bead, "declined by mckean")
-	if err := y.AnswerAsk(y.ctx, again.Bead, again.Ask, pickFor(t, y, again.Bead, "ada"), "", "mckean", true); err != nil {
+	if err := y.AnswerAsk(y.ctx, again.Bead, again.Ask, pickFor(t, y, again.Bead, "ada"), "", "mckean", true, nil); err != nil {
 		t.Fatal(err)
 	}
 	events, err := y.Events(y.ctx, "", 1000)
@@ -442,7 +442,7 @@ func TestClaimIdentitySomeoneNew(t *testing.T) {
 		"not a name": "use letters",
 		"ada":        "there is a user ada already",
 	} {
-		if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, someone, words, "mckean", true); err == nil || !strings.Contains(err.Error(), want) {
+		if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, someone, words, "mckean", true, nil); err == nil || !strings.Contains(err.Error(), want) {
 			t.Fatalf("someone new with %q = %v, want %q", words, err, want)
 		}
 	}
@@ -453,7 +453,7 @@ func TestClaimIdentitySomeoneNew(t *testing.T) {
 	if _, err := y.GetUser(y.ctx, "bo"); err == nil {
 		t.Fatal("a refused pick added its user")
 	}
-	if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, someone, "bo", "mckean", true); err != nil {
+	if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, someone, "bo", "mckean", true, nil); err != nil {
 		t.Fatal(err)
 	}
 	u, err := y.GetUser(y.ctx, "bo")
@@ -504,11 +504,11 @@ func TestClaimIdentityNobodyIgnores(t *testing.T) {
 		t.Fatalf("hook speakers before nobody = %v, want none", got)
 	}
 	nobody := pickFor(t, y, open.Bead, MappingNobody)
-	if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, nobody, "", "ada", false); err == nil {
+	if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, nobody, "", "ada", false, nil); err == nil {
 		t.Fatal("ada ignored a sender")
 	}
 	wantCardOpen(t, y, open.Bead)
-	if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, nobody, "", "mckean", false); err != nil {
+	if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, nobody, "", "mckean", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	if got := hookSpeakers(t, y); len(got) != 0 {
@@ -558,7 +558,7 @@ func TestClaimIdentityNobodyIgnores(t *testing.T) {
 	if card == nil {
 		t.Fatal("no card for U888")
 	}
-	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pickFor(t, y, card.Bead, MappingNobody), "", "mckean", false); err != nil {
+	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pickFor(t, y, card.Bead, MappingNobody), "", "mckean", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := y.UnignoreSource(y.ctx, "talk", "U888", "ada"); err == nil {
@@ -591,7 +591,7 @@ func TestClaimIdentityLetInOnceClosesCard(t *testing.T) {
 	if got := cardHeldCount(t, y, first.Bead); got != 2 {
 		t.Fatalf("the card holds %d messages, want 2", got)
 	}
-	if err := y.AnswerAsk(y.ctx, first.Bead, first.Ask, pickFor(t, y, first.Bead, MappingLetIn), "", "mckean", false); err != nil {
+	if err := y.AnswerAsk(y.ctx, first.Bead, first.Ask, pickFor(t, y, first.Bead, MappingLetIn), "", "mckean", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	if got, want := hookSpeakers(t, y), []string{SpeakerOutside, SpeakerOutside}; !slices.Equal(got, want) {
@@ -645,7 +645,7 @@ func TestClaimIdentityLetInOnceClosesCard(t *testing.T) {
 	if got := hookSpeakers(t, y); len(got) != 2 {
 		t.Fatalf("hook speakers after the fresh hold = %v, want the let-in two alone", got)
 	}
-	if err := y.AnswerAsk(y.ctx, fresh.Bead, fresh.Ask, pickFor(t, y, fresh.Bead, "ada"), "", "mckean", true); err != nil {
+	if err := y.AnswerAsk(y.ctx, fresh.Bead, fresh.Ask, pickFor(t, y, fresh.Bead, "ada"), "", "mckean", true, nil); err != nil {
 		t.Fatal(err)
 	}
 	if got, want := hookSpeakers(t, y), []string{SpeakerOutside, SpeakerOutside, "ada"}; !slices.Equal(got, want) {
@@ -662,7 +662,7 @@ func TestClaimIdentityLetInOnceClosesCard(t *testing.T) {
 	read := holdTalk(t, y, "U777", "held before the read")
 	holdTalk(t, y, "U777", "held after the read")
 	letIn := pickFor(t, y, read.Bead, MappingLetIn)
-	if err := y.AnswerAskExpected(y.ctx, read.Bead, read.Ask, read.Turn, letIn, "", "mckean", false, read.Identity.Held); !errors.Is(err, ErrConflict) {
+	if err := y.AnswerAskExpected(y.ctx, read.Bead, read.Ask, read.Turn, letIn, "", "mckean", false, read.Identity.Held, nil); !errors.Is(err, ErrConflict) {
 		t.Fatalf("a guarded let-in pick past a held delivery = %v, want a conflict", err)
 	}
 	if got := hookSpeakers(t, y); len(got) != 3 {
@@ -729,7 +729,7 @@ func TestClaimIdentityLetInBeforeChangeStillAnswers(t *testing.T) {
 	}
 	wantCardOpen(t, y, card.Bead)
 	wantCardOpen(t, y, fresh.Bead)
-	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pickFor(t, y, card.Bead, "ada"), "", "mckean", true); err != nil {
+	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pickFor(t, y, card.Bead, "ada"), "", "mckean", true, nil); err != nil {
 		t.Fatal(err)
 	}
 	if u, err := y.GetUser(y.ctx, "ada"); err != nil || !u.IsIn("talk", "U777") {
@@ -755,16 +755,16 @@ func TestClaimIdentityNewPicksAreStale(t *testing.T) {
 		t.Fatal(err)
 	}
 	mapBehindTheCards(t, y, "bo", "talk", Identity{ID: "U777"})
-	if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, pickFor(t, y, open.Bead, MappingSomeoneNew), "hal", "mckean", true); err == nil || !strings.Contains(err.Error(), "names bo already") {
+	if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, pickFor(t, y, open.Bead, MappingSomeoneNew), "hal", "mckean", true, nil); err == nil || !strings.Contains(err.Error(), "names bo already") {
 		t.Fatalf("a stale someone-new pick = %v, want a stale refusal", err)
 	}
 	if _, err := y.GetUser(y.ctx, "hal"); err == nil {
 		t.Fatal("a stale pick added its user")
 	}
-	if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, pickFor(t, y, open.Bead, MappingNobody), "", "mckean", false); err == nil || !strings.Contains(err.Error(), "names bo already") {
+	if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, pickFor(t, y, open.Bead, MappingNobody), "", "mckean", false, nil); err == nil || !strings.Contains(err.Error(), "names bo already") {
 		t.Fatalf("a stale nobody pick = %v, want a stale refusal", err)
 	}
-	if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, pickFor(t, y, open.Bead, MappingLetIn), "", "mckean", false); err == nil || !strings.Contains(err.Error(), "names bo already") {
+	if err := y.AnswerAsk(y.ctx, open.Bead, open.Ask, pickFor(t, y, open.Bead, MappingLetIn), "", "mckean", false, nil); err == nil || !strings.Contains(err.Error(), "names bo already") {
 		t.Fatalf("a stale let-in pick = %v, want a stale refusal", err)
 	}
 	if got := cardHeldCount(t, y, open.Bead); got != 1 {
@@ -810,10 +810,10 @@ func TestClaimIdentitySomeoneNewNameTakenBetweenCards(t *testing.T) {
 	if first == nil || second == nil {
 		t.Fatal("no card for each sender")
 	}
-	if err := y.AnswerAsk(y.ctx, first.Bead, first.Ask, pickFor(t, y, first.Bead, MappingSomeoneNew), "hal", "mckean", true); err != nil {
+	if err := y.AnswerAsk(y.ctx, first.Bead, first.Ask, pickFor(t, y, first.Bead, MappingSomeoneNew), "hal", "mckean", true, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := y.AnswerAsk(y.ctx, second.Bead, second.Ask, pickFor(t, y, second.Bead, MappingSomeoneNew), "hal", "mckean", true); err == nil || !strings.Contains(err.Error(), "there is a user hal already") {
+	if err := y.AnswerAsk(y.ctx, second.Bead, second.Ask, pickFor(t, y, second.Bead, MappingSomeoneNew), "hal", "mckean", true, nil); err == nil || !strings.Contains(err.Error(), "there is a user hal already") {
 		t.Fatalf("the second someone-new hal = %v, want a taken-name refusal", err)
 	}
 	if u, err := y.GetUser(y.ctx, "hal"); err != nil || !u.IsIn("talk", "U111") || u.IsIn("talk", "U222") {
@@ -862,7 +862,7 @@ func TestMappingByHandEndsTheCard(t *testing.T) {
 		t.Fatalf("open asks = %+v, want U888's card alone", q.Open)
 	}
 	// The card takes no answer now.
-	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pickFor(t, y, card.Bead, "ada"), "", "mckean", false); err == nil || !strings.Contains(err.Error(), "asked no more") {
+	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pickFor(t, y, card.Bead, "ada"), "", "mckean", false, nil); err == nil || !strings.Contains(err.Error(), "asked no more") {
 		t.Fatalf("a pick on the ended card = %v, want it refused as asked no more", err)
 	}
 	// And it no longer counts as pending: once the sender is unmapped, their
@@ -939,7 +939,7 @@ func TestMappingCardLaterAndYouDecideStayOpen(t *testing.T) {
 	wantDecided(t, y, later.Bead, "put aside")
 
 	decide := claimCard(t, y, "U222")
-	if err := y.AnswerAsk(y.ctx, decide.Bead, decide.Ask, pickFor(t, y, decide.Bead, YouDecide), "", "mckean", false); err != nil {
+	if err := y.AnswerAsk(y.ctx, decide.Bead, decide.Ask, pickFor(t, y, decide.Bead, YouDecide), "", "mckean", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	wantCardOpen(t, y, decide.Bead)
@@ -963,7 +963,7 @@ func TestMappingCardLaterAndYouDecideStayOpen(t *testing.T) {
 	if second.Bead == decide.Bead {
 		t.Fatalf("the next delivery's card is the answered one, %s", second.Bead)
 	}
-	if err := y.AnswerAsk(y.ctx, second.Bead, second.Ask, pickFor(t, y, second.Bead, MappingNobody), "", "mckean", false); err != nil {
+	if err := y.AnswerAsk(y.ctx, second.Bead, second.Ask, pickFor(t, y, second.Bead, MappingNobody), "", "mckean", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	wantCardClosed(t, y, second.Bead, "U222 is ignored in talk")
@@ -1163,7 +1163,7 @@ func TestIdentityHeldPayloadsReadsOpenAndPutAsideCards(t *testing.T) {
 	}
 	// The put-aside card is picked as an open one is: its messages become
 	// events, named by the answer, and are read from the card no more.
-	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pickFor(t, y, card.Bead, MappingLetIn), "", "mckean", false); err != nil {
+	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pickFor(t, y, card.Bead, MappingLetIn), "", "mckean", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	seqs := hookSeqs(t, y)

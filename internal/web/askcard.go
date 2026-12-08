@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"yardr.dev/yardr/internal/store"
@@ -50,10 +52,14 @@ type AskCard struct {
 	Says    bool
 	// Options are the ask's options in order; Recommend the recommended
 	// one's number with why in a line, both absent when nothing is
-	// recommended.
-	Options   []store.AskOption
-	Recommend int
-	Why       string
+	// recommended. Several makes the options boxes to tick, one or more,
+	// and Recommended holds every recommended option when there are two or
+	// more (Recommend is the first of them), why for all.
+	Options     []store.AskOption
+	Recommend   int
+	Why         string
+	Several     bool
+	Recommended []int
 	// Secret and Run are the yard's blocks, each nil on any other ask;
 	// Mapping is whether the ask maps an identity.
 	Secret  *cardSecret
@@ -121,7 +127,8 @@ func (c AskCard) OptionsID() string {
 	return elementID("options", c.Bead, strconv.FormatUint(c.Ask, 10))
 }
 
-// OptionID is the id of one option's radio, which its row's label names.
+// OptionID is the id of one option's radio, or its box on a several card,
+// which its row's label names.
 func (c AskCard) OptionID(n int) string {
 	return elementID("option", c.Bead, strconv.FormatUint(c.Ask, 10), strconv.Itoa(n))
 }
@@ -135,16 +142,22 @@ type optionRow struct {
 	Label, Consequence string
 	Rec, Chosen        bool
 	Why, Answer        string
+	// Several is whether the row is a box to tick beside others, which only
+	// a card that can be answered has, and Alone whether it is You decide,
+	// which the yard refuses beside any other pick.
+	Several, Alone bool
 }
 
 // OptionRows are the card's options as its rows, numbered from 1 as the
 // answer names them.
 func (c AskCard) OptionRows() []optionRow {
-	chosen := c.Chosen()
+	chosen := c.ChosenSet()
+	boxes := c.Several && c.Form && c.Picks
 	out := make([]optionRow, len(c.Options))
 	for i, o := range c.Options {
 		n := i + 1
-		out[i] = optionRow{N: n, Label: o.Label, Consequence: o.Consequence, Rec: c.Recommend == n, Chosen: chosen == n, Answer: answerLabel(n, o.Label)}
+		out[i] = optionRow{N: n, Label: o.Label, Consequence: o.Consequence, Rec: c.recommends(n), Chosen: slices.Contains(chosen, n),
+			Answer: answerLabel(n, o.Label), Several: boxes, Alone: boxes && o.Label == store.YouDecide}
 		if out[i].Rec {
 			out[i].Why = c.Why
 		}
@@ -152,15 +165,42 @@ func (c AskCard) OptionRows() []optionRow {
 	return out
 }
 
-// Chosen is the number of the option the card draws chosen: the recommended
-// one, as footplate's card does, and none where the ask recommends none (or
-// one its options do not hold), when the answer button has nothing to answer
-// until a person chooses.
+// recommends is whether the ask recommends option n.
+func (c AskCard) recommends(n int) bool {
+	return n == c.Recommend || slices.Contains(c.Recommended, n)
+}
+
+// ChosenSet are the numbers of the options the card draws chosen: the
+// recommended ones, as footplate's card does, and none where the ask
+// recommends none (or one its options do not hold), when the answer button
+// has nothing to answer until a person chooses. A card of one choice has at
+// most one.
+func (c AskCard) ChosenSet() []int {
+	var out []int
+	for n := 1; n <= len(c.Options); n++ {
+		if c.recommends(n) {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// Chosen is the number of the option a card of one choice draws chosen, 0
+// for none: the recommended one.
 func (c AskCard) Chosen() int {
-	if c.Recommend >= 1 && c.Recommend <= len(c.Options) {
-		return c.Recommend
+	if set := c.ChosenSet(); len(set) > 0 {
+		return set[0]
 	}
 	return 0
+}
+
+// numberList is nums as the answer button names them: "1, 3".
+func numberList(nums []int) string {
+	s := make([]string, len(nums))
+	for i, n := range nums {
+		s[i] = strconv.Itoa(n)
+	}
+	return strings.Join(s, ", ")
 }
 
 // answerIdle is what the answer button reads while no option is chosen.
@@ -177,12 +217,17 @@ func answerLabel(n int, label string) string {
 func (AskCard) AnswerIdle() string { return answerIdle }
 
 // AnswerLabel is what the answer button reads as the card is drawn: the
-// chosen option's label, or the bare word where none is chosen.
+// chosen option's label, or the bare word where none is chosen. A card of
+// several names the numbers ticked, "Answer: 1, 3", as the script does.
 func (c AskCard) AnswerLabel() string {
-	if n := c.Chosen(); n > 0 {
-		return answerLabel(n, c.Options[n-1].Label)
+	set := c.ChosenSet()
+	switch {
+	case len(set) == 0:
+		return answerIdle
+	case c.Several:
+		return answerIdle + ": " + numberList(set)
 	}
-	return answerIdle
+	return answerLabel(set[0], c.Options[set[0]-1].Label)
 }
 
 // Enter is the action of the answer form's default button. A browser presses
@@ -344,7 +389,7 @@ func (p BeadPage) Card(a store.BeadAsk) AskCard {
 		Yard:   p.site.Yard,
 		Weight: lettered(a.Weight), Question: a.Question, Age: age(time.Since(a.Since)),
 		Asker: a.Asker, Talk: p.site.talkTo(p.As, a.Asker),
-		Context: a.Context, Options: a.Options, Recommend: a.Recommend, Why: a.Why,
+		Context: a.Context, Options: a.Options, Recommend: a.Recommend, Why: a.Why, Several: a.Several, Recommended: a.Recommended,
 		Mapping: a.Identity != nil, About: a.About, Held: p.HeldPayloads[a.Ask], User: a.To,
 		Form: true, Rev: p.Bead.Revision, Action: p.Self(),
 		Picks: len(a.Weight) == 0 || a.Identity == nil || (p.site.Gate && p.site.Operator),
@@ -386,7 +431,7 @@ func (w Waiting) Card(r Reason) AskCard {
 		Yard: w.site.Yard, Title: w.Title, Stage: w.Stage, Topic: w.Topic,
 		Weight: lettered(r.Weight), Question: r.Text, Age: age(time.Since(r.Since)),
 		Asker: r.Asker, Talk: w.site.talkTo(w.As, r.Asker),
-		Context: r.Context, Options: r.Options, Recommend: r.Recommend, Why: r.RecommendWhy,
+		Context: r.Context, Options: r.Options, Recommend: r.Recommend, Why: r.RecommendWhy, Several: r.Several, Recommended: r.Recommended,
 		Mapping: r.Identity != nil, User: r.To,
 		Form: w.As != "", ReadOnly: w.As == "", Rev: w.Revision, Action: "/beads/" + url.PathEscape(w.Bead),
 		Picks: len(r.Weight) == 0 || r.Identity == nil || (w.site.Gate && w.site.Operator),

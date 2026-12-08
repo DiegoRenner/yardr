@@ -85,6 +85,10 @@ type DecidedAsk struct {
 	// words answer, an aside ask, a declined one and one taken back.
 	Option      int    `json:"option,omitempty"`
 	OptionLabel string `json:"option_label,omitempty"`
+	// SeveralAsked is the ask's several fields and every pick (Picks), with
+	// PickLabels their labels in the same order: the row has no options list.
+	SeveralAsked
+	PickLabels []string `json:"pick_labels,omitempty"`
 	// Words went with the pick, are the words answer, or say why the
 	// question is declined or taken back.
 	Words string `json:"words,omitempty"`
@@ -376,6 +380,7 @@ func (d *DecidedAsk) decidedBy(r ResolvedAsk) {
 	if d.Option >= 1 && d.Option <= len(r.Ask.Options) {
 		d.OptionLabel = r.Ask.Options[d.Option-1].Label
 	}
+	d.SeveralAsked, d.PickLabels = r.Ask.severalAsked(c.Answer.Picks), r.Ask.pickLabelList(c.Answer.Picks)
 	d.Words, d.Given, d.Ran, d.Delivered = c.Answer.Words, c.Answer.Given, c.Answer.Ran, c.Answer.Delivered
 	if r.State == AskTakenBack {
 		d.By = c.Note.Author
@@ -549,8 +554,11 @@ type BeadAsk struct {
 	State string `json:"state"`
 	// Option is the picked option's number, with any words; words alone answer
 	// an ask with no options, or say why it is declined or taken back.
-	Option int    `json:"option,omitempty"`
-	Words  string `json:"words,omitempty"`
+	Option int `json:"option,omitempty"`
+	// SeveralAsked is whether the ask takes several picks, every recommended
+	// option and every pick of the answer, as DecidedAsk's.
+	SeveralAsked
+	Words string `json:"words,omitempty"`
 	// By is who took the ask back; absent on any other state.
 	By string `json:"by,omitempty"`
 	// ReturnAt is when a put-aside ask comes back; absent otherwise.
@@ -718,7 +726,7 @@ func (s *Store) Bead(ctx context.Context, id string, viewer ...string) (*BeadVie
 		a := BeadAsk{
 			Ask: r.Note.Seq, To: r.Ask.To, Asker: r.Note.Author, Since: r.Note.At, Turn: r.Turn(),
 			Question: r.Ask.Question, Context: r.Ask.Context, Options: r.Ask.Options,
-			Recommend: r.Ask.Recommend, Why: r.Ask.Why, State: r.State.String(), Secret: r.Ask.asked(s.cat), Concealed: r.Ask.concealed(), Run: r.Ask.proposed(), Identity: r.Ask.identityAsked(), DepotPush: r.Ask.depotPushAsked(), Weight: r.Ask.Weight, ShowsCode: r.Ask.ShowsCode,
+			Recommend: r.Ask.Recommend, Why: r.Ask.Why, SeveralAsked: r.Ask.severalAsked(nil), State: r.State.String(), Secret: r.Ask.asked(s.cat), Concealed: r.Ask.concealed(), Run: r.Ask.proposed(), Identity: r.Ask.identityAsked(), DepotPush: r.Ask.depotPushAsked(), Weight: r.Ask.Weight, ShowsCode: r.Ask.ShowsCode,
 		}
 		if a.Options == nil {
 			a.Options = []AskOption{}
@@ -735,7 +743,7 @@ func (s *Store) Bead(ctx context.Context, id string, viewer ...string) (*BeadVie
 			a.About = append(a.About, about)
 		}
 		if c := r.Current; c != nil {
-			a.Option, a.Words, a.Given, a.Ran, a.Delivered = c.Answer.Option, c.Answer.Words, c.Answer.Given, c.Answer.Ran, c.Answer.Delivered
+			a.Option, a.Picks, a.Words, a.Given, a.Ran, a.Delivered = c.Answer.Option, c.Answer.Picks, c.Answer.Words, c.Answer.Given, c.Answer.Ran, c.Answer.Delivered
 			if r.State == AskTakenBack {
 				a.By = c.Note.Author
 			}
@@ -926,7 +934,7 @@ func (s *Store) foreignBead(ctx context.Context, bead, peer, viewer string) (*Be
 		a := BeadAsk{
 			Ask: rec.Seq, To: rec.To, Asker: asker, Since: rec.Since,
 			Question: rec.Ask.Question, Context: rec.Ask.Context, Options: rec.Ask.Options,
-			Recommend: rec.Ask.Recommend, Why: rec.Ask.Why,
+			Recommend: rec.Ask.Recommend, Why: rec.Ask.Why, SeveralAsked: rec.Ask.severalAsked(nil),
 		}
 		if a.Options == nil {
 			a.Options = []AskOption{}
@@ -944,7 +952,7 @@ func (s *Store) foreignBead(ctx context.Context, bead, peer, viewer string) (*Be
 			r := rec.resolved(id, asker, at)
 			a.State = r.State.String()
 			if c := r.Current; c != nil {
-				a.Option, a.Words = c.Answer.Option, c.Answer.Words
+				a.Option, a.Picks, a.Words = c.Answer.Option, c.Answer.Picks, c.Answer.Words
 				if r.State == AskAside {
 					returnAt := r.ReturnAt
 					a.ReturnAt = &returnAt
@@ -964,14 +972,15 @@ func (s *Store) foreignBead(ctx context.Context, bead, peer, viewer string) (*Be
 // AnswerAsk records the person's answer on the bead: the picked option's
 // number with any words, or words alone on an ask with no options. It is
 // what yardr bead answer does with an option or --words: words alone on
-// an ask with options are refused, and go as a plain note instead.
+// an ask with options are refused, and go as a plain note instead. An ask
+// that takes several picks is answered with picks, instead of option.
 //
 // A pick on a mapping ask that writes a user's identity is a weighty
 // approval: weighed is the client's word that its person saw the weight
 // first, and the pick is refused without it (weighedRefusal). The yard
 // checks what the client says and no more. Every other answer ignores it.
-func (s *Store) AnswerAsk(ctx context.Context, id string, ask uint64, option int, words, actor string, weighed bool) error {
-	return s.addAnswer(ctx, id, Answer{Ask: ask, Option: option, Words: words}, actor, answerExpect{}, weighed)
+func (s *Store) AnswerAsk(ctx context.Context, id string, ask uint64, option int, words, actor string, weighed bool, picks []int) error {
+	return s.answerPicked(ctx, id, ask, option, picks, words, actor, answerExpect{}, weighed)
 }
 
 // DeferAsk puts the ask aside: it leaves the person's queue for 24 hours

@@ -68,6 +68,33 @@ func TestBeadAsk(t *testing.T) {
 		t.Errorf("ask printed raw JSON:\n%s", out)
 	}
 
+	// --several makes an ask whose answer is one or more of its options: it
+	// says so above them, marks each option --recommend 1,3 names, and its
+	// hint takes a list. --recommend names one option as ever.
+	out, err = run(t, a.beadCmd(), "ask", id, "Which findings get fixed?", "--several", "--recommend", "1,3", "--why", "both sit in the changed code",
+		"--context", "The review found three.",
+		"--option", "The race: fixed here", "--option", "The stale comment: left for its own change", "--option", "The slow test: fixed here")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		"pick one or more:",
+		"1. The race - fixed here (recommended: both sit in the changed code)",
+		"2. The stale comment - left for its own change\n",
+		"3. The slow test - fixed here (recommended: both sit in the changed code)",
+		"4. You decide - leave it to yardmaster",
+		" <n>[,<n>...] [words]",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("the several ask printed no %q:\n%s", want, out)
+		}
+	}
+	out, err = run(t, a.beadCmd(), "ask", id, "Which one finding?", "--several", "--recommend", "2", "--why", "it is the cheap one",
+		"--context", "The review found two.", "--option", "The race: fixed here", "--option", "The stale comment: fixed here")
+	if err != nil || !strings.Contains(out, "2. The stale comment - fixed here (recommended: it is the cheap one)") || strings.Contains(out, "1. The race - fixed here (recommended") {
+		t.Errorf("--several with one recommended option (%v):\n%s", err, out)
+	}
+
 	// An explicit --to, and --json for a script.
 	out, err = run(t, a.beadCmd(), "ask", id, "And the docs?", "--to", "ada",
 		"--context", "the docs mention the old source.")
@@ -147,6 +174,13 @@ func TestBeadAskRefusals(t *testing.T) {
 		{"empty consequence", []string{"ask", id, "Go?", "--context", "why.", "--option", "Go: "}, "consequence"},
 		{"writer you decide", []string{"ask", id, "Go?", "--context", "why.", "--option", "You decide: x"}, "leave it out"},
 		{"recommend without why", []string{"ask", id, "Go?", "--context", "why.", "--option", "Go: it goes", "--recommend", "1"}, "--why"},
+		// --several: options are required, --recommend takes a list of
+		// numbers only with it, and each says why.
+		{"several without options", []string{"ask", id, "Go?", "--context", "why.", "--several"}, "--several needs options"},
+		{"several with a move", []string{"ask", id, "Go?", "--context", "why.", "--several", "--option", "Go: it goes", "--move", "done"}, "--several takes no --move"},
+		{"two recommended without several", []string{"ask", id, "Go?", "--context", "why.", "--option", "A: a", "--option", "B: b", "--recommend", "1,2", "--why", "x"}, "takes one pick"},
+		{"a recommend that is no list", []string{"ask", id, "Go?", "--context", "why.", "--option", "A: a", "--several", "--recommend", "1,x", "--why", "x"}, `--recommend "1,x": want an option's number`},
+		{"recommended twice", []string{"ask", id, "Go?", "--context", "why.", "--option", "A: a", "--option", "B: b", "--several", "--recommend", "2,2", "--why", "x"}, "named twice"},
 	}
 	for _, c := range cases {
 		if _, err := run(t, a.beadCmd(), c.args...); err == nil || !strings.Contains(err.Error(), c.want) {
@@ -286,6 +320,43 @@ func TestBeadAnswer(t *testing.T) {
 	}
 	if err := json.Unmarshal([]byte(out), &got); err != nil || got.State != "answered" {
 		t.Fatalf("answer --json = %q (%v)", out, err)
+	}
+
+	// An ask that takes several is answered with a list of numbers, in any
+	// order; one number is valid too, and a newer answer replaces the older.
+	// A list the ask does not take, a pick named twice, a word that is no
+	// number and You decide beside another are refused with the ask's own
+	// reason, and nothing is written.
+	ya := &app{st: st, actor: "yardmaster", json: true}
+	out, err = run(t, ya.beadCmd(), "ask", id, "Which findings get fixed?", "--several", "--context", "The review found three.",
+		"--option", "The race: fixed here", "--option", "The stale comment: left alone", "--option", "The slow test: fixed here")
+	var several struct{ Ask uint64 }
+	if err != nil || json.Unmarshal([]byte(out), &several) != nil || several.Ask == 0 {
+		t.Fatalf("the several ask --json = %q (%v)", out, err)
+	}
+	ask := strconv.FormatUint(several.Ask, 10)
+	out, err = run(t, me.beadCmd(), "answer", id, ask, "3,1", "both")
+	if err != nil || !strings.Contains(out, "mckean picked 1, 3 (The race; The slow test): both") {
+		t.Fatalf("a list answered (%v):\n%s", err, out)
+	}
+	out, err = run(t, me.beadCmd(), "answer", id, ask, "2")
+	if err != nil || !strings.Contains(out, "mckean picked 2 (was 1, 3 until ") || !strings.Contains(out, "(The stale comment)") {
+		t.Fatalf("one pick after a list (%v):\n%s", err, out)
+	}
+	for _, c := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{ask, "1,1"}, "pick 1 is named twice"},
+		{[]string{ask, "1,x"}, `"1,x" is not an option number`},
+		{[]string{ask, "1,"}, `is not an option number`},
+		{[]string{ask, "1,9"}, "options 1..4"},
+		{[]string{ask, "1,4"}, "leaves the question to its asker"},
+		{[]string{"1", "1,2"}, "takes one pick"},
+	} {
+		if _, err := run(t, me.beadCmd(), append([]string{"answer", id}, c.args...)...); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("answer %v: err = %v, want %q", c.args, err, c.want)
+		}
 	}
 }
 

@@ -597,7 +597,7 @@ func TestCrewBlockedPickIsPressedOnce(t *testing.T) {
 	card, _ := raiseCard(t, s, d)
 	journal := journalOf(t, s)
 
-	must(t, s.AnswerAsk(ctx, journal, card.Note.Seq, 2, "", "jo", false))
+	must(t, s.AnswerAsk(ctx, journal, card.Note.Seq, 2, "", "jo", false, nil))
 	must(t, d.Reconcile(ctx))
 	if got := p.presses(); !slices.Equal(got, []string{"2"}) {
 		t.Fatalf("keys pressed = %q, want 2", got)
@@ -652,7 +652,7 @@ func TestCrewBlockedRestartAndYouDecide(t *testing.T) {
 			if got := card.Ask.Options[len(card.Ask.Options)-2].Label; got != "Restart yardmaster" {
 				t.Fatalf("the option before You decide is %q, want Restart yardmaster", got)
 			}
-			must(t, s.AnswerAsk(ctx, journal, card.Note.Seq, tc.option, "", "jo", false))
+			must(t, s.AnswerAsk(ctx, journal, card.Note.Seq, tc.option, "", "jo", false, nil))
 			must(t, d.Reconcile(ctx))
 			restarts := eventKinds(t, s, journal, "crew_restart_requested")
 			if got := tc.pick == "restart"; (len(restarts) == 1) != got {
@@ -718,7 +718,7 @@ func TestCrewBlockedCardTakenBackWhenSessionLeavesTheQuestion(t *testing.T) {
 			if m := cardMark(t, s); m != nil {
 				t.Errorf("the mark stands after the card was taken back: %v", m)
 			}
-			if err := s.AnswerAsk(ctx, journal, card.Note.Seq, 1, "", "jo", false); err == nil {
+			if err := s.AnswerAsk(ctx, journal, card.Note.Seq, 1, "", "jo", false, nil); err == nil {
 				t.Errorf("the card taken back took an answer")
 			}
 			must(t, d.Reconcile(ctx))
@@ -760,7 +760,7 @@ func TestCrewBlockedPickIsNotPressedIntoAnotherQuestion(t *testing.T) {
 			s, p, d, agent := dialogSetup(t)
 			card, _ := raiseCard(t, s, d)
 			journal := journalOf(t, s)
-			must(t, s.AnswerAsk(ctx, journal, card.Note.Seq, 1, "", "jo", false))
+			must(t, s.AnswerAsk(ctx, journal, card.Note.Seq, 1, "", "jo", false, nil))
 			tc.move(p, agent)
 			must(t, d.Reconcile(ctx))
 			if got := p.presses(); len(got) != 0 {
@@ -795,7 +795,7 @@ func TestCrewBlockedPickThatCannotBePressedIsToldNotRepeated(t *testing.T) {
 	card, _ := raiseCard(t, s, d)
 	journal := journalOf(t, s)
 	p.failWith(errors.New("herdr is not answering"))
-	must(t, s.AnswerAsk(ctx, journal, card.Note.Seq, 1, "", "jo", false))
+	must(t, s.AnswerAsk(ctx, journal, card.Note.Seq, 1, "", "jo", false, nil))
 	must(t, d.Reconcile(ctx))
 	evs := eventKinds(t, s, journal, "blocked_dialog_answered")
 	if len(evs) != 1 || evs[0].Data["pressed"] != false || evs[0].Data["why"] != "the key could not be pressed" ||
@@ -826,7 +826,7 @@ func TestCrewBlockedCardSurvivesDispatcherReplacement(t *testing.T) {
 	ctx := context.Background()
 	s, p, d, _ := dialogSetup(t)
 	card, _ := raiseCard(t, s, d)
-	must(t, s.AnswerAsk(ctx, journalOf(t, s), card.Note.Seq, 1, "", "jo", false))
+	must(t, s.AnswerAsk(ctx, journalOf(t, s), card.Note.Seq, 1, "", "jo", false, nil))
 	replacement := &dispatch.Dispatcher{Store: s, Runners: map[string]dispatch.Runner{"fake": p}, PromptSettle: -1, PromptWait: -1}
 	t.Cleanup(func() { dispatch.WaitLimitsIdle(replacement) })
 	after(replacement, 2*time.Minute)

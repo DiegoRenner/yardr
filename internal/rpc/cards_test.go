@@ -196,6 +196,66 @@ func TestActCardWritesFromTheCardItRead(t *testing.T) {
 	if _, err := act(cards.CardAction{ID: ask0, Action: "pick", Turn: intp(0), Option: 1}); !errors.Is(err, store.ErrConflict) {
 		t.Fatalf("the pick again from the same read = %v, want a conflict", err)
 	}
+	// A card of an ask that takes several says so and marks every recommended
+	// option; its pick takes picks, guarded by the turn as one pick is, and the
+	// card then says every pick with its label. picks beside option, a pick
+	// outside the options, one named twice and picks on another action are
+	// refused, and one number as picks is valid.
+	t.Run("several picks", func(t *testing.T) {
+		seq, err := y.st.AddAsk(context.Background(), y.bead, store.Ask{Question: "Which findings get fixed?", To: "jo",
+			Context: []string{"the review found three."}, Several: true, Recommended: []int{1, 3}, Why: "both sit in the changed code",
+			Options: []store.AskOption{{Label: "The race", Consequence: "fixed here"}, {Label: "The stale comment", Consequence: "left alone"}, {Label: "The slow test", Consequence: "fixed here"}}}, "yardmaster")
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := fmt.Sprintf("ask:%s:%d", y.bead, seq)
+		c, err := getCard(y.c, id, "jo")
+		if err != nil || !c.Several || c.Recommend != 1 || !slices.Equal(c.Recommended, []int{1, 3}) || !slices.Equal(actions(c), []string{"pick", "defer", "decline", "take_back"}) {
+			t.Fatalf("the several card = %+v, %v", c, err)
+		}
+		var marked []int
+		for _, o := range c.Actions[0].Options {
+			if o.Recommended {
+				marked = append(marked, o.Number)
+			}
+		}
+		if !slices.Equal(marked, []int{1, 3}) {
+			t.Errorf("the pick's recommended options = %v, want [1 3]", marked)
+		}
+		for name, req := range map[string]cards.CardAction{
+			"option beside picks":        {ID: id, Action: "pick", Turn: intp(0), Option: 1, Picks: []int{1, 3}},
+			"a pick past the options":    {ID: id, Action: "pick", Turn: intp(0), Picks: []int{1, 9}},
+			"a pick named twice":         {ID: id, Action: "pick", Turn: intp(0), Picks: []int{3, 3}},
+			"You decide beside another":  {ID: id, Action: "pick", Turn: intp(0), Picks: []int{1, 4}},
+			"picks from a turn not held": {ID: id, Action: "pick", Turn: intp(1), Picks: []int{1, 3}},
+		} {
+			if _, err := act(req); err == nil {
+				t.Errorf("%s was taken", name)
+			}
+		}
+		if _, err := act(cards.CardAction{ID: id, Action: "defer", Turn: intp(0), Picks: []int{1, 3}}); err == nil || !strings.Contains(err.Error(), "defer takes no picks") {
+			t.Errorf("picks on defer = %v, want refused", err)
+		}
+		if got := y.ask(t, seq); got.State != "open" || got.Turn != 0 {
+			t.Fatalf("a refused pick changed the card: %s at turn %d", got.State, got.Turn)
+		}
+		res, err := act(cards.CardAction{ID: id, Action: "pick", Turn: intp(0), Picks: []int{3, 1}})
+		if err != nil || res.State != "answered" || res.Turn != 1 {
+			t.Fatalf("the picks = %+v, %v", res, err)
+		}
+		c, err = getCard(y.c, id, "jo")
+		if err != nil || c.Decision == nil || c.Decision.Option != 1 || !slices.Equal(c.Decision.Picks, []int{1, 3}) ||
+			!slices.Equal(c.Decision.PickLabels, []string{"The race", "The slow test"}) {
+			t.Fatalf("the answered card's decision = %+v, %v", c.Decision, err)
+		}
+		// A newer pick of one number, sent as picks, replaces the list.
+		if _, err := act(cards.CardAction{ID: id, Action: "pick", Turn: intp(1), Picks: []int{2}}); err != nil {
+			t.Fatal(err)
+		}
+		if c, _ = getCard(y.c, id, "jo"); c.Decision == nil || c.Decision.Option != 2 || c.Decision.Picks != nil {
+			t.Fatalf("the card after one number = %+v", c.Decision)
+		}
+	})
 	t.Run("defer between read and take-back", func(t *testing.T) {
 		ctx := context.Background()
 		src := cards.Source{Store: y.st, Allow: func(ctx context.Context, st *store.Store, name string) error {

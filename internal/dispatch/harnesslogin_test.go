@@ -282,7 +282,7 @@ func TestYardLeadsHarnessLoginThroughAsks(t *testing.T) {
 		t.Fatalf("after mail: %d open asks, %d leaders, nudges %v", n, l.count(), f.nudges)
 	}
 
-	must(t, s.AnswerAsk(ctx, r.Journal, pick.Note.Seq, 1, "", "op", false))
+	must(t, s.AnswerAsk(ctx, r.Journal, pick.Note.Seq, 1, "", "op", false, nil))
 	passUntil(t, d, "a secret ask for the code", func() bool {
 		a := openAsks(t, s)
 		return len(a) == 1 && a[0].Ask.Secret != nil
@@ -306,7 +306,7 @@ func TestYardLeadsHarnessLoginThroughAsks(t *testing.T) {
 		a := openAsks(t, s)
 		return len(a) == 1 && a[0].Ask.Secret == nil && a[0].Note.Seq != pick.Note.Seq
 	})
-	must(t, s.AnswerAsk(ctx, r.Journal, openAsks(t, s)[0].Note.Seq, 2, "", "op", false))
+	must(t, s.AnswerAsk(ctx, r.Journal, openAsks(t, s)[0].Note.Seq, 2, "", "op", false, nil))
 	// The pane stays at the login screen, as Claude Code's does when it was
 	// logged in elsewhere, until the yard starts it again: logged in, and
 	// given its first prompt.
@@ -386,7 +386,7 @@ func TestYardLeadsAPIKeyLoginThroughAsks(t *testing.T) {
 	if len(labels) < 3 || labels[0] != "Claude Code: Claude subscription" || labels[2] != "Claude Code: API key" {
 		t.Fatalf("first ask options: %q", labels)
 	}
-	must(t, s.AnswerAsk(ctx, r.Journal, pick.Note.Seq, 3, "", "op", false))
+	must(t, s.AnswerAsk(ctx, r.Journal, pick.Note.Seq, 3, "", "op", false, nil))
 	passUntil(t, d, "a secret ask for the key", func() bool {
 		a := openAsks(t, s)
 		return len(a) == 1 && a[0].Ask.Secret != nil
@@ -494,7 +494,7 @@ func TestLedKeyStartsBeadSessionsOnTheOperatorsLoginAgain(t *testing.T) {
 	r, err := s.GetCrew(ctx, "yardmaster")
 	must(t, err)
 	passUntil(t, d, "an ask how to log in", func() bool { return len(openAsks(t, s)) == 1 })
-	must(t, s.AnswerAsk(ctx, r.Journal, openAsks(t, s)[0].Note.Seq, 3, "", "op", false))
+	must(t, s.AnswerAsk(ctx, r.Journal, openAsks(t, s)[0].Note.Seq, 3, "", "op", false, nil))
 	passUntil(t, d, "a secret ask for the key", func() bool {
 		a := openAsks(t, s)
 		return len(a) == 1 && a[0].Ask.Secret != nil
@@ -555,7 +555,7 @@ func TestLedLoginThatEndsIsOfferedOnNextMail(t *testing.T) {
 	l.fail = true
 
 	passUntil(t, d, "an ask how to log in", func() bool { return len(openAsks(t, s)) == 1 })
-	must(t, s.AnswerAsk(ctx, r.Journal, openAsks(t, s)[0].Note.Seq, 1, "", "op", false))
+	must(t, s.AnswerAsk(ctx, r.Journal, openAsks(t, s)[0].Note.Seq, 1, "", "op", false, nil))
 	passUntil(t, d, "the login's end told", func() bool {
 		_, ev := kindCount(t, s, r.Journal, "login_led")
 		return ev.Data["step"] == "failed"
@@ -645,7 +645,7 @@ func TestLedLoginWhoseSeatLeftTheScreenIsTakenBack(t *testing.T) {
 					t.Errorf("the card is %v, taken back for %+v, want it taken back with why", a.State, a.Current)
 				}
 			}
-			if err := s.AnswerAsk(ctx, yardmaster.Journal, stale.Note.Seq, 1, "", "op", false); err == nil {
+			if err := s.AnswerAsk(ctx, yardmaster.Journal, stale.Note.Seq, 1, "", "op", false, nil); err == nil {
 				t.Errorf("the card taken back was answered")
 			}
 			// The yard no longer says it leads a login for the yardmaster,
@@ -700,7 +700,7 @@ func TestLedLoginAnsweredAsItsSeatLeftStartsNoLeader(t *testing.T) {
 		r, err := s.GetCrew(ctx, "yardmaster")
 		return err == nil && r.Live() && r.Handle["agent"] != yardmaster.Handle["agent"]
 	})
-	if err := s.AnswerAsk(ctx, yardmaster.Journal, card.Note.Seq, 1, "", "op", false); err == nil ||
+	if err := s.AnswerAsk(ctx, yardmaster.Journal, card.Note.Seq, 1, "", "op", false, nil); err == nil ||
 		!strings.Contains(err.Error(), "left its login screen") {
 		t.Fatalf("answering the card after its seat left = %v, want the seat-left refusal", err)
 	}
@@ -748,7 +748,7 @@ func TestLedLoginAskOutlivesTheDaemon(t *testing.T) {
 		ctx := context.Background()
 		r, err := s.GetCrew(ctx, "yardmaster")
 		must(t, err)
-		must(t, s.AnswerAsk(ctx, r.Journal, openAsks(t, s)[0].Note.Seq, 1, "", "op", false))
+		must(t, s.AnswerAsk(ctx, r.Journal, openAsks(t, s)[0].Note.Seq, 1, "", "op", false, nil))
 		third := &dispatch.Dispatcher{Store: s, Runners: map[string]dispatch.Runner{"fake": f}, PromptSettle: -1, PromptWait: -1,
 			LeadLogin: l.lead, HarnessInstalled: d.HarnessInstalled}
 		passUntil(t, third, "the leader started for the pick made while no daemon ran", func() bool { return l.count() == 1 })
@@ -809,7 +809,7 @@ func TestLedLoginAskOutlivesTheDaemon(t *testing.T) {
 		} else if ym.LoginLed || ym.Handle[dispatch.HarnessLoginAskKey] != nil {
 			t.Errorf("a lead was adopted for the orphan: login_led %v, mark %v", ym.LoginLed, ym.Handle[dispatch.HarnessLoginAskKey])
 		}
-		if err := s.AnswerAsk(ctx, r.Journal, orphan.Note.Seq, 1, "", "op", false); err == nil {
+		if err := s.AnswerAsk(ctx, r.Journal, orphan.Note.Seq, 1, "", "op", false, nil); err == nil {
 			t.Errorf("the card taken back was answered")
 		}
 		if n := l.count(); n != 0 {
@@ -837,7 +837,7 @@ func TestLedKeyAskOutlivesTheDaemon(t *testing.T) {
 	r, err := s.GetCrew(ctx, "yardmaster")
 	must(t, err)
 	passUntil(t, d, "an ask how to log in", func() bool { return len(openAsks(t, s)) == 1 })
-	must(t, s.AnswerAsk(ctx, r.Journal, openAsks(t, s)[0].Note.Seq, 3, "", "op", false))
+	must(t, s.AnswerAsk(ctx, r.Journal, openAsks(t, s)[0].Note.Seq, 3, "", "op", false, nil))
 	passUntil(t, d, "a secret ask for the key", func() bool {
 		a := openAsks(t, s)
 		return len(a) == 1 && a[0].Ask.Secret != nil
@@ -874,7 +874,7 @@ func TestLedKeyDeclinedIsOfferedOnNextMail(t *testing.T) {
 	r, err := s.GetCrew(ctx, "yardmaster")
 	must(t, err)
 	passUntil(t, d, "an ask how to log in", func() bool { return len(openAsks(t, s)) == 1 })
-	must(t, s.AnswerAsk(ctx, r.Journal, openAsks(t, s)[0].Note.Seq, 3, "", "op", false))
+	must(t, s.AnswerAsk(ctx, r.Journal, openAsks(t, s)[0].Note.Seq, 3, "", "op", false, nil))
 	passUntil(t, d, "a secret ask for the key", func() bool {
 		a := openAsks(t, s)
 		return len(a) == 1 && a[0].Ask.Secret != nil
@@ -924,7 +924,7 @@ func TestLedLoginSwitchJoinsExistingKind(t *testing.T) {
 	must(t, err)
 	passUntil(t, d, "scout's kind choice", func() bool { return len(openAsksOn(t, s, scout.Journal)) == 1 })
 	pick := openAsksOn(t, s, scout.Journal)[0]
-	must(t, s.AnswerAsk(ctx, scout.Journal, pick.Note.Seq, 1, "", "op", false))
+	must(t, s.AnswerAsk(ctx, scout.Journal, pick.Note.Seq, 1, "", "op", false, nil))
 	passUntil(t, d, "scout joined the existing Claude login", func() bool {
 		r, err := s.GetCrew(ctx, "scout")
 		return err == nil && r.Config["kind"] == "claude" && r.Handle[dispatch.HarnessLoginAskKey] == nil
@@ -940,7 +940,7 @@ func TestLedLoginSwitchJoinsExistingKind(t *testing.T) {
 	}
 
 	pick = openAsks(t, s)[0]
-	must(t, s.AnswerAsk(ctx, yardmaster.Journal, pick.Note.Seq, 1, "", "op", false))
+	must(t, s.AnswerAsk(ctx, yardmaster.Journal, pick.Note.Seq, 1, "", "op", false, nil))
 	passUntil(t, d, "the login's secret ask", func() bool {
 		asks := openAsks(t, s)
 		return len(asks) == 1 && asks[0].Ask.Secret != nil
@@ -954,7 +954,7 @@ func TestLedLoginSwitchJoinsExistingKind(t *testing.T) {
 		return len(asks) == 1 && asks[0].Ask.Secret == nil && asks[0].Note.Seq != pick.Note.Seq
 	})
 	confirm := openAsks(t, s)[0]
-	must(t, s.AnswerAsk(ctx, yardmaster.Journal, confirm.Note.Seq, 2, "", "op", false))
+	must(t, s.AnswerAsk(ctx, yardmaster.Journal, confirm.Note.Seq, 2, "", "op", false, nil))
 	passUntil(t, d, "the shared login finished", func() bool {
 		_, ev := kindCount(t, s, yardmaster.Journal, "login_led")
 		return ev.Data["step"] == "logged_in"

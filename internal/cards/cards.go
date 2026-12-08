@@ -83,17 +83,22 @@ type Card struct {
 	Strong  bool              `json:"strong,omitempty"`
 	Fields  []CardField       `json:"fields,omitempty"`
 
-	Options   []store.AskOption     `json:"options,omitempty"`
-	Recommend int                   `json:"recommend,omitempty"`
-	Why       string                `json:"why,omitempty"`
-	About     []store.AboutBead     `json:"about,omitempty"`
-	Secret    *store.SecretAsked    `json:"secret,omitempty"`
-	Concealed *bool                 `json:"concealed,omitempty"`
-	Run       *store.RunAsked       `json:"run,omitempty"`
-	Ran       *store.AskRan         `json:"ran,omitempty"`
-	DepotPush *store.DepotPushAsked `json:"depot_push,omitempty"`
-	Identity  *store.IdentityAsked  `json:"identity,omitempty"`
-	Decision  *CardDecision         `json:"decision,omitempty"`
+	Options   []store.AskOption `json:"options,omitempty"`
+	Recommend int               `json:"recommend,omitempty"`
+	Why       string            `json:"why,omitempty"`
+	// Several says the ask takes one or more picks, and Recommended is every
+	// recommended option when there are two or more (Recommend is the first):
+	// each is also marked in the pick action's options.
+	Several     bool                  `json:"several,omitempty"`
+	Recommended []int                 `json:"recommended,omitempty"`
+	About       []store.AboutBead     `json:"about,omitempty"`
+	Secret      *store.SecretAsked    `json:"secret,omitempty"`
+	Concealed   *bool                 `json:"concealed,omitempty"`
+	Run         *store.RunAsked       `json:"run,omitempty"`
+	Ran         *store.AskRan         `json:"ran,omitempty"`
+	DepotPush   *store.DepotPushAsked `json:"depot_push,omitempty"`
+	Identity    *store.IdentityAsked  `json:"identity,omitempty"`
+	Decision    *CardDecision         `json:"decision,omitempty"`
 
 	Moves         []store.Move   `json:"moves,omitempty"`
 	Group         string         `json:"group,omitempty"`
@@ -140,8 +145,12 @@ type CardDecision struct {
 	By          string     `json:"by,omitempty"`
 	ReturnAt    *time.Time `json:"return_at,omitempty"`
 	PicksBefore int        `json:"picks_before,omitempty"`
-	Given       []string   `json:"given,omitempty"`
-	Delivered   []uint64   `json:"delivered,omitempty"`
+	// Picks is every pick of an ask that takes several, in card order, with
+	// PickLabels their labels; Option is the first. Absent for one pick.
+	Picks      []int    `json:"picks,omitempty"`
+	PickLabels []string `json:"pick_labels,omitempty"`
+	Given      []string `json:"given,omitempty"`
+	Delivered  []uint64 `json:"delivered,omitempty"`
 }
 
 // CardAction is one write on a card, ActCard's req. Turn (an ask's), Held (a
@@ -155,6 +164,7 @@ type CardAction struct {
 	Held     *int              `json:"held,omitempty"`
 	Revision string            `json:"revision,omitempty"`
 	Option   int               `json:"option,omitempty"`
+	Picks    []int             `json:"picks,omitempty"`
 	Words    string            `json:"words,omitempty"`
 	Values   map[string]string `json:"values,omitempty"`
 	Outcome  string            `json:"outcome,omitempty"`
@@ -169,7 +179,7 @@ type CardAction struct {
 // what its write takes. A field of another action's is refused by ActCard,
 // a zero one too, so no field is sent that the write would silently drop.
 var takes = map[string][]string{
-	"pick":            {"turn", "held", "option", "weighed"},
+	"pick":            {"turn", "held", "option", "picks", "weighed"},
 	"words":           {"turn", "words", "weighed"},
 	"defer":           {"turn"},
 	"decline":         {"turn", "held", "words"},
@@ -182,7 +192,7 @@ var takes = map[string][]string{
 }
 
 // actionFields are the fields of a card action, as a request names them.
-var actionFields = []string{"id", "action", "turn", "held", "revision", "option", "words", "values", "outcome", "to", "note", "weighed"}
+var actionFields = []string{"id", "action", "turn", "held", "revision", "option", "picks", "words", "values", "outcome", "to", "note", "weighed"}
 
 // UnmarshalJSON refuses a field a card action has not, without naming it: a
 // misspelt option or turn is otherwise a write that silently means another,

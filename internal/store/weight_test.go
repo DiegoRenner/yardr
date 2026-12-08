@@ -819,7 +819,7 @@ func TestWeightIsHeldAtAMappingPick(t *testing.T) {
 	// it, through AnswerAsk or through AddAnswer, which carries none, it is
 	// refused in the words of design yardr-ekmx 3.3 and the card stays open.
 	want := "ask " + itoa(card.Ask) + ` is weighty (as-user): approve it where its weight is shown; a client sends "weighed": true once its person has passed its gate`
-	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, 1, "", "mckean", false); err == nil || err.Error() != want {
+	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, 1, "", "mckean", false, nil); err == nil || err.Error() != want {
 		t.Fatalf("a pick without the word = %v, want %q", err, want)
 	}
 	if err := y.AddAnswer(y.ctx, card.Bead, Answer{Ask: card.Ask, Option: 1}, "mckean"); err == nil || err.Error() != want {
@@ -831,13 +831,13 @@ func TestWeightIsHeldAtAMappingPick(t *testing.T) {
 	wantCardOpen(t, y, card.Bead)
 	// Nobody and You decide write no identity, so they ask for no word.
 	later := claimCard(t, y, "U2")
-	if err := y.AnswerAsk(y.ctx, later.Bead, later.Ask, pickFor(t, y, later.Bead, YouDecide), "", "mckean", false); err != nil {
+	if err := y.AnswerAsk(y.ctx, later.Bead, later.Ask, pickFor(t, y, later.Bead, YouDecide), "", "mckean", false, nil); err != nil {
 		t.Fatalf("you decide without the word = %v", err)
 	}
-	if err := y.AnswerAsk(y.ctx, later.Bead, later.Ask, pickFor(t, y, later.Bead, MappingNobody), "", "mckean", false); err != nil {
+	if err := y.AnswerAsk(y.ctx, later.Bead, later.Ask, pickFor(t, y, later.Bead, MappingNobody), "", "mckean", false, nil); err != nil {
 		t.Fatalf("nobody without the word = %v", err)
 	}
-	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, 1, "", "mckean", true); err != nil {
+	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, 1, "", "mckean", true, nil); err != nil {
 		t.Fatalf("the same pick with the word = %v", err)
 	}
 	if u, err := y.GetUser(y.ctx, "ada"); err != nil || !u.IsIn("talk", "U1") {
@@ -905,13 +905,13 @@ func TestWeightIsHeldAtAMappingPick(t *testing.T) {
 		{"outside the window", WithFreshWitness(y.ctx, "mckean", time.Now().Add(-time.Hour)),
 			"ask " + itoa(freshCard.Ask) + " is weighty (as-user): this pick's fresh sign-in is outside the gateway's window, and a mapping card is picked in the hosted web only under one inside it. Nothing was written, and the ask stays open"},
 	} {
-		if err := y.AnswerAsk(c.ctx, freshCard.Bead, freshCard.Ask, freshPick, "", "mckean", true); err == nil || err.Error() != c.want {
+		if err := y.AnswerAsk(c.ctx, freshCard.Bead, freshCard.Ask, freshPick, "", "mckean", true, nil); err == nil || err.Error() != c.want {
 			t.Fatalf("%s: picking a mapping card = %v, want %q", c.name, err, c.want)
 		}
 	}
 	// An unauthorized actor carrying a bad fresh witness on an unguarded
 	// pick is turned away by the policy first, never told about the witness.
-	if err := y.AnswerAsk(WithFreshWitness(y.ctx, "ada", time.Time{}), freshCard.Bead, freshCard.Ask, freshPick, "", "ada", true); err == nil ||
+	if err := y.AnswerAsk(WithFreshWitness(y.ctx, "ada", time.Time{}), freshCard.Bead, freshCard.Ask, freshPick, "", "ada", true, nil); err == nil ||
 		!strings.Contains(err.Error(), "mckean, the operator") || strings.Contains(err.Error(), "fresh sign-in") {
 		t.Fatalf("unauthorized pick with bad witness = %v, want policy refusal", err)
 	}
@@ -919,7 +919,7 @@ func TestWeightIsHeldAtAMappingPick(t *testing.T) {
 		t.Fatalf("a refused fresh pick wrote ada's identity %+v (%v)", u.Identities, err)
 	}
 	wantCardOpen(t, y, freshCard.Bead)
-	if err := y.AnswerAsk(WithFreshWitness(y.ctx, "mckean", time.Now()), freshCard.Bead, freshCard.Ask, freshPick, "", "mckean", true); err != nil {
+	if err := y.AnswerAsk(WithFreshWitness(y.ctx, "mckean", time.Now()), freshCard.Bead, freshCard.Ask, freshPick, "", "mckean", true, nil); err != nil {
 		t.Fatalf("picking under a fresh sign-in = %v", err)
 	}
 	if u, err := y.GetUser(y.ctx, "ada"); err != nil || !u.IsIn("talk", "U3") {
@@ -931,7 +931,7 @@ func TestWeightIsHeldAtAMappingPick(t *testing.T) {
 	// Through a device the same witness is judged and claims none.
 	deviceCard := claimCard(t, y, "U4")
 	phone := WithFreshWitness(WithVia(y.ctx, "mckean", "phone"), "mckean", time.Now())
-	if err := y.AnswerAsk(phone, deviceCard.Bead, deviceCard.Ask, pickFor(t, y, deviceCard.Bead, "ada"), "", "mckean", true); err != nil {
+	if err := y.AnswerAsk(phone, deviceCard.Bead, deviceCard.Ask, pickFor(t, y, deviceCard.Bead, "ada"), "", "mckean", true, nil); err != nil {
 		t.Fatalf("picking through a device with a witness = %v", err)
 	}
 	if ev := witnessOn(deviceCard.Bead); Via(ev) != "phone" || Witness(ev) != "" {

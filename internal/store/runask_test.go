@@ -545,7 +545,7 @@ func TestRunAskTakesNoOtherAnswer(t *testing.T) {
 	if answers := answerNotes(t, y); len(answers) != 0 || y.limit(t) != 30 {
 		t.Fatalf("refused answers left %d notes and a limit of %d", len(answers), y.limit(t))
 	}
-	if err := y.AnswerAsk(y.ctx, y.bead, seq, 0, "run it", "mckean", false); err == nil || !strings.Contains(err.Error(), approve) {
+	if err := y.AnswerAsk(y.ctx, y.bead, seq, 0, "run it", "mckean", false, nil); err == nil || !strings.Contains(err.Error(), approve) {
 		t.Fatalf("AnswerAsk with words = %v", err)
 	}
 

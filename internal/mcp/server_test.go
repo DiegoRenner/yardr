@@ -73,7 +73,7 @@ func (f *fakeYard) NextStages(_ context.Context, id string) (*store.NextStages, 
 func (f *fakeYard) UserAsks(context.Context, string, string, ...string) (*store.AskQueue, error) {
 	return &store.AskQueue{Open: []store.OpenAsk{}}, nil
 }
-func (f *fakeYard) AnswerAsk(context.Context, string, uint64, int, string, string, bool) error {
+func (f *fakeYard) AnswerAsk(context.Context, string, uint64, int, string, string, bool, []int) error {
 	return nil
 }
 func (f *fakeYard) TakeBead(context.Context, string, string) (*store.Taken, error) {

@@ -60,8 +60,8 @@ func TestAGivenValueIsInTheFileAlone(t *testing.T) {
 					// What a client that does not know the field would
 					// send: the value as words, with a pick, and as the
 					// why of a decline.
-					func() error { return c.AnswerAsk(ctx, b.ID, seq, 0, value, "jo", false) },
-					func() error { return c.AnswerAsk(ctx, b.ID, seq, 1, value, "jo", false) },
+					func() error { return c.AnswerAsk(ctx, b.ID, seq, 0, value, "jo", false, nil) },
+					func() error { return c.AnswerAsk(ctx, b.ID, seq, 1, value, "jo", false, nil) },
 					func() error { return c.DeclineAsk(ctx, b.ID, seq, value, "jo") },
 					func() error {
 						return c.call(ctx, "GiveSecret", nil, map[string]any{"bead": b.ID, "ask": seq, "values": value, "actor": "jo", "weighed": true})

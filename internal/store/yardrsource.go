@@ -349,24 +349,15 @@ func answerOf(tx *bolt.Tx, cat Catalogue, row *beadRow, e *Event) *answeredAsk {
 	if err != nil {
 		return nil
 	}
-	prev := 0
+	var prev []int
 	if ans.Option != 0 {
 		notes, err := beadNotes(tx, row.UUID)
 		if err != nil {
 			return nil
 		}
 		for _, r := range ResolveAsks(notes, n.At) {
-			if r.Note.Seq != ans.Ask {
-				continue
-			}
-			for _, a := range r.Answers {
-				if a.Note.Seq == n.Seq {
-					break
-				}
-				// Only the immediately current answer is replaced. A later
-				// answer puts the ask aside, so a pick after it is not a
-				// change to the pick that preceded it.
-				prev = a.Answer.Option
+			if r.Note.Seq == ans.Ask {
+				prev = r.previousPicks(n.Seq)
 			}
 		}
 	}
@@ -385,7 +376,7 @@ func answerOf(tx *bolt.Tx, cat Catalogue, row *beadRow, e *Event) *answeredAsk {
 // command reads as who approved which ask, and the command the yard ran,
 // whole. An approved setup reads as who approved which ask, the pack with
 // the preset and who it is granted to, and the names given, never a value.
-func answerSentence(cat Catalogue, actor, bead, asker string, askSeq uint64, ask Ask, ans Answer, n Note, prev int) string {
+func answerSentence(cat Catalogue, actor, bead, asker string, askSeq uint64, ask Ask, ans Answer, n Note, prev []int) string {
 	question := fmt.Sprintf("%q", oneLine(ask.Question))
 	label := func(n int) string {
 		if n >= 1 && n <= len(ask.Options) {
@@ -432,17 +423,15 @@ func answerSentence(cat Catalogue, actor, bead, asker string, askSeq uint64, ask
 	case ans.Option == 0:
 		return oneLine(fmt.Sprintf("%s answered %s ask %d %s%s", actor, bead, askSeq, question, words))
 	}
-	pick := fmt.Sprintf("%d (%s)", ans.Option, label(ans.Option))
-	if prev != 0 && label(ans.Option) == YouDecide {
-		was := fmt.Sprintf("%d (%s)", prev, label(prev))
-		return oneLine(fmt.Sprintf("%s changed the pick on %s ask %d %s: was %s, now left to %s%s", actor, bead, askSeq, question, was, asker, words))
+	pick := ask.pickWords(pickNumbers(ans))
+	if len(prev) > 0 && label(ans.Option) == YouDecide {
+		return oneLine(fmt.Sprintf("%s changed the pick on %s ask %d %s: was %s, now left to %s%s", actor, bead, askSeq, question, ask.pickWords(prev), asker, words))
 	}
 	if label(ans.Option) == YouDecide {
 		return oneLine(fmt.Sprintf("%s left %s ask %d %s to %s%s", actor, bead, askSeq, question, asker, words))
 	}
-	if prev != 0 {
-		was := fmt.Sprintf("%d (%s)", prev, label(prev))
-		return oneLine(fmt.Sprintf("%s changed the pick on %s ask %d %s: was %s, now %s%s", actor, bead, askSeq, question, was, pick, words))
+	if len(prev) > 0 {
+		return oneLine(fmt.Sprintf("%s changed the pick on %s ask %d %s: was %s, now %s%s", actor, bead, askSeq, question, ask.pickWords(prev), pick, words))
 	}
 	return oneLine(fmt.Sprintf("%s picked %s on %s ask %d %s%s", actor, pick, bead, askSeq, question, words))
 }

@@ -208,14 +208,16 @@ func Tools() []ToolDef {
 							"type": "object",
 							"properties": {"number": {"type": "integer"}, "label": {"type": "string"}, "consequence": {"type": "string"}}
 						}},
-						"recommended": {"type": "integer", "description": "the recommended choice's number, where one is"}
+						"recommended": {"type": "integer", "description": "the recommended choice's number, where one is"},
+						"several": {"type": "boolean", "description": "true where the question takes one or more choices: answer with picks"},
+						"recommended_choices": {"type": "array", "items": {"type": "integer"}, "description": "every recommended choice's number, where the question takes several"}
 					}
 				}}`),
 		},
 		{
 			Name: ToolAnswer,
 			Description: "Give this person's answer to one question from what_waits_for_me, by its work name and question number: " +
-				"pick a choice by number (words may go with it), give words alone, approve the command a question proposes (approve), " +
+				"pick a choice by number (words may go with it; a question that takes several choices is answered with picks, their numbers), give words alone, approve the command a question proposes (approve), " +
 				"put it aside for a day (put_aside), or say it is not theirs to decide (decline, with their reason in words). " +
 				questionRule + " " +
 				"A question that carries weight shows its weight first and asks the person to type its number back before anything is approved. " +
@@ -226,6 +228,7 @@ func Tools() []ToolDef {
 					"work": {"type": "string", "description": "the work name the question stands on, from what_waits_for_me"},
 					"question": {"type": "integer", "minimum": 1, "description": "the question number, from what_waits_for_me"},
 					"pick": {"type": "integer", "minimum": 1, "description": "the choice's number, from the question's choices"},
+					"picks": {"type": "array", "items": {"type": "integer", "minimum": 1}, "description": "for a question that takes several choices: the numbers of the choices picked, instead of pick"},
 					"words": {"type": "string", "description": "words alone, words with a pick, or why a question is declined"},
 					"approve": {"type": "boolean", "description": "approve the command this question proposes, so the yard runs it"},
 					"put_aside": {"type": "boolean", "description": "put the question aside for a day"},
@@ -416,7 +419,7 @@ type Yard interface {
 	ListSessions(ctx context.Context, f store.SessionFilter) ([]store.Session, error)
 	NextStages(ctx context.Context, id string) (*store.NextStages, error)
 	UserAsks(ctx context.Context, name, actor string, viewer ...string) (*store.AskQueue, error)
-	AnswerAsk(ctx context.Context, id string, ask uint64, option int, words, actor string, weighed bool) error
+	AnswerAsk(ctx context.Context, id string, ask uint64, option int, words, actor string, weighed bool, picks []int) error
 	TakeBead(ctx context.Context, bead, actor string) (*store.Taken, error)
 	DeferAsk(ctx context.Context, id string, ask uint64, actor string) error
 	DeclineAsk(ctx context.Context, id string, ask uint64, words, actor string) error

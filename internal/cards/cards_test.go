@@ -61,7 +61,7 @@ func TestCardsKeepTheStateAsked(t *testing.T) {
 	}
 	id := func(seq uint64) string { return "ask:" + b.ID + ":" + strconv.FormatUint(seq, 10) }
 
-	between = func() { must(st.AnswerAskExpected(ctx, b.ID, first, 0, 1, "", "jo", false, 0)) }
+	between = func() { must(st.AnswerAskExpected(ctx, b.ID, first, 0, 1, "", "jo", false, 0, nil)) }
 	if got := cardIDs("open"); !slices.Equal(got, []string{id(second)}) {
 		t.Fatalf("the open cards with the first answered between the reads = %v, want %v", got, []string{id(second)})
 	}

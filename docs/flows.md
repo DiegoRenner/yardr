@@ -984,6 +984,15 @@ template, so a people stage without the section behaves as it did: `backlog`
 and the sidings, where beads wait by design, ask nothing. Every `decide` stage
 that yardr ships, depot yardr's own and each line's, carries one.
 
+An ask whose answer is one or more of its options, as "which of these findings get
+fixed" is, says so with `yardr bead ask --several`: the person answers with a list of
+numbers (`yardr bead answer <id> <ask> 1,3`), or with one, which is valid too. Its
+`--recommend` names one option or several, as `1,3`, with one `W:` why for all of them. The
+answer is stored as the first pick, `option`, and every pick in card order, `picks`, when
+there are two or more, so that whatever reads a pick still reads one. A pick named twice,
+a number past the options, `You decide` beside another pick and a list for an ask that
+takes one are refused. A stage's own `## Ask` card stays one pick.
+
 A bead's agent that sends its bead to decide with a question of options says,
 with `yardr bead ask --move <name>` beside each `--option`, where picking that
 option sends the bead: a stage or an outcome the card of moves offers from the
@@ -1006,8 +1015,9 @@ context and its numbered options, the recommendation marked, quoted in its
 lines. Either way the question is taken back in the same write, authored `yard`,
 naming the card, so that nothing stays answerable on the bead; it is answered
 once, on the card. An ask that wants words, a secret, a command, a setup or a
-depot-push, and a bead with two asks standing, are not taken over and keep the
-rule above. The moves on an ask move nothing by themselves: the question
+depot-push, an ask that takes several picks (`yardr bead ask --several`, which takes no
+`--move`: several picks name no one place), and a bead with two asks standing, are not
+taken over and keep the rule above. The moves on an ask move nothing by themselves: the question
 answered anywhere else records the pick, as an ask always did, and `--new` takes
 none.
 

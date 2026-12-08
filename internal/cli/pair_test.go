@@ -479,10 +479,10 @@ func testPeerPairHostCard(t *testing.T) {
 	called, done := call(m[1], m[2])
 	bead, seq := waitCard(t, north)
 	check := checkOf(called)
-	if err := north.st.AnswerAsk(ctx, bead, seq, 0, check[:3], "jo", false); err == nil {
+	if err := north.st.AnswerAsk(ctx, bead, seq, 0, check[:3], "jo", false, nil); err == nil {
 		t.Fatalf("the digits on the card were taken: %v", err)
 	}
-	if err := north.st.AnswerAsk(ctx, bead, seq, 0, check[4:], "jo", false); err != nil {
+	if err := north.st.AnswerAsk(ctx, bead, seq, 0, check[4:], "jo", false, nil); err != nil {
 		t.Fatalf("the digits the other operator read out = %v", err)
 	}
 	if err := <-done; err != nil {
@@ -515,7 +515,7 @@ func testPeerPairHostCard(t *testing.T) {
 		wrong = "111"
 	}
 	for try := 1; try <= store.MaxCheckTries; try++ {
-		if err := north.st.AnswerAsk(ctx, bead, seq, 0, wrong, "jo", false); err == nil || !strings.Contains(err.Error(), "digits") {
+		if err := north.st.AnswerAsk(ctx, bead, seq, 0, wrong, "jo", false, nil); err == nil || !strings.Contains(err.Error(), "digits") {
 			t.Fatalf("wrong digits, try %d = %v", try, err)
 		}
 	}
@@ -657,10 +657,10 @@ func testPeerPairJoinCard(t *testing.T) {
 		"asks this yard's operator for the first three digits of the check")
 	bead, seq := waitCard(t, laptop)
 	check := checkOf(t, printed)
-	if err := laptop.st.AnswerAsk(ctx, bead, seq, 0, check[4:], "jo", false); err == nil {
+	if err := laptop.st.AnswerAsk(ctx, bead, seq, 0, check[4:], "jo", false, nil); err == nil {
 		t.Fatalf("the digits on the card were taken: %v", err)
 	}
-	if err := laptop.st.AnswerAsk(ctx, bead, seq, 0, check[:3], "jo", false); err != nil {
+	if err := laptop.st.AnswerAsk(ctx, bead, seq, 0, check[:3], "jo", false, nil); err != nil {
 		t.Fatalf("the digits the other operator read out = %v", err)
 	}
 	if err := <-done; err != nil {
@@ -705,10 +705,10 @@ func testPeerPairJoinCard(t *testing.T) {
 	if hostShown == nil || joinShown == nil || hostShown[1] == joinShown[1] {
 		t.Fatalf("the cards show %v and %v: want disjoint halves", hostShown, joinShown)
 	}
-	if err := north.st.AnswerAsk(ctx, hostBead, hostSeq, 0, joinShown[1], "jo", false); err != nil {
+	if err := north.st.AnswerAsk(ctx, hostBead, hostSeq, 0, joinShown[1], "jo", false, nil); err != nil {
 		t.Fatalf("the host's digits = %v", err)
 	}
-	if err := laptop.st.AnswerAsk(ctx, joinBead, joinSeq, 0, hostShown[1], "jo", false); err != nil {
+	if err := laptop.st.AnswerAsk(ctx, joinBead, joinSeq, 0, hostShown[1], "jo", false, nil); err != nil {
 		t.Fatalf("the joiner's digits = %v", err)
 	}
 	if onNorth, onLaptop := peersOf(t, north), peersOf(t, laptop); len(onNorth) != 1 || len(onLaptop) != 1 {
@@ -729,7 +729,7 @@ func testPeerPairJoinCard(t *testing.T) {
 		wrong = "111"
 	}
 	for try := 1; try <= store.MaxCheckTries; try++ {
-		if err := laptop.st.AnswerAsk(ctx, bead, seq, 0, wrong, "jo", false); err == nil || !strings.Contains(err.Error(), "digits") {
+		if err := laptop.st.AnswerAsk(ctx, bead, seq, 0, wrong, "jo", false, nil); err == nil || !strings.Contains(err.Error(), "digits") {
 			t.Fatalf("wrong digits, try %d = %v", try, err)
 		}
 	}
@@ -833,7 +833,7 @@ func testPeerPairJoinCard(t *testing.T) {
 	if err := laptop.st.DeclineAsk(ctx, bead, seq, "not now", "jo"); err != nil {
 		t.Fatal(err)
 	}
-	if err := north.st.AnswerAsk(ctx, hostBead, hostSeq, 0, "000", "jo", false); err == nil || !strings.Contains(err.Error(), "the other yard's operator declined") {
+	if err := north.st.AnswerAsk(ctx, hostBead, hostSeq, 0, "000", "jo", false, nil); err == nil || !strings.Contains(err.Error(), "the other yard's operator declined") {
 		t.Fatalf("the host's card after the joiner declined = %v", err)
 	}
 

@@ -204,13 +204,14 @@ func (s *Server) beadAnswer(w http.ResponseWriter, r *http.Request, b *store.Bea
 		redirect(w, r, "/beads/"+url.PathEscape(b.ID))
 		return
 	}
-	// The options are radios of the answer form, so the chosen one rides
-	// along with every button of it. The buttons that put the ask aside,
-	// decline it or give a secret say what they do by their action, which
-	// therefore wins over the option: else Put aside would answer the chosen
-	// option, and on a weighty mapping card start its fresh sign-in.
+	// The options are radios of the answer form, or boxes where the ask takes
+	// several, so the chosen ones ride along with every button of it. The
+	// buttons that put the ask aside, decline it or give a secret say what
+	// they do by their action, which therefore wins over the options: else
+	// Put aside would answer the chosen option, and on a weighty mapping card
+	// start its fresh sign-in.
 	answer := store.Answer{Ask: seq, Words: r.PostFormValue("words")}
-	opt := r.PostFormValue("option")
+	opts := r.PostForm["option"]
 	switch action := r.PostFormValue("action"); {
 	case action == "later":
 		answer.Later = true
@@ -219,13 +220,21 @@ func (s *Server) beadAnswer(w http.ResponseWriter, r *http.Request, b *store.Bea
 	case action == "give":
 		s.beadGiveSecret(w, r, b, asks[i])
 		return
-	case opt != "":
-		n, err := strconv.Atoi(opt)
-		if err != nil {
-			s.beadAgain(w, r, b.ID, "an option is a number, not "+opt)
-			return
+	case len(opts) > 0:
+		picks := make([]int, len(opts))
+		for i, opt := range opts {
+			if picks[i], err = strconv.Atoi(opt); err != nil {
+				s.beadAgain(w, r, b.ID, "an option is a number, not "+opt)
+				return
+			}
 		}
-		answer.Option = n
+		// One pick is an Option, as the store keeps it; the store sorts and
+		// checks a list, and refuses one an ask that takes one has not.
+		if len(picks) == 1 {
+			answer.Option = picks[0]
+		} else {
+			answer.Picks = picks
+		}
 	case action == "answer":
 		// Words alone answer an ask that offers none.
 	default:
@@ -269,7 +278,7 @@ func (s *Server) beadAnswerMapping(w http.ResponseWriter, r *http.Request, b *st
 		held = ask.Identity.Held
 	}
 	if auth, since, ok := s.strongAuth(ctx, user); ok && s.freshFor(ctx, ask, user, since) {
-		if err := s.st.AnswerAskExpected(store.WithFreshWitness(ctx, user, auth), b.ID, ask.Ask, ask.Turn, answer.Option, answer.Words, user, true, held); err != nil {
+		if err := s.st.AnswerAskExpected(store.WithFreshWitness(ctx, user, auth), b.ID, ask.Ask, ask.Turn, answer.Option, answer.Words, user, true, held, nil); err != nil {
 			s.beadAgain(w, r, b.ID, err.Error())
 			return
 		}

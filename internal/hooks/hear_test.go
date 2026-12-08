@@ -615,7 +615,7 @@ func TestHearByIdentityOffersMappingCard(t *testing.T) {
 	if pick == 0 {
 		t.Fatalf("the card offers %v, want ada among them", view.Asks[0].Options)
 	}
-	if err := r.st.AnswerAsk(ctx, card.Bead, card.Ask, pick, "", "op", true); err != nil {
+	if err := r.st.AnswerAsk(ctx, card.Bead, card.Ask, pick, "", "op", true, nil); err != nil {
 		t.Fatal(err)
 	}
 	u, err := r.st.GetUser(ctx, "ada")
@@ -761,7 +761,7 @@ func pickHeldCard(t *testing.T, r *depot, sender, label, words string, weighed b
 	if pick == 0 {
 		t.Fatalf("the card offers %v, want %s among them", view.Asks[0].Options, label)
 	}
-	if err := r.st.AnswerAsk(ctx, card.Bead, card.Ask, pick, words, "op", weighed); err != nil {
+	if err := r.st.AnswerAsk(ctx, card.Bead, card.Ask, pick, words, "op", weighed, nil); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -1088,7 +1088,7 @@ func nobodyPick(t *testing.T, r *depot, sender string) {
 	if pick == 0 {
 		t.Fatalf("the card offers %v, want the nobody pick among them", view.Asks[0].Options)
 	}
-	if err := r.st.AnswerAsk(ctx, card.Bead, card.Ask, pick, "", "op", false); err != nil {
+	if err := r.st.AnswerAsk(ctx, card.Bead, card.Ask, pick, "", "op", false, nil); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -190,7 +190,7 @@ func TestSidingBeads(t *testing.T) {
 		if got := read(b).Stuck; got != "asked" {
 			t.Errorf("put aside: stuck = %q, want asked", got)
 		}
-		must(s.AnswerAsk(ctx, b.ID, first, 0, "this one", "mckean", false))
+		must(s.AnswerAsk(ctx, b.ID, first, 0, "this one", "mckean", false, nil))
 		if got := read(b).Stuck; got != "" {
 			t.Errorf("answered: stuck = %q, want taken", got)
 		}

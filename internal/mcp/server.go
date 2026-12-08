@@ -453,10 +453,37 @@ func answerInput(args map[string]any) (AnswerInput, error) {
 		}
 		in.Pick = int(n)
 	}
+	if in.Picks, err = picksArg(args); err != nil {
+		return in, err
+	}
 	in.Approve, _ = args["approve"].(bool)
 	in.PutAside, _ = args["put_aside"].(bool)
 	in.Decline, _ = args["decline"].(bool)
 	return in, nil
+}
+
+// picksArg reads the answer tool's picks: the numbers of the choices a
+// question that takes several is answered with. Absent or null is none;
+// anything but a list of whole positive numbers is refused in plain words.
+func picksArg(args map[string]any) ([]int, error) {
+	value, ok := args["picks"]
+	if !ok || value == nil {
+		return nil, nil
+	}
+	list, ok := value.([]any)
+	if !ok {
+		return nil, fmt.Errorf("picks: say the numbers of the choices, from the question's choices")
+	}
+	var picks []int
+	for _, v := range list {
+		number, ok := v.(json.Number)
+		n, err := strconv.ParseUint(string(number), 10, 64)
+		if !ok || err != nil || n == 0 || n > uint64(^uint(0)>>1) {
+			return nil, fmt.Errorf("picks: say the numbers of the choices, from the question's choices")
+		}
+		picks = append(picks, int(n))
+	}
+	return picks, nil
 }
 
 // recentArg reads the read_my_mail look-back count: absent or null is

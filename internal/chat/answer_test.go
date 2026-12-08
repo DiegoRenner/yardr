@@ -47,7 +47,7 @@ type approveCall struct {
 	values  map[string]string
 }
 
-func (r *replies) AnswerAsk(_ context.Context, id string, ask uint64, option int, words, actor string, weighed bool) error {
+func (r *replies) AnswerAsk(_ context.Context, id string, ask uint64, option int, words, actor string, weighed bool, picks []int) error {
 	r.answered = append(r.answered, answerCall{id, ask, option, words, actor, weighed})
 	return r.fail
 }

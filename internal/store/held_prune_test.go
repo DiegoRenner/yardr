@@ -119,7 +119,7 @@ func TestHeldBytesCountedPerWrite(t *testing.T) {
 		t.Fatalf("held bytes after two holds = %d, want 10", got)
 	}
 	card := heldCardOf(t, y, "A1")
-	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pickFor(t, y, card.Bead, MappingNobody), "", "mckean", false); err != nil {
+	if err := y.AnswerAsk(y.ctx, card.Bead, card.Ask, pickFor(t, y, card.Bead, MappingNobody), "", "mckean", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	if got := heldBytes(t, y, "talk"); got != 6 {

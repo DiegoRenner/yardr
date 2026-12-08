@@ -125,7 +125,7 @@ func TestProvidersSignsInAKindNothingRuns(t *testing.T) {
 		t.Fatalf("before the answer: %d leaders, %d open asks", l.count(), len(openAsksOn(t, s, bead)))
 	}
 
-	must(t, s.AnswerAsk(ctx, bead, seq, optionOf(pick[0], "ChatGPT"), "", "op", false))
+	must(t, s.AnswerAsk(ctx, bead, seq, optionOf(pick[0], "ChatGPT"), "", "op", false, nil))
 	passUntil(t, d, "the code card on the providers journal", func() bool {
 		a := openAsksOn(t, s, bead)
 		return len(a) == 1 && a[0].Ask.ShowsCode
@@ -145,7 +145,7 @@ func TestProvidersSignsInAKindNothingRuns(t *testing.T) {
 		a := openAsksOn(t, s, bead)
 		return len(a) == 1 && !a[0].Ask.ShowsCode
 	})
-	must(t, s.AnswerAsk(ctx, bead, openAsksOn(t, s, bead)[0].Note.Seq, 2, "", "op", false))
+	must(t, s.AnswerAsk(ctx, bead, openAsksOn(t, s, bead)[0].Note.Seq, 2, "", "op", false, nil))
 	passUntil(t, d, "the sign-in told as made", func() bool {
 		steps := loginSteps(t, s, bead)
 		return len(steps) > 0 && steps[len(steps)-1] == "logged_in"
@@ -193,7 +193,7 @@ func TestProvidersSignsInByAPIKey(t *testing.T) {
 		t.Fatal(refusal)
 	}
 	passUntil(t, d, "the sign-in taken up", func() bool { return len(openAsksOn(t, s, bead)) == 1 })
-	must(t, s.AnswerAsk(ctx, bead, seq, optionOf(openAsksOn(t, s, bead)[0], "API key"), "", "op", false))
+	must(t, s.AnswerAsk(ctx, bead, seq, optionOf(openAsksOn(t, s, bead)[0], "API key"), "", "op", false, nil))
 	passUntil(t, d, "the key ask", func() bool {
 		a := openAsksOn(t, s, bead)
 		return len(a) == 1 && a[0].Ask.Secret != nil
@@ -303,7 +303,7 @@ func TestProvidersSignInIgnoresAUsedAskInItsMark(t *testing.T) {
 		t.Fatal(refusal)
 	}
 	passUntil(t, d, "the sign-in taken up", func() bool { return len(openAsksOn(t, s, bead)) == 1 })
-	must(t, s.AnswerAsk(ctx, bead, pick, optionOf(openAsksOn(t, s, bead)[0], "API key"), "", "op", false))
+	must(t, s.AnswerAsk(ctx, bead, pick, optionOf(openAsksOn(t, s, bead)[0], "API key"), "", "op", false, nil))
 	passUntil(t, d, "the key ask", func() bool { return len(openAsksOn(t, s, bead)) == 1 })
 	_, err := s.GiveSecret(ctx, bead, openAsksOn(t, s, bead)[0].Note.Seq, map[string]string{"CODEX_API_KEY": "sk-codex-k3y"}, "op", true)
 	must(t, err)

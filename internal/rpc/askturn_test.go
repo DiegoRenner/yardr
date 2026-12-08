@@ -88,14 +88,14 @@ func TestGuardedAnswerOverTheWire(t *testing.T) {
 	hc, c := overSocket(sock), NewClient(sock)
 
 	read := y.ask(t, y.asks[0])
-	if err := c.AnswerAsk(ctx, y.bead, y.asks[0], 2, "external answer", "jo", false); err != nil {
+	if err := c.AnswerAsk(ctx, y.bead, y.asks[0], 2, "external answer", "jo", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	stale := fmt.Sprintf(`{"bead":%q,"ask":%d,"turn":%d,"option":1,"actor":"jo"}`, y.bead, y.asks[0], read.Turn)
 	if got := string(post(t, hc, "AnswerAskExpected", stale)); !strings.Contains(got, `"code":"conflict"`) || !strings.Contains(got, "at turn 1, not 0") {
 		t.Fatalf("the stale guarded pick by name = %s, want a conflict", got)
 	}
-	if err := c.AnswerAskExpected(ctx, y.bead, y.asks[0], read.Turn, 1, "", "jo", false, 0); !errors.Is(err, store.ErrConflict) {
+	if err := c.AnswerAskExpected(ctx, y.bead, y.asks[0], read.Turn, 1, "", "jo", false, 0, nil); !errors.Is(err, store.ErrConflict) {
 		t.Fatalf("the stale guarded pick through the client = %v, want store.ErrConflict", err)
 	}
 	if got := y.ask(t, y.asks[0]); got.Option != 2 || got.Words != "external answer" || got.Turn != 1 {
@@ -156,7 +156,7 @@ func TestGuardedAnswerFailsClosedOnAnOlderYard(t *testing.T) {
 	})
 	old := NewClient(oldSock)
 	for name, err := range map[string]error{
-		"AnswerAskExpected":  old.AnswerAskExpected(ctx, y.bead, seq, 0, 1, "", "jo", false, 0),
+		"AnswerAskExpected":  old.AnswerAskExpected(ctx, y.bead, seq, 0, 1, "", "jo", false, 0, nil),
 		"DeferAskExpected":   old.DeferAskExpected(ctx, y.bead, seq, 0, "jo"),
 		"DeclineAskExpected": old.DeclineAskExpected(ctx, y.bead, seq, 0, "no", "jo", 0),
 	} {
@@ -176,7 +176,7 @@ func TestGuardedAnswerFailsClosedOnAnOlderYard(t *testing.T) {
 		{"AnswerAsk", fmt.Sprintf(`{"bead":%q,"ask":%d,"turn":0,"option":1,"actor":"jo"}`, y.bead, seq), `argument \"turn\": AnswerAsk has none of that name`},
 		{"DeferAsk", fmt.Sprintf(`{"bead":%q,"ask":%d,"turn":0,"actor":"jo"}`, y.bead, seq), `argument \"turn\": DeferAsk has none of that name`},
 		{"DeclineAsk", fmt.Sprintf(`{"bead":%q,"ask":%d,"turn":0,"words":"no","actor":"jo"}`, y.bead, seq), `argument \"turn\": DeclineAsk has none of that name`},
-		{"AnswerAsk", fmt.Sprintf(`["%s", %d, 0, 1, "", "jo", false]`, y.bead, seq), "want 6 arguments, got 7"},
+		{"AnswerAsk", fmt.Sprintf(`["%s", %d, 0, 1, "", "jo", false, null]`, y.bead, seq), "want 7 arguments, got 8"},
 		{"DeferAsk", fmt.Sprintf(`["%s", %d, 0, "jo"]`, y.bead, seq), "want 3 arguments, got 4"},
 		{"DeclineAsk", fmt.Sprintf(`["%s", %d, 0, "no", "jo"]`, y.bead, seq), "want 4 arguments, got 5"},
 	} {

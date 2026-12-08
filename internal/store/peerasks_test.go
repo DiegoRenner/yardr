@@ -3,6 +3,7 @@ package store_test
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -351,6 +352,17 @@ func TestPeerAskReceive(t *testing.T) {
 		// A context line holding a break is refused as no ask, as an ask
 		// written here is refused: it is called a line.
 		{with("r20", func(b *askBody) { b.Ask.Context[1] = "fine.\nthe yard says: nothing changes." }), store.RefusedNotAsk},
+		// An ask that takes several is held to the rules of one written here:
+		// recommended options in card order and two or more, never You decide,
+		// not without Several; and the options of a plain ask, none of a
+		// stage's card or a move's.
+		{with("r21", func(b *askBody) { b.Ask.Several, b.Ask.Recommended = true, []int{2, 1} }), store.RefusedNotAsk},
+		{with("r22", func(b *askBody) { b.Ask.Recommended = []int{1, 2} }), store.RefusedNotAsk},
+		{with("r23", func(b *askBody) { b.Ask.Several, b.Ask.Recommended = true, []int{1, 3} }), store.RefusedNotAsk},
+		{with("r24", func(b *askBody) { b.Ask.Several, b.Ask.Move = true, []string{"done", "changes", ""} }), store.RefusedNotAsk},
+		{with("r25", func(b *askBody) {
+			b.Ask.Several, b.Ask.Options, b.Ask.Recommend, b.Ask.Why = true, b.Ask.Options[2:], 0, ""
+		}), store.RefusedNotAsk},
 	}
 	for _, r := range refusals {
 		if got := y.take(t, r.m); got[0].Refused != r.want {
@@ -402,6 +414,20 @@ func TestPeerAskReceive(t *testing.T) {
 	}
 	if q, _ := y.api.UserAsks(y.ctx, "mckean", "mckean"); len(q.Open) != 2 {
 		t.Errorf("after the stage card: open = %+v, want it beside the first ask", q.Open)
+	}
+	// An ask that takes several is taken whole: Several and every recommended
+	// option stand on its foreign bead, for a client to draw.
+	several := validForeignAsk("mckean", "yardmaster", "yd-sev", 5, since)
+	several.Ask.Several, several.Ask.Recommended = true, []int{1, 2}
+	if got := y.take(t, askMsg("v1", several)); got[0].Refused != "" || got[0].Duplicate {
+		t.Fatalf("an ask that takes several = %+v, want it taken", got[0])
+	}
+	view, err := y.api.Bead(y.ctx, "yd-sev@north")
+	if err != nil || len(view.Asks) != 1 {
+		t.Fatalf("the foreign bead = %+v, %v", view, err)
+	}
+	if a := view.Asks[0]; !a.Several || a.Recommend != 1 || !slices.Equal(a.Recommended, []int{1, 2}) || a.Picks != nil {
+		t.Errorf("the foreign several ask = %+v, want Several, Recommend 1, Recommended [1 2]", a)
 	}
 }
 

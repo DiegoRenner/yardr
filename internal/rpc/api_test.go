@@ -546,6 +546,10 @@ var apiCalls = []apiCall{
 			field{"decided[].state", "string", "`answered`, `put aside`, `declined` or `taken back`. A later build may add a state: one a client does not know is still not open, and is shown by its word"},
 			field{"decided[].option", "number?", "the picked option's number; absent on a words answer, an aside ask, a declined one and one taken back"},
 			field{"decided[].option_label", "string?", "the picked option's label; absent with `option`"},
+			field{"decided[].several", "bool?", "`true` on an ask that took one or more picks, as `asks[].several` of [`Bead`](#bead); absent on any other ask"},
+			field{"decided[].recommended", "array of number?", "every option the asker recommended, in card order, when there were two or more, as `asks[].recommended` of [`Bead`](#bead); absent otherwise"},
+			field{"decided[].picks", "array of number?", "every option picked, in card order, when there are two or more; `option` is the first. Absent for one pick"},
+			field{"decided[].pick_labels", "array of string?", "the labels of `picks`, in the same order, since a decided row carries no options; absent with `picks`"},
 			field{"decided[].words", "string?", "what went with the pick, the words answer, or why the question is declined or taken back; for a question another yard asked that ended there, how it ended; for one put aside there, `put aside in <peer>'s yard until <when>`; absent when there are none"},
 			field{"decided[].by", "string?", "who took the ask back, its asker or the operator: it reads \"taken back by `<by>`: `<words>`\", and is no answer of the person. Absent on every other state, and on a question another yard took back, whose `words` say where"},
 			field{"decided[].return_at", "time?", "when a put-aside ask comes back, here or in the yard that asked it; absent otherwise"},
@@ -617,7 +621,7 @@ var apiCalls = []apiCall{
 			{"[].actions[].label", "string", "a label for its button"},
 			{"[].actions[].moves", "array?", "on `move`, the moves the caller makes, one of which the write names"},
 		},
-		after: "An ask's card carries its blocks as [`Bead`](#bead) tells the ask: `context`, `options` with `recommend` and `why`, `about`, `secret`, `run`, `ran`, `depot_push` and `identity` (whose `held` count stands at `held` too), with `weight`, `weighty`, `strong` and `fields`, the inputs an approval takes, and `decision`, what was done with an ask that is not open. A preview's carries its row as `app`. An action carries what its write takes: `options`, numbered as the pick names them, `fields`, `moves`, `requires_words`, `requires_weighed` (send `weighed` once the person passed the weight) and `operator_only`. A question another yard asked stands among them with no action: it is answered by its own calls. Read it again on the events of the calls it is made of.",
+		after: "An ask's card carries its blocks as [`Bead`](#bead) tells the ask: `context`, `options` with `recommend` and `why`, and `several` and `recommended` where it takes several picks (each recommended option is marked in the `pick` action's `options` too), `about`, `secret`, `run`, `ran`, `depot_push` and `identity` (whose `held` count stands at `held` too), with `weight`, `weighty`, `strong` and `fields`, the inputs an approval takes, and `decision`, what was done with an ask that is not open, with `picks` and `pick_labels` where it was answered with several. A preview's carries its row as `app`. An action carries what its write takes: `options`, numbered as the pick names them, `fields`, `moves`, `requires_words`, `requires_weighed` (send `weighed` once the person passed the weight) and `operator_only`. A question another yard asked stands among them with no action: it is answered by its own calls. Read it again on the events of the calls it is made of.",
 	},
 	{
 		method: "GetCard",
@@ -714,7 +718,10 @@ var apiCalls = []apiCall{
 			{"asks[].options[].label", "string", "the option's label"},
 			{"asks[].options[].consequence", "string", "what picking it does, in a line"},
 			{"asks[].recommend", "number?", "the recommended option's number; absent when nothing is recommended"},
-			{"asks[].why", "string?", "why the recommended option, in a line; absent with `recommend`"},
+			{"asks[].why", "string?", "why the recommended option, in a line; absent with `recommend`; one why for every recommended option of an ask that takes several"},
+			{"asks[].several", "bool?", "`true` on an ask that takes one or more picks (`yardr bead ask --several`): draw a box for each option and answer with `picks`. A client that does not know it draws the ask as a plain one and answers with one pick, which is valid; absent on any other ask"},
+			{"asks[].recommended", "array of number?", "every recommended option's number, in card order, when there are two or more; `recommend` is the first of them. Absent for one recommended option or none"},
+			{"asks[].picks", "array of number?", "every option the current answer picked, in card order, when there are two or more; `option` is the first. Absent for one pick and for no answer"},
 			{"asks[].about", "array?", "the other beads the question is about; absent when there are none"},
 			{"asks[].about[].id", "string", "the bead's handle"},
 			{"asks[].about[].title", "string", "the bead's title"},
@@ -843,7 +850,7 @@ var apiCalls = []apiCall{
 	},
 	{
 		method: "AnswerAsk",
-		says:   "Answers an ask: picks an option with words alongside, or answers an ask with no options with words. It is what `yardr bead answer` does with an option or `--words`: words alone on an ask with options are refused, and go as a plain note instead. On a `bead@peer`, a question another yard asked, the answer is queued home for that yard instead of written as a note: only the person the question is for may give it, the link must carry `ask` out, and words alone on an ask with options are refused with the address to mail the asker at. A pick on a mapping ask (an ask of `Bead` with `identity`) that writes a user's identity, a user's pick or someone new's, is a weighty approval: the call is refused unless it says `weighed` ([weighty cards](#weighty-cards)), and the ask stays open. Nobody and you decide write no identity; let in once writes none either, but it answers its ask, delivers what the card held as `outside` and closes the card, so the sender's next message offers a fresh card, and no other answer asks for the word. The call returns no data; its answer is then a `noted` event in the stream.",
+		says:   "Answers an ask: picks an option with words alongside, or answers an ask with no options with words. An ask that takes several picks (`several` on the ask, `yardr bead ask --several`) is answered with `picks`, the numbers of the options picked in any order, or with `option` for one of them: the yard keeps them in card order, `option` the first and `picks` every one when there are two or more. A pick named twice, a number outside the options, `you decide` beside another pick and two picks or more on an ask that takes one are refused, and `option` with `picks` is refused. It is what `yardr bead answer` does with an option, a list `1,3` or `--words`: words alone on an ask with options are refused, and go as a plain note instead. On a `bead@peer`, a question another yard asked, the answer is queued home for that yard instead of written as a note: only the person the question is for may give it, the link must carry `ask` out, and words alone on an ask with options are refused with the address to mail the asker at. A pick on a mapping ask (an ask of `Bead` with `identity`) that writes a user's identity, a user's pick or someone new's, is a weighty approval: the call is refused unless it says `weighed` ([weighty cards](#weighty-cards)), and the ask stays open. Nobody and you decide write no identity; let in once writes none either, but it answers its ask, delivers what the card held as `outside` and closes the card, so the sender's next message offers a fresh card, and no other answer asks for the word. The call returns no data; its answer is then a `noted` event in the stream.",
 		args: []field{
 			{"bead", "string", "the bead"},
 			{"ask", "number", "the ask note's seq"},
@@ -851,6 +858,7 @@ var apiCalls = []apiCall{
 			{"words", "string", "what goes with the pick, or the answer; left out, the pick stands alone"},
 			{"actor", "string", "who answers: the user's name"},
 			{"weighed", "bool", "`true` for a pick that writes a user's identity on a mapping ask, once the person has seen the card's weight and passed the client's gate; left out, `false`, and every other answer takes it so"},
+			{"picks", "array of number", "the picked options' numbers, as the bead shows them, for an ask that takes several; one number is valid there too, and means `option`. Not with `option`; left out, none, and the call is what it was before there were picks"},
 		},
 		requests: []string{`{"bead":"yd-links","ask":3,"option":1,"words":"move them tonight","actor":"jo"}`},
 	},
@@ -887,6 +895,7 @@ var apiCalls = []apiCall{
 			{"actor", "string", "who answers: the user's name"},
 			{"weighed", "bool", "as `AnswerAsk`'s"},
 			{"held", "number", "on a mapping ask, the count of held deliveries the client read (`held` of the ask's `identity`); a card that holds another count is refused with `conflict`, before anything it holds is delivered or dropped. Ignored on any other ask; left out, `0`"},
+			{"picks", "array of number", "as `AnswerAsk`'s"},
 		},
 		requests: []string{`{"bead":"yd-greet","ask":%d,"turn":0,"option":1,"words":"Monday it is","actor":"jo"}`,
 			`{"bead":"yd-greet","ask":%d,"turn":1,"option":2,"actor":"jo"}`},
@@ -1147,7 +1156,7 @@ var apiCalls = []apiCall{
 		method: "ActCard",
 		says:   "Makes one action a card of [`Cards`](#cards) offers, through the write of this page it stands for: `pick` and `words` are [`AnswerAskExpected`](#answeraskexpected), `defer` [`DeferAskExpected`](#deferaskexpected), `decline` [`DeclineAskExpected`](#declineaskexpected), `take_back` [`TakeBackAsk`](#takebackask), `approve` `ApproveAsk`, `give_secret` `GiveSecret`, `move` [`MoveBead`](#movebead), and `approve_preview` and `refuse_preview` the preview's approval and refusal. The card is read again first: a `turn`, `held` or `revision` that is not the card's now is refused with the code `conflict` and writes nothing, and an action the card does not offer the caller is refused. The write keeps every rule of its own, and every write checks its guard again inside its store write, so two decisions from one read make one and the other is a `conflict`. On the socket the call is held to the class of the write it stands for, so a bead's agent takes its own ask back and makes no other; over the network it makes the writes of the calls above alone, as the device's user.",
 		args: []field{
-			{"req", "object", "the action: `id` and `action`; `turn` on an ask, with `held` on a mapping card's `pick` and `decline` (refused on any other card), and `revision` on a move or a preview, as the card was read; then what the write takes: `option` (`pick`), `words` (`words`, and a `decline`'s and a `take_back`'s reason), `values` (`approve`, `give_secret`), `outcome`, `to` and `note` (`move`), and `weighed` (`pick`, `words`, `approve`, `give_secret`). A field the action does not take is refused, a zero one too; a field no action has is refused without being named"},
+			{"req", "object", "the action: `id` and `action`; `turn` on an ask, with `held` on a mapping card's `pick` and `decline` (refused on any other card), and `revision` on a move or a preview, as the card was read; then what the write takes: `option` or `picks` (`pick`: `picks` for a card that is `several`, not beside `option`), `words` (`words`, and a `decline`'s and a `take_back`'s reason), `values` (`approve`, `give_secret`), `outcome`, `to` and `note` (`move`), and `weighed` (`pick`, `words`, `approve`, `give_secret`). A field the action does not take is refused, a zero one too; a field no action has is refused without being named"},
 			{"actor", "string", "who acts"},
 		},
 		requests: []string{`{"req":{"id":"ask:yd-greet:%d","action":"pick","turn":0,"option":1},"actor":"jo"}`},
@@ -2974,13 +2983,22 @@ calls:
 	apiHold(t, st, "U111", "Can the shed land on Monday?")
 	apiHold(t, st, "U111", "And the fence too?")
 	letIn, letInAsk := apiMappingCard(t, st, "U111")
-	must(st.AnswerAsk(ctx, letIn, letInAsk, apiPick(t, st, letIn, store.MappingLetIn), "", "jo", false))
+	must(st.AnswerAsk(ctx, letIn, letInAsk, apiPick(t, st, letIn, store.MappingLetIn), "", "jo", false, nil))
 	// A decided hook ask keeps run.files in UserAsks after it is put aside.
 	decidedRun := ask(crm.ID, store.Ask{Question: "Use the bot's current table?", To: "jo",
 		Context: []string{"The hook table is ready to review."},
 		Run: &store.AskRun{Argv: []string{"hook", "add", "bot", "--source", "bot"},
 			HookTable: &store.AskHookTable{Makes: []string{"event=message -> task:new"}}}})
 	must(st.DeferAsk(ctx, crm.ID, decidedRun, "jo"))
+	// An ask that takes several picks, answered with two, so that the queue,
+	// the decided row and the bead have the fields that tell it. Last again,
+	// for the seqs above.
+	findings := ask(links.ID, store.Ask{Question: "Which of the findings get fixed in this change?", To: "jo",
+		Context: []string{"the review found three."},
+		Options: []store.AskOption{{Label: "The race in the queue", Consequence: "fixed here, with a test"},
+			{Label: "The stale comment", Consequence: "left for its own change"}, {Label: "The slow test", Consequence: "fixed here"}},
+		Several: true, Recommended: []int{1, 3}, Why: "both sit in the code this change touches"})
+	answer(links.ID, store.Answer{Ask: findings, Picks: []int{3, 1}})
 	return st, d.Token
 }
 

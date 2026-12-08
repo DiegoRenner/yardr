@@ -1391,7 +1391,7 @@ func testBeadShowDrawsAskAsWords(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := st.AnswerAsk(ctx, "yd-1", seq, 1, "before the rain", "ada", false); err != nil {
+	if err := st.AnswerAsk(ctx, "yd-1", seq, 1, "before the rain", "ada", false, nil); err != nil {
 		t.Fatal(err)
 	}
 	if err := st.AddNote(ctx, "yd-1", "the hinge is missing", "passer"); err != nil {

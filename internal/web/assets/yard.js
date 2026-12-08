@@ -181,26 +181,41 @@ document.addEventListener("htmx:afterSwap", function () {
   openFolds = [];
 });
 
-// An ask card's options are radios of its answer form, and its one answer
-// button reads the option chosen ("Answer: 2 · After Friday", which the radio
-// carries in data-answer, written by the server) and takes no click while none
-// is. The card answers without this script: the post is the radio's, so only
-// the button's words and its disabled state follow the choice here. They are
-// set again at load, since a browser keeps a radio's state across a reload,
-// and after each swap, since a page that reads itself again keeps the options
-// list as it was (hx-preserve) under a button the server drew afresh.
+// An ask card's options are radios of its answer form, or boxes where the ask
+// takes several, and its one answer button reads the option chosen ("Answer:
+// 2 · After Friday", which the radio carries in data-answer, written by the
+// server) or the numbers of the boxes ticked ("Answer: 1, 3"), and takes no
+// click while none is. The card answers without this script: the post is the
+// radio's or the boxes', so only the button's words and its disabled state
+// follow the choice here. They are set again at load, since a browser keeps
+// a radio's state across a reload, and after each swap, since a page that
+// reads itself again keeps the options list as it was (hx-preserve) under a
+// button the server drew afresh.
 function syncAnswers() {
   Array.prototype.forEach.call(document.querySelectorAll(".wv-ask__form"), function (form) {
     var button = form.querySelector("button[data-idle]");
     if (!button) return;
-    var chosen = form.querySelector('input[name="option"]:checked');
-    button.textContent = chosen ? chosen.dataset.answer : button.dataset.idle;
-    button.disabled = !chosen;
+    var chosen = Array.prototype.slice.call(form.querySelectorAll('input[name="option"]:checked'));
+    var several = form.querySelector('input[type="checkbox"][name="option"]');
+    if (chosen.length === 0) button.textContent = button.dataset.idle;
+    else if (several) button.textContent = button.dataset.idle + ": " + chosen.map(function (box) { return box.value; }).join(", ");
+    else button.textContent = chosen[0].dataset.answer;
+    button.disabled = chosen.length === 0;
   });
 }
 syncAnswers();
 document.addEventListener("change", function (event) {
-  if (event.target.name === "option") syncAnswers();
+  var box = event.target;
+  if (box.name !== "option") return;
+  // You decide leaves the question to its asker and goes with no other pick
+  // (the yard refuses the pair): ticking it clears the others, and ticking
+  // another clears it.
+  if (box.type === "checkbox" && box.checked) {
+    Array.prototype.forEach.call(box.form.querySelectorAll('input[type="checkbox"][name="option"]:checked'), function (other) {
+      if (other !== box && (box.dataset.alone === "true" || other.dataset.alone === "true")) other.checked = false;
+    });
+  }
+  syncAnswers();
 });
 document.addEventListener("htmx:afterSwap", syncAnswers);
 
