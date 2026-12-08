@@ -1374,6 +1374,32 @@ func TestWhatWaitsForMe(t *testing.T) {
 	if i < 0 || qs[i]["several"] != true || !slices.Equal(qs[i]["recommended_choices"].([]int), []int{1, 3}) || qs[i]["recommended"] != 1 {
 		t.Errorf("the structured several question = %+v", qs)
 	}
+
+	// A question that takes several and recommends nothing serves an empty
+	// list. The output schema says recommended_choices is an array, so a null
+	// there is refused by a client that checks the result against it, and
+	// every other question waiting in the same call goes with it. The result
+	// is marshalled, since a nil slice only becomes null on the wire.
+	beadN := y.work(t, "Fix what is left", "yardr", "ada")
+	noRec := choicesSeveral("ada")
+	noRec.Recommended, noRec.Recommend, noRec.Why = nil, 0, ""
+	seqN := y.ask(t, beadN, noRec)
+	res, err = svc(y, "").WhatWaitsForMe(y.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	qs, _ = res.Structured["questions"].([]map[string]any)
+	i = slices.IndexFunc(qs, func(q map[string]any) bool { return q["question"] == seqN && q["work"] == beadN })
+	if i < 0 {
+		t.Fatalf("the structured questions lack the several question that recommends nothing: %+v", qs)
+	}
+	raw, err := json.Marshal(qs[i])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), `"recommended_choices":[]`) {
+		t.Errorf("the several question that recommends nothing, marshalled = %s, want recommended_choices as an empty list", raw)
+	}
 }
 
 func TestReadMyMailAcksThroughWhatItShowed(t *testing.T) {

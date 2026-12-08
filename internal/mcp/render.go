@@ -354,8 +354,8 @@ func (in AnswerInput) numbers() []int {
 }
 
 // recommendedChoices are the numbers of the choices the asker recommends:
-// every one where the question takes several, else the one, none for no
-// recommendation.
+// every one where the question takes several, else the one, an empty list for
+// no recommendation.
 func recommendedChoices(a store.BeadAsk) []int {
 	switch {
 	case len(a.Recommended) > 0:
@@ -363,7 +363,9 @@ func recommendedChoices(a store.BeadAsk) []int {
 	case a.Recommend >= 1 && a.Recommend <= len(a.Options):
 		return []int{a.Recommend}
 	}
-	return nil
+	// Not nil: it is served as recommended_choices, which the output schema of
+	// what_waits_for_me says is an array, and a nil slice marshals as null.
+	return []int{}
 }
 
 // numberWords says numbers as a person reads them: "1", "1 and 3",
