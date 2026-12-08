@@ -51,45 +51,77 @@ func askOn(t *testing.T, f *fixture, id string, ask store.Ask) uint64 {
 
 // What the ask card draws of its controls and its options (templates/ask.html),
 // as a page says them: the buttons of its answer row (declineButton is
-// approve_test.go's), the pick button of an option (the recommended one marked,
-// as the card marks it), and the row of an option that cannot be picked, where
-// the view does not act or a pick would be refused.
+// approve_test.go's), the radio of an option with the label that is its row
+// (the recommended one drawn chosen and marked, as the card marks it), the
+// card's one answer button, and the row of an option that cannot be chosen,
+// where the view does not act or a pick would be refused.
 const (
-	sendButton  = `<button class="wv-btn" type="submit" name="action" value="send">Send</button>`
-	laterButton = `<button class="wv-btn" type="submit" name="action" value="later">Later</button>`
+	sendButton     = `<button class="wv-btn" type="submit" name="action" value="send">Send as a note</button>`
+	putAsideButton = `<button class="wv-btn" type="submit" name="action" value="later">Put aside</button>`
+	// pickWords is the words field's placeholder on a card with options.
+	pickWords = `placeholder="Words with the pick, or alone as a note"`
 )
 
-func optionSpans(n int, label, consequence string) string {
-	var c string
+// choosers are the parts that let a person choose or submit an option.
+var choosers = []string{`type="radio"`, `name="option"`, `<label class="wv-opt`, `id="options-`, "wv-btn--primary", "data-idle"}
+
+// optionSpans are the spans of an option's row: its number, its label with its
+// consequence and, on the recommended one, its why under them and the mark at
+// the row's right.
+func optionSpans(n int, label, consequence, why string, rec bool) string {
+	var c, w, tag string
 	if consequence != "" {
 		c = `<span class="wv-opt__c">` + consequence + `</span>`
 	}
-	return fmt.Sprintf(`<span class="wv-opt__n">%d</span><span class="wv-opt__b"><span class="wv-opt__t">%s</span>%s</span>`, n, label, c)
+	if why != "" {
+		w = `<span class="wv-opt__why"><span class="wv-opt__k">why</span> ` + why + `</span>`
+	}
+	if rec {
+		tag = `<span class="wv-opt__tag">recommended</span>`
+	}
+	return fmt.Sprintf(`<span class="wv-opt__n">%d</span><span class="wv-opt__b"><span class="wv-opt__t">%s</span>%s%s</span>%s`, n, label, c, w, tag)
 }
 
-func pickButton(n int, label, consequence string, rec bool) string {
-	class, title := "wv-opt", ""
+// optionID is the id of the radio of the ask's nth option.
+func optionID(bead string, ask uint64, n int) string {
+	return fmt.Sprintf("option-%s-%d-%d", bead, ask, n)
+}
+
+// answerButton is the card's one answer button, reading label as drawn.
+func answerButton(label string) string {
+	return `<button class="wv-btn wv-btn--primary" type="submit" data-idle="Answer">` + label + `</button>`
+}
+
+// pickRow is an option that can be chosen: its radio, which the recommended
+// one has checked, and the label that is its row.
+func pickRow(bead string, ask uint64, n int, label, consequence, why string, rec bool) string {
+	class, checked := "wv-opt", ""
 	if rec {
 		class += " wv-opt--rec"
-		title = fmt.Sprintf(` title="Answer: %d · %s"`, n, label)
+		checked = " checked"
 	}
-	return fmt.Sprintf(`<button class="%s" type="submit" name="option" value="%d"%s>%s</button>`, class, n, title, optionSpans(n, label, consequence))
+	id := optionID(bead, ask, n)
+	return fmt.Sprintf(`<input class="wv-opt__in" type="radio" name="option" id="%s" value="%d" data-answer="Answer: %d · %s"%s><label class="%s" for="%s">%s</label>`,
+		id, n, n, label, checked, class, id, optionSpans(n, label, consequence, why, rec))
 }
 
-func optionRow(n int, label, consequence string, rec bool) string {
+func optionRow(n int, label, consequence, why string, rec bool) string {
 	class := "wv-opt"
 	if rec {
 		class += " wv-opt--rec"
 	}
-	return fmt.Sprintf(`<div class="%s">%s</div>`, class, optionSpans(n, label, consequence))
+	return fmt.Sprintf(`<div class="%s">%s</div>`, class, optionSpans(n, label, consequence, why, rec))
 }
 
-// pickOptions are the options pickAsk puts, as the card draws them as pick
-// buttons: the first recommended, the yard's own You decide last.
-var pickOptions = []string{
-	pickButton(1, "Move them now", "all links point at the new source tonight", true),
-	pickButton(2, "After Friday", "keep the old source until the release is out", false),
-	pickButton(3, "You decide", "leave it to yardmaster", false),
+// pickOptions are the options pickAsk puts, as the card draws them where they
+// can be chosen: the first recommended and chosen, the yard's own You decide
+// last.
+func pickOptions(bead string, ask uint64) []string {
+	return []string{
+		pickRow(bead, ask, 1, "Move them now", "all links point at the new source tonight", "the test passed", true),
+		pickRow(bead, ask, 2, "After Friday", "keep the old source until the release is out", "", false),
+		pickRow(bead, ask, 3, "You decide", "leave it to yardmaster", "", false),
+	}
 }
 
 // cardsOf are the ask cards on the page's stage, each from its opening tag to
@@ -278,13 +310,12 @@ func TestHomeNeedsAskDetail(t *testing.T) {
 		`<h2 class="wv-ask__q">Move the links now?</h2>`,
 		`<p class="wv-ask__about"><a class="wv-id" href="/beads/` + b.ID + `">` + b.ID + `</a><span>a door</span><span>in new</span></p>`,
 		`<ul class="wv-ctx"><li>The links file declares the new source.</li><li>The old source goes away Friday.</li></ul>`,
-		optionRow(1, "Move them now", "all links point at the new source tonight", true),
-		`<p class="wv-rec">recommended: the test passed</p>`,
-		optionRow(2, "After Friday", "keep the old source until the release is out", false),
+		optionRow(1, "Move them now", "all links point at the new source tonight", "the test passed", true),
+		optionRow(2, "After Friday", "keep the old source until the release is out", "", false),
 		// The yard's own last pick, the shape a card stored before
 		// yardr-17bj keeps: it stands as a plain row, recommended by
 		// nobody.
-		optionRow(3, "You decide", "leave it to yardmaster", false),
+		optionRow(3, "You decide", "leave it to yardmaster", "", false),
 		// It says how to answer, since it offers no way to here.
 		`<p class="wv-ask__text">This view reads only. To answer here: <code>yardr settings set web_as &lt;you&gt;</code>, then <code>yardr web stop &amp;&amp; yardr web start</code>. Or in a terminal: <code>yardr bead answer ` +
 			b.ID + ` ` + strconv.FormatUint(seq, 10) + ` &lt;n&gt;</code>.</p>`,
@@ -293,18 +324,19 @@ func TestHomeNeedsAskDetail(t *testing.T) {
 			t.Errorf("the home ask lacks %q:\n%s", want, card)
 		}
 	}
-	for _, foreign := range []string{"<form", "<button", "Recommended:", "Recommends", "to approve:", "need-ask", `class="options"`} {
+	for _, foreign := range []string{"<form", "<button", `type="radio"`, "Recommended:", "Recommends", "to approve:", "need-ask", `class="options"`} {
 		if strings.Contains(card, foreign) {
 			t.Errorf("the read-only ask shows %q", foreign)
 		}
 	}
-	// A view that acts answers with the options as its pick buttons.
+	// A view that acts answers with the options as a choice, the recommended
+	// one chosen, and one button that answers it.
 	g, _ := talkFixture(t, "jo")
-	actYard(t, g, pickAsk())
+	gb, gseq := actYard(t, g, pickAsk())
 	acting := oneCard(t, g.get("/").body)
-	for _, want := range pickOptions {
+	for _, want := range append(pickOptions(gb.ID, gseq), answerButton("Answer: 1 · Move them now")) {
 		if !strings.Contains(acting, want) {
-			t.Errorf("the acting card lacks the pick %q:\n%s", want, acting)
+			t.Errorf("the acting card lacks %q:\n%s", want, acting)
 		}
 	}
 	if !strings.Contains(acting, `<form class="wv-ask__form" method="post" action="/beads/`) {
@@ -356,11 +388,13 @@ func TestHomeStandsOneCard(t *testing.T) {
 	}
 }
 
-// The card's typed words are kept through a read of the page again, which the
-// live pages make at every event: the words field has an id that the next read
-// gives it again, and the read lets that one stand. The form around it is not
-// kept: its revision is the bead's as of the read, and a form kept past the
-// next event would post a stale one, refused again at every retry.
+// The card's typed words and its choice are kept through a read of the page
+// again, which the live pages make at every event: the words field and the
+// options' list have ids that the next read gives them again, and the read lets
+// those stand, so a person's typing and the option they chose survive what
+// arrives. The form around them is not kept: its revision is the bead's as of
+// the read, and a form kept past the next event would post a stale one,
+// refused again at every retry.
 func TestAskCardKeepsItsWords(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -369,6 +403,7 @@ func TestAskCardKeepsItsWords(t *testing.T) {
 	field := regexp.MustCompile(`<input class="wv-field" type="text" id="(words-[^"]*)" hx-preserve="true" name="words"`)
 	rev := regexp.MustCompile(`<input type="hidden" name="rev" value="([^"]*)">`)
 	want := fmt.Sprintf("words-%s-%d", b.ID, seq)
+	options := fmt.Sprintf(`<ol class="wv-opts" id="options-%s-%d" hx-preserve="true">`, b.ID, seq)
 	first := map[string]string{}
 	for _, path := range []string{"/", "/line", "/beads/" + b.ID} {
 		card := oneCard(t, f.get(path).body)
@@ -377,8 +412,11 @@ func TestAskCardKeepsItsWords(t *testing.T) {
 			t.Errorf("%s: the card's words field is not %q with hx-preserve: %s", path, want, card)
 			continue
 		}
-		if n := strings.Count(card, "hx-preserve"); n != 1 {
-			t.Errorf("%s: %d elements of the card are kept, want the words field alone: %s", path, n, card)
+		if !strings.Contains(card, options) {
+			t.Errorf("%s: the card's options are not kept by %q: %s", path, options, card)
+		}
+		if n := strings.Count(card, "hx-preserve"); n != 2 {
+			t.Errorf("%s: %d elements of the card are kept, want the words field and the options' list: %s", path, n, card)
 		}
 		first[path] = rev.FindStringSubmatch(card)[1]
 	}
@@ -389,6 +427,9 @@ func TestAskCardKeepsItsWords(t *testing.T) {
 		card := oneCard(t, f.get(path).body)
 		if m := field.FindStringSubmatch(card); m == nil || m[1] != want {
 			t.Errorf("%s: the next read gives the words field another id: %s", path, card)
+		}
+		if !strings.Contains(card, options) {
+			t.Errorf("%s: the next read gives the options' list another id: %s", path, card)
 		}
 		if now := rev.FindStringSubmatch(card)[1]; now == first[path] || now != revOf(t, f, b.ID) {
 			t.Errorf("%s: the form's revision is %q after the bead changed, want the fresh %q (was %q)", path, now, revOf(t, f, b.ID), first[path])
@@ -416,17 +457,21 @@ func TestAskCardKeepsItsWords(t *testing.T) {
 	if !strings.Contains(dottedCard, fmt.Sprintf(`id="ask-my_depot-1-%d"`, dottedAsk)) {
 		t.Errorf("a dotted bead's ask id is not selector-safe: %s", dottedCard)
 	}
+	if !strings.Contains(dottedCard, fmt.Sprintf(`id="options-my_depot-1-%d" hx-preserve`, dottedAsk)) ||
+		!strings.Contains(dottedCard, fmt.Sprintf(`id="option-my_depot-1-%d-1"`, dottedAsk)) {
+		t.Errorf("a dotted bead's options' ids are not selector-safe: %s", dottedCard)
+	}
 }
 
 // Enter in a text field of an ask card presses its form's default button, the
 // first submit button in tree order. So each form of a card opens with a
-// button of its own, and it is never an option's pick or an approval, which a
-// person who only typed words did not choose and cannot take back. It does
-// what the card's words button does, Send where there are options and Answer
-// where there are none, and on a secret card it gives. Where the card has none
-// of those it is disabled, which makes Enter submit nothing. Home and the line
-// draw the same forms, and on a card with neither pick nor approval their
-// first button used to be Later.
+// button of its own, and it is never the card's answer button or an approval,
+// which a person who only typed words did not choose and cannot take back. It
+// does what the card's words button does, Send as a note where there are
+// options and Answer where there are none, and on a secret card it gives.
+// Where the card has none of those it is disabled, which makes Enter submit
+// nothing. Home and the line draw the same forms, and on a card with neither
+// pick nor approval their first button used to be Put aside.
 func TestAskCardEnterPressesNoPickAndNoApproval(t *testing.T) {
 	t.Parallel()
 	for _, c := range []struct {
@@ -448,7 +493,7 @@ func TestAskCardEnterPressesNoPickAndNoApproval(t *testing.T) {
 			f, _ := talkFixture(t, "jo")
 			b, _ := actYard(t, f, pickAsk())
 			return func(path string) string { return f.get(path).body }, b.ID
-		}, pickOptions[0], []string{"send"}, []string{"send"}},
+		}, answerButton("Answer: 1 · Move them now"), []string{"send"}, []string{"send"}},
 		{"words alone", func(t *testing.T) (func(string) string, string) {
 			f, _ := talkFixture(t, "jo")
 			b, _ := actYard(t, f, store.Ask{Question: "What should it say?", Context: []string{"the sign."}})
@@ -596,8 +641,7 @@ func TestLineAskContext(t *testing.T) {
 		`<h2 class="wv-ask__q">Move the links now?</h2>`,
 		`<li>The links file declares the new source.</li>`,
 		`<li>The old source goes away Friday.</li>`,
-		optionRow(1, "Move them now", "all links point at the new source tonight", true),
-		`<p class="wv-rec">recommended: the test passed</p>`,
+		optionRow(1, "Move them now", "all links point at the new source tonight", "the test passed", true),
 	} {
 		if !strings.Contains(line, want) {
 			t.Errorf("/line lacks %q", want)
@@ -629,7 +673,7 @@ func TestHomeNeedsAskRecommend(t *testing.T) {
 			Context: []string{"the greeting."},
 		})
 		card := oneCard(t, f.get("/").body)
-		for _, not := range []string{"wv-opts", "wv-rec", "recommended", "words wanted"} {
+		for _, not := range []string{"wv-opts", "wv-opt__tag", "recommended", "words wanted"} {
 			if strings.Contains(card, not) {
 				t.Errorf("the words card has %q: %s", not, card)
 			}
@@ -646,10 +690,12 @@ func TestHomeNeedsAskRecommend(t *testing.T) {
 			},
 		})
 		card := oneCard(t, f.get("/").body)
-		if strings.Contains(card, "Recommended:") || strings.Contains(card, "wv-rec") || strings.Contains(card, "wv-opt--rec") {
-			t.Errorf("the unrecommended card names a recommendation: %s", card)
+		for _, not := range []string{"Recommended:", "recommended", "wv-opt--rec", "wv-opt__tag", "wv-opt__why"} {
+			if strings.Contains(card, not) {
+				t.Errorf("the unrecommended card names a recommendation with %q: %s", not, card)
+			}
 		}
-		for _, want := range []string{optionRow(1, "Red", "paint it red", false), optionRow(2, "Blue", "paint it blue", false)} {
+		for _, want := range []string{optionRow(1, "Red", "paint it red", "", false), optionRow(2, "Blue", "paint it blue", "", false)} {
 			if !strings.Contains(card, want) {
 				t.Errorf("the unrecommended card lacks %q", want)
 			}
@@ -732,15 +778,22 @@ changes: The bead goes back for changes.
 	}
 	// The new card: the frozen header, the moves, and no You decide. Its
 	// head names the bead's topic, not the review stage it was put for.
+	v, err := api.Bead(ctx, fresh.ID)
+	must(t, err)
+	if len(v.Asks) != 1 {
+		t.Fatalf("the bead has %d asks, want the stage's one", len(v.Asks))
+	}
+	seq := v.Asks[0].Ask
+	why := "The question is small and the branch is green."
 	s := oneCard(t, f.get("/").body)
 	for _, want := range []string{
 		`<span>in review</span><span>web-view</span></p>`,
 		`<h2 class="wv-ask__q">Where should this bead go next? — ` + fresh.ID + `: a door</h2>`,
 		`<li>Bead: ` + fresh.ID + ` — a door (branch yard/` + fresh.ID + `)</li>`,
 		`<span>yard asks you</span>`,
-		`<p class="wv-rec">recommended: The question is small and the branch is green.</p>`,
-		pickButton(1, "done", "The bead moves to approved with your words as the note.", true),
-		pickButton(2, "changes", "The bead goes back for changes.", false),
+		pickRow(fresh.ID, seq, 1, "done", "The bead moves to approved with your words as the note.", why, true),
+		pickRow(fresh.ID, seq, 2, "changes", "The bead goes back for changes.", "", false),
+		answerButton("Answer: 1 · done"),
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("the new stage card lacks %q", want)
@@ -1438,7 +1491,8 @@ func TestAskPage(t *testing.T) {
 		`<h1 class="wv-title">ask ` + strconv.FormatUint(seq, 10) + `</h1>`,
 		`href="/beads/` + b.ID + `"`, "Move the links now?", "The old source goes away Friday.",
 		`<form class="wv-ask__form" method="post" action="/beads/` + b.ID + `">`,
-		pickButton(1, "Move them now", "all links point at the new source tonight", true),
+		pickRow(b.ID, seq, 1, "Move them now", "all links point at the new source tonight", "the test passed", true),
+		answerButton("Answer: 1 · Move them now"),
 		`<span>links</span>`,
 	} {
 		if !strings.Contains(r.body, want) {
@@ -1465,7 +1519,7 @@ func TestAskPage(t *testing.T) {
 				t.Errorf("the decided card lacks %q:\n%s", want, r.body)
 			}
 		}
-		if strings.Contains(r.body, "<form") || strings.Contains(r.body, `<button class="wv-opt"`) {
+		if strings.Contains(r.body, "<form") || strings.Contains(r.body, `type="radio"`) {
 			t.Errorf("the decided card draws a control:\n%s", r.body)
 		}
 	}

@@ -986,7 +986,7 @@ func TestWebMappingPickUnderAFreshSignIn(t *testing.T) {
 		t.Fatalf("someone new was not mapped: %+v, %v", u, err)
 	}
 
-	// Later and Decline on a hosted mapping card take no fresh sign-in.
+	// Put aside and Decline on a hosted mapping card take no fresh sign-in.
 	b4, seq4 := y.mappingCard("U1000")
 	r = y.post("/beads/"+b4, tok, url.Values{
 		"rev": {y.revision(b4)}, "ask": {strconv.FormatUint(seq4, 10)}, "action": {"later"},

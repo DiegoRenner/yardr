@@ -381,7 +381,7 @@ func TestWaitingFault(t *testing.T) {
 // A weighty mapping card, on the overview, shows the weight first and the
 // decline path with the terminal command instead of the pick buttons, as its
 // bead's page does. The options still read as rows, and the words stay with
-// Later and Decline, riding them as the reason.
+// Put aside and Decline, riding them as the reason.
 func TestHomeNeedsWeightyMapping(t *testing.T) {
 	t.Parallel()
 	f, b, seq := mappingActYard(t)
@@ -395,15 +395,17 @@ func TestHomeNeedsWeightyMapping(t *testing.T) {
 		`<span class="wv-opt__n">1</span><span class="wv-opt__b"><span class="wv-opt__t">ada</span>`,
 		`<span class="wv-opt__n">2</span><span class="wv-opt__b"><span class="wv-opt__t">mckean</span>`,
 		`hx-preserve="true" name="words"`,
-		`<button class="wv-btn" type="submit" name="action" value="later">Later</button>`,
+		putAsideButton,
 		`<button class="wv-btn" type="submit" name="action" value="decline" title="Say no to all options. The asker finds another way.">Decline</button>`,
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("the card lacks %q:\n%s", want, s)
 		}
 	}
-	if strings.Contains(s, `name="option"`) {
-		t.Errorf("the weighty card offers its picks:\n%s", s)
+	for _, chooser := range choosers {
+		if strings.Contains(s, chooser) {
+			t.Errorf("the weighty card offers %q:\n%s", chooser, s)
+		}
 	}
 	// A writing pick posted straight at the handler is still the yard's
 	// to refuse, and the ask stays open; decline with words still posts.
@@ -425,7 +427,7 @@ func TestHomeNeedsWeightyMapping(t *testing.T) {
 
 // A weighty secret card, on the overview, shows the weight with what the ask
 // is for, the decline path with the terminal command as its bead's page does,
-// and Later and Decline: a secret card offers no giving.
+// and Put aside and Decline: a secret card offers no giving.
 func TestHomeNeedsWeightySecret(t *testing.T) {
 	t.Parallel()
 	f, b, seq := secretActYard(t)
@@ -435,7 +437,7 @@ func TestHomeNeedsWeightySecret(t *testing.T) {
 		`a secret: CRM_TOKEN, for the source crm (https://crm.example.com)`,
 		`This card is weighty and this window has no gate. Approve it in footplate, or in a terminal on the yard's machine:`,
 		`Give it with <code>yardr bead answer ` + b.ID + ` ` + strconv.FormatUint(seq, 10) + ` --secret</code>`,
-		`<button class="wv-btn" type="submit" name="action" value="later">Later</button>`,
+		putAsideButton,
 		`<button class="wv-btn" type="submit" name="action" value="decline" title="Say no to all options. The asker finds another way.">Decline</button>`,
 	} {
 		if !strings.Contains(s, want) {

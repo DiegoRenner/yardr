@@ -211,7 +211,7 @@ func (s *Server) freshFor(ctx context.Context, ask store.BeadAsk, user string, s
 // with the page redrawn.
 func (s *Server) approveParams(w http.ResponseWriter, r *http.Request, b *store.Bead, ask store.BeadAsk) (values map[string]string, ok bool) {
 	if ask.Run == nil {
-		s.beadAgain(w, r, b.ID, fmt.Sprintf("ask %d is answered, not approved: pick an option, answer with words, put it aside with Later, or decline it", ask.Ask))
+		s.beadAgain(w, r, b.ID, fmt.Sprintf("ask %d is answered, not approved: pick an option, answer with words, put it aside, or decline it", ask.Ask))
 		return nil, false
 	}
 	for _, name := range ask.Run.Ask {

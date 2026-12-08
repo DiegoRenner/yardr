@@ -62,6 +62,61 @@ func actYard(t *testing.T, f *fixture, ask store.Ask) (*store.Bead, uint64) {
 	return b, seq
 }
 
+// formPosted is what a browser posts from an ask card's form (answerForm)
+// when the person types the words of typed into its fields, ticks the option
+// choose where it is not "", and presses button: the form's hidden inputs, its
+// text fields, the one radio of the options that stands checked and the
+// button's own name and value. The option chosen rides along with every
+// button of the form, Put aside and Decline included, so a post made from it
+// is the post a real page makes.
+func formPosted(t *testing.T, form string, typed url.Values, choose string, button map[string]string) url.Values {
+	t.Helper()
+	out := url.Values{}
+	for _, in := range startTags(form, "input") {
+		name := in["name"]
+		if _, off := in["disabled"]; off || name == "" {
+			continue
+		}
+		switch strings.ToLower(in["type"]) {
+		case "hidden":
+			out.Add(name, in["value"])
+		case "radio":
+			_, checked := in["checked"]
+			if choose != "" {
+				checked = in["value"] == choose
+			}
+			if checked {
+				out.Add(name, in["value"])
+			}
+		case "text", "":
+			out.Add(name, typed.Get(name))
+		}
+	}
+	if name := button["name"]; name != "" {
+		out.Add(name, button["value"])
+	}
+	return out
+}
+
+// buttonWhere is the attributes of the first button of the form that match.
+func buttonWhere(t *testing.T, form string, match func(map[string]string) bool) map[string]string {
+	t.Helper()
+	for _, a := range startTags(form, "button") {
+		if match(a) {
+			return a
+		}
+	}
+	t.Fatalf("the form has no such button:\n%s", form)
+	return nil
+}
+
+// isAnswer matches the card's one answer button, and valued the button that
+// posts the action it names.
+func isAnswer(a map[string]string) bool { return strings.Contains(a["class"], "wv-btn--primary") }
+func valued(action string) func(map[string]string) bool {
+	return func(a map[string]string) bool { return a["name"] == "action" && a["value"] == action }
+}
+
 // actFlow gives the depot a flow with a decide stage a manual group works,
 // so the bead waits for the view's user as `yardr review` walks it.
 func actFlow(t *testing.T, f *fixture) {
@@ -168,8 +223,9 @@ func mappingActYard(t *testing.T) (*fixture, *store.Bead, uint64) {
 	return nil, nil, 0
 }
 
-// An asked bead's page, with --as, answers with buttons: the options, an
-// Answer for words, Later and Decline. Without --as it shows no form.
+// An asked bead's page, with --as, answers with one button that names the
+// option chosen, the recommended one at first, and Send as a note for words,
+// Put aside and Decline. Without --as it shows no form.
 func TestBeadAskButtons(t *testing.T) {
 	t.Parallel()
 	f, _ := talkFixture(t, "jo")
@@ -179,18 +235,21 @@ func TestBeadAskButtons(t *testing.T) {
 		`<p class="wv-ask__head"><span class="wv-dot wv-dot--wait"></span><span>yardmaster asks you</span><span class="wv-ask__age">ask ` + strconv.FormatUint(seq, 10) + ` · `,
 		`<h2 class="wv-ask__q">Move the links now?</h2>`,
 		"The links file declares the new source.",
-		`<p class="wv-rec">recommended: the test passed</p>`,
 		`<form class="wv-ask__form" method="post" action="/beads/` + b.ID + `" hx-post="/beads/` + b.ID + `" hx-push-url="false">`,
 		`<input type="hidden" name="rev" value="`,
 		`<input type="hidden" name="ask" value="` + strconv.FormatUint(seq, 10) + `">`,
-		// The options are the pick buttons, the recommended one marked, and
-		// the yard's own last pick, the shape a card stored before
-		// yardr-17bj keeps, a plain one, since the recommendation is
-		// another option's.
+		// The options are a choice, the recommended one chosen and marked
+		// inside its frame, and the yard's own last pick, the shape a card
+		// stored before yardr-17bj keeps, a plain one, since the
+		// recommendation is another option's. One button answers the
+		// chosen one and names it.
+		`<div class="wv-ask__row wv-ask__row--opts">`,
+		answerButton("Answer: 1 · Move them now"),
+		pickWords,
 		sendButton,
-		laterButton,
+		putAsideButton,
 		declineButton,
-	}, pickOptions...) {
+	}, pickOptions(b.ID, seq)...) {
 		if !strings.Contains(r.body, want) {
 			t.Errorf("the page lacks %q:\n%s", want, r.body)
 		}
@@ -204,8 +263,18 @@ func TestBeadAskButtons(t *testing.T) {
 	if strings.Contains(r.body, "asks for") || !strings.Contains(squash(r.body), `</header><article class="wv-ask" id="ask-`+b.ID+`-`+strconv.FormatUint(seq, 10)+`">`) {
 		t.Errorf("the card has a heading, or does not stand under the head:\n%s", r.body)
 	}
-	// A routine card carries no weight and no decline path.
-	for _, foreign := range []string{`class="wv-ask__weight"`, "WEIGHTY", "no gate", "Recommends", "Recommended:"} {
+	// The script keeps the answer button's words with the choice, by the
+	// hooks the card draws (data-answer on each radio, data-idle on the
+	// button), at load, at each change and after each swap.
+	js := string(readAsset(t, "yard.js"))
+	for _, want := range []string{`button[data-idle]`, `input[name="option"]:checked`, `dataset.answer`, `dataset.idle`, `"change"`, `"htmx:afterSwap", syncAnswers`} {
+		if !strings.Contains(js, want) {
+			t.Errorf("yard.js does not keep the answer button with the choice: no %s", want)
+		}
+	}
+	// A routine card carries no weight and no decline path, and no option
+	// answers by itself: each is a radio, and the one button posts it.
+	for _, foreign := range []string{`class="wv-ask__weight"`, "WEIGHTY", "no gate", "Recommends", "Recommended:", `<button class="wv-opt`, `class="wv-rec"`, ">Later<", ">Send<"} {
 		if strings.Contains(r.body, foreign) {
 			t.Errorf("the routine card shows %q:\n%s", foreign, r.body)
 		}
@@ -217,18 +286,19 @@ func TestBeadAskButtons(t *testing.T) {
 	}
 	// Enter in the words field presses the form's default button, so a person
 	// who types words and hits Enter posts what that button names. That is
-	// Send's post: the words as a note, and no option picked.
+	// Send as a note's post: the words as a note, and no option answered,
+	// though the recommended one stands chosen and rides along with it.
 	words := "Please leave the ask open while I check one more thing."
-	enter := defaultButton(answerForm(t, r.body))
+	form := answerForm(t, r.body)
+	enter := defaultButton(form)
 	if enter["name"] != "action" || enter["value"] != "send" {
-		t.Fatalf("Enter in the words field presses %v, want Send's action", enter)
+		t.Fatalf("Enter in the words field presses %v, want Send as a note's action", enter)
 	}
-	if sent := f.postForm("/beads/"+b.ID, url.Values{
-		"rev":         {revOf(t, f, b.ID)},
-		"ask":         {strconv.FormatUint(seq, 10)},
-		"words":       {words},
-		enter["name"]: {enter["value"]},
-	}, "Origin", f.ts.URL); sent.status != http.StatusSeeOther {
+	pressed := formPosted(t, form, url.Values{"words": {words}}, "", enter)
+	if pressed.Get("option") != "1" || pressed.Get("action") != "send" || pressed.Get("words") != words {
+		t.Fatalf("Enter posts %v, want the chosen option 1 riding along with send and the words", pressed)
+	}
+	if sent := f.postForm("/beads/"+b.ID, pressed, "Origin", f.ts.URL); sent.status != http.StatusSeeOther {
 		t.Fatalf("sending words as a note: status %d, want 303:\n%s", sent.status, sent.body)
 	}
 	notes, err := f.st.Notes(context.Background(), b.ID)
@@ -338,7 +408,7 @@ func TestBeadAskVisibleWithBrokenFlow(t *testing.T) {
 		"flow is unavailable",
 		"Move the links now?",
 		`<input type="hidden" name="ask" value="` + strconv.FormatUint(seq, 10) + `">`,
-		pickOptions[0],
+		pickOptions(b.ID, seq)[0],
 	} {
 		if !strings.Contains(r.body, want) {
 			t.Errorf("the bead page lacks %q:\n%s", want, r.body)
@@ -561,50 +631,96 @@ func TestBeadMoveButtons(t *testing.T) {
 	}
 }
 
-// A pick through the bead's form lands as the view's user; Later and
-// Decline do too.
+// A pick through the bead's form lands as the view's user; Put aside and
+// Decline do too. Each post is the page's own form as a browser makes it, so
+// the option chosen rides along with every button, and a button's action is
+// what it does: a pick with words records both, and Put aside and Decline do
+// not answer the chosen option.
 func TestBeadAnswerPost(t *testing.T) {
 	t.Parallel()
 	f, _ := talkFixture(t, "jo")
-	b, seq := actYard(t, f, pickAsk())
-	rev := revOf(t, f, b.ID)
-	form := url.Values{"rev": {rev}, "ask": {strconv.FormatUint(seq, 10)}, "option": {"2"}}
-	r := f.postForm("/beads/"+b.ID, form, "Origin", f.ts.URL)
+	b, _ := actYard(t, f, pickAsk())
+	form := answerForm(t, f.get("/beads/"+b.ID).body)
+	// The person ticks the second option, which is not the recommended one,
+	// types words with it and presses the card's answer button.
+	words := "after Friday works for me"
+	post := formPosted(t, form, url.Values{"words": {words}}, "2", buttonWhere(t, form, isAnswer))
+	if post.Get("option") != "2" || post.Has("action") {
+		t.Fatalf("the answer button posts %v, want the chosen option 2 and no action", post)
+	}
+	r := f.postForm("/beads/"+b.ID, post, "Origin", f.ts.URL)
 	if r.status != http.StatusSeeOther || r.header.Get("Location") != "/beads/"+b.ID {
 		t.Fatalf("status %d, location %q, want 303 to the bead", r.status, r.header.Get("Location"))
 	}
 	v, err := f.st.Bead(context.Background(), b.ID)
 	must(t, err)
-	if len(v.Asks) != 1 || v.Asks[0].State != "answered" || v.Asks[0].Option != 2 {
-		t.Fatalf("the ask: %+v", v.Asks)
+	if len(v.Asks) != 1 || v.Asks[0].State != "answered" || v.Asks[0].Option != 2 || v.Asks[0].Words != words {
+		t.Fatalf("the ask: %+v, want the chosen option and the words recorded", v.Asks)
 	}
 	notes, err := f.st.Notes(context.Background(), b.ID)
 	must(t, err)
 	if last := notes[len(notes)-1]; last.Author != "jo" {
 		t.Errorf("the answer is %s's, want jo's", last.Author)
 	}
-	// Later puts it aside; Decline ends it with the words.
+	// Put aside puts it aside, though the recommended option stands chosen
+	// and rides along with it; Decline ends it with the words.
 	f2, _ := talkFixture(t, "jo")
-	b2, seq2 := actYard(t, f2, pickAsk())
-	rev2 := revOf(t, f2, b2.ID)
-	r = f2.postForm("/beads/"+b2.ID, url.Values{"rev": {rev2}, "ask": {strconv.FormatUint(seq2, 10)}, "action": {"later"}}, "Origin", f2.ts.URL)
+	b2, _ := actYard(t, f2, pickAsk())
+	form2 := answerForm(t, f2.get("/beads/"+b2.ID).body)
+	aside := formPosted(t, form2, nil, "", buttonWhere(t, form2, valued("later")))
+	if aside.Get("option") != "1" || aside.Get("action") != "later" {
+		t.Fatalf("Put aside posts %v, want the chosen option 1 riding along with later", aside)
+	}
+	r = f2.postForm("/beads/"+b2.ID, aside, "Origin", f2.ts.URL)
 	if r.status != http.StatusSeeOther {
-		t.Fatalf("later: status %d", r.status)
+		t.Fatalf("put aside: status %d", r.status)
 	}
 	v, _ = f2.st.Bead(context.Background(), b2.ID)
-	if v.Asks[0].State != "put aside" {
-		t.Errorf("later: the ask is %s", v.Asks[0].State)
+	if v.Asks[0].State != "put aside" || v.Asks[0].Option != 0 {
+		t.Errorf("put aside: the ask is %+v, want it put aside and no option answered", v.Asks[0])
 	}
 	f3, _ := talkFixture(t, "jo")
-	b3, seq3 := actYard(t, f3, pickAsk())
-	rev3 := revOf(t, f3, b3.ID)
-	r = f3.postForm("/beads/"+b3.ID, url.Values{"rev": {rev3}, "ask": {strconv.FormatUint(seq3, 10)}, "action": {"decline"}, "words": {"not mine"}}, "Origin", f3.ts.URL)
+	b3, _ := actYard(t, f3, pickAsk())
+	form3 := answerForm(t, f3.get("/beads/"+b3.ID).body)
+	r = f3.postForm("/beads/"+b3.ID, formPosted(t, form3, url.Values{"words": {"not mine"}}, "", buttonWhere(t, form3, valued("decline"))), "Origin", f3.ts.URL)
 	if r.status != http.StatusSeeOther {
 		t.Fatalf("decline: status %d", r.status)
 	}
 	v, _ = f3.st.Bead(context.Background(), b3.ID)
-	if v.Asks[0].State != "declined" || v.Asks[0].Words != "not mine" {
+	if v.Asks[0].State != "declined" || v.Asks[0].Words != "not mine" || v.Asks[0].Option != 0 {
 		t.Errorf("decline: %+v", v.Asks[0])
+	}
+	// An ask that recommends none is drawn with none chosen, and its answer
+	// button has nothing to answer: the post it would make carries no option,
+	// with words or without, and answers nothing. Once an option is ticked the
+	// same button posts it, with no script.
+	f4, _ := talkFixture(t, "jo")
+	plain := pickAsk()
+	plain.Recommend, plain.Why = 0, ""
+	b4, _ := actYard(t, f4, plain)
+	form4 := answerForm(t, f4.get("/beads/"+b4.ID).body)
+	if strings.Contains(form4, " checked") || !strings.Contains(form4, answerButton("Answer")) {
+		t.Fatalf("the card that recommends none draws an option chosen, or its button reads another word:\n%s", form4)
+	}
+	for _, typed := range []string{"", "after Friday works for me"} {
+		none := formPosted(t, form4, url.Values{"words": {typed}}, "", buttonWhere(t, form4, isAnswer))
+		if none.Has("option") {
+			t.Fatalf("the answer button posts %v with no option chosen", none)
+		}
+		r = f4.postForm("/beads/"+b4.ID, none, "Origin", f4.ts.URL)
+		if r.status != http.StatusOK || !strings.Contains(r.body, "pick an option, answer with words, put it aside, or decline it") {
+			t.Fatalf("a post with no option (words %q): status %d, want the page again with why:\n%s", typed, r.status, r.body)
+		}
+		if v, _ := f4.st.Bead(context.Background(), b4.ID); v.Asks[0].State != "open" {
+			t.Fatalf("a post with no option (words %q) left the ask %s, want it open", typed, v.Asks[0].State)
+		}
+	}
+	chosen := formPosted(t, form4, nil, "2", buttonWhere(t, form4, isAnswer))
+	if r = f4.postForm("/beads/"+b4.ID, chosen, "Origin", f4.ts.URL); r.status != http.StatusSeeOther {
+		t.Fatalf("the option ticked: status %d:\n%s", r.status, r.body)
+	}
+	if v, _ := f4.st.Bead(context.Background(), b4.ID); v.Asks[0].State != "answered" || v.Asks[0].Option != 2 {
+		t.Errorf("the option ticked: the ask is %+v, want option 2", v.Asks[0])
 	}
 }
 
@@ -818,7 +934,8 @@ func TestNeedsAnswerButtons(t *testing.T) {
 	for _, want := range []string{
 		`<form class="wv-ask__form" method="post" action="/beads/` + b.ID + `">`,
 		`<input type="hidden" name="ask" value="` + strconv.FormatUint(seq, 10) + `">`,
-		pickOptions[0],
+		pickOptions(b.ID, seq)[0],
+		answerButton("Answer: 1 · Move them now"),
 		sendButton,
 	} {
 		if !strings.Contains(r.body, want) {
@@ -829,8 +946,8 @@ func TestNeedsAnswerButtons(t *testing.T) {
 	if !strings.Contains(line.body, `<form class="wv-ask__form"`) {
 		t.Errorf("/line answers nothing:\n%s", line.body)
 	}
-	if !strings.Contains(line.body, `<button class="wv-btn" type="submit" name="action" value="send">Send</button>`) {
-		t.Errorf("/line has no Send button:\n%s", line.body)
+	if !strings.Contains(line.body, sendButton) {
+		t.Errorf("/line has no Send as a note button:\n%s", line.body)
 	}
 	// yardmaster is no crew member and no user here, so neither row links
 	// Ask about this; where they are one, both rows do.
@@ -878,7 +995,7 @@ func TestNeedsAnswerButtons(t *testing.T) {
 
 // A secret ask is weighty, and the page has no gate to put in front of a
 // weighty card, so its card shows the weight first and the decline path
-// instead of a giving: no field that does not echo, no Give button. Later
+// instead of a giving: no field that does not echo, no Give button. Put aside
 // and Decline stay, and the terminal command beside is where the card is
 // given.
 func TestBeadSecretWeightyCard(t *testing.T) {
@@ -894,7 +1011,7 @@ func TestBeadSecretWeightyCard(t *testing.T) {
 		`not reached: thread commands (yardr reply, thread open, thread state), which read the speaker&#39;s own file; a crew member&#39;s is given with --for-crew`,
 		`This card is weighty and this window has no gate. Approve it in footplate, or in a terminal on the yard's machine:`,
 		`Give it with <code>yardr bead answer ` + b.ID + ` ` + strconv.FormatUint(seq, 10) + ` --secret</code>`,
-		`<button class="wv-btn" type="submit" name="action" value="later">Later</button>`,
+		putAsideButton,
 		`<button class="wv-btn" type="submit" name="action" value="decline" title="Say no to all options. The asker finds another way.">Decline</button>`,
 	} {
 		if !strings.Contains(r.body, want) {
@@ -908,7 +1025,7 @@ func TestBeadSecretWeightyCard(t *testing.T) {
 			t.Errorf("the weighty card offers %q:\n%s", gone, r.body)
 		}
 	}
-	// Later still posts: putting the card aside needs no word.
+	// Put aside still posts: putting the card aside needs no word.
 	rev := revOf(t, f, b.ID)
 	if r := f.postForm("/beads/"+b.ID, url.Values{"rev": {rev}, "ask": {strconv.FormatUint(seq, 10)}, "action": {"later"}}, "Origin", f.ts.URL); r.status != http.StatusSeeOther {
 		t.Fatalf("later: status %d", r.status)
@@ -989,7 +1106,7 @@ func TestBeadSecretLoginGiveIsRefusedAsWeighty(t *testing.T) {
 		`<p class="wv-ask__weight">WEIGHTY · credential:`,
 		`This card is weighty and this window has no gate.`,
 		`Give it with <code>yardr bead answer ` + b.ID + ` ` + strconv.FormatUint(seq, 10) + ` --secret</code>`,
-		`<button class="wv-btn" type="submit" name="action" value="later">Later</button>`,
+		putAsideButton,
 		`<button class="wv-btn" type="submit" name="action" value="decline" title="Say no to all options. The asker finds another way.">Decline</button>`,
 	} {
 		if !strings.Contains(r.body, want) {
@@ -1027,7 +1144,7 @@ func TestBeadSecretLoginGiveIsRefusedAsWeighty(t *testing.T) {
 // refuses without its person's word that the weight was seen, and the
 // page has no gate to ask for it: the card shows the weight first and
 // the decline path with the terminal command instead of the pick buttons.
-// The options still read as a list, and the words stay with Later and
+// The options still read as a list, and the words stay with Put aside and
 // Decline, riding them as the reason.
 func TestBeadMappingWeightyCard(t *testing.T) {
 	t.Parallel()
@@ -1048,15 +1165,17 @@ func TestBeadMappingWeightyCard(t *testing.T) {
 		`This card is weighty and this window has no gate. Approve it in footplate, or in a terminal on the yard's machine:`,
 		`Approve it with <code>yardr bead answer ` + b.ID + ` ` + ask + ` &lt;n&gt;</code>`,
 		`hx-preserve="true" name="words"`,
-		`<button class="wv-btn" type="submit" name="action" value="later">Later</button>`,
+		putAsideButton,
 		`<button class="wv-btn" type="submit" name="action" value="decline" title="Say no to all options. The asker finds another way.">Decline</button>`,
 	} {
 		if !strings.Contains(r.body, want) {
 			t.Errorf("the page lacks %q:\n%s", want, r.body)
 		}
 	}
-	if strings.Contains(r.body, `name="option"`) {
-		t.Errorf("the weighty card offers its picks:\n%s", r.body)
+	for _, chooser := range choosers {
+		if strings.Contains(r.body, chooser) {
+			t.Errorf("the weighty card offers %q:\n%s", chooser, r.body)
+		}
 	}
 	// A writing pick posted straight at the handler is still the yard's
 	// to refuse: the redrawn page carries the refusal with the decline

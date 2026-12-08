@@ -204,29 +204,33 @@ func (s *Server) beadAnswer(w http.ResponseWriter, r *http.Request, b *store.Bea
 		redirect(w, r, "/beads/"+url.PathEscape(b.ID))
 		return
 	}
+	// The options are radios of the answer form, so the chosen one rides
+	// along with every button of it. The buttons that put the ask aside,
+	// decline it or give a secret say what they do by their action, which
+	// therefore wins over the option: else Put aside would answer the chosen
+	// option, and on a weighty mapping card start its fresh sign-in.
 	answer := store.Answer{Ask: seq, Words: r.PostFormValue("words")}
-	if opt := r.PostFormValue("option"); opt != "" {
+	opt := r.PostFormValue("option")
+	switch action := r.PostFormValue("action"); {
+	case action == "later":
+		answer.Later = true
+	case action == "decline":
+		answer.Decline = true
+	case action == "give":
+		s.beadGiveSecret(w, r, b, asks[i])
+		return
+	case opt != "":
 		n, err := strconv.Atoi(opt)
 		if err != nil {
 			s.beadAgain(w, r, b.ID, "an option is a number, not "+opt)
 			return
 		}
 		answer.Option = n
-	} else {
-		switch r.PostFormValue("action") {
-		case "answer":
-			// Words alone answer an ask that offers none.
-		case "later":
-			answer.Later = true
-		case "decline":
-			answer.Decline = true
-		case "give":
-			s.beadGiveSecret(w, r, b, asks[i])
-			return
-		default:
-			s.beadAgain(w, r, b.ID, "pick an option, answer with words, put it aside with Later, or decline it")
-			return
-		}
+	case action == "answer":
+		// Words alone answer an ask that offers none.
+	default:
+		s.beadAgain(w, r, b.ID, "pick an option, answer with words, put it aside, or decline it")
+		return
 	}
 	if answer.Option != 0 && asks[i].Identity != nil && store.Weighty(asks[i].Weight) && s.holdsGate(ctx) {
 		s.beadAnswerMapping(w, r, b, asks[i], answer, rev)
@@ -242,7 +246,7 @@ func (s *Server) beadAnswer(w http.ResponseWriter, r *http.Request, b *store.Bea
 // beadAnswerMapping picks the mapping ask ask's option answer names, as
 // the request's user, under a fresh sign-in: every numbered pick on a
 // weighty mapping card takes it, whether or not the option writes an
-// identity, so the page has one rule; Later and Decline take none. Where
+// identity, so the page has one rule; Put aside and Decline take none. Where
 // the session's last authentication is already a fresh one by this
 // operator inside the window the pick lands at once, with the weighed
 // word and the fresh witness; else the pick waits in a fresh challenge
@@ -300,7 +304,7 @@ func (s *Server) beadAnswerMapping(w http.ResponseWriter, r *http.Request, b *st
 func (s *Server) beadGiveSecret(w http.ResponseWriter, r *http.Request, b *store.Bead, ask store.BeadAsk) {
 	ctx := r.Context()
 	if ask.Secret == nil {
-		s.beadAgain(w, r, b.ID, fmt.Sprintf("ask %d asks for no secret: pick an option, answer with words, put it aside with Later, or decline it", ask.Ask))
+		s.beadAgain(w, r, b.ID, fmt.Sprintf("ask %d asks for no secret: pick an option, answer with words, put it aside, or decline it", ask.Ask))
 		return
 	}
 	gate := s.holdsGate(ctx)

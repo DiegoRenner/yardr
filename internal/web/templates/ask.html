@@ -4,17 +4,19 @@
        The head says who asks and which ask it is, with how long it has waited;
        the weight stands first, then the question, then, away from the bead's
        page, the about line that names the bead; the context, the options as
-       numbered rows with the recommendation under its own row, the yard's
-       blocks, and the answer row. A slot a card does not have is not drawn.
+       numbered rows with the recommended one framed, its why inside the frame,
+       the yard's blocks, and the answer row. A slot a card does not have is
+       not drawn.
        The gate reads as ever: a weighty card offers no control the yard would
        refuse for want of its person's word, except a weighty card, which
        approves in every place the card stands once the window holds the gate
        (Approve), a secret card on its bead's page, which gives there once the
        window holds the gate (Give), and a mapping card, whose picks stand for
        an operator once the window holds the gate (Picks): a fresh sign-in
-       comes first for each. Where the view acts the options are the pick
-       buttons; where it does not, or a pick would be refused, they are rows
-       to read. */ -}}
+       comes first for each. Where the view acts the options are a choice, one
+       chosen at a time and the recommended one from the start, and the card's
+       one answer button posts it; where it does not, or a pick would be
+       refused, they are rows to read. */ -}}
 {{define "ask"}}
 <article class="wv-ask" id="{{.ID}}">
   <p class="wv-ask__head"><span class="wv-dot wv-dot--wait"></span><span>{{.Asker}} asks you</span><span class="wv-ask__age">ask {{.Ask}} · {{.Age}} ago</span></p>
@@ -60,7 +62,7 @@
   </ul>
   {{- end}}
   {{- /* The answer's form runs from the options to the answer row, so the
-         pick buttons are its own. It posts to the bead's handler and, on its
+         radios of the options are its own. It posts to the bead's handler and, on its
          bead's page, puts the page's answer in the stage in place; away from
          it, and without scripts, it posts and loads the bead it lands on,
          which is where the answer is. The words field is kept by a read of
@@ -68,28 +70,32 @@
          revision is the bead's as of the read, and a form kept past the next
          event would post a stale one, refused again at every retry. */}}
   {{- /* Enter in a text field presses the form's first submit button in tree
-         order. That would be the first pick, an Approve or, on a card with
-         neither, Later, and a person typing words chose none of them. An
-         answer is not taken back. So the form opens with a button of its
-         own, out of sight and out of the tab order. AskCard.Enter says what
-         it does. That is what the words button does, or nothing, when the
-         button is disabled. */}}
+         order. That would be the card's answer button, an Approve or, on a
+         card with neither, Put aside, and a person typing words chose none of
+         them. An answer is not taken back. So the form opens with a button of
+         its own, out of sight and out of the tab order. AskCard.Enter says
+         what it does. That is what the words button does, or nothing, when
+         the button is disabled. */}}
   {{- if .Form}}
   <form class="wv-ask__form" method="post" action="{{at .Action}}"{{if .OnBead}} hx-post="{{at .Action}}" hx-push-url="false"{{end}}><input type="hidden" name="rev" value="{{.Rev}}">{{template "csrf"}}<input type="hidden" name="ask" value="{{.Ask}}">{{template "enter" .Enter}}
   {{- end}}
+  {{- /* Where the options can be chosen they are radios of one group named
+         option, the recommended one checked, so the post carries the chosen
+         one without script, and each row is the label of its radio: a click
+         chooses and posts nothing. The list is kept by a read of the page
+         again (hx-preserve) as the words field is, or the choice would snap
+         back to the recommended option at each event of the yard. Where they
+         cannot be chosen they are rows to read. The recommended option is the
+         one the card marks, in its own frame: the word at the row's right and
+         its why under the option. */}}
   {{- if .Options}}
-  <ol class="wv-opts">
+  <ol class="wv-opts"{{if and .Form .Picks}} id="{{.OptionsID}}" hx-preserve="true"{{end}}>
     {{- range .OptionRows}}
     <li>
       {{- if and $.Form $.Picks}}
-      <button class="wv-opt{{if .Rec}} wv-opt--rec{{end}}" type="submit" name="option" value="{{.N}}"{{if .Rec}} title="Answer: {{.N}} · {{.Label}}"{{end}}>{{template "option" .}}</button>
+      <input class="wv-opt__in" type="radio" name="option" id="{{$.OptionID .N}}" value="{{.N}}" data-answer="{{.Answer}}"{{if .Chosen}} checked{{end}}><label class="wv-opt{{if .Rec}} wv-opt--rec{{end}}" for="{{$.OptionID .N}}">{{template "option" .}}</label>
       {{- else}}
       <div class="wv-opt{{if .Rec}} wv-opt--rec{{end}}">{{template "option" .}}</div>
-      {{- end}}
-      {{- /* The recommended option's mark, under its own row: the one place
-             the card names the recommendation. */}}
-      {{- if .Rec}}
-      <p class="wv-rec">recommended{{with $.Why}}: {{.}}{{end}}</p>
       {{- end}}
     </li>
     {{- end}}
@@ -151,10 +157,10 @@
   {{- /* A weighty mapping card's picks write a user's identity, which
          the yard refuses without its person's word that the weight was
          seen: where this window holds no gate for an operator's pick
-         the form below keeps the words with Later and Decline alone,
+         the form below keeps the words with Put aside and Decline alone,
          and the pick is made where the line names, with the option's
          number. Where Picks stands (a hosted window, an operator) the
-         buttons above pick under a fresh sign-in, and this line hides. */}}
+         answer button picks under a fresh sign-in, and this line hides. */}}
   {{- if and .Weight .Mapping (not .Picks)}}
   <p class="wv-ask__text">This card is weighty and this window has no gate. Approve it in footplate, or in a terminal on the yard's machine:</p>
   <p class="wv-ask__text">Approve it with <code>yardr bead answer {{.Bead}} {{.Ask}} &lt;n&gt;</code>.</p>
@@ -163,25 +169,34 @@
   <p class="wv-ask__text">About: {{range $i, $b := .}}{{if $i}}, {{end}}<a class="wv-id" href="{{at "/beads/"}}{{$b.ID}}">{{$b.ID}}</a> {{$b.Title}} ({{$b.Stage}}){{end}}</p>
   {{- end}}
   {{- if .Form}}
-  {{- /* The answer row, in footplate's order: the answer first, then the
-         words, then Later, then Decline. Ask about this stands where the
-         viewing user may write to the asker. A weighty card offers no
-         control the yard would refuse for want of its person's word: no
-         pick on a mapping card, no giving on a secret one, no approval on
-         a run card where this window has no gate, or on a
-         member's card that is not their own. An approval button, wherever
-         it stands, posts to the bead's handler as the bead page's does:
-         the sign-in round trip lands on the bead. */}}
-  <div class="wv-ask__row">
+  {{- /* The answer row, in footplate's order: the words, the one answer
+         button that names the option chosen (a plain submit, so the post is
+         the radio's option and no script is needed to answer it; the
+         script only keeps its words and its disabled state in step with the
+         choice, and where nothing is chosen the handler answers nothing for
+         a post with no option), the words alone as a note, then Put aside,
+         then Decline. Every button of the form posts the chosen option with
+         it, so the handler reads the action of Put aside and Decline before
+         the option. Ask about this stands where the viewing user may write
+         to the asker. A weighty card offers no control the yard would refuse
+         for want of its person's word: no pick on a mapping card, no giving
+         on a secret one, no approval on a run card where this window has no
+         gate, or on a member's card that is not their own. An approval
+         button, wherever it stands, posts to the bead's handler as the bead
+         page's does: the sign-in round trip lands on the bead. */}}
+  <div class="wv-ask__row{{if .Options}} wv-ask__row--opts{{end}}">
     {{- if .Approve}}{{with .Run}}{{range .Ask}}
     <input class="wv-field" type="text" name="value-{{.}}" placeholder="{{.}}" aria-label="{{.}}">
     {{- end}}
     <button class="wv-btn" type="submit" name="action" value="approve">{{if strong $.Weight}}Approve in {{$.Yard}}{{else}}Approve{{end}}</button>
     {{- end}}{{end}}
     {{- if .Words}}
-    <input class="wv-field" type="text" id="{{.WordsID}}" hx-preserve="true" name="words" placeholder="Words with the answer, or why not" aria-label="Words">
+    <input class="wv-field" type="text" id="{{.WordsID}}" hx-preserve="true" name="words" placeholder="{{if .Options}}Words with the pick, or alone as a note{{else}}Words with the answer, or why not{{end}}" aria-label="Words">
     {{- if .Options}}
-    <button class="wv-btn" type="submit" name="action" value="send">Send</button>
+    {{- if .Picks}}
+    <button class="wv-btn wv-btn--primary" type="submit" data-idle="{{.AnswerIdle}}">{{.AnswerLabel}}</button>
+    {{- end}}
+    <button class="wv-btn" type="submit" name="action" value="send">Send as a note</button>
     {{- else if .Answer}}
     <button class="wv-btn" type="submit" name="action" value="answer">Answer</button>
     {{- end}}{{end}}
@@ -193,7 +208,7 @@
     {{- with .Talk}}
     <a class="wv-btn" href="{{at .}}">Ask about this</a>
     {{- end}}
-    <button class="wv-btn" type="submit" name="action" value="later">Later</button>
+    <button class="wv-btn" type="submit" name="action" value="later">Put aside</button>
     <button class="wv-btn" type="submit" name="action" value="decline" title="Say no to all options. The asker finds another way.">Decline</button>
   </div>
   </form>
@@ -201,8 +216,9 @@
 </article>
 {{end}}
 {{- /* An option: its number, its label and, where it has one, what choosing
-       it does. */}}
-{{define "option"}}<span class="wv-opt__n">{{.N}}</span><span class="wv-opt__b"><span class="wv-opt__t">{{.Label}}</span>{{with .Consequence}}<span class="wv-opt__c">{{.}}</span>{{end}}</span>{{end}}
+       it does. The recommended one carries its mark at the row's right and
+       its why under the option, inside the row's frame. */}}
+{{define "option"}}<span class="wv-opt__n">{{.N}}</span><span class="wv-opt__b"><span class="wv-opt__t">{{.Label}}</span>{{with .Consequence}}<span class="wv-opt__c">{{.}}</span>{{end}}{{with .Why}}<span class="wv-opt__why"><span class="wv-opt__k">why</span> {{.}}</span>{{end}}</span>{{if .Rec}}<span class="wv-opt__tag">recommended</span>{{end}}{{end}}
 {{- /* A form's default button. The answer's form says why it stands first.
        It carries the action it is given, or is disabled where it is given
        none, which makes Enter submit nothing. */}}

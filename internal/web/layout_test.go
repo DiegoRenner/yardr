@@ -334,6 +334,10 @@ func TestAskRowOnPhone(t *testing.T) {
 		".wv-ask__row .wv-btn { flex: 1; padding: 0 8px; }",
 		".wv-ask__row button.wv-btn { height: auto; min-height: 48px; line-height: 1.25; padding: 8px; }",
 		".wv-ask__row a.wv-btn { white-space: nowrap; }",
+		// A card with options gives its answer button, which names the option,
+		// a line of its own and the other buttons two to a line.
+		".wv-ask__row--opts .wv-btn { flex-basis: 40%; }",
+		".wv-ask__row--opts .wv-btn--primary { flex-basis: 100%; }",
 		".wv-ask__age { flex-basis: 100%; margin: 0; padding-left: 18px; }",
 		".wv-opt { padding: 10px 12px; }",
 	} {
@@ -346,6 +350,12 @@ func TestAskRowOnPhone(t *testing.T) {
 		if !strings.Contains(row, want) {
 			t.Errorf(".wv-ask__row lacks %s: %s", want, row)
 		}
+	}
+	// A card with options has its words on a line of their own above the
+	// buttons, on a desktop as on a phone, so the answer button's long name does
+	// not crowd the field.
+	if words := cssRule(t, ".wv-ask__row--opts .wv-field"); !strings.Contains(words, "flex-basis: 100%;") {
+		t.Errorf("the words of a card with options do not take a line of their own: %s", words)
 	}
 	// A field is as big as a phone's, which would enlarge the page on focus
 	// otherwise, and the card's controls name the stylesheet's colours: a
@@ -361,6 +371,26 @@ func TestAskRowOnPhone(t *testing.T) {
 	// An option that cannot be picked is a row to read, with no pointer.
 	if rule := cssRule(t, "div.wv-opt"); !strings.Contains(rule, "cursor: default;") {
 		t.Errorf("an option row that is no button has a pointer: %s", rule)
+	}
+	// The frame is the accent's: the option chosen has it and, where the
+	// options are rows to read, the recommended one, and the recommendation
+	// stands inside it in the accent's text colour. The rules name tokens
+	// alone, which the light look redefines, so both looks draw the frame.
+	for selector, want := range map[string]string{
+		".wv-opt__in:checked + .wv-opt": "border-color: var(--accent);",
+		"div.wv-opt--rec":               "border-color: var(--accent);",
+		".wv-opt__tag":                  "color: var(--text-accent);",
+		".wv-opt__k":                    "color: var(--text-accent);",
+	} {
+		rule := cssRule(t, selector)
+		if !strings.Contains(rule, want) || strings.Contains(rule, "#") {
+			t.Errorf("%s lacks %s, or names a colour of its own: %s", selector, want, rule)
+		}
+	}
+	// The radio of an option is out of sight and in the tab order: display
+	// would take it out of both.
+	if rule := cssRule(t, ".wv-opt__in"); !strings.Contains(rule, "opacity: 0;") || strings.Contains(rule, "display:") {
+		t.Errorf("an option's radio is not out of sight with its place kept: %s", rule)
 	}
 }
 

@@ -454,13 +454,13 @@ for want of its person's word that the weight was seen (`weighed`,
 [api.md](api.md#weighty-cards)): a secret ask shows no field and no
 giving, a mapping ask shows its options as a list with no pick, and each
 names the terminal command instead, where the card is given or picked,
-with Later and Decline staying as ever. In a hosted window the bead's
+with Put aside and Decline staying as ever. In a hosted window the bead's
 page is the exception for a secret ask: it gives there under a fresh
 sign-in, and for a mapping ask: an operator picks there under a fresh
 sign-in ([One bead](#one-bead)). The overview's card follows the page: a weighty card shows its weight first there too,
 a mapping card offers its picks to an operator in a hosted window as
 its bead's page does and names the pick's terminal command instead
-everywhere else, and the words stay with Later and Decline. A strong card — trust
+everywhere else, and the words stay with Put aside and Decline. A strong card — trust
 or code in its weight — is the exception on a hosted yard: the overview's
 card approves it as its bead's page does ([One
 bead](#one-bead)). A giving or a writing pick posted straight at the
@@ -1251,10 +1251,10 @@ have is not drawn.
 | about | away from the bead's page: the bead's id as a link, its title, `in <stage>` and its first `topic:` label where it has one. On its page the page is that line |
 | held messages | `Held messages · N`, each payload as text in a file block |
 | says, context | `<asker> says:` on a run card, then the context lines |
-| options | numbered rows, each with its consequence, the recommendation under its own row as `recommended: <why>`. Where the view acts and a pick would not be refused, the rows are the pick buttons (the recommended one titled `Answer: n · <label>`); otherwise they are rows to read |
+| options | numbered rows, each with its consequence. The recommended one is framed, `recommended` at the row's right and its why under the option, inside the frame. Where the view acts and a pick would not be refused, the rows are a choice (below); otherwise they are rows to read, and the recommended one stands framed |
 | blocks | a secret's, run's and mapping's lines of text and its command: the same sentences as on its bead's page |
 | about the beads | `About:` the beads the ask concerns, each with its stage |
-| answer row | a run card's value fields and `Approve` (or `Approve in <yard>`), the words field with `Send` (`Answer` where there are no options), a secret's fields and `Give in <yard>`, `Ask about this` to `/talk?with=<asker>`, `Later` and `Decline` |
+| answer row | a run card's value fields and `Approve` (or `Approve in <yard>`), the words field with the one answer button `Answer: <n> · <label>` where an option can be chosen and `Send as a note` (`Answer` where there are no options), a secret's fields and `Give in <yard>`, `Ask about this` to `/talk?with=<asker>`, `Put aside` and `Decline` |
 | setup approval | a second form: the preset radios, the host and site fields, the account fields, the candidate field and `Approve` |
 
 The gate rules stand as the card's comment gives them: a weighty card draws no control the
@@ -1264,18 +1264,47 @@ handler, with the bead's revision, the asked seq and the CSRF value where the vi
 On its bead's page it answers in place (`hx-post`, the address kept); away from it, and
 without script, it posts and loads the bead it lands on, which is where the answer is.
 
+Where an option can be chosen (the view acts, and a pick would not be refused), the options
+are a choice, as footplate's card draws it. They are radios of one group named `option`
+inside the answer form, one chosen at a time, each row the label of its radio, so a click
+chooses and posts nothing. The recommended option is chosen when the card is drawn, and none
+is where the ask recommends none. The chosen row is outlined in the accent, and the
+recommended one carries `recommended` at its right and its why under the option, inside its
+frame, in the light and the dark look alike (the frame and the words name the stylesheet's
+tokens). Where the options are rows to read, the recommended one is the framed row.
+
+One filled button answers: `Answer: <n> · <label>`, naming the option chosen. It is a plain
+submit button, so the post carries `option=<n>` from the radio, with the words where
+typed, and the card answers without script. A few lines of script (`yard.js`) keep the
+button's words and its disabled state with the choice: with none chosen it reads `Answer`
+and takes no click. Without script the button is drawn enabled, and a post with no option
+answers nothing: the page comes back with `pick an option, answer with words, put it aside,
+or decline it`, and the ask stays open. Words alone are a note: `Send as a note` posts them
+as one and the ask stays open, and the words field says `Words with the pick, or alone as a
+note` where there are options. `Put aside` posts `action=later` and `Decline` posts
+`action=decline`. The chosen option rides along with every button of the form, so the
+handler reads an action before the option: Put aside, Decline and a giving do what they
+say, and the chosen option answers only where no action says otherwise.
+
+A card with options draws its words field on a line of its own above its buttons. On a
+phone's width the answer button has a line of its own as well, and the other buttons stand
+two to a line, so none wraps its words into a column.
+
 The words field has an id (`words-<bead>-<ask>`) and `hx-preserve="true"`, so a read of the
 page again, which `/line` and a bead's page make at every event, leaves what is typed in
-it. The form around it is not kept: it carries the bead's revision as of the read, and a
-form kept past the next event would post a stale one, refused again at every retry.
+it. The options' list is kept the same way (`options-<bead>-<ask>`), so the option a person
+chose is still chosen after the read, not the recommended one again; the script then sets
+the answer button's words again. The form around them is not kept: it carries the bead's
+revision as of the read, and a form kept past the next event would post a stale one,
+refused again at every retry.
 
 Enter in a text field of the card picks no option and approves nothing. A browser answers
 Enter by pressing the form's first submit button, so each form of the card opens with a
 button of its own. It is out of sight and out of the tab order, and its class is
-`wv-enter`. It does what the button beside the words field does, `Send` where the card has
-options and `Answer` where it has none, and in a secret card's fields it gives. On a run
-card it is disabled, so Enter submits nothing and approving takes the
-`Approve` button.
+`wv-enter`. It does what the button beside the words field does, `Send as a note` where the
+card has options (the chosen option rides along and is not answered) and `Answer` where it
+has none, and in a secret card's fields it gives. On a run card it is disabled, so Enter
+submits nothing and approving takes the `Approve` button.
 
 ### One card's address
 
@@ -1985,7 +2014,8 @@ card is approved. A secret ask shows no field and no giving in this
 window, and a mapping ask shows its options as a list with no pick
 where the window holds no gate for an operator's pick, each
 naming where the card is given or picked. Each answers under
-itself, with its options as buttons where the card offers any, with Later
+itself, with its options as a choice and one answer button where the card
+offers any ([The ask card](#the-ask-card)), with Put aside
 and Decline; a run card still names the terminal command beside
 its approval. Every card but a secret's has a words field beside them, in
 which a decline gives its reason: the yard refuses a decline without one.
@@ -2036,14 +2066,14 @@ either door still gives it.
 
 On a hosted yard the operator can pick a mapping ask from its bead's
 page and from the overview's card, though it weighs
-as-user and is never strong: the card draws its options as buttons, and
-every numbered pick — one that writes a user's identity and one that
+as-user and is never strong: the card draws its options as a choice with its
+answer button, and every numbered pick — one that writes a user's identity and one that
 writes none alike — starts the same re-authentication unless the fresh
 window already stands, the pick held in the yard's memory for that
 return alone, for at most an hour, with the revision its form was drawn
 from. The return picks what the sign-in witnessed, and its answer
 records the fresh sign-in as an approval's does. A second mapping card
-inside the window picks at once. Later and Decline take no sign-in. A
+inside the window picks at once. Put aside and Decline take no sign-in. A
 member's hosted page draws no pick for a mapping card, and a click on
 one is refused before any round trip, in words that say an operator's
 sign-in is what the page takes. A self-hosted yard's page also draws no
@@ -2928,7 +2958,7 @@ Nothing needs script to be read or used: every tile, row and link is a plain lin
   ```
 
   A snapshot page has none: a depot, a flow's list, a line file, `/config`, `/delegations/<id>`, `/telemetry`, an older page of the feed or the talk page. Two pages follow the yard in fragments instead. `/` takes each kept event's entry on top of its feed, and its overview stays a snapshot, so its leaf says `hx-swap="none ignoreTitle:true"` and refreshes the rail and the list alone. It takes no title from the response, so that a late read does not set the title of the page the person moved to. `/flows` moves a card out of the stage it left and into the one it entered (`format=card`) and has no leaf.
-- A form on the page it posts for posts to its own action with `hx-post` and `hx-push-url="false"` and puts the page's answer in the stage. The composer's form has an id that names the conversation and the newest letter the user wrote, and `hx-preserve="true"`, so a read of the page again leaves what is typed, while the form a send brings and another conversation's are new and start empty. A card's words field (`words-<bead>-<ask>`) is kept the same way, and not the form around it: its revision is the bead's as of the read, and a form kept past the next event would post a stale one, refused again at every retry. The overview's card posts without `hx-post`: boosted by the shell, it loads the bead it lands on and pushes that address, where on the bead's own page it answers in place.
+- A form on the page it posts for posts to its own action with `hx-post` and `hx-push-url="false"` and puts the page's answer in the stage. The composer's form has an id that names the conversation and the newest letter the user wrote, and `hx-preserve="true"`, so a read of the page again leaves what is typed, while the form a send brings and another conversation's are new and start empty. A card's words field (`words-<bead>-<ask>`) and its options' list (`options-<bead>-<ask>`, so the option a person chose stays chosen, and `yard.js` sets the answer button's words from it again after the swap) are kept the same way, and not the form around them: its revision is the bead's as of the read, and a form kept past the next event would post a stale one, refused again at every retry. The overview's card posts without `hx-post`: boosted by the shell, it loads the bead it lands on and pushes that address, where on the bead's own page it answers in place.
 - The two infinite-scroll links, older mail and an older page of the feed, push no address and swap no rail (`hx-push-url="false"`, `hx-select-oob="unset"`).
 - A click that the server answers with an error page is loaded as a link without script is, by `yard.js`: htmx swaps no 4xx or 5xx, so the click would do nothing.
 
@@ -2995,7 +3025,8 @@ Rules the stylesheet holds to, and a test checks the second:
 The overview's parts are the stage kind's own (`wv-page`, `.wv-answer` with
 `.wv-answer__sub`, `.wv-block` and `.wv-sh`, `.wv-feed` with `.wv-hour` and
 `.wv-entry`, and the ask card's `.wv-ask*`, `.wv-opt*`, `.wv-field` and
-`.wv-btn`), in the design system's names for the roles, and the kit's measures.
+`.wv-btn`, whose `--primary` is the one filled button, the card's answer), in the
+design system's names for the roles, and the kit's measures.
 A bead's page adds the stage head (`.wv-head`, `.wv-back`, `.wv-title`,
 `.wv-meta`, the route's `.wv-route` with `.wv-stop` and its `--past` and `--now`,
 `.wv-eta` and `.wv-callout`), the notes (`.wv-notes`, `.wv-note`), the body's

@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"strconv"
 	"time"
@@ -67,10 +68,11 @@ type AskCard struct {
 	User string
 	// Form is whether the answer form stands: the view acts. Rev is the
 	// bead's revision the form carries; Action where it posts. Picks is
-	// whether the option buttons stand: on a weighty mapping card they
-	// stand only where the window holds the gate, for an operator, whose
-	// pick then rides the fresh sign-in (beadAnswer); everywhere else the
-	// card keeps its footplate line. Words the words field, Answer the
+	// whether an option can be chosen, and the card's answer button stands:
+	// on a weighty mapping card that is only where the window holds the
+	// gate, for an operator, whose pick then rides the fresh sign-in
+	// (beadAnswer); everywhere else the card keeps its footplate line and
+	// its options are rows to read. Words the words field, Answer the
 	// words-alone button. The words field stands on every card but a
 	// secret's, a run card's included: the yard refuses a decline
 	// without its reason, so the reason needs a field wherever Decline
@@ -111,34 +113,89 @@ func (c AskCard) WordsID() string {
 	return elementID("words", c.Bead, strconv.FormatUint(c.Ask, 10))
 }
 
+// OptionsID is the id of the card's options list. A page that reads itself
+// again at every event keeps the list (hx-preserve) by it, so that the option
+// a person chose is still chosen after the swap, and not the recommended one
+// again under their hand.
+func (c AskCard) OptionsID() string {
+	return elementID("options", c.Bead, strconv.FormatUint(c.Ask, 10))
+}
+
+// OptionID is the id of one option's radio, which its row's label names.
+func (c AskCard) OptionID(n int) string {
+	return elementID("option", c.Bead, strconv.FormatUint(c.Ask, 10), strconv.Itoa(n))
+}
+
 // optionRow is one option as the card draws its row: its number, its label and
-// what choosing it does, and whether it is the recommended one.
+// what choosing it does, whether it is the recommended one, with its why where
+// the ask gives one, and whether the card draws it chosen. Answer is what the
+// card's button reads while the option is chosen.
 type optionRow struct {
 	N                  int
 	Label, Consequence string
-	Rec                bool
+	Rec, Chosen        bool
+	Why, Answer        string
 }
 
 // OptionRows are the card's options as its rows, numbered from 1 as the
 // answer names them.
 func (c AskCard) OptionRows() []optionRow {
+	chosen := c.Chosen()
 	out := make([]optionRow, len(c.Options))
 	for i, o := range c.Options {
-		out[i] = optionRow{N: i + 1, Label: o.Label, Consequence: o.Consequence, Rec: c.Recommend == i+1}
+		n := i + 1
+		out[i] = optionRow{N: n, Label: o.Label, Consequence: o.Consequence, Rec: c.Recommend == n, Chosen: chosen == n, Answer: answerLabel(n, o.Label)}
+		if out[i].Rec {
+			out[i].Why = c.Why
+		}
 	}
 	return out
+}
+
+// Chosen is the number of the option the card draws chosen: the recommended
+// one, as footplate's card does, and none where the ask recommends none (or
+// one its options do not hold), when the answer button has nothing to answer
+// until a person chooses.
+func (c AskCard) Chosen() int {
+	if c.Recommend >= 1 && c.Recommend <= len(c.Options) {
+		return c.Recommend
+	}
+	return 0
+}
+
+// answerIdle is what the answer button reads while no option is chosen.
+const answerIdle = "Answer"
+
+// answerLabel is what the answer button reads for the option it answers, as
+// footplate's reads: "Answer: 1 · Move them now".
+func answerLabel(n int, label string) string {
+	return fmt.Sprintf("%s: %d · %s", answerIdle, n, label)
+}
+
+// AnswerIdle is answerIdle for the template, which hands it to the script
+// that keeps the button's words in step with the choice.
+func (AskCard) AnswerIdle() string { return answerIdle }
+
+// AnswerLabel is what the answer button reads as the card is drawn: the
+// chosen option's label, or the bare word where none is chosen.
+func (c AskCard) AnswerLabel() string {
+	if n := c.Chosen(); n > 0 {
+		return answerLabel(n, c.Options[n-1].Label)
+	}
+	return answerIdle
 }
 
 // Enter is the action of the answer form's default button. A browser presses
 // that button when a person hits Enter in one of the card's text fields, and
 // it takes the form's first submit button in tree order. Without a button of
-// the card's own that would be the first option's pick, a run card's Approve
-// or, on a card with neither, Later. A person typing words chose none of
-// them, and an answer is not taken back. So Enter does what the card's words
-// button does, which the template draws under the same conditions: Send where
-// there are options, Answer where there are none. On a secret card it gives.
-// "" means Enter has nothing to do on the card, and its default button is
-// disabled so that Enter submits nothing.
+// the card's own that would be a run card's Approve or, on a card with
+// neither, Put aside. A person typing words chose none of them, and an answer
+// is not taken back. So Enter does what the card's words button does, which
+// the template draws under the same conditions: Send as a note where there
+// are options, Answer where there are none. On a secret card it gives. The
+// chosen option is never what Enter answers: the card's answer button names
+// it, and words alone are the note. "" means Enter has nothing to do on the
+// card, and its default button is disabled so that Enter submits nothing.
 func (c AskCard) Enter() string {
 	switch {
 	case c.Words && len(c.Options) > 0:

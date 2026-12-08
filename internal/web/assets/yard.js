@@ -35,6 +35,9 @@
 // file, the history) is opened again after the swap, by its id, which names
 // the bead: another bead's page keeps none of them.
 //
+// An ask card's answer button names the option chosen among its radios, and
+// takes no click while none is chosen (syncAnswers, below).
+//
 // A link htmx boosts that the server answers with an error page (a bead that
 // is gone, a page the view refuses) would do nothing, for htmx swaps no 4xx
 // or 5xx answer. The same address loaded plainly shows the error page as a
@@ -177,6 +180,29 @@ document.addEventListener("htmx:afterSwap", function () {
   });
   openFolds = [];
 });
+
+// An ask card's options are radios of its answer form, and its one answer
+// button reads the option chosen ("Answer: 2 · After Friday", which the radio
+// carries in data-answer, written by the server) and takes no click while none
+// is. The card answers without this script: the post is the radio's, so only
+// the button's words and its disabled state follow the choice here. They are
+// set again at load, since a browser keeps a radio's state across a reload,
+// and after each swap, since a page that reads itself again keeps the options
+// list as it was (hx-preserve) under a button the server drew afresh.
+function syncAnswers() {
+  Array.prototype.forEach.call(document.querySelectorAll(".wv-ask__form"), function (form) {
+    var button = form.querySelector("button[data-idle]");
+    if (!button) return;
+    var chosen = form.querySelector('input[name="option"]:checked');
+    button.textContent = chosen ? chosen.dataset.answer : button.dataset.idle;
+    button.disabled = !chosen;
+  });
+}
+syncAnswers();
+document.addEventListener("change", function (event) {
+  if (event.target.name === "option") syncAnswers();
+});
+document.addEventListener("htmx:afterSwap", syncAnswers);
 
 // A boosted click the server refused is loaded as a link without script is:
 // the address shows its own error page, inside the same window.

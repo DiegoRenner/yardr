@@ -1457,15 +1457,18 @@ func TestWaitsWeightyAsk(t *testing.T) {
 		`<span class="wv-opt__n">1</span><span class="wv-opt__b"><span class="wv-opt__t">ada</span>`,
 		`<span class="wv-opt__n">2</span><span class="wv-opt__b"><span class="wv-opt__t">mckean</span>`,
 		`hx-preserve="true" name="words"`,
-		laterButton,
+		sendButton,
+		putAsideButton,
 		declineButton,
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("/line lacks %q", want)
 		}
 	}
-	if strings.Contains(text, `name="option"`) {
-		t.Errorf("the weighty wait offers its picks:\n%s", text)
+	for _, chooser := range choosers {
+		if strings.Contains(text, chooser) {
+			t.Errorf("the weighty wait offers %q:\n%s", chooser, text)
+		}
 	}
 
 	f2, b2, seq2 := secretActYard(t)
@@ -1475,7 +1478,7 @@ func TestWaitsWeightyAsk(t *testing.T) {
 		`a secret: CRM_TOKEN, for the source crm (https://crm.example.com)`,
 		`This card is weighty and this window has no gate. Approve it in footplate, or in a terminal on the yard's machine:`,
 		`Give it with <code>yardr bead answer ` + b2.ID + ` ` + strconv.FormatUint(seq2, 10) + ` --secret</code>`,
-		`<button class="wv-btn" type="submit" name="action" value="later">Later</button>`,
+		putAsideButton,
 		`<button class="wv-btn" type="submit" name="action" value="decline" title="Say no to all options. The asker finds another way.">Decline</button>`,
 	} {
 		if !strings.Contains(secret, want) {
@@ -1490,12 +1493,15 @@ func TestWaitsWeightyAsk(t *testing.T) {
 
 	// A routine card's wait keeps its picks and shows no weight.
 	f3, _ := talkFixture(t, "jo")
-	actYard(t, f3, pickAsk())
+	b3, seq3 := actYard(t, f3, pickAsk())
 	routine := oneCard(t, f3.get("/line").body)
-	for _, want := range pickOptions[:2] {
+	for _, want := range pickOptions(b3.ID, seq3)[:2] {
 		if !strings.Contains(routine, want) {
 			t.Errorf("/line lacks %q", want)
 		}
+	}
+	if want := answerButton("Answer: 1 · Move them now"); !strings.Contains(routine, want) {
+		t.Errorf("/line lacks %q", want)
 	}
 	for _, foreign := range []string{`class="wv-ask__weight"`, "WEIGHTY", "no gate"} {
 		if strings.Contains(routine, foreign) {
